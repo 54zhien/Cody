@@ -273,6 +273,7 @@ final class CodyNovaPinDragState: ObservableObject {
     private var sessionID: UUID?
     private var initialTouch: CGPoint = .zero
     private var allowsReordering = false
+    private var gridLandingFrame: CGRect?
     private let crossingFeedback = UIImpactFeedbackGenerator(style: .light)
 
     var insertionIndex: Int? {
@@ -313,7 +314,8 @@ final class CodyNovaPinDragState: ObservableObject {
                                       y: sourceFrame.midY + location.y - initialTouch.y)
         let next = barGeometry?.drop(at: location, pinnedCount: pinned.count,
                                      sourceIndex: pinned.firstIndex(of: tool),
-                                     capacity: CodyNovaTabStore.maxPinnedCount) ?? .outside
+                                     capacity: CodyNovaTabStore.maxPinnedCount,
+                                     previewing: isHoveringTabBar) ?? .outside
         if next != drop {
             let previous = drop
             withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) { drop = next }
@@ -337,6 +339,7 @@ final class CodyNovaPinDragState: ObservableObject {
               let frame = cardFrames[target],
               frame.insetBy(dx: frame.width * 0.18, dy: frame.height * 0.18).contains(location)
         else { return }
+        gridLandingFrame = frame
         order.remove(at: from)
         order.insert(tool, at: to)
         withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { previewOrder = order }
@@ -361,7 +364,7 @@ final class CodyNovaPinDragState: ObservableObject {
             if allowsReordering, let order = previewOrder, order != store.exploreOrder,
                cardFrames.values.contains(where: { $0.contains(location) }) {
                 store.saveExploreOrder(order)
-                settleBack(id: id, to: cardFrames[tool] ?? sourceFrame, reduceMotion: reduceMotion)
+                settleBack(id: id, to: gridLandingFrame ?? sourceFrame, reduceMotion: reduceMotion)
             } else {
                 cancel(id: id, reduceMotion: reduceMotion)
             }
@@ -379,6 +382,7 @@ final class CodyNovaPinDragState: ObservableObject {
         guard #available(iOS 17.0, *), !reduceMotion, !frame.isEmpty else { reset(); return }
         withAnimation(CodyMotion.house, completionCriteria: .logicallyComplete) {
             drop = .outside
+            previewOrder = nil
             returnFrame = frame
         } completion: {
             if self.sessionID == id { self.reset() }
@@ -398,6 +402,7 @@ final class CodyNovaPinDragState: ObservableObject {
         sessionID = nil
         draggingTool = nil
         previewOrder = nil
+        gridLandingFrame = nil
         drop = .outside
         returnFrame = nil
         flight = nil

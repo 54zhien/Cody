@@ -10,6 +10,10 @@ enum CodyNovaBarGeometryChecks {
 
         assert(bar.drop(at: CGPoint(x: 10, y: 822), pinnedCount: 1, sourceIndex: nil, capacity: 4) == .outside)
         assert(bar.drop(at: CGPoint(x: 195, y: 822), pinnedCount: 4, sourceIndex: nil, capacity: 4) == .full)
+        let expandedEdge = CGPoint(x: 100, y: 822)
+        assert(bar.drop(at: expandedEdge, pinnedCount: 0, sourceIndex: nil, capacity: 4) == .outside)
+        assert(bar.drop(at: expandedEdge, pinnedCount: 0, sourceIndex: nil, capacity: 4, previewing: true)
+            == .insertion(0, bar.slot(at: 1, count: 3)))
 
         for geometry in [bar, rtl] {
             let firstPocket = geometry.slot(at: 1, count: 5)

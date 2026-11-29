@@ -41,12 +41,14 @@ struct CodyNovaBarGeometry: Equatable, Sendable {
             abs(slot(at: $1, count: count).midX - x) }
     }
 
-    func drop(at point: CGPoint, pinnedCount: Int, sourceIndex: Int?, capacity: Int) -> Drop {
+    func drop(at point: CGPoint, pinnedCount: Int, sourceIndex: Int?, capacity: Int, previewing: Bool = false) -> Drop {
         guard !bounds.isEmpty else { return .outside }
         let fits = sourceIndex != nil || pinnedCount < capacity
         let restingCount = pinnedCount + 2
         let proposedCount = restingCount + (fits && sourceIndex == nil ? 1 : 0)
-        let usableBounds = row(count: restingCount).union(row(count: proposedCount))
+        // The bar grows when the placeholder appears. Before that, only the
+        // current row catches an incoming drag.
+        let usableBounds = row(count: previewing ? proposedCount : restingCount)
         guard usableBounds.insetBy(dx: -8, dy: -14).contains(point) else { return .outside }
         guard fits else { return .full }
 
