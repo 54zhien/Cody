@@ -154,6 +154,7 @@ struct NovaExploreView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .scrollDisabled(pinDragTool != nil)
         .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isSearching)
     }
 
