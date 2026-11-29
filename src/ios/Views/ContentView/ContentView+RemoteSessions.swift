@@ -62,7 +62,7 @@ extension ContentView {
                                       ? CodyColors.interactiveSecondaryBg : .clear)
                                 .padding(.horizontal, isWideLayout ? CodySpacing.xsPlus : 0)
                         )
-                        .contentShape(.contextMenuPreview, SessionMenuLiftShape())
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
                         .contextMenu {
                             Button {
                                 // [T-ios-state-publish-offmain-crash] @MainActor
@@ -81,7 +81,7 @@ extension ContentView {
                                 Label("Fork Session", systemImage: "arrow.branch")
                             }
                         } preview: {
-                            SessionMenuPreview(title: session.title, sessionID: nil)
+                            SessionMenuPreview(session: session, remoteDeviceID: entry.deviceId)
                         }
                     }
                 }

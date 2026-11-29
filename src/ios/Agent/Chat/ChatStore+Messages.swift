@@ -176,6 +176,46 @@ extension ChatStore {
         return (count, maxSo)
     }
 
+    /// A bounded, read-only transcript excerpt for the history context menu.
+    func loadSessionMenuExcerpt(sessionId: String, deviceId: String?) -> [SessionMenuExcerpt] {
+        let sql: String
+        if deviceId != nil {
+            sql = """
+                SELECT role, parts_json FROM remote_messages WHERE session_id = ? AND device_id = ?
+                AND role IN ('user','assistant') ORDER BY sort_order DESC, created_at DESC, id DESC LIMIT 16
+            """
+        } else {
+            sql = """
+                SELECT role, parts_json FROM messages WHERE session_id = ?
+                AND role IN ('user','assistant') ORDER BY sort_order DESC, created_at DESC, id DESC LIMIT 16
+            """
+        }
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
+
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        _ = sessionId.withCString { sqlite3_bind_text(statement, 1, $0, -1, transient) }
+        if let deviceId {
+            _ = deviceId.withCString { sqlite3_bind_text(statement, 2, $0, -1, transient) }
+        }
+
+        let decoder = JSONDecoder()
+        var excerpts: [SessionMenuExcerpt] = []
+        while excerpts.count < 2, sqlite3_step(statement) == SQLITE_ROW {
+            guard let role = sqlite3_column_text(statement, 0), let json = sqlite3_column_text(statement, 1),
+                  let parts = try? decoder.decode([ContentPart].self, from: Data(String(cString: json).utf8))
+            else { continue }
+            let text = parts.compactMap { part -> String? in
+                if case .text(let text) = part { return text }
+                return nil
+            }.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            excerpts.append(SessionMenuExcerpt(isUser: String(cString: role) == "user", text: String(text.prefix(1400))))
+        }
+        return Array(excerpts.reversed())
+    }
+
     func loadMessages(sessionId: String) -> [RawMessage] {
         let totalStart = CFAbsoluteTimeGetCurrent()
         let sql = """

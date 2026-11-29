@@ -58,54 +58,109 @@ struct FileBrowserView: View {
     /// after the first listing loads (downloads panel "Show in Files").
     private let highlightFileName: String?
     private let showsCloseButton: Bool
+    private let usesCompactBreadcrumb: Bool
     @State private var highlightActive = false
     @State private var didLocateHighlight = false
 
     enum MoveOrCopyMode { case move, copy }
 
     init(rootPath: URL? = nil, initialPath: URL? = nil, rootLabel: String? = nil,
-         highlightFileName: String? = nil, showsCloseButton: Bool = true) {
+         highlightFileName: String? = nil, showsCloseButton: Bool = true, usesCompactBreadcrumb: Bool = false) {
         let path = rootPath ?? RootfsManager.shared.rootfsPath
         self.highlightFileName = highlightFileName
         self.showsCloseButton = showsCloseButton
+        self.usesCompactBreadcrumb = usesCompactBreadcrumb
         _viewModel = StateObject(wrappedValue: FileBrowserViewModel(rootPath: path, initialPath: initialPath, rootLabel: rootLabel))
+    }
+
+    private var standardBreadcrumb: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: CodySpacing.xsPlus) {
+                ForEach(viewModel.pathComponents.indices, id: \.self) { index in
+                    let isCurrent = index == viewModel.pathComponents.count - 1
+                    Button(action: {
+                        viewModel.navigateToPathComponent(at: index)
+                    }) {
+                        Text(viewModel.pathComponents[index])
+                            .font(CodyTypography.labelMedium)
+                            .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textAccent)
+                            .padding(.horizontal, CodySpacing.sm)
+                            .padding(.vertical, CodySpacing.xs)
+                            .background(
+                                isCurrent ? CodyColors.bgGroupedSurface : CodyColors.bgSecondary,
+                                in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(CodyPressableButtonStyle())
+                    if !isCurrent {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(CodyColors.iconDisclosure)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .padding(.horizontal, CodySpacing.lg)
+            .padding(.vertical, CodySpacing.sm)
+        }
+        .background(CodyColors.bgGrouped)
+        .overlay(alignment: .bottom) {
+            Divider().overlay(CodyColors.separator)
+        }
+    }
+
+    private var compactBreadcrumb: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 7) {
+                    Image(systemName: "folder")
+                        .foregroundStyle(CodyColors.iconTertiary)
+                        .accessibilityHidden(true)
+                    ForEach(viewModel.pathComponents.indices, id: \.self) { index in
+                        let isCurrent = index == viewModel.pathComponents.count - 1
+                        if isCurrent {
+                            compactPathLabel(at: index, isCurrent: true)
+                                .accessibilityAddTraits(.isSelected)
+                        } else {
+                            Button {
+                                viewModel.navigateToPathComponent(at: index)
+                            } label: {
+                                compactPathLabel(at: index, isCurrent: false)
+                            }
+                            .buttonStyle(CodyPressableButtonStyle())
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(CodyColors.iconTertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    Color.clear.frame(width: 0).id("path-end").accessibilityHidden(true)
+                }
+                .font(CodyTypography.labelMedium)
+                .padding(.horizontal, CodySpacing.lg)
+            }
+            .onChange(of: viewModel.pathComponents) { _ in proxy.scrollTo("path-end", anchor: .trailing) }
+        }
+        .padding(.top, 3)
+        .padding(.bottom, 5)
+    }
+
+    private func compactPathLabel(at index: Int, isCurrent: Bool) -> some View {
+        Text(verbatim: viewModel.pathComponents[index])
+            .font(CodyTypography.labelMedium.monospaced())
+            .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Path breadcrumb
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CodySpacing.xsPlus) {
-                    ForEach(viewModel.pathComponents.indices, id: \.self) { index in
-                        let isCurrent = index == viewModel.pathComponents.count - 1
-                        Button(action: {
-                            viewModel.navigateToPathComponent(at: index)
-                        }) {
-                            Text(viewModel.pathComponents[index])
-                                .font(CodyTypography.labelMedium)
-                                .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textAccent)
-                                .padding(.horizontal, CodySpacing.sm)
-                                .padding(.vertical, CodySpacing.xs)
-                                .background(
-                                    isCurrent ? CodyColors.bgGroupedSurface : CodyColors.bgSecondary,
-                                    in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                                )
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        if !isCurrent {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(CodyColors.iconDisclosure)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
-                .padding(.horizontal, CodySpacing.lg)
-                .padding(.vertical, CodySpacing.sm)
-            }
-            .background(CodyColors.bgGrouped)
-            .overlay(alignment: .bottom) {
-                Divider().overlay(CodyColors.separator)
+            if usesCompactBreadcrumb {
+                compactBreadcrumb
+            } else {
+                standardBreadcrumb
             }
 
             // File list

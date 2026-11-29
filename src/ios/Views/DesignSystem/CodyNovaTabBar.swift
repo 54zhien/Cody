@@ -6,10 +6,8 @@ import UIKit
 /// Design rules:
 /// - Centered compact layout: slots use a capped max width so removing tools pulls the remaining
 ///   icons inward toward the center instead of stretching them across the screen edges.
-/// - At rest: selected tab uses a calm translucent Material capsule (`64×40`) — NOT an always-on
-///   Liquid Glass bubble.
-/// - While pressing and dragging horizontally across the bar: the indicator lifts into a live
-///   iOS 26 Liquid Glass droplet that glides under the finger with haptic ticks and commits on release.
+/// - The dock has one glass surface. Selection is a tinted shape inside it.
+/// - Horizontal scrubbing moves the tinted indicator and commits selection on release.
 /// - Long-pressing a pinned custom tool lifts its slot for the unpin action.
 /// - While dragging an Explore card over the bar, smoothly inserts a live preview icon slot so the
 ///   centered bar expands outward to welcome the dropped tool.
@@ -41,7 +39,7 @@ struct CodyNovaTabBar: View {
     @State private var scrubHoveredDestination: CodyNovaDestination?
     @State private var scrubFeedback = UISelectionFeedbackGenerator()
 
-    static let barHeight: CGFloat = 44
+    static let barHeight: CGFloat = 48
     static let bottomPadding: CGFloat = 0
     /// Total height reserved above the system bottom safe area so the Composer never overlaps the bar.
     static let totalClearance: CGFloat = barHeight + bottomPadding
@@ -75,9 +73,9 @@ struct CodyNovaTabBar: View {
             let globalGeometry = CodyNovaBarGeometry(bounds: proxy.frame(in: .global), rightToLeft: rightToLeft)
             let row = geometry.row(count: items.count)
             HStack(spacing: CodyNovaBarGeometry.spacing) {
-                ForEach(items) { destination in
+                ForEach(Array(items.enumerated()), id: \.element) { index, destination in
                     tabSlot(for: destination, width: geometry.slotWidth(count: items.count),
-                            isDropSlot: destination == dropSlot, geometry: globalGeometry)
+                            isDropSlot: destination == dropSlot, geometry: globalGeometry, index: index)
                 }
             }
             .frame(height: Self.barHeight)
@@ -89,7 +87,8 @@ struct CodyNovaTabBar: View {
                         .transition(.scale(scale: 0.92).combined(with: .opacity))
                 }
             }
-            .contentShape(Rectangle())
+            .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
+            .contentShape(Capsule())
             .simultaneousGesture(scrubGesture(items: destinations, geometry: geometry))
             .position(x: row.midX, y: row.midY)
         }
@@ -139,7 +138,7 @@ struct CodyNovaTabBar: View {
 
     @ViewBuilder
     private func tabSlot(for dest: CodyNovaDestination, width: CGFloat,
-                         isDropSlot: Bool, geometry: CodyNovaBarGeometry) -> some View {
+                         isDropSlot: Bool, geometry: CodyNovaBarGeometry, index: Int) -> some View {
         let isSelected = (selection == dest)
         let isVisuallyActive = isScrubbing ? (scrubHoveredDestination == dest) : isSelected
         let activity = dest == .tool(.subAgents) ? subAgentActivity : nil
@@ -201,7 +200,8 @@ struct CodyNovaTabBar: View {
                     .offset(y: pinLift?.tool == tool && !reduceMotion
                             ? min(38, max(0, pinLift?.translation.height ?? 0)) : 0)
                     .modifier(PinnedTabEditingMotion(
-                        isEditing: pinDragState.draggingTool != nil && !pinDragState.isFlying && !isDropSlot && !reduceMotion
+                        isEditing: pinDragState.draggingTool != nil && !pinDragState.isFlying && !isDropSlot && !reduceMotion,
+                        reversed: index.isMultiple(of: 2)
                     ))
                     .simultaneousGesture(pinnedToolGesture(for: tool, geometry: geometry))
                     .accessibilityAction(named: Text("Unpin from Tab Bar")) { unpin(tool) }
@@ -283,42 +283,18 @@ struct CodyNovaTabBar: View {
         }
     }
 
-    /// Calm frosted Material pill at rest (matches Screenshot 2 & 6).
     private var restingMaterialPill: some View {
-        Group {
-            if reduceTransparency {
-                Capsule()
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.16) : Color.black.opacity(0.09))
-            } else {
-                Capsule()
-                    .fill(.thinMaterial)
-                    .overlay {
-                        Capsule()
-                            .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
-                    }
-            }
-        }
-        .frame(minWidth: Self.restingPillMinWidth, maxWidth: Self.restingPillWidth)
-        .frame(height: Self.restingPillHeight)
+        Capsule()
+            .fill(colorScheme == .dark ? Color.white.opacity(0.13) : Color.black.opacity(0.075))
+            .frame(minWidth: Self.restingPillMinWidth, maxWidth: Self.restingPillWidth)
+            .frame(height: Self.restingPillHeight)
     }
 
-    /// Interactive iOS 26 Liquid Glass droplet shown exclusively while pressing & sliding across the bottom bar.
-    @ViewBuilder
     private var scrubbingDroplet: some View {
-        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
-            Color.clear
-                .frame(width: Self.scrubbingPillWidth, height: Self.scrubbingPillHeight)
-                .glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            Capsule()
-                .fill(.regularMaterial)
-                .overlay {
-                    Capsule()
-                        .strokeBorder(CodyColors.borderDefault, lineWidth: 1)
-                }
-                .shadow(color: .black.opacity(0.14), radius: 8, y: 2)
-                .frame(width: Self.scrubbingPillWidth, height: Self.scrubbingPillHeight)
-        }
+        Capsule()
+            .fill(colorScheme == .dark ? Color.white.opacity(0.21) : Color.black.opacity(0.10))
+            .overlay { Capsule().strokeBorder(CodyColors.borderDefault, lineWidth: 1) }
+            .frame(width: Self.scrubbingPillWidth, height: Self.scrubbingPillHeight)
     }
 
     private func scrubGesture(items: [CodyNovaDestination], geometry: CodyNovaBarGeometry) -> some Gesture {
@@ -404,15 +380,35 @@ struct CodyNovaTabBar: View {
     }
 }
 
+/// One system material for the whole dock, with Cody's own glyphs and tint.
+struct CodyNovaGlassCapsule: ViewModifier {
+    let reduceTransparency: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            content.glassEffect(.regular, in: .capsule)
+        } else if reduceTransparency {
+            content.background(CodyColors.bgSecondary, in: Capsule())
+        } else {
+            content.background {
+                Capsule().fill(.thinMaterial)
+                    .overlay { Capsule().strokeBorder(CodyColors.borderDefault, lineWidth: 1) }
+            }
+        }
+    }
+}
+
 private struct PinnedTabEditingMotion: ViewModifier {
     let isEditing: Bool
+    let reversed: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *), isEditing {
-            content.phaseAnimator([-2.0, 2.0]) { view, angle in
+            content.phaseAnimator(reversed ? [3.0, -3.0] : [-3.0, 3.0]) { view, angle in
                 view.rotationEffect(.degrees(angle))
-            } animation: { _ in .easeInOut(duration: 0.19) }
+            } animation: { _ in .easeInOut(duration: 0.18) }
         } else {
             content
         }

@@ -4,15 +4,24 @@ struct NovaFilesTabView: View {
     let bottomClearance: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var selectedRoot: Root = .shared
 
     var body: some View {
-        VStack(spacing: 0) {
-            rootSelector
-            FileBrowserView(rootPath: selectedRoot.url, rootLabel: selectedRoot.linuxPath, showsCloseButton: false)
-                .id(selectedRoot)
-        }
+        let browser = FileBrowserView(
+            rootPath: selectedRoot.url, rootLabel: selectedRoot.linuxPath,
+            showsCloseButton: false, usesCompactBreadcrumb: true
+        )
+        .id(selectedRoot)
         .modifier(NovaBottomScrollEdgeHost(clearance: bottomClearance))
+
+        Group {
+            if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
+                browser.safeAreaBar(edge: .top, spacing: 0) { rootSelector }
+            } else {
+                browser.safeAreaInset(edge: .top, spacing: 0) { rootSelector }
+            }
+        }
         .background(CodyColors.bgCanvas)
         .navigationTitle("Files")
         .navigationBarTitleDisplayMode(.inline)
@@ -20,30 +29,36 @@ struct NovaFilesTabView: View {
 
     private var rootSelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: 2) {
                 ForEach(Root.allCases, id: \.self) { root in
                     let selected = root == selectedRoot
                     Button {
-                        withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+                        withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
                             selectedRoot = root
                         }
                     } label: {
                         Text(LocalizedStringKey(root.rawValue))
-                            .font(CodyTypography.labelLarge)
+                            .font(CodyTypography.labelMedium)
                             .foregroundStyle(selected ? CodyColors.textPrimary : CodyColors.textSecondary)
-                            .padding(.horizontal, CodySpacing.lg)
-                            .frame(minHeight: CodyControlHeight.standard)
-                            .background(selected ? CodyColors.interactiveSecondaryBg : .clear,
-                                        in: RoundedRectangle(cornerRadius: CodyRadius.pill))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 36)
+                            .background(selected ? CodyColors.interactiveSecondaryBg : .clear, in: Capsule())
                             .contentShape(Capsule())
                     }
                     .buttonStyle(CodyPressableButtonStyle())
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.vertical, CodySpacing.sm)
+            .padding(4)
+            .frame(minWidth: 0, maxWidth: .infinity)
         }
+        .frame(maxWidth: 370)
+        .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
+        .padding(.horizontal, CodySpacing.lg)
+        .padding(.vertical, CodySpacing.sm)
+        .frame(maxWidth: .infinity)
     }
 
     private enum Root: String, CaseIterable {

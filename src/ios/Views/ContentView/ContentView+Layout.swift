@@ -126,7 +126,6 @@ extension ContentView {
                 bottomClearance: novaBottomClearance,
                 isWide: isWide,
                 transitionNamespace: novaExploreTransition,
-                onReturnToChat: { selectNovaDestination(.home) },
                 onOpenDrawer: isWide ? { columnVisibility = .all } : openNovaDrawer,
                 onSelectTool: openExploreTool,
                 onOpenSettings: { activeToolSheet = .settings }

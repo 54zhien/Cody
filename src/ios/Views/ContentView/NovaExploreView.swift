@@ -7,7 +7,6 @@ struct NovaExploreView: View {
     let bottomClearance: CGFloat
     let isWide: Bool
     let transitionNamespace: Namespace.ID
-    let onReturnToChat: () -> Void
     let onOpenDrawer: () -> Void
     let onSelectTool: (CodyNovaPinnedTool) -> Void
     let onOpenSettings: () -> Void
@@ -17,7 +16,6 @@ struct NovaExploreView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("cody.nova.hasPinnedExploreTool") private var hasPinnedExploreTool = false
-    @State private var didTriggerPull = false
     @State private var searchText = ""
     @State private var showsPinLimit = false
     @FocusState private var searchFocused: Bool
@@ -44,7 +42,7 @@ struct NovaExploreView: View {
         let isDraggingCard = pinDragState.draggingTool != nil
         Group {
             if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
-                exploreScrollView
+                exploreScrollContent
                     .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodyControlHeight.standard))
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
                     .safeAreaBar(edge: .top, spacing: 0) {
@@ -58,7 +56,7 @@ struct NovaExploreView: View {
                             .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isDraggingCard)
                     }
             } else {
-                exploreScrollView
+                exploreScrollContent
                     .safeAreaInset(edge: .top, spacing: 0) {
                         header
                     }
@@ -116,34 +114,8 @@ struct NovaExploreView: View {
             .transition(.opacity)
     }
 
-    @ViewBuilder
-    private var exploreScrollView: some View {
-        if #available(iOS 18.0, *) {
-            exploreScrollContent
-                .scrollBounceBehavior(.always)
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    max(0, -geometry.contentOffset.y - geometry.contentInsets.top)
-                } action: { _, distance in
-                    handlePull(distance)
-                }
-        } else {
-            exploreScrollContent
-                .coordinateSpace(name: "codyExploreScroll")
-        }
-    }
-
     private var exploreScrollContent: some View {
         ScrollView {
-            if #unavailable(iOS 18.0) {
-                Color.clear.frame(height: 0)
-                    .onGeometryChange(for: CGFloat.self) {
-                        max(0, $0.frame(in: .named("codyExploreScroll")).minY)
-                    } action: { distance in
-                        handlePull(distance)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
             let tools = matchingTools
             if isSearching {
                 HStack {
@@ -179,14 +151,6 @@ struct NovaExploreView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isSearching)
-    }
-
-    private func handlePull(_ distance: CGFloat) {
-        if distance < 10 { didTriggerPull = false }
-        guard distance >= 78, !didTriggerPull, !isSearching, pinDragState.draggingTool == nil else { return }
-        didTriggerPull = true
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        onReturnToChat()
     }
 
     private var header: some View {

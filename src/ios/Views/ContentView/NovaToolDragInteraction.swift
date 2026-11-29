@@ -68,10 +68,11 @@ struct NovaToolDragSource: UIViewRepresentable {
             let local = NovaToolDragItem(state: source.state)
             item.localObject = local
             session.localContext = local
+            let size = interaction.view?.bounds.size ?? .zero
             local.updatePreview = { [weak self] item, compact in
                 item.previewProvider = { [weak self] in
                     guard let self else { return nil }
-                    return UIDragPreview(view: self.preview(compact: compact))
+                    return UIDragPreview(view: self.preview(sourceSize: size, compact: compact))
                 }
             }
             local.updatePreview?(item, false)
@@ -85,7 +86,7 @@ struct NovaToolDragSource: UIViewRepresentable {
             let target = UIPreviewTarget(container: window, center: CGPoint(x: frame.midX, y: frame.midY))
             let parameters = UIPreviewParameters()
             parameters.backgroundColor = .clear
-            return UITargetedDragPreview(view: preview(compact: false), parameters: parameters, target: target)
+            return UITargetedDragPreview(view: preview(sourceSize: view.bounds.size, compact: false), parameters: parameters, target: target)
         }
 
         func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: any UIDragSession) {
@@ -106,26 +107,23 @@ struct NovaToolDragSource: UIViewRepresentable {
 
         func dragInteraction(_ interaction: UIDragInteraction, sessionAllowsMoveOperation session: any UIDragSession) -> Bool { true }
 
-        private func preview(compact: Bool) -> UIView {
-            let view = UIView(frame: CGRect(x: 0, y: 0, width: compact ? 44 : 142, height: compact ? 44 : 58))
-            view.backgroundColor = .secondarySystemBackground
-            view.layer.cornerRadius = compact ? 22 : 17
+        private func preview(sourceSize: CGSize, compact: Bool) -> UIView {
+            let size = compact ? CGSize(width: 48, height: 44)
+                : CGSize(width: max(64, sourceSize.width), height: max(64, sourceSize.height))
+            let effect: UIBlurEffect? = UIAccessibility.isReduceTransparencyEnabled ? nil : UIBlurEffect(style: .systemMaterial)
+            let view = UIVisualEffectView(effect: effect)
+            view.frame = CGRect(origin: .zero, size: size)
+            view.layer.cornerRadius = 22
+            view.clipsToBounds = true
+            if effect == nil { view.backgroundColor = .secondarySystemBackground }
 
             let image = UIImage(systemName: source.tool.iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24))
             let glyph = UIImageView(image: image)
-            glyph.tintColor = .label
+            glyph.tintColor = .secondaryLabel
             glyph.contentMode = .center
-            glyph.frame = CGRect(x: 0, y: 0, width: 44, height: view.bounds.height)
-            view.addSubview(glyph)
-
-            if !compact {
-                let label = UILabel(frame: CGRect(x: 44, y: 0, width: 88, height: view.bounds.height))
-                label.font = .preferredFont(forTextStyle: .subheadline)
-                label.textColor = .label
-                label.text = source.tool.localizedTitle
-                label.numberOfLines = 2
-                view.addSubview(label)
-            }
+            glyph.frame = view.bounds
+            glyph.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.contentView.addSubview(glyph)
             return view
         }
     }

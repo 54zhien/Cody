@@ -87,7 +87,7 @@ struct SessionStackRow: View {
                     .allowsHitTesting(false)
             }
         }
-        .contentShape(.contextMenuPreview, SessionMenuLiftShape())
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
         .contextMenu {
             // [T-ios-crash-contextmenu-uaf] Value-only menu view, no closure captures.
             SessionContextMenu(
@@ -96,7 +96,7 @@ struct SessionStackRow: View {
             )
             .equatable()
         } preview: {
-            SessionMenuPreview(title: session.title, sessionID: session.id)
+            SessionMenuPreview(session: session)
         }
     }
 }
@@ -173,7 +173,7 @@ struct SessionSplitRow: View {
         }
         // [T-ios-selected-session-contextmenu] On the row CONTENT, below the
         // selection layer, so it fires on the selected row too (GH#30).
-        .contentShape(.contextMenuPreview, SessionMenuLiftShape())
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
         .contextMenu {
             if let menuSid {
                 SessionContextMenu(
@@ -184,7 +184,7 @@ struct SessionSplitRow: View {
             }
         } preview: {
             if menuSid != nil {
-                SessionMenuPreview(title: session.title, sessionID: session.id)
+                SessionMenuPreview(session: session, persistedID: menuSid)
             }
         }
     }
@@ -220,39 +220,69 @@ struct SessionRowPressStyle: ButtonStyle {
     }
 }
 
-/// Limits the snapshot lifted from the row during the native menu transition.
-struct SessionMenuLiftShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let bounds = CGRect(
-            x: rect.minX, y: rect.minY + 4,
-            width: min(rect.width, 248), height: max(0, rect.height - 8)
-        )
-        return RoundedRectangle(cornerRadius: 12).path(in: bounds)
-    }
-}
-
-/// The settled menu shows its own opaque title instead of a snapshot of the list.
+/// Read-only preview used by the system's context-menu lift. The menu remains
+/// a separate native surface below the transcript on iPhone.
 struct SessionMenuPreview: View {
-    let title: String?
-    let sessionID: String?
-    @ObservedObject private var locks = SessionLockStore.shared
+    let session: ChatSession
+    var persistedID: String? = nil
+    var remoteDeviceID: String? = nil
 
-    private var label: String {
-        if let sessionID, locks.isVisuallyLocked(sessionID) {
-            return AppLocalized("Locked")
-        }
-        return title ?? AppLocalized("New Chat")
+    @ObservedObject private var locks = SessionLockStore.shared
+    @State private var excerpts: [SessionMenuExcerpt] = []
+
+    private var isLocked: Bool {
+        locks.isVisuallyLocked(session.id) || persistedID.map { locks.isVisuallyLocked($0) } == true
     }
 
     var body: some View {
-        Text(verbatim: label)
-            .font(.headline)
-            .foregroundStyle(CodyColors.textPrimary)
-            .lineLimit(1)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(maxWidth: 248)
-            .fixedSize(horizontal: true, vertical: true)
-            .background(CodyColors.bgPrimary, in: RoundedRectangle(cornerRadius: 12))
+        let width = min(328, UIScreen.main.bounds.width - 44)
+
+        VStack(alignment: .leading, spacing: CodySpacing.md) {
+            if isLocked {
+                Label("Locked", systemImage: "lock.fill")
+                    .font(CodyTypography.titleSmall)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Text(verbatim: session.title ?? AppLocalized("New Chat"))
+                    .font(CodyTypography.titleSmall)
+                    .lineLimit(1)
+
+                if !excerpts.isEmpty {
+                    ForEach(excerpts.indices, id: \.self) { index in
+                        let excerpt = excerpts[index]
+                        excerptText(excerpt.text, isUser: excerpt.isUser, lineLimit: index == excerpts.endIndex - 1 ? 8 : 2)
+                    }
+                } else if let fallback = session.lastMessage, !fallback.isEmpty {
+                    excerptText(String(fallback.prefix(1400)), isUser: false, lineLimit: 10)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(18)
+        .frame(width: width, height: isLocked ? 130 : 286)
+        .foregroundStyle(CodyColors.textPrimary)
+        .background(CodyColors.bgCanvas)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .task(id: isLocked) {
+            excerpts = []
+            guard !isLocked else { return }
+            let loaded = await ChatStore.shared.loadSessionMenuExcerpt(sessionId: persistedID ?? session.id,
+                                                                       deviceId: remoteDeviceID)
+            guard !Task.isCancelled, !isLocked else { return }
+            excerpts = loaded
+        }
+    }
+
+    private func excerptText(_ text: String, isUser: Bool, lineLimit: Int) -> some View {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        let content = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        return Text(content)
+            .font(CodyTypography.bodyMedium)
+            .foregroundStyle(isUser ? CodyColors.textSecondary : CodyColors.textPrimary)
+            .lineLimit(lineLimit)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, isUser ? 10 : 0)
+            .padding(.vertical, isUser ? 8 : 0)
+            .background(isUser ? CodyColors.bgSecondary : .clear, in: RoundedRectangle(cornerRadius: 12))
     }
 }
