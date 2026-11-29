@@ -417,6 +417,9 @@ struct ContentView: View {
     // [T-ios-crash-contextmenu-uaf] Stable action relay for session context menus.
     @State var menuActions = SessionMenuActionChannel()
 
+    // Custom sidebar long-press preview (row strip → transcript card).
+    @StateObject var sessionPreview = SessionPreviewController()
+
     // [T-ios-crash-objectdestroy-fab-uaf] Same, for the draggable FABs.
     @State var fabActions = FABActionChannel()
 
@@ -592,6 +595,10 @@ struct ContentView: View {
                     stackLayout
                 }
             }
+            .environmentObject(sessionPreview)
+            .overlay {
+                SessionPreviewOverlay(controller: sessionPreview)
+            }
             .overlay(alignment: .top) {
                 if let toast = forceSyncToast {
                     ForceSyncToastBanner(text: toast)
@@ -618,6 +625,7 @@ struct ContentView: View {
         .onChange(of: isNovaDrawerOpen) { isOpen in
             if isOpen { dismissNovaKeyboard() }
             else {
+                sessionPreview.dismiss()
                 searchFocused = false
                 if isSelecting {
                     isSelecting = false

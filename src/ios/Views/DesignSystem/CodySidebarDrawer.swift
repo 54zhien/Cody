@@ -136,6 +136,7 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
 
                 drawer
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .background { CodyColors.bgCanvas.ignoresSafeArea() }
                     .offset(x: reduceMotion ? 0 : ((motion.progress - 1) * travelWidth * 2 / 3).rounded())
                     .opacity(visibility)
                     .allowsHitTesting(isOpen && !isDragging)

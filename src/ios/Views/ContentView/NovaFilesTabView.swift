@@ -8,28 +8,27 @@ struct NovaFilesTabView: View {
     @State private var selectedRoot: Root = .shared
 
     var body: some View {
-        let browser = FileBrowserView(
-            rootPath: selectedRoot.url, rootLabel: selectedRoot.linuxPath,
-            showsCloseButton: false, usesCompactBreadcrumb: true
-        )
-        .id(selectedRoot)
-        .modifier(NovaBottomScrollEdgeHost(clearance: bottomClearance))
+        VStack(spacing: 0) {
+            rootSelector
 
-        Group {
-            if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
-                browser.safeAreaBar(edge: .top, spacing: 0) { rootSelector }
-            } else {
-                browser.safeAreaInset(edge: .top, spacing: 0) { rootSelector }
-            }
+            FileBrowserView(
+                rootPath: selectedRoot.url, rootLabel: selectedRoot.linuxPath,
+                showsCloseButton: false, usesCompactBreadcrumb: true
+            )
+            .id(selectedRoot)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .modifier(NovaBottomScrollEdgeHost(clearance: bottomClearance))
         }
         .background(CodyColors.bgCanvas)
         .navigationTitle("Files")
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Each root is its own floating capsule, leading-aligned with the
+    /// navigation bar's back control so the row reads as part of the chrome.
     private var rootSelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
+            HStack(spacing: 8) {
                 ForEach(Root.allCases, id: \.self) { root in
                     let selected = root == selectedRoot
                     Button {
@@ -42,23 +41,20 @@ struct NovaFilesTabView: View {
                             .foregroundStyle(selected ? CodyColors.textPrimary : CodyColors.textSecondary)
                             .lineLimit(1)
                             .fixedSize()
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 14)
                             .frame(minHeight: 36)
                             .background(selected ? CodyColors.interactiveSecondaryBg : .clear, in: Capsule())
                             .contentShape(Capsule())
                     }
                     .buttonStyle(CodyPressableButtonStyle())
+                    .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .padding(4)
-            .frame(minWidth: 0, maxWidth: .infinity)
+            .padding(.leading, 16)
+            .padding(.trailing, 16)
+            .padding(.vertical, 8)
         }
-        .frame(maxWidth: 370)
-        .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.sm)
-        .frame(maxWidth: .infinity)
     }
 
     private enum Root: String, CaseIterable {

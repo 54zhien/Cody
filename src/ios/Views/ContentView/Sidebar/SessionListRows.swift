@@ -48,6 +48,8 @@ struct SessionStackRow: View {
     let inFolder: Bool
     let menuActions: SessionMenuActionChannel
     var isHighlighted: Bool = false
+    @EnvironmentObject private var sessionPreview: SessionPreviewController
+    @State private var rowFrame: CGRect = .zero
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
@@ -59,6 +61,7 @@ struct SessionStackRow: View {
 
     private var menuRow: some View {
         Button { [menuActions, sid = session.id] in
+            guard !sessionPreview.isPresented else { return }
             menuActions.send(.open(sid))
         } label: {
             SessionRow(
@@ -87,16 +90,20 @@ struct SessionStackRow: View {
                     .allowsHitTesting(false)
             }
         }
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
-        .contextMenu {
-            // [T-ios-crash-contextmenu-uaf] Value-only menu view, no closure captures.
-            SessionContextMenu(
-                key: MenuKey(sid: session.id, pinned: session.isPinned, title: session.title, filed: session.isFiled),
-                actions: menuActions
-            )
-            .equatable()
-        } preview: {
-            SessionMenuPreview(session: session)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { rowFrame = proxy.frame(in: .global) }
+                    .onChange(of: proxy.frame(in: .global)) { rowFrame = $0 }
+            }
+        }
+        .onLongPressGesture(minimumDuration: 0.35) {
+            guard !sessionPreview.isPresented, rowFrame.width > 0, rowFrame.height > 0 else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
+        }
+        .accessibilityAction(named: Text("More")) {
+            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
         }
     }
 }

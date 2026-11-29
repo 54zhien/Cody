@@ -29,6 +29,12 @@ extension ContentView {
         showNovaTabBar ? CodyNovaTabBar.totalClearance : 0
     }
 
+    /// Place the dock midway between the composer's bottom edge and the
+    /// physical screen edge, instead of pinning it to the bottom safe area.
+    private var novaBarDrop: CGFloat {
+        max(0, (CodyDisplayGeometry.bottomSafeAreaInset - 8) / 2)
+    }
+
     private var novaSidebarHasUnread: Bool {
         let visibleRoute = isWideLayout ? selectedSessionId : currentStackSessionId
         let activeId = novaDestination == .home ? visibleRoute.flatMap { persistedSessionId(for: $0) } : nil
@@ -70,12 +76,9 @@ extension ContentView {
                     )
                     .accessibilityHidden(isNovaDrawerOpen)
                     .allowsHitTesting(!isNovaDrawerOpen)
+                    .offset(y: novaBarDrop)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                 }
-            }
-            .background {
-                NovaToolDropSurface(state: novaPinDragState, store: novaTabStore, reduceMotion: reduceMotion)
-                    .allowsHitTesting(false)
             }
             .animation(CodyMotion.resolved(.easeInOut(duration: 0.30), reduceMotion: reduceMotion), value: showNovaTabBar)
     }

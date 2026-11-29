@@ -87,7 +87,9 @@ extension ContentView {
     }
 
     var novaDrawerHorizontalInset: CGFloat {
-        CodyDisplayGeometry.concentricEdgeInset(forCapsuleHeight: NovaDrawerMetrics.bottomPillHeight)
+        // Edge-to-edge surface: rows carry their own text inset so the drawer
+        // never reads as a floating card with side gutters.
+        0
     }
 
     var novaDrawer: some View {
@@ -103,7 +105,7 @@ extension ContentView {
                     novaSearchHeader
                 }
             }
-            .padding(.horizontal, inset)
+            .padding(.horizontal, CodySpacing.lg)
             .padding(.top, CodySpacing.lg)
             .padding(.bottom, CodySpacing.sm)
         } content: {
@@ -130,6 +132,7 @@ extension ContentView {
                     novaDrawerDestination(destination.novaTitle, icon: destination.novaIcon) {
                         selectNovaDestination(destination)
                     }
+                    .padding(.horizontal, CodySpacing.lg)
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)

@@ -10,7 +10,7 @@ struct CodyNovaBarGeometry: Equatable, Sendable {
     }
 
     static let spacing: CGFloat = 4
-    private static let maximumSlotWidth: CGFloat = 74
+    private static let maximumSlotWidth: CGFloat = 80
 
     let bounds: CGRect
     let rightToLeft: Bool

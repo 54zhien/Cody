@@ -6,8 +6,9 @@ import UIKit
 /// Design rules:
 /// - Centered compact layout: slots use a capped max width so removing tools pulls the remaining
 ///   icons inward toward the center instead of stretching them across the screen edges.
-/// - The dock has one glass surface. Selection is a tinted shape inside it.
-/// - Horizontal scrubbing moves the tinted indicator and commits selection on release.
+/// - The dock has one calm solid surface. Selection is a tinted shape inside it.
+/// - During a horizontal scrub the selection indicator becomes a Liquid Glass ball.
+/// - Horizontal scrubbing moves the ball and commits selection on release.
 /// - Long-pressing a pinned custom tool lifts its slot for the unpin action.
 /// - While dragging an Explore card over the bar, smoothly inserts a live preview icon slot so the
 ///   centered bar expands outward to welcome the dropped tool.
@@ -39,16 +40,15 @@ struct CodyNovaTabBar: View {
     @State private var scrubHoveredDestination: CodyNovaDestination?
     @State private var scrubFeedback = UISelectionFeedbackGenerator()
 
-    static let barHeight: CGFloat = 48
+    static let barHeight: CGFloat = 58
     static let bottomPadding: CGFloat = 0
     /// Total height reserved above the system bottom safe area so the Composer never overlaps the bar.
     static let totalClearance: CGFloat = barHeight + bottomPadding
 
-    private static let restingPillMinWidth: CGFloat = 48
-    private static let restingPillWidth: CGFloat = 62
-    private static let restingPillHeight: CGFloat = 38
-    private static let scrubbingPillWidth: CGFloat = 70
-    private static let scrubbingPillHeight: CGFloat = 42
+    private static let restingPillMinWidth: CGFloat = 54
+    private static let restingPillWidth: CGFloat = 68
+    private static let restingPillHeight: CGFloat = 46
+    private static let scrubbingBallSize: CGFloat = 46
 
     private var subAgentActivity: SubAgentActivity? {
         jobs.subAgentActivities.values.max { $0.rawValue < $1.rawValue }
@@ -87,7 +87,7 @@ struct CodyNovaTabBar: View {
                         .transition(.scale(scale: 0.92).combined(with: .opacity))
                 }
             }
-            .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
+            .modifier(CodyNovaBarSurface())
             .contentShape(Capsule())
             .simultaneousGesture(scrubGesture(items: destinations, geometry: geometry))
             .position(x: row.midX, y: row.midY)
@@ -291,10 +291,18 @@ struct CodyNovaTabBar: View {
     }
 
     private var scrubbingDroplet: some View {
-        Capsule()
-            .fill(colorScheme == .dark ? Color.white.opacity(0.21) : Color.black.opacity(0.10))
-            .overlay { Capsule().strokeBorder(CodyColors.borderDefault, lineWidth: 1) }
-            .frame(width: Self.scrubbingPillWidth, height: Self.scrubbingPillHeight)
+        Group {
+            if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+                Color.clear
+                    .frame(width: Self.scrubbingBallSize, height: Self.scrubbingBallSize)
+                    .glassEffect(.regular.interactive(), in: .circle)
+            } else {
+                Circle()
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.black.opacity(0.08))
+                    .overlay { Circle().strokeBorder(CodyColors.borderDefault, lineWidth: 1) }
+                    .frame(width: Self.scrubbingBallSize, height: Self.scrubbingBallSize)
+            }
+        }
     }
 
     private func scrubGesture(items: [CodyNovaDestination], geometry: CodyNovaBarGeometry) -> some Gesture {
@@ -363,11 +371,11 @@ struct CodyNovaTabBar: View {
     private func tabIcon(for dest: CodyNovaDestination, selected: Bool) -> some View {
         switch dest {
         case .home:
-            CodyIconView(selected ? .homeFilled : .home, size: 27)
+            CodyIconView(selected ? .homeFilled : .home, size: 29)
         case .tool(let tool):
-            CodyIconView(systemName: selected ? tool.selectedIconName : tool.iconName, size: 27)
+            CodyIconView(systemName: selected ? tool.selectedIconName : tool.iconName, size: 29)
         case .more:
-            CodyIconView(selected ? .moreFilled : .more, size: 26)
+            CodyIconView(selected ? .moreFilled : .more, size: 28)
         }
     }
 
@@ -377,6 +385,24 @@ struct CodyNovaTabBar: View {
         case .tool(let tool): Text(tool.title)
         case .more: Text("More")
         }
+    }
+}
+
+/// A single calm dock surface. The bar is deliberately **not** Liquid Glass:
+/// only the scrubbing ball uses the system glass material.
+struct CodyNovaBarSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background {
+                Capsule()
+                    .fill(CodySettingsHairline.cardFill)
+                    .shadow(color: .black.opacity(0.10), radius: 18, y: 6)
+            }
+            .overlay {
+                Capsule()
+                    .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
     }
 }
 

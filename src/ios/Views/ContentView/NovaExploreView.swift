@@ -15,9 +15,12 @@ struct NovaExploreView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("cody.nova.hasPinnedExploreTool") private var hasPinnedExploreTool = false
     @State private var searchText = ""
     @State private var showsPinLimit = false
+    @State private var pinDragTool: CodyNovaPinnedTool?
+    @State private var pinDragID: UUID?
+    @State private var pinDragPoint: CGPoint = .zero
+    @State private var pinDragOrigin: CGPoint = .zero
     @FocusState private var searchFocused: Bool
 
     private var columns: [GridItem] {
@@ -79,6 +82,7 @@ struct NovaExploreView: View {
             }
         }
         .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .overlay { pinDragPreview }
         .overlay(alignment: .bottom) {
             if let replacing = pinDragState.replacingTool, !pinDragState.isFlying {
                 pinFeedback(Text("Replace \(replacing.localizedTitle)"))
@@ -91,11 +95,11 @@ struct NovaExploreView: View {
         } message: {
             Text("Unpin a tool to make room.")
         }
-        .onChange(of: tabStore.pinnedTools) { [previous = tabStore.pinnedTools] current in
-            if current.contains(where: { !previous.contains($0) }) { hasPinnedExploreTool = true }
-        }
         .onChange(of: scenePhase) { phase in
             if phase != .active { pinDragState.reset() }
+        }
+        .onChange(of: pinDragState.draggingTool) { tool in
+            if tool == nil { resetPinDrag() }
         }
         .onDisappear { pinDragState.reset() }
     }
@@ -140,8 +144,8 @@ struct NovaExploreView: View {
                     .padding(.top, CodySpacing.xl)
             } else {
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(tools) { tool in
-                        toolCard(tool)
+                    ForEach(Array(tools.enumerated()), id: \.element) { index, tool in
+                        toolCard(tool, index: index)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -188,9 +192,10 @@ struct NovaExploreView: View {
         .accessibilityLabel(Text(title))
     }
 
-    private func toolCard(_ tool: CodyNovaPinnedTool) -> some View {
+    private func toolCard(_ tool: CodyNovaPinnedTool, index: Int) -> some View {
         let isPinned = tabStore.isPinned(tool)
         let isBeingDragged = pinDragState.draggingTool == tool
+        let isJiggling = pinDragState.draggingTool != nil && !isBeingDragged
 
         return NovaExploreCardBody(tool: tool, isPinned: isPinned)
             .opacity(isBeingDragged ? 0.0 : 1.0)
@@ -201,17 +206,15 @@ struct NovaExploreView: View {
                 }
             }
             .modifier(ComposerZoomSourceModifier(id: tool.rawValue, namespace: transitionNamespace))
+            .rotationEffect(.degrees(isJiggling ? (index.isMultiple(of: 2) ? -1.1 : 1.1) : 0))
             .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isBeingDragged)
-            .overlay {
-                NovaToolDragSource(
-                    tool: tool, state: pinDragState, store: tabStore, allowsReordering: !isSearching,
-                    onTap: {
-                        searchFocused = false
-                        onSelectTool(tool)
-                    },
-                    onLift: { searchFocused = false }
-                )
+            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isJiggling)
+            .onTapGesture {
+                guard pinDragState.draggingTool == nil, pinDragTool == nil else { return }
+                searchFocused = false
+                onSelectTool(tool)
             }
+            .gesture(pinGesture(for: tool))
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(Text(tool.title))
@@ -227,15 +230,100 @@ struct NovaExploreView: View {
             }
     }
 
+    // MARK: - Explore pin drag
+
+    private var activeWindow: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }?
+            .windows.first(where: \.isKeyWindow)
+    }
+
+    private var pinPreviewWidth: CGFloat {
+        let count = CGFloat(columns.count)
+        return max(120, (UIScreen.main.bounds.width - 32 - 12 * (count - 1)) / count)
+    }
+
+    /// Long press + drag in one SwiftUI sequence. The pin geometry stays the
+    /// single source of truth; only the finger location is fed to it.
+    private func pinGesture(for tool: CodyNovaPinnedTool) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.35)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+            .onChanged { value in
+                guard case .second(true, let drag?) = value else { return }
+                if pinDragTool == nil {
+                    beginPinDrag(tool, at: drag.startLocation)
+                }
+                guard pinDragID != nil else { return }
+                pinDragPoint = drag.location
+                updatePinDrag(drag.location)
+            }
+            .onEnded { value in
+                guard pinDragID != nil else { return }
+                var point = pinDragPoint
+                if case .second(_, let drag) = value, let drag {
+                    point = drag.location
+                }
+                endPinDrag(at: point)
+            }
+    }
+
+    private func beginPinDrag(_ tool: CodyNovaPinnedTool, at point: CGPoint) {
+        guard pinDragTool == nil, !isSearching else { return }
+        guard let id = pinDragState.begin(tool: tool, order: tabStore.exploreOrder,
+                                          allowsReordering: true) else { return }
+        searchFocused = false
+        pinDragTool = tool
+        pinDragID = id
+        pinDragOrigin = point
+        pinDragPoint = point
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    private func updatePinDrag(_ point: CGPoint) {
+        guard let id = pinDragID, let window = activeWindow else { return }
+        _ = pinDragState.update(id: id, location: point, in: window,
+                                pinned: tabStore.pinnedTools, reduceMotion: reduceMotion)
+    }
+
+    private func endPinDrag(at point: CGPoint) {
+        guard let id = pinDragID else { resetPinDrag(); return }
+        if let window = activeWindow {
+            pinDragState.performDrop(id: id, at: point, in: window, store: tabStore,
+                                     reduceMotion: reduceMotion)
+        }
+        pinDragState.finishDrag(id: id)
+        resetPinDrag()
+    }
+
+    private func resetPinDrag() {
+        pinDragTool = nil
+        pinDragID = nil
+    }
+
+    @ViewBuilder
+    private var pinDragPreview: some View {
+        ZStack(alignment: .topLeading) {
+            if let tool = pinDragTool {
+                let tilt = max(-5, min(5, (pinDragPoint.x - pinDragOrigin.x) / 28))
+                NovaExploreCardBody(tool: tool, isPinned: tabStore.isPinned(tool))
+                    .frame(width: pinPreviewWidth, height: 108)
+                    .scaleEffect(1.05)
+                    .rotationEffect(.degrees(tilt))
+                    .shadow(color: .black.opacity(0.18), radius: 22, y: 10)
+                    .position(x: pinDragPoint.x, y: pinDragPoint.y - 48)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: pinDragTool)
+    }
+
     private var footer: some View {
         VStack(spacing: CodySpacing.xsPlus) {
-            if !hasPinnedExploreTool && tabStore.pinnedTools.count < CodyNovaTabStore.maxPinnedCount && !isSearching {
-                Text("Long-press and drag an item to the tab bar to pin")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textTertiary)
-                    .multilineTextAlignment(.center)
-            }
-
             HStack(spacing: CodySpacing.sm) {
                 CodyIconView(.search, size: 23)
                     .foregroundStyle(CodyColors.iconPrimary)
@@ -245,7 +333,8 @@ struct NovaExploreView: View {
                 TextField("Search", text: $searchText)
                     .font(CodyTypography.bodyMedium)
                     .foregroundStyle(CodyColors.textPrimary)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .submitLabel(.search)
                     .focused($searchFocused)
                     .onSubmit { searchFocused = false }
