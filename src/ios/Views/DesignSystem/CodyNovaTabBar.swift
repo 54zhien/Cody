@@ -10,8 +10,7 @@ import UIKit
 ///   Liquid Glass bubble.
 /// - While pressing and dragging horizontally across the bar: the indicator lifts into a live
 ///   iOS 26 Liquid Glass droplet that glides under the finger with haptic ticks and commits on release.
-/// - Long-pressing a pinned custom tool lifts a clean capsule preview (`.contentShape(.contextMenuPreview, Capsule())`)
-///   with an "Unpin from Tab Bar" menu action (never a rectangular white slab).
+/// - Long-pressing a pinned custom tool lifts its slot for the unpin action.
 /// - While dragging an Explore card over the bar, smoothly inserts a live preview icon slot so the
 ///   centered bar expands outward to welcome the dropped tool.
 struct CodyNovaTabBar: View {
@@ -23,6 +22,7 @@ struct CodyNovaTabBar: View {
     var onReselect: ((CodyNovaDestination) -> Void)? = nil
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Namespace private var activeIndicatorNamespace
@@ -30,15 +30,17 @@ struct CodyNovaTabBar: View {
     private struct PinLift {
         var tool: CodyNovaPinnedTool
         var translation: CGSize
+        var insertionIndex: Int?
     }
 
     @GestureState private var pinLift: PinLift?
+    @GestureState private var scrubTracking = false
     @State private var unpinMenuTool: CodyNovaPinnedTool?
-    @State private var rowWidth: CGFloat = 0
-    @State private var isScrubbing: Bool = false
+    @State private var isScrubbing = false
+    @State private var suppressesTabTap = false
     @State private var scrubX: CGFloat = 0
-    @State private var lastScrubIndex: Int? = nil
-    @State private var scrubHoveredDestination: CodyNovaDestination? = nil
+    @State private var scrubHoveredDestination: CodyNovaDestination?
+    @State private var scrubFeedback = UISelectionFeedbackGenerator()
 
     static let barHeight: CGFloat = 44
     static let bottomPadding: CGFloat = 0
@@ -50,9 +52,6 @@ struct CodyNovaTabBar: View {
     private static let restingPillHeight: CGFloat = 38
     private static let scrubbingPillWidth: CGFloat = 70
     private static let scrubbingPillHeight: CGFloat = 42
-    private static let minSlotWidth: CGFloat = 48
-    private static let maxSlotWidth: CGFloat = 74
-    private static let slotSpacing: CGFloat = 4
 
     private var subAgentActivity: SubAgentActivity? {
         jobs.subAgentActivities.values.max { $0.rawValue < $1.rawValue }
@@ -66,87 +65,96 @@ struct CodyNovaTabBar: View {
     }
 
     var body: some View {
-        let items = allDestinations
-        let pinnedWithoutPreview = tabStore.pinnedTools.filter { $0 != pinDragState.draggingTool }
-        let preview = pinDragState.insertionIndex.flatMap { index in
-            pinDragState.draggingTool.map { (tool: $0, index: min(index, pinnedWithoutPreview.count)) }
-        }
+        let destinations = allDestinations
+        let dropSlot = pinDragState.insertionIndex.flatMap { _ in pinDragState.draggingTool.map { CodyNovaDestination.tool($0) } }
+        let items = displayedDestinations(dropSlot: dropSlot)
+        let rightToLeft = layoutDirection == .rightToLeft
 
-        HStack(spacing: Self.slotSpacing) {
-            if let preview {
-                tabSlot(for: .home)
-                ForEach(Array(pinnedWithoutPreview.enumerated()), id: \.element) { index, tool in
-                    if preview.index == index { dropPreviewSlot(for: preview.tool) }
-                    tabSlot(for: .tool(tool))
+        GeometryReader { proxy in
+            let geometry = CodyNovaBarGeometry(bounds: CGRect(origin: .zero, size: proxy.size),
+                                              rightToLeft: rightToLeft)
+            let globalGeometry = CodyNovaBarGeometry(bounds: proxy.frame(in: .global), rightToLeft: rightToLeft)
+            let row = geometry.row(count: items.count)
+            HStack(spacing: CodyNovaBarGeometry.spacing) {
+                ForEach(items) { destination in
+                    tabSlot(for: destination, width: geometry.slotWidth(count: items.count),
+                            isDropSlot: destination == dropSlot, geometry: globalGeometry)
                 }
-                if preview.index == pinnedWithoutPreview.count { dropPreviewSlot(for: preview.tool) }
-                tabSlot(for: .more)
-            } else {
-                ForEach(items) { tabSlot(for: $0) }
             }
-        }
-        .frame(height: Self.barHeight)
-        .background {
-            if isScrubbing, rowWidth > 0 {
-                scrubbingDroplet
-                    .position(x: scrubX, y: Self.barHeight / 2)
-                    .allowsHitTesting(false)
-                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+            .frame(height: Self.barHeight)
+            .background {
+                if isScrubbing {
+                    scrubbingDroplet
+                        .position(x: scrubX - row.minX, y: Self.barHeight / 2)
+                        .allowsHitTesting(false)
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                }
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(scrubGesture(items: destinations, geometry: geometry))
+            .position(x: row.midX, y: row.midY)
         }
         .coordinateSpace(name: "novaTabBarSpace")
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { newWidth in
-            if abs(newWidth - rowWidth) > 0.5 {
-                rowWidth = newWidth
+        .frame(height: Self.barHeight)
+        .onGeometryChange(for: CodyNovaBarGeometry.self) {
+            CodyNovaBarGeometry(bounds: $0.frame(in: .global), rightToLeft: rightToLeft)
+        } action: {
+            pinDragState.updateBarGeometry($0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, Self.bottomPadding)
+        .onChange(of: scrubTracking) { tracking in
+            if !tracking, isScrubbing {
+                // A cancelled recognizer resets GestureState without calling onEnded.
+                Task { @MainActor in
+                    await Task.yield()
+                    if !scrubTracking { finishScrub(select: nil) }
+                }
             }
         }
-        .simultaneousGesture(scrubGesture(items: items))
-        .padding(.horizontal, 8)
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.barHeight)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-            pinDragState.tabBarFrame = $0
+        .onChange(of: pinDragState.draggingTool) { tool in
+            if tool != nil {
+                unpinMenuTool = nil
+                if isScrubbing { finishScrub(select: nil) }
+            }
         }
-        .padding(.bottom, Self.bottomPadding)
         .onDisappear {
-            pinDragState.tabBarFrame = .zero
-            pinDragState.tabFrames.removeAll()
+            pinDragState.updateBarGeometry(nil)
             isScrubbing = false
-            lastScrubIndex = nil
+            suppressesTabTap = false
             scrubHoveredDestination = nil
+            unpinMenuTool = nil
         }
         .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: tabStore.pinnedTools)
         .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isScrubbing)
     }
 
-    private func dropPreviewSlot(for tool: CodyNovaPinnedTool) -> some View {
-        ZStack {
-            Capsule()
-                .fill(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.06))
-                .frame(minWidth: Self.restingPillMinWidth, maxWidth: Self.restingPillWidth)
-                .frame(height: Self.restingPillHeight)
-            CodyIconView(systemName: tool.iconName, size: 27)
-                .opacity(0)
-        }
-        .frame(minWidth: Self.minSlotWidth, maxWidth: Self.maxSlotWidth)
-        .frame(height: Self.barHeight)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-            pinDragState.previewFrame = $0
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    private func displayedDestinations(dropSlot: CodyNovaDestination?) -> [CodyNovaDestination] {
+        let moving = dropSlot ?? pinLift.map { .tool($0.tool) }
+        let index = pinDragState.insertionIndex ?? pinLift?.insertionIndex
+        guard let moving, let index else { return allDestinations }
+        var items = allDestinations.filter { $0 != moving }
+        items.insert(moving, at: min(index + 1, items.count - 1))
+        return items
     }
 
     @ViewBuilder
-    private func tabSlot(for dest: CodyNovaDestination) -> some View {
+    private func tabSlot(for dest: CodyNovaDestination, width: CGFloat,
+                         isDropSlot: Bool, geometry: CodyNovaBarGeometry) -> some View {
         let isSelected = (selection == dest)
         let isVisuallyActive = isScrubbing ? (scrubHoveredDestination == dest) : isSelected
         let activity = dest == .tool(.subAgents) ? subAgentActivity : nil
         let showsActivity = activity != nil && !isScrubbing
 
         let capsuleLabel = ZStack {
+            if isDropSlot {
+                Capsule()
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.06))
+                    .opacity(pinDragState.revealsLandingIcon ? 0 : 1)
+            }
+            if case .tool(let tool) = dest, pinLift?.tool == tool, !isSelected {
+                restingMaterialPill
+            }
             if isSelected && !isScrubbing {
                 restingMaterialPill
                     .scaleEffect(x: showsActivity ? 1.04 : 1, y: showsActivity ? 1.08 : 1)
@@ -156,8 +164,9 @@ struct CodyNovaTabBar: View {
             tabIcon(for: dest, selected: isVisuallyActive)
                 .foregroundStyle(isVisuallyActive ? CodyColors.iconPrimary : CodyColors.iconSecondary)
                 .modifier(CodyTabActivityMark(activity: isScrubbing ? nil : activity))
+                .opacity(isDropSlot && !pinDragState.revealsLandingIcon ? 0 : 1)
         }
-        .frame(minWidth: Self.restingPillMinWidth, maxWidth: Self.restingPillWidth)
+        .frame(width: min(width, Self.restingPillWidth))
         .frame(height: Self.restingPillHeight)
         .background {
             if dest == .tool(.subAgents) {
@@ -171,7 +180,8 @@ struct CodyNovaTabBar: View {
         .contentShape(Capsule())
 
         let button = Button {
-            guard !isScrubbing, pinLift == nil else { return }
+            guard !isScrubbing, !suppressesTabTap, pinLift == nil, unpinMenuTool == nil,
+                  pinDragState.draggingTool == nil else { return }
             if isSelected {
                 onReselect?(dest)
             } else {
@@ -193,9 +203,9 @@ struct CodyNovaTabBar: View {
                     .offset(y: pinLift?.tool == tool && !reduceMotion
                             ? min(38, max(0, pinLift?.translation.height ?? 0)) : 0)
                     .modifier(PinnedTabEditingMotion(
-                        isEditing: pinDragState.draggingTool != nil && !reduceMotion
+                        isEditing: pinDragState.draggingTool != nil && pinDragState.flight == nil && !isDropSlot && !reduceMotion
                     ))
-                    .simultaneousGesture(unpinGesture(for: tool))
+                    .simultaneousGesture(pinnedToolGesture(for: tool, geometry: geometry))
                     .accessibilityAction(named: Text("Unpin from Tab Bar")) { unpin(tool) }
                     .popover(isPresented: Binding(
                         get: { unpinMenuTool == tool },
@@ -211,33 +221,51 @@ struct CodyNovaTabBar: View {
                 button
             }
         }
-        .frame(minWidth: Self.minSlotWidth, maxWidth: Self.maxSlotWidth)
-        .frame(height: Self.barHeight)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-            pinDragState.tabFrames[dest] = $0
-        }
+        .frame(width: width, height: Self.barHeight)
+        .allowsHitTesting(!isDropSlot)
+        .accessibilityHidden(isDropSlot)
     }
 
-    private func unpinGesture(for tool: CodyNovaPinnedTool) -> some Gesture {
+    private func pinnedToolGesture(for tool: CodyNovaPinnedTool, geometry: CodyNovaBarGeometry) -> some Gesture {
         LongPressGesture(minimumDuration: CodyMotion.longPressDuration,
                          maximumDistance: CodyMotion.longPressAllowableMovement)
             .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
             .updating($pinLift) { value, lift, transaction in
-                if case .second(true, let drag) = value, !isScrubbing, pinDragState.draggingTool == nil {
-                    transaction.animation = CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)
-                    lift = PinLift(tool: tool, translation: drag?.translation ?? .zero)
+                guard case .second(true, let drag) = value, !isScrubbing, pinDragState.draggingTool == nil else { return }
+                let translation = drag?.translation ?? .zero
+                let index = drag.flatMap {
+                    pinnedToolInsertion(at: $0.location, translation: translation, tool: tool, geometry: geometry)
                 }
+                if lift?.tool != tool || lift?.insertionIndex != index {
+                    transaction.animation = CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)
+                }
+                lift = PinLift(tool: tool, translation: translation, insertionIndex: index)
             }
             .onEnded { value in
                 guard !isScrubbing, pinDragState.draggingTool == nil else { return }
                 guard case .second(true, let drag) = value else { return }
+                suppressesTabTap = true
+                releaseTabTapSuppression()
                 let offset = drag?.translation ?? .zero
-                if offset.height > 28 && offset.height > abs(offset.width) {
+                let row = geometry.row(count: allDestinations.count)
+                if let drag, drag.location.y > row.maxY, offset.height > 28, offset.height > abs(offset.width) {
                     unpin(tool)
+                } else if let drag, let index = pinnedToolInsertion(at: drag.location, translation: offset,
+                                                                    tool: tool, geometry: geometry) {
+                    tabStore.pin(tool, at: index)
                 } else if hypot(offset.width, offset.height) < CodyMotion.longPressAllowableMovement {
                     unpinMenuTool = tool
                 }
             }
+    }
+
+    private func pinnedToolInsertion(at point: CGPoint, translation: CGSize, tool: CodyNovaPinnedTool,
+                                     geometry: CodyNovaBarGeometry) -> Int? {
+        let pinned = tabStore.pinnedTools
+        guard canStartScrub(translation), let source = pinned.firstIndex(of: tool),
+              case .insertion(let index, _) = geometry.drop(at: point, pinnedCount: pinned.count, sourceIndex: source,
+                                                           capacity: CodyNovaTabStore.maxPinnedCount) else { return nil }
+        return index
     }
 
     private func unpinMenuButton(for tool: CodyNovaPinnedTool) -> some View {
@@ -295,44 +323,56 @@ struct CodyNovaTabBar: View {
         }
     }
 
-    private func scrubGesture(items: [CodyNovaDestination]) -> some Gesture {
+    private func scrubGesture(items: [CodyNovaDestination], geometry: CodyNovaBarGeometry) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .named("novaTabBarSpace"))
+            .updating($scrubTracking) { value, tracking, _ in
+                guard pinLift == nil, pinDragState.draggingTool == nil else { return }
+                if tracking || canStartScrub(value.translation) { tracking = true }
+            }
             .onChanged { value in
-                let count = items.count
-                guard rowWidth > 0, count > 0, pinLift == nil, pinDragState.draggingTool == nil else { return }
+                guard pinLift == nil, pinDragState.draggingTool == nil else { return }
                 if !isScrubbing {
-                    guard abs(value.translation.width) >= 10,
-                          abs(value.translation.width) >= abs(value.translation.height) * 0.75 else {
-                        return
-                    }
+                    guard canStartScrub(value.translation) else { return }
                     isScrubbing = true
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    suppressesTabTap = true
+                    scrubFeedback.prepare()
                 }
-
-                let slotWidth = rowWidth / CGFloat(count)
-                let clampedX = min(max(value.location.x, slotWidth / 2), rowWidth - slotWidth / 2)
-                scrubX = clampedX
-
-                let idx = min(max(Int(clampedX / slotWidth), 0), count - 1)
-                if idx != lastScrubIndex {
-                    lastScrubIndex = idx
-                    scrubHoveredDestination = items[idx]
-                    UISelectionFeedbackGenerator().selectionChanged()
-                }
-            }
-            .onEnded { _ in
-                if isScrubbing {
-                    let target = scrubHoveredDestination
-                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
-                        isScrubbing = false
-                    }
-                    lastScrubIndex = nil
-                    scrubHoveredDestination = nil
-                    if let target, target != selection {
-                        select(target)
-                    }
+                guard let index = geometry.nearestSlot(to: value.location.x, count: items.count) else { return }
+                let first = geometry.slot(at: 0, count: items.count).midX
+                let last = geometry.slot(at: items.count - 1, count: items.count).midX
+                scrubX = min(max(value.location.x, min(first, last)), max(first, last))
+                let target = items[index]
+                if target != scrubHoveredDestination {
+                    scrubHoveredDestination = target
+                    scrubFeedback.selectionChanged()
                 }
             }
+            .onEnded { value in
+                guard isScrubbing else { return }
+                let index = geometry.nearestSlot(to: value.location.x, count: items.count)
+                let target = index.map { items[$0] }
+                finishScrub(select: pinLift == nil && pinDragState.draggingTool == nil ? target : nil)
+            }
+    }
+
+    private func canStartScrub(_ translation: CGSize) -> Bool {
+        abs(translation.width) >= 10 && abs(translation.width) >= abs(translation.height)
+    }
+
+    private func finishScrub(select target: CodyNovaDestination?) {
+        withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+            isScrubbing = false
+            scrubHoveredDestination = nil
+        }
+        if let target, target != selection { select(target) }
+        releaseTabTapSuppression()
+    }
+
+    private func releaseTabTapSuppression() {
+        Task { @MainActor in
+            await Task.yield()
+            if !isScrubbing { suppressesTabTap = false }
+        }
     }
 
     private func select(_ dest: CodyNovaDestination) {

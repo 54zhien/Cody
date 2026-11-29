@@ -15,9 +15,11 @@ struct NovaExploreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("cody.nova.hasPinnedExploreTool") private var hasPinnedExploreTool = false
     @State private var didTriggerPull = false
     @State private var searchText = ""
+    @State private var showsPinLimit = false
     @FocusState private var searchFocused: Bool
 
     private var columns: [GridItem] {
@@ -57,7 +59,7 @@ struct NovaExploreView: View {
     }
 
     var body: some View {
-        let isDraggingCard = pinDragState.hasLiftedCard
+        let isDraggingCard = pinDragState.draggingTool != nil
         Group {
             if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
                 exploreScrollView
@@ -97,12 +99,36 @@ struct NovaExploreView: View {
             }
         }
         .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .overlay(alignment: .bottom) {
+            if pinDragState.isDropBarFull {
+                Text("Tab bar is full. Unpin a tool to make room.")
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(CodyColors.bgPrimary, in: Capsule())
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, bottomClearance + 12)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .alert("Tab bar is full", isPresented: $showsPinLimit) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Unpin a tool to make room.")
+        }
         .onChange(of: tabStore.pinnedTools) { [previous = tabStore.pinnedTools] current in
             if current.contains(where: { !previous.contains($0) }) { hasPinnedExploreTool = true }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { pinDragState.reset() }
         }
         .onDisappear {
             pinDragState.reset()
             pinDragState.cardFrames.removeAll()
+            pinDragState.cardIconFrames.removeAll()
         }
     }
 
@@ -216,9 +242,11 @@ struct NovaExploreView: View {
 
     private func toolCard(_ tool: CodyNovaPinnedTool) -> some View {
         let isPinned = tabStore.isPinned(tool)
-        let isBeingDragged = pinDragState.draggingTool == tool && pinDragState.hasLiftedCard
+        let isBeingDragged = pinDragState.draggingTool == tool
 
-        return NovaExploreCardBody(tool: tool, isPinned: isPinned)
+        return NovaExploreCardBody(tool: tool, isPinned: isPinned, onIconFrame: {
+            pinDragState.cardIconFrames[tool] = $0
+        })
             .opacity(isBeingDragged ? 0.0 : 1.0)
             .background {
                 if isBeingDragged {
@@ -230,13 +258,16 @@ struct NovaExploreView: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                 pinDragState.cardFrames[tool] = $0
             }
-            .onDisappear { pinDragState.cardFrames[tool] = nil }
+            .onDisappear {
+                pinDragState.cardFrames[tool] = nil
+                pinDragState.cardIconFrames[tool] = nil
+            }
             .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isBeingDragged)
             .overlay {
                 // UIKit scroll-safe tap + long-press-and-drag recognizer:
                 // - Immediate vertical swipe passes straight through to UIScrollView (zero scroll lock).
                 // - Short tap opens the tool.
-                // - Holding enters editing. Movement then lifts the card into the drag overlay.
+                // - Holding lifts the card, and dragging keeps it under the same finger.
                 NovaExploreCardGestureOverlay(
                     onTap: {
                         guard pinDragState.draggingTool == nil else { return }
@@ -244,21 +275,20 @@ struct NovaExploreView: View {
                         onSelectTool(tool)
                     },
                     onDragBegan: { point, frame in
-                        pinDragState.begin(tool: tool, at: point, frame: frame, order: tabStore.exploreOrder)
+                        let id = pinDragState.begin(tool: tool, at: point, frame: frame, order: tabStore.exploreOrder,
+                                                    allowsReordering: !isSearching)
+                        if id != nil { searchFocused = false }
+                        return id
                     },
-                    onDragChanged: { point in
-                        pinDragState.update(location: point, pinned: tabStore.pinnedTools,
-                                            reduceMotion: reduceMotion, allowsReordering: !isSearching)
-                        if pinDragState.hasLiftedCard { searchFocused = false }
+                    onDragChanged: { id, point in
+                        pinDragState.update(id: id, location: point, pinned: tabStore.pinnedTools,
+                                            reduceMotion: reduceMotion)
                     },
-                    onDragEnded: { point in
-                        pinDragState.end(at: point, in: tabStore, reduceMotion: reduceMotion,
-                                         allowsReordering: !isSearching)
+                    onDragEnded: { id, point in
+                        pinDragState.end(id: id, at: point, in: tabStore, reduceMotion: reduceMotion)
                     },
-                    onDragCancelled: {
-                        if pinDragState.draggingTool == tool {
-                            pinDragState.cancel(reduceMotion: reduceMotion)
-                        }
+                    onDragCancelled: { id in
+                        pinDragState.cancel(id: id, reduceMotion: reduceMotion)
                     }
                 )
             }
@@ -272,20 +302,14 @@ struct NovaExploreView: View {
             }
             .accessibilityAction(named: isPinned ? Text("Unpin from Tab Bar") : Text("Pin to Tab Bar")) {
                 withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
-                    tabStore.togglePin(tool)
+                    if !tabStore.togglePin(tool) { showsPinLimit = true }
                 }
             }
     }
 
     private var footer: some View {
         VStack(spacing: CodySpacing.xsPlus) {
-            if let tool = pinDragState.draggingTool,
-               !tabStore.isPinned(tool), tabStore.pinnedTools.count >= CodyNovaTabStore.maxPinnedCount {
-                Text("Tab bar is full. Unpin a tool to make room.")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .multilineTextAlignment(.center)
-            } else if !hasPinnedExploreTool && tabStore.pinnedTools.count < CodyNovaTabStore.maxPinnedCount && !isSearching {
+            if !hasPinnedExploreTool && tabStore.pinnedTools.count < CodyNovaTabStore.maxPinnedCount && !isSearching {
                 Text("Long-press and drag an item to the tab bar to pin")
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(CodyColors.textTertiary)
@@ -336,15 +360,15 @@ struct NovaExploreView: View {
 /// immediate scroll movement and only claims the touch once held still for 0.35s.
 private struct NovaExploreCardGestureOverlay: UIViewRepresentable {
     let onTap: () -> Void
-    let onDragBegan: (CGPoint, CGRect) -> Void
-    let onDragChanged: (CGPoint) -> Void
-    let onDragEnded: (CGPoint) -> Void
-    let onDragCancelled: () -> Void
+    let onDragBegan: (CGPoint, CGRect) -> UUID?
+    let onDragChanged: (UUID, CGPoint) -> Void
+    let onDragEnded: (UUID, CGPoint) -> Void
+    let onDragCancelled: (UUID) -> Void
 
     final class Coordinator: NSObject {
         var parent: NovaExploreCardGestureOverlay
         private weak var suspendedPan: UIPanGestureRecognizer?
-        private var ownsDrag = false
+        private var dragID: UUID?
 
         init(parent: NovaExploreCardGestureOverlay) {
             self.parent = parent
@@ -363,7 +387,8 @@ private struct NovaExploreCardGestureOverlay: UIViewRepresentable {
             let location = recognizer.location(in: window)
             switch recognizer.state {
             case .began:
-                ownsDrag = true
+                guard let id = parent.onDragBegan(location, view.convert(view.bounds, to: window)) else { return }
+                dragID = id
                 // Stop only the parent pan after UIKit recognizes the hold.
                 // Changing the ScrollView's SwiftUI scroll state mid-touch can
                 // reset the gesture before the drag receives its release.
@@ -379,11 +404,10 @@ private struct NovaExploreCardGestureOverlay: UIViewRepresentable {
                     }
                     ancestor = candidate.superview
                 }
-                parent.onDragBegan(location, view.convert(view.bounds, to: window))
-            case .changed where ownsDrag:
-                parent.onDragChanged(location)
-            case .ended where ownsDrag:
-                parent.onDragEnded(location)
+            case .changed:
+                if let dragID { parent.onDragChanged(dragID, location) }
+            case .ended:
+                if let dragID { parent.onDragEnded(dragID, location) }
                 finishTracking(cancelled: false)
             case .cancelled, .failed:
                 finishTracking(cancelled: true)
@@ -393,11 +417,11 @@ private struct NovaExploreCardGestureOverlay: UIViewRepresentable {
         }
 
         func finishTracking(cancelled: Bool) {
-            guard ownsDrag else { return }
-            ownsDrag = false
+            guard let id = dragID else { return }
+            dragID = nil
             suspendedPan?.isEnabled = true
             suspendedPan = nil
-            if cancelled { parent.onDragCancelled() }
+            if cancelled { parent.onDragCancelled(id) }
         }
     }
 
@@ -439,6 +463,7 @@ private struct NovaExploreCardGestureOverlay: UIViewRepresentable {
 struct NovaExploreCardBody: View {
     let tool: CodyNovaPinnedTool
     let isPinned: Bool
+    var onIconFrame: ((CGRect) -> Void)? = nil
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -460,8 +485,11 @@ struct NovaExploreCardBody: View {
 
             Spacer(minLength: 0)
 
-            CodyExploreIconView(tool.exploreColorIcon, size: 34)
-                .accessibilityHidden(true)
+            if let onIconFrame {
+                artwork.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onIconFrame($0) }
+            } else {
+                artwork
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -475,6 +503,11 @@ struct NovaExploreCardBody: View {
                 .allowsHitTesting(false)
         }
         .contentShape(shape)
+    }
+
+    private var artwork: some View {
+        CodyExploreIconView(tool.exploreColorIcon, size: 34)
+            .accessibilityHidden(true)
     }
 }
 

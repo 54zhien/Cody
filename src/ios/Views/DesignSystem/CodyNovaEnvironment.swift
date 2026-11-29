@@ -157,7 +157,7 @@ final class CodyNovaTabStore: ObservableObject {
     private static let storageKey = "cody.nova.pinnedBottomTools.v1"
     private static let defaultPinned: [CodyNovaPinnedTool] = [.skills, .terminal, .files]
 
-    @Published var pinnedTools: [CodyNovaPinnedTool] {
+    @Published private(set) var pinnedTools: [CodyNovaPinnedTool] {
         didSet { persist() }
     }
 
@@ -173,7 +173,8 @@ final class CodyNovaTabStore: ObservableObject {
             exploreOrder = saved + CodyNovaPinnedTool.allCases.filter { !stored.contains($0) }
         }
         if let raw = UserDefaults.standard.stringArray(forKey: Self.storageKey) {
-            let decoded = raw.compactMap(CodyNovaPinnedTool.init(rawValue:))
+            var stored = Set<CodyNovaPinnedTool>()
+            let decoded = raw.compactMap(CodyNovaPinnedTool.init(rawValue:)).filter { stored.insert($0).inserted }
             self.pinnedTools = Array(decoded.prefix(Self.maxPinnedCount))
         } else {
             self.pinnedTools = Self.defaultPinned
@@ -184,17 +185,19 @@ final class CodyNovaTabStore: ObservableObject {
         pinnedTools.contains(tool)
     }
 
-    func pin(_ tool: CodyNovaPinnedTool, at index: Int? = nil) {
+    @discardableResult
+    func pin(_ tool: CodyNovaPinnedTool, at index: Int? = nil) -> Bool {
         let alreadyPinned = pinnedTools.contains(tool)
-        guard !alreadyPinned || index != nil else { return }
+        guard !alreadyPinned || index != nil else { return true }
         // Keep existing shortcuts when the bar is full. The user can remove
         // one explicitly before adding another.
-        guard alreadyPinned || pinnedTools.count < Self.maxPinnedCount else { return }
+        guard alreadyPinned || pinnedTools.count < Self.maxPinnedCount else { return false }
         var updated = pinnedTools.filter { $0 != tool }
         updated.insert(tool, at: min(max(0, index ?? updated.count), updated.count))
-        guard updated != pinnedTools else { return }
+        guard updated != pinnedTools else { return true }
         pinnedTools = updated
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        return true
     }
 
     func saveExploreOrder(_ order: [CodyNovaPinnedTool]) {
@@ -207,12 +210,12 @@ final class CodyNovaTabStore: ObservableObject {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
-    func togglePin(_ tool: CodyNovaPinnedTool) {
+    func togglePin(_ tool: CodyNovaPinnedTool) -> Bool {
         if isPinned(tool) {
             unpin(tool)
-        } else {
-            pin(tool)
+            return true
         }
+        return pin(tool)
     }
 
     private func persist() {
@@ -220,67 +223,115 @@ final class CodyNovaTabStore: ObservableObject {
     }
 }
 
-/// Coordinates long-press drag-and-drop pinning from Explore cards directly onto the bottom Nova tab bar.
+/// Only the floating preview observes pointer movement.
+@MainActor
+final class CodyNovaDragPosition: ObservableObject {
+    @Published var cardCenter = CGPoint.zero
+}
+
+struct CodyNovaPinFlight: Equatable {
+    static let duration: TimeInterval = 0.46
+    static let handoffDuration: TimeInterval = 0.09
+
+    let id: UUID
+    let start: CGPoint
+    let end: CGPoint
+    let beganAt: Date
+
+    var handoffDelay: TimeInterval { Self.duration - Self.handoffDuration }
+
+    func progress(at date: Date) -> CGFloat {
+        CGFloat(min(1, max(0, date.timeIntervalSince(beganAt) / Self.duration)))
+    }
+
+    func location(at progress: CGFloat) -> CGPoint {
+        let remaining = (1 - progress) * (1 - progress)
+        let t = 1 - remaining
+        let dx = end.x - start.x
+        let rise = min(52, max(18, hypot(dx, end.y - start.y) * 0.26))
+        let control = CGPoint(x: start.x + dx * 0.30, y: min(start.y, end.y) - rise)
+        return CGPoint(x: remaining * remaining * start.x + 2 * remaining * t * control.x + t * t * end.x,
+                       y: remaining * remaining * start.y + 2 * remaining * t * control.y + t * t * end.y)
+    }
+}
+
 @MainActor
 final class CodyNovaPinDragState: ObservableObject {
     @Published private(set) var draggingTool: CodyNovaPinnedTool?
-    @Published private(set) var dragLocation: CGPoint = .zero
-    @Published private(set) var hasLiftedCard = false
     @Published private(set) var previewOrder: [CodyNovaPinnedTool]?
-    @Published private(set) var insertionIndex: Int?
-    @Published private(set) var landingFrame: CGRect?
-    @Published private(set) var isLandingOnBar = false
-    var tabBarFrame: CGRect = .zero
-    var tabFrames: [CodyNovaDestination: CGRect] = [:]
-    var previewFrame: CGRect = .zero
-    var cardFrames: [CodyNovaPinnedTool: CGRect] = [:]
-    private var sourceFrame: CGRect = .zero
-    private var initialTouch: CGPoint = .zero
+    @Published private(set) var drop = CodyNovaBarGeometry.Drop.outside
+    @Published private(set) var returnFrame: CGRect?
+    @Published private(set) var flight: CodyNovaPinFlight?
+    @Published private(set) var revealsLandingIcon = false
 
-    var previewLocation: CGPoint {
-        guard !isHoveringTabBar, !sourceFrame.isEmpty else { return dragLocation }
-        return CGPoint(x: sourceFrame.midX + dragLocation.x - initialTouch.x,
-                       y: sourceFrame.midY + dragLocation.y - initialTouch.y)
-    }
+    let position = CodyNovaDragPosition()
+    var cardFrames: [CodyNovaPinnedTool: CGRect] = [:]
+    var cardIconFrames: [CodyNovaPinnedTool: CGRect] = [:]
+    private(set) var sourceFrame: CGRect = .zero
+    private(set) var sourceIconOffset: CGSize = .zero
+    private var barGeometry: CodyNovaBarGeometry?
+    private var sessionID: UUID?
+    private var initialTouch: CGPoint = .zero
+    private var allowsReordering = false
     private let crossingFeedback = UIImpactFeedbackGenerator(style: .light)
 
-    var isHoveringTabBar: Bool { insertionIndex != nil }
-
-    func begin(tool: CodyNovaPinnedTool, at location: CGPoint, frame: CGRect, order: [CodyNovaPinnedTool]) {
-        guard draggingTool == nil else { return }
-        sourceFrame = cardFrames[tool] ?? frame
-        initialTouch = location
-        dragLocation = location
-        previewOrder = order
-        draggingTool = tool
-        crossingFeedback.prepare()
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    var insertionIndex: Int? {
+        guard case .insertion(let index, _) = drop else { return nil }
+        return index
     }
 
-    func update(location: CGPoint, pinned: [CodyNovaPinnedTool], reduceMotion: Bool, allowsReordering: Bool) {
-        guard let tool = draggingTool, landingFrame == nil else { return }
-        if !hasLiftedCard {
-            let travel = hypot(location.x - initialTouch.x, location.y - initialTouch.y)
-            guard travel >= 6 else { return }
-            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
-                hasLiftedCard = true
+    var isHoveringTabBar: Bool { insertionIndex != nil }
+    var isDropBarFull: Bool { drop == .full }
+
+    func updateBarGeometry(_ geometry: CodyNovaBarGeometry?) {
+        if self.barGeometry != geometry, flight != nil { reset() }
+        self.barGeometry = geometry
+    }
+
+    func begin(tool: CodyNovaPinnedTool, at location: CGPoint, frame: CGRect,
+               order: [CodyNovaPinnedTool], allowsReordering: Bool) -> UUID? {
+        guard sessionID == nil else { return nil }
+        let id = UUID()
+        sessionID = id
+        self.allowsReordering = allowsReordering
+        sourceFrame = cardFrames[tool] ?? frame
+        let icon = cardIconFrames[tool]
+        sourceIconOffset = CGSize(width: (icon?.midX ?? sourceFrame.midX) - sourceFrame.midX,
+                                  height: (icon?.midY ?? sourceFrame.midY) - sourceFrame.midY)
+        initialTouch = location
+        position.cardCenter = CGPoint(x: sourceFrame.midX, y: sourceFrame.midY)
+        previewOrder = order
+        draggingTool = tool
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        crossingFeedback.prepare()
+        return id
+    }
+
+    func update(id: UUID, location: CGPoint, pinned: [CodyNovaPinnedTool], reduceMotion: Bool) {
+        guard sessionID == id, let tool = draggingTool, returnFrame == nil, flight == nil else { return }
+        position.cardCenter = CGPoint(x: sourceFrame.midX + location.x - initialTouch.x,
+                                      y: sourceFrame.midY + location.y - initialTouch.y)
+        let next = barGeometry?.drop(at: location, pinnedCount: pinned.count,
+                                     sourceIndex: pinned.firstIndex(of: tool),
+                                     capacity: CodyNovaTabStore.maxPinnedCount) ?? .outside
+        if next != drop {
+            let previous = drop
+            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) { drop = next }
+            switch next {
+            case .full:
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                announce(AppLocalized("Tab bar is full. Unpin a tool to make room."))
+            case .insertion(let index, _):
+                if previous == .outside { crossingFeedback.impactOccurred() }
+                if UIAccessibility.isVoiceOverRunning {
+                    announce(String(format: AppLocalized("Pinned tabs, position %lld"), Int64(index + 1)))
+                }
+            case .outside:
+                if previous != .outside { announce(AppLocalized("Outside the tab bar")) }
             }
         }
-        dragLocation = location
-        let fits = pinned.contains(tool) || pinned.count < CodyNovaTabStore.maxPinnedCount
-        let hitsBar = fits && !tabBarFrame.isEmpty && tabBarFrame.insetBy(dx: -12, dy: -18).contains(location)
-        let isRTL = (tabFrames[.home]?.midX ?? 0) > (tabFrames[.more]?.midX ?? 0)
-        let newIndex = hitsBar ? pinned.filter { member in
-            guard member != tool, let frame = tabFrames[.tool(member)] else { return false }
-            return isRTL ? frame.midX > location.x : frame.midX < location.x
-        }.count : nil
-        if newIndex != insertionIndex {
-            if insertionIndex == nil && newIndex != nil { crossingFeedback.impactOccurred() }
-            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
-                insertionIndex = newIndex
-            }
-        }
-        guard newIndex == nil, allowsReordering, var order = previewOrder,
+
+        guard next == .outside, allowsReordering, var order = previewOrder,
               let target = order.first(where: { $0 != tool && cardFrames[$0]?.contains(location) == true }),
               let from = order.firstIndex(of: tool), let to = order.firstIndex(of: target),
               let frame = cardFrames[target],
@@ -289,54 +340,73 @@ final class CodyNovaPinDragState: ObservableObject {
         order.remove(at: from)
         order.insert(tool, at: to)
         withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { previewOrder = order }
-    }
-
-    func end(at location: CGPoint, in store: CodyNovaTabStore, reduceMotion: Bool, allowsReordering: Bool) {
-        guard let tool = draggingTool, landingFrame == nil else { return }
-        update(location: location, pinned: store.pinnedTools, reduceMotion: reduceMotion, allowsReordering: allowsReordering)
-        guard hasLiftedCard else { reset(); return }
-        if let insertionIndex {
-            let target = previewFrame.isEmpty ? (tabFrames[.more] ?? tabBarFrame) : previewFrame
-            store.pin(tool, at: insertionIndex)
-            settle(at: target, intoBar: true, reduceMotion: reduceMotion)
-        } else if allowsReordering, let order = previewOrder, order != store.exploreOrder,
-                  cardFrames.values.contains(where: { $0.contains(location) }) {
-            store.saveExploreOrder(order)
-            settle(at: cardFrames[tool] ?? sourceFrame, intoBar: false, reduceMotion: reduceMotion)
-        } else {
-            cancel(reduceMotion: reduceMotion)
+        if UIAccessibility.isVoiceOverRunning {
+            announce(String(format: AppLocalized("Explore, position %lld"), Int64(to + 1)))
         }
     }
 
-    func cancel(reduceMotion: Bool) {
-        guard draggingTool != nil, landingFrame == nil else { return }
-        guard hasLiftedCard else { reset(); return }
-        settle(at: sourceFrame, intoBar: false, reduceMotion: reduceMotion)
+    func end(id: UUID, at location: CGPoint, in store: CodyNovaTabStore, reduceMotion: Bool) {
+        guard sessionID == id, let tool = draggingTool, returnFrame == nil, flight == nil else { return }
+        update(id: id, location: location, pinned: store.pinnedTools, reduceMotion: reduceMotion)
+        switch drop {
+        case .insertion(let index, let frame):
+            guard store.pin(tool, at: index) else { cancel(id: id, reduceMotion: reduceMotion); return }
+            guard !reduceMotion, !frame.isEmpty else { reset(); return }
+            let center = position.cardCenter
+            flight = CodyNovaPinFlight(
+                id: id, start: CGPoint(x: center.x + sourceIconOffset.width, y: center.y + sourceIconOffset.height),
+                end: CGPoint(x: frame.midX, y: frame.midY), beganAt: Date()
+            )
+        case .outside:
+            if allowsReordering, let order = previewOrder, order != store.exploreOrder,
+               cardFrames.values.contains(where: { $0.contains(location) }) {
+                store.saveExploreOrder(order)
+                settleBack(id: id, to: cardFrames[tool] ?? sourceFrame, reduceMotion: reduceMotion)
+            } else {
+                cancel(id: id, reduceMotion: reduceMotion)
+            }
+        case .full:
+            cancel(id: id, reduceMotion: reduceMotion)
+        }
     }
 
-    private func settle(at frame: CGRect, intoBar: Bool, reduceMotion: Bool) {
-        guard #available(iOS 17.0, *), !reduceMotion, !frame.isEmpty else {
-            reset()
-            return
-        }
+    func cancel(id: UUID, reduceMotion: Bool) {
+        guard sessionID == id, returnFrame == nil, flight == nil else { return }
+        settleBack(id: id, to: sourceFrame, reduceMotion: reduceMotion)
+    }
+
+    private func settleBack(id: UUID, to frame: CGRect, reduceMotion: Bool) {
+        guard #available(iOS 17.0, *), !reduceMotion, !frame.isEmpty else { reset(); return }
         withAnimation(CodyMotion.house, completionCriteria: .logicallyComplete) {
-            isLandingOnBar = intoBar
-            if !intoBar { insertionIndex = nil }
-            landingFrame = frame
+            drop = .outside
+            returnFrame = frame
         } completion: {
-            guard self.landingFrame != nil else { return }
-            self.reset()
+            if self.sessionID == id { self.reset() }
         }
+    }
+
+    func revealLandingIcon(id: UUID) {
+        guard flight?.id == id else { return }
+        withAnimation(.linear(duration: CodyNovaPinFlight.handoffDuration)) { revealsLandingIcon = true }
+    }
+
+    func finishFlight(id: UUID) {
+        if flight?.id == id { reset() }
     }
 
     func reset() {
+        sessionID = nil
         draggingTool = nil
-        hasLiftedCard = false
-        landingFrame = nil
-        isLandingOnBar = false
-        insertionIndex = nil
         previewOrder = nil
-        previewFrame = .zero
+        drop = .outside
+        returnFrame = nil
+        flight = nil
+        revealsLandingIcon = false
+    }
+
+    private func announce(_ text: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: text)
     }
 }
 

@@ -53,6 +53,14 @@ jobs:
           XCODE_VER=$(xcodebuild -version | awk 'NR==1 {print $2}')
           echo "version=$XCODE_VER" >> "$GITHUB_OUTPUT"
 
+      - name: Verify Nova tab bar geometry
+        run: |
+          set -euo pipefail
+          xcrun swiftc src/ios/Views/DesignSystem/CodyNovaBarGeometry.swift \
+            src/ios/CodyTests/Standalone/CodyNovaBarGeometryChecks.swift \
+            -o "$RUNNER_TEMP/cody-nova-bar-checks"
+          "$RUNNER_TEMP/cody-nova-bar-checks"
+
       - name: Ensure Metal Toolchain
         run: |
           set -euo pipefail

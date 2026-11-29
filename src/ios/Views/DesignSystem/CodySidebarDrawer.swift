@@ -4,6 +4,7 @@ import UIKit
 struct CodySidebarDrawer<Content: View, Drawer: View>: View {
     @Binding private var isOpen: Bool
     private let edgeDragEnabled: Bool
+    private let canStartEdgeDrag: () -> Bool
     private let content: Content
     private let drawer: Drawer
 
@@ -15,10 +16,12 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
 
     init(
         isOpen: Binding<Bool>, edgeDragEnabled: Bool,
+        canStartEdgeDrag: @escaping () -> Bool,
         @ViewBuilder content: () -> Content, @ViewBuilder drawer: () -> Drawer
     ) {
         _isOpen = isOpen
         self.edgeDragEnabled = edgeDragEnabled
+        self.canStartEdgeDrag = canStartEdgeDrag
         self.content = content()
         self.drawer = drawer()
     }
@@ -40,7 +43,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
             .background {
                 CodySidebarPanSurface(
                     isOpen: isOpen,
-                    canOpen: edgeDragEnabled,
+                    canOpen: { edgeDragEnabled && canStartEdgeDrag() },
                     onBegin: {
                         motion.interrupt()
                         dragStart = min(1, max(0, motion.progress))
@@ -239,7 +242,7 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
 
 private struct CodySidebarPanSurface: UIViewRepresentable {
     let isOpen: Bool
-    let canOpen: Bool
+    let canOpen: () -> Bool
     let onBegin: () -> Void
     let onMove: (CGFloat) -> Void
     let onEnd: (CGFloat, Bool) -> Void
@@ -302,7 +305,7 @@ private struct CodySidebarPanSurface: UIViewRepresentable {
             let origin = CGPoint(x: point.x - translation.x, y: point.y - translation.y)
             guard bounds.contains(origin) else { return false }
             if configuration.isOpen { return velocity.x < 0 }
-            return configuration.canOpen && velocity.x > 0 && origin.x < 24
+            return configuration.canOpen() && velocity.x > 0 && origin.x < 24
                 && origin.y >= 72 && origin.y <= bounds.height - 110
         }
 

@@ -36,7 +36,12 @@ extension ContentView {
     }
 
     var stackLayout: some View {
-        CodySidebarDrawer(isOpen: $isNovaDrawerOpen, edgeDragEnabled: !isSelecting && navigationPath.isEmpty) {
+        CodySidebarDrawer(
+            isOpen: $isNovaDrawerOpen,
+            edgeDragEnabled: !isSelecting && !novaKeyboard.isVisible && navigationPath.isEmpty
+                && (novaDestination != .more || novaExplorePath.isEmpty),
+            canStartEdgeDrag: { novaPinDragState.draggingTool == nil }
+        ) {
             novaTabShell {
                 novaDestinationContent
                     .accessibilityHidden(isNovaDrawerOpen)
@@ -69,13 +74,7 @@ extension ContentView {
                 }
             }
             .overlay {
-                if let tool = novaPinDragState.draggingTool, novaPinDragState.hasLiftedCard {
-                    NovaToolDragPreview(
-                        tool: tool,
-                        isPinned: novaTabStore.isPinned(tool),
-                        state: novaPinDragState
-                    )
-                }
+                NovaToolDragOverlay(tabStore: novaTabStore, state: novaPinDragState)
             }
             .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: showNovaTabBar)
     }
@@ -240,38 +239,89 @@ extension ContentView {
     }
 }
 
+private struct NovaToolDragOverlay: View {
+    let tabStore: CodyNovaTabStore
+    @ObservedObject var state: CodyNovaPinDragState
+
+    var body: some View {
+        if let tool = state.draggingTool {
+            GeometryReader { geometry in
+                let origin = geometry.frame(in: .global).origin
+                if let flight = state.flight {
+                    TimelineView(.animation) { context in
+                        let progress = flight.progress(at: context.date)
+                        let point = flight.location(at: progress)
+                        CodyIconView(systemName: tool.iconName, size: 27)
+                            .foregroundStyle(CodyColors.iconPrimary)
+                            .rotationEffect(.degrees(Double(1 - progress) * (flight.end.x < flight.start.x ? -8 : 8)))
+                            .scaleEffect(0.92 + 0.08 * progress)
+                            .position(x: point.x - origin.x, y: point.y - origin.y)
+                    }
+                    .opacity(state.revealsLandingIcon ? 0 : 1)
+                    .task(id: flight.id) {
+                        do {
+                            let elapsed = Date().timeIntervalSince(flight.beganAt)
+                            try await Task.sleep(for: .seconds(max(0, flight.handoffDelay - elapsed)))
+                            state.revealLandingIcon(id: flight.id)
+                            let remaining = CodyNovaPinFlight.duration - Date().timeIntervalSince(flight.beganAt)
+                            try await Task.sleep(for: .seconds(max(0, remaining)))
+                            state.finishFlight(id: flight.id)
+                        } catch {
+                            // The page or window geometry changed during the flight.
+                        }
+                    }
+                } else {
+                    NovaToolDragPreview(
+                        tool: tool,
+                        isPinned: tabStore.isPinned(tool),
+                        hovering: state.isHoveringTabBar,
+                        sourceFrame: state.sourceFrame,
+                        iconOffset: state.sourceIconOffset,
+                        returnFrame: state.returnFrame,
+                        origin: origin,
+                        position: state.position
+                    )
+                }
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 private struct NovaToolDragPreview: View {
     let tool: CodyNovaPinnedTool
     let isPinned: Bool
-    @ObservedObject var state: CodyNovaPinDragState
+    let hovering: Bool
+    let sourceFrame: CGRect
+    let iconOffset: CGSize
+    let returnFrame: CGRect?
+    let origin: CGPoint
+    @ObservedObject var position: CodyNovaDragPosition
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { geometry in
-            let origin = geometry.frame(in: .global).origin
-            let landing = state.landingFrame
-            let point = landing.map { CGPoint(x: $0.midX, y: $0.midY) } ?? state.previewLocation
-            let showsIcon = landing == nil ? state.isHoveringTabBar : state.isLandingOnBar
-            let width = state.cardFrames[tool]?.width ?? 164
+        let width = max(1, sourceFrame.width)
+        let height = max(1, sourceFrame.height)
+        let anchor = UnitPoint(x: 0.5 + iconOffset.width / width, y: 0.5 + iconOffset.height / height)
+        let center = returnFrame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? position.cardCenter
 
-            ZStack {
-                NovaExploreCardBody(tool: tool, isPinned: isPinned)
-                    .frame(width: width)
-                    .scaleEffect(showsIcon ? 0.24 : 1)
-                    .opacity(showsIcon ? 0 : 1)
-                    .shadow(color: .black.opacity(0.20), radius: 16, y: 8)
+        ZStack {
+            NovaExploreCardBody(tool: tool, isPinned: isPinned)
+                .frame(width: width)
+                .scaleEffect(hovering ? 0.28 : (reduceMotion || returnFrame != nil ? 1 : 1.035), anchor: anchor)
+                .opacity(hovering ? 0 : 1)
+                .shadow(color: .black.opacity(0.20), radius: 16, y: 8)
 
-                CodyIconView(systemName: tool.iconName, size: 27)
-                    .foregroundStyle(CodyColors.iconPrimary)
-                    .scaleEffect(showsIcon ? 1 : 0.65)
-                    .opacity(showsIcon ? 1 : 0)
-            }
-            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: showsIcon)
-            .position(x: point.x - origin.x, y: point.y - origin.y)
+            CodyIconView(systemName: tool.iconName, size: 27)
+                .foregroundStyle(CodyColors.iconPrimary)
+                .scaleEffect(hovering ? 0.92 : 0.68)
+                .opacity(hovering ? 1 : 0)
+                .offset(iconOffset)
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: hovering)
+        .position(x: center.x - origin.x, y: center.y - origin.y)
     }
 }
 
