@@ -1,4 +1,4 @@
-import Foundation
+import CoreGraphics
 
 /// The same layout drives the visible slots, hit testing and the landing frame.
 struct CodyNovaBarGeometry: Equatable, Sendable {
