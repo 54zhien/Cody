@@ -37048,6 +37048,22 @@
         }
       }
     },
+    "Replace %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代 %@"
+          }
+        }
+      }
+    },
     "Replaced by a newer question" : {
       "extractionState" : "manual",
       "localizations" : {

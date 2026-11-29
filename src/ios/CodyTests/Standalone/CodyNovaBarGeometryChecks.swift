@@ -16,6 +16,13 @@ enum CodyNovaBarGeometryChecks {
             == .insertion(0, bar.slot(at: 1, count: 3)))
 
         for geometry in [bar, rtl] {
+            let replace = geometry.slot(at: 2, count: 6)
+            let replacementPoint = CGPoint(x: replace.midX, y: replace.midY)
+            assert(geometry.drop(at: replacementPoint, pinnedCount: 4, sourceIndex: nil, capacity: 4,
+                                 allowsReplacement: true) == .replacement(1, replace))
+            let home = geometry.slot(at: 0, count: 6)
+            assert(geometry.drop(at: CGPoint(x: home.midX, y: home.midY), pinnedCount: 4,
+                                 sourceIndex: nil, capacity: 4, allowsReplacement: true) == .full)
             let firstPocket = geometry.slot(at: 1, count: 5)
             let secondPocket = geometry.slot(at: 2, count: 5)
             let first = CGPoint(x: firstPocket.midX, y: firstPocket.midY)

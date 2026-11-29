@@ -25,7 +25,6 @@ struct CodyNovaTabBar: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Namespace private var activeIndicatorNamespace
 
     private struct PinLift {
         var tool: CodyNovaPinnedTool
@@ -96,10 +95,10 @@ struct CodyNovaTabBar: View {
         }
         .coordinateSpace(name: "novaTabBarSpace")
         .frame(height: Self.barHeight)
-        .onGeometryChange(for: CodyNovaBarGeometry.self) {
-            CodyNovaBarGeometry(bounds: $0.frame(in: .global), rightToLeft: rightToLeft)
-        } action: {
-            pinDragState.updateBarGeometry($0)
+        .background {
+            NovaToolBarMarker(state: pinDragState, rightToLeft: rightToLeft)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .allowsHitTesting(false)
         }
         .padding(.horizontal, 8)
         .padding(.bottom, Self.bottomPadding)
@@ -119,7 +118,6 @@ struct CodyNovaTabBar: View {
             }
         }
         .onDisappear {
-            pinDragState.updateBarGeometry(nil)
             isScrubbing = false
             suppressesTabTap = false
             scrubHoveredDestination = nil
@@ -133,7 +131,8 @@ struct CodyNovaTabBar: View {
         let moving = dropSlot ?? pinLift.map { .tool($0.tool) }
         let index = pinDragState.insertionIndex ?? pinLift?.insertionIndex
         guard let moving, let index else { return allDestinations }
-        var items = allDestinations.filter { $0 != moving }
+        let replaced = pinDragState.replacingTool.map { CodyNovaDestination.tool($0) }
+        var items = allDestinations.filter { $0 != moving && $0 != replaced }
         items.insert(moving, at: min(index + 1, items.count - 1))
         return items
     }
@@ -158,7 +157,6 @@ struct CodyNovaTabBar: View {
             if isSelected && !isScrubbing {
                 restingMaterialPill
                     .scaleEffect(x: showsActivity ? 1.04 : 1, y: showsActivity ? 1.08 : 1)
-                    .matchedGeometryEffect(id: "novaRestingTabPill", in: activeIndicatorNamespace)
             }
 
             tabIcon(for: dest, selected: isVisuallyActive)
@@ -203,7 +201,7 @@ struct CodyNovaTabBar: View {
                     .offset(y: pinLift?.tool == tool && !reduceMotion
                             ? min(38, max(0, pinLift?.translation.height ?? 0)) : 0)
                     .modifier(PinnedTabEditingMotion(
-                        isEditing: pinDragState.draggingTool != nil && pinDragState.flight == nil && !isDropSlot && !reduceMotion
+                        isEditing: pinDragState.draggingTool != nil && !pinDragState.isFlying && !isDropSlot && !reduceMotion
                     ))
                     .simultaneousGesture(pinnedToolGesture(for: tool, geometry: geometry))
                     .accessibilityAction(named: Text("Unpin from Tab Bar")) { unpin(tool) }

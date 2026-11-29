@@ -6,6 +6,7 @@ struct CodyNovaBarGeometry: Equatable, Sendable {
         case outside
         case full
         case insertion(Int, CGRect)
+        case replacement(Int, CGRect)
     }
 
     static let spacing: CGFloat = 4
@@ -41,16 +42,19 @@ struct CodyNovaBarGeometry: Equatable, Sendable {
             abs(slot(at: $1, count: count).midX - x) }
     }
 
-    func drop(at point: CGPoint, pinnedCount: Int, sourceIndex: Int?, capacity: Int, previewing: Bool = false) -> Drop {
+    func drop(at point: CGPoint, pinnedCount: Int, sourceIndex: Int?, capacity: Int,
+              previewing: Bool = false, allowsReplacement: Bool = false) -> Drop {
         guard !bounds.isEmpty else { return .outside }
         let fits = sourceIndex != nil || pinnedCount < capacity
         let restingCount = pinnedCount + 2
         let proposedCount = restingCount + (fits && sourceIndex == nil ? 1 : 0)
-        // The bar grows when the placeholder appears. Before that, only the
-        // current row catches an incoming drag.
         let usableBounds = row(count: previewing ? proposedCount : restingCount)
         guard usableBounds.insetBy(dx: -8, dy: -14).contains(point) else { return .outside }
-        guard fits else { return .full }
+        if !fits {
+            guard allowsReplacement, let slotIndex = nearestSlot(to: point.x, count: restingCount),
+                  (1..<(restingCount - 1)).contains(slotIndex) else { return .full }
+            return .replacement(slotIndex - 1, slot(at: slotIndex, count: restingCount))
+        }
 
         // Ignore Home/More for insertion. Their halves resolve to the nearest
         // end of the customizable span, also when that span is mirrored.

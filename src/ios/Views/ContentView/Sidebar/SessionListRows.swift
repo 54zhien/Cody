@@ -47,17 +47,11 @@ struct SessionStackRow: View {
     let isRegeneratingTitle: Bool
     let inFolder: Bool
     let menuActions: SessionMenuActionChannel
-    let dragSessionID: String?
     var isHighlighted: Bool = false
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
-        HStack(spacing: 0) {
-            menuRow
-            if let dragSessionID {
-                SessionRowDragHandle(sessionID: dragSessionID)
-            }
-        }
+        menuRow
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
@@ -127,12 +121,7 @@ struct SessionSplitRow: View {
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
-        HStack(spacing: 0) {
-            menuRow
-            if let menuSid {
-                SessionRowDragHandle(sessionID: menuSid)
-            }
-        }
+        menuRow
         .tag(session.id)
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
@@ -265,19 +254,5 @@ struct SessionMenuPreview: View {
             .frame(maxWidth: 248)
             .fixedSize(horizontal: true, vertical: true)
             .background(CodyColors.bgPrimary, in: RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-private struct SessionRowDragHandle: View {
-    let sessionID: String
-
-    var body: some View {
-        Image(systemName: "line.3.horizontal")
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(CodyColors.textTertiary)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-            .draggable(sessionID)
-            .accessibilityLabel("Move to Group")
     }
 }

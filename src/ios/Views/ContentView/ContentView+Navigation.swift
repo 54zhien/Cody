@@ -412,7 +412,7 @@ extension ContentView {
                 novaDestination = destination
             }
         default:
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+            withTransaction(Transaction(animation: nil)) {
                 novaDestination = destination
             }
         }

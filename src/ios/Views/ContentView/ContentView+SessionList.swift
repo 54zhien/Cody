@@ -100,9 +100,7 @@ extension ContentView {
     /// actually builds, so the lookups below are per visible row, not per
     /// session in the library.
     private func stackRow(_ sessionId: String, group: SidebarGroup) -> SessionStackRow {
-        let storedSession = sessionForRow(sessionId)
-        let session = storedSession ?? .missingRowPlaceholder(sessionId)
-        let dragSessionID = Self.isNewSessionId(sessionId) ? newSessionRealId : storedSession?.id
+        let session = sessionForRow(sessionId) ?? .missingRowPlaceholder(sessionId)
         return SessionStackRow(
             session: session,
             isActive: sessionIsRunning(sessionId),
@@ -112,7 +110,6 @@ extension ContentView {
             isRegeneratingTitle: regeneratingTitleSessionId == sessionId,
             inFolder: group.folderId != nil,
             menuActions: menuActions,
-            dragSessionID: dragSessionID,
             isHighlighted: novaDestination == .home && isSessionHighlighted(sessionId)
         )
     }
@@ -321,9 +318,7 @@ extension ContentView {
                 if isSearching {
                     novaHistoryHeader("Search Results")
                 } else if !chatGroups.isEmpty || !remoteDeviceSessions.isEmpty {
-                    sessionUnfileDropTarget {
-                        novaHistoryHeader("Chats", topPadding: 26)
-                    }
+                    novaHistoryHeader("Chats", topPadding: 26)
                 }
             }
             ForEach(Array(chatGroups.enumerated()), id: \.element.id) { index, group in
