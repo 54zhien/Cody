@@ -38,7 +38,7 @@ extension ContentView {
     var stackLayout: some View {
         CodySidebarDrawer(
             isOpen: $isNovaDrawerOpen,
-            edgeDragEnabled: !isSelecting && !novaKeyboard.isVisible && navigationPath.isEmpty
+            edgeDragEnabled: !isSelecting && navigationPath.isEmpty
                 && (novaDestination != .more || novaExplorePath.isEmpty),
             canStartEdgeDrag: { novaPinDragState.draggingTool == nil }
         ) {
