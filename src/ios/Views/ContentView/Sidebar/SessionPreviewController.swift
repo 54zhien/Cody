@@ -67,6 +67,10 @@ struct SessionPreviewOverlay: View {
                     } else {
                         expanded = true
                     }
+                    // Let the strip finish growing before the (synchronous)
+                    // excerpt read touches the main thread.
+                    try? await Task.sleep(for: .milliseconds(420))
+                    guard !Task.isCancelled else { return }
                     excerpts = ChatStore.shared.loadSessionMenuExcerpt(
                         sessionId: presentation.session.id, deviceId: presentation.session.remoteDeviceId)
                 }
