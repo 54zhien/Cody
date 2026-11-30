@@ -408,7 +408,7 @@ private struct AttachmentChip: View {
     /// thumbnailing a very large image file (Files app allows 100MB+ picks)
     /// never loads the full bytes into memory the way `Data(contentsOf:)` +
     /// the data-based `downsampleImage` would.
-    private static func downsampleImage(fileURL: URL, maxPixelSize: CGFloat) -> UIImage? {
+    nonisolated private static func downsampleImage(fileURL: URL, maxPixelSize: CGFloat) -> UIImage? {
         let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
         guard let source = CGImageSourceCreateWithURL(fileURL as CFURL, sourceOptions as CFDictionary) else {
             return nil
@@ -426,7 +426,7 @@ private struct AttachmentChip: View {
         return UIImage(cgImage: cgImage)
     }
 
-    private static func generateVideoThumbnail(from url: URL) -> UIImage? {
+    nonisolated private static func generateVideoThumbnail(from url: URL) -> UIImage? {
         let asset = AVAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
