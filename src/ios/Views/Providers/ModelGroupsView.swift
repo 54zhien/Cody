@@ -285,6 +285,8 @@ struct ModelGroupsView: View {
 // MARK: - Group Row
 
 private struct GroupRow: View {
+    @ScaledMetric(relativeTo: .caption) private var modalityIconSize: CGFloat = 13
+
     let group: ModelGroup
     @ObservedObject private var store = ProviderConfigStore.shared
 
@@ -339,12 +341,10 @@ private struct GroupRow: View {
     private func modalityIcon(_ modality: ModelModality) -> some View {
         switch modality {
         case .videoOutput:
-            Image(systemName: "video.badge.plus")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyCategoryTint.blue.color)
+            CodyIconView(.videoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Video generation"))
         case .imageOutput:
-            Image(systemName: "photo.badge.plus")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyCategoryTint.blue.color)
+            CodyIconView(.photoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Image generation"))
         case .audioOutput:
             Image(systemName: "speaker.wave.2")
@@ -355,20 +355,17 @@ private struct GroupRow: View {
                 .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Speech transcription"))
         case .videoInput:
-            Image(systemName: "video")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
+            CodyIconView(.videoCamera, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Video input"))
         case .imageInput:
-            Image(systemName: "photo")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
+            CodyIconView(.photo, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Image input"))
         case .pdfInput:
             Image(systemName: "doc")
                 .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("PDF input"))
         case .textOutput:
-            Image(systemName: "text.alignleft")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
+            CodyIconView(.textAlignLeft, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Text generation"))
         default:
             EmptyView()

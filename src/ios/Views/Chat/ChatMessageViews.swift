@@ -297,8 +297,7 @@ struct ChatMessageRow: View {
                         .scaleEffect(0.6)
                         .frame(width: 12, height: 12)
                 } else {
-                    Image(systemName: "arrow.down.right.and.arrow.up.left")
-                        .font(.system(size: 10))
+                    CodyIconView(.collapse, size: 10)
                 }
                 SearchHighlightText(message.content, key: searchKey())
                     .font(.system(size: 12, weight: .medium))
@@ -402,8 +401,7 @@ struct ChatMessageRow: View {
                                 Button {
                                     onWithdraw()
                                 } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.system(size: 22))
+                                    CodyIconView(.closeCircleFilled, size: 22)
                                         .foregroundStyle(CodyColors.statusErrorText)
                                 }
                                 .accessibilityLabel(Text("Remove queued message"))
@@ -433,7 +431,7 @@ struct ChatMessageRow: View {
                     Button {
                         onRetry()
                     } label: {
-                        Label("Retry", systemImage: "arrow.counterclockwise")
+                        Label("Retry", image: CodyIcon.restore.rawValue)
                     }
                 }
                 // [T-multi-select-share] Copy / Edit / Retry, a divider, then Share
@@ -713,8 +711,7 @@ struct ChatMessageRow: View {
     @ViewBuilder
     private func usageCapsule(_ usage: TokenUsage) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "speedometer")
-                .font(.system(size: 9))
+            CodyIconView(.speedometer, size: 10)
             Text(usageSummary(usage))
                 .font(.system(size: 10, design: .monospaced))
         }

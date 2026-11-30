@@ -195,8 +195,7 @@ struct HelperTranscriptPage: View {
                         Button {
                             childVM?.cancel()
                         } label: {
-                            Image(systemName: "stop.circle")
-                                .font(.system(size: 17, weight: .semibold))
+                            CodyIconView(.stopCircle, size: 17)
                                 .foregroundStyle(.red)
                         }
                         .accessibilityLabel(AppLocalized("Stop"))

@@ -388,8 +388,7 @@ private struct AttachmentChip: View {
                 .modifier(ComposerAttachmentTileSurface())
                 .overlay(alignment: .bottomLeading) {
                     if isVideo {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 10))
+                        CodyIconView(.play, size: 11)
                             .foregroundStyle(CodyColors.interactivePrimaryLabel)
                             .padding(CodySpacing.xs)
                             .background(Circle().fill(CodyColors.interactivePrimaryBg))

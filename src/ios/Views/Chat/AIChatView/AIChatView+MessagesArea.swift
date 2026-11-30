@@ -254,8 +254,7 @@ extension AIChatView {
     /// Shared label style for the floating scroll buttons (up / down).
     /// Surface lives in `FloatingCircleButtonSurface` (glass on iOS 26+).
     private func scrollFloatingButtonLabel(_ systemName: String) -> some View {
-        Image(systemName: systemName)
-            .font(.system(size: 14, weight: .semibold))
+        CodyIconView(systemName: systemName, size: 15, fallbackWeight: .semibold)
             .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
             .frame(width: 36, height: 36)
             .modifier(FloatingCircleButtonSurface())

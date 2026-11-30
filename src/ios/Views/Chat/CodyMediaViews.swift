@@ -517,8 +517,7 @@ struct AsyncVideoTile: View {
                     attachmentPlaceholderTile(icon: "film", size: tileSize)
                 }
 
-                Image(systemName: "play.fill")
-                    .font(.system(size: 10))
+                CodyIconView(.play, size: 11)
                     .foregroundStyle(.white)
                     .padding(4)
                     .background(.black.opacity(0.5))
@@ -735,8 +734,7 @@ private struct CodyImageView: View {
                 if loadAttempt > 0 {
                     ProgressView()
                 } else {
-                    Image(systemName: "photo")
-                        .font(.system(size: 28))
+                    CodyIconView(.photo, size: 28)
                 }
                 Text(url.lastPathComponent)
                     .lineLimit(1)

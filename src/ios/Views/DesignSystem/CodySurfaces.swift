@@ -104,8 +104,7 @@ struct CodyListIconBadge: View {
     }
 
     private func badge<S: InsettableShape>(in shape: S) -> some View {
-        Image(systemName: systemImage)
-            .font(.system(size: 13, weight: .semibold))
+        CodyIconView(systemName: systemImage, size: 14, fallbackWeight: .semibold)
             .foregroundStyle(tint?.color ?? CodyColors.iconPrimary)
             .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
             .background(shape.fill(CodyColors.bgListIcon))

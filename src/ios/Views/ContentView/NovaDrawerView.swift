@@ -326,7 +326,7 @@ extension ContentView {
         }
         #if DEBUG
         Button(action: toggleDebugScreenAwake) {
-            Label("Keep Screen Awake", systemImage: keepScreenAwake ? "checkmark.circle.fill" : "sun.max")
+            Label("Keep Screen Awake", image: (keepScreenAwake ? CodyIcon.checkCircleFilled : .sun).rawValue)
         }
         #endif
     }

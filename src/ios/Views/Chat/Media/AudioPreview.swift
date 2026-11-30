@@ -106,9 +106,8 @@ struct CodyAudioPreviewView: View {
             Button {
                 showSavePicker = true
             } label: {
-                Image(systemName: "square.and.arrow.down")
+                CodyIconView(.download, size: 18)
                     .offset(y: -1)
-                    .font(.body.weight(.semibold))
                     .foregroundStyle(ChatColors.primaryText)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
@@ -237,8 +236,7 @@ struct CodyAudioPreviewView: View {
             .buttonStyle(.plain)
 
             Button { player.togglePlayPause() } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 44, weight: .medium))
+                CodyIconView(player.isPlaying ? .pause : .play, size: 44)
                     .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
             }
             .buttonStyle(.plain)
@@ -275,8 +273,7 @@ struct CodyAudioPreviewView: View {
                             ? Color.white.opacity(0.2)
                             : Color(UIColor.secondarySystemBackground))
                         .frame(width: 44, height: 44)
-                    Image(systemName: "speedometer")
-                        .font(.system(size: 22, weight: .medium))
+                    CodyIconView(.speedometer, size: 22)
                         .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
                         .frame(width: 44, height: 44)
                 }
@@ -305,8 +302,7 @@ struct CodyAudioPreviewView: View {
                             ? Color.white.opacity(0.2)
                             : Color(UIColor.secondarySystemBackground))
                         .frame(width: 44, height: 44)
-                    Image(systemName: "pip")
-                        .font(.system(size: 17, weight: .medium))
+                    CodyIconView(.pictureInPicture, size: 18)
                         .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
                 }
             }

@@ -665,7 +665,7 @@ struct MCPFormSheet: View {
             Button {
                 pairs.wrappedValue.append(KeyValue())
             } label: {
-                Label(AppLocalized("Add"), systemImage: "plus.circle")
+                Label(AppLocalized("Add"), image: CodyIcon.plusCircle.rawValue)
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(CodyColors.textAccent)
             }

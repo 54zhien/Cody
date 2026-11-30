@@ -72,6 +72,109 @@ enum CodyIcon: String, CaseIterable {
     case phone = "cody_phone"
     case minusCircle = "cody_minus_circle"
     case keyboard = "cody_keyboard"
+    case code = "cody_code"
+    case camera = "cody_camera"
+    case photo = "cody_photo"
+    case photos = "cody_photos"
+    case speakerMuted = "cody_speaker_muted"
+    case speakerQuiet = "cody_speaker_quiet"
+    case closeCircleFilled = "cody_close_circle_filled"
+    case pause = "cody_pause"
+    case pauseCircleFilled = "cody_pause_circle_filled"
+    case play = "cody_play"
+    case playCircleFilled = "cody_play_circle_filled"
+    case stopCircleFilled = "cody_stop_circle_filled"
+    case hourglass = "cody_hourglass"
+    case clock = "cody_clock"
+    case infoCircleFilled = "cody_info_circle_filled"
+    case lightbulb = "cody_lightbulb"
+    case sun = "cody_sun"
+    case speedometer = "cody_speedometer"
+    case download = "cody_download"
+    case upload = "cody_upload"
+    case expand = "cody_expand"
+    case collapse = "cody_collapse"
+    case playCircle = "cody_play_circle"
+    case stopCircle = "cody_stop_circle"
+    case closeCircle = "cody_close_circle"
+    case film = "cody_film"
+    case archiveBox = "cody_archive_box"
+    case cycle = "cody_cycle"
+    case restore = "cody_restore"
+    case arrowDownCircle = "cody_arrow_down_circle"
+    case arrowDownCircleFilled = "cody_arrow_down_circle_filled"
+    case arrowUpCircleFilled = "cody_arrow_up_circle_filled"
+    case routeSplit = "cody_route_split"
+    case viewport = "cody_viewport"
+    case bolt = "cody_bolt"
+    case boltCircle = "cody_bolt_circle"
+    case boltCheck = "cody_bolt_check"
+    case cloudAlert = "cody_cloud_alert"
+    case cloudCheck = "cody_cloud_check"
+    case cloudUpload = "cody_cloud_upload"
+    case cloudDownload = "cody_cloud_download"
+    case cloudSync = "cody_cloud_sync"
+    case docUpload = "cody_doc_upload"
+    case indentList = "cody_indent_list"
+    case braces = "cody_braces"
+    case monitor = "cody_monitor"
+    case pencilLine = "cody_pencil_line"
+    case link = "cody_link"
+    case key = "cody_key"
+    case memoryChip = "cody_memory_chip"
+    case lock = "cody_lock"
+    case hand = "cody_hand"
+    case handCircle = "cody_hand_circle"
+    case chatAdd = "cody_chat_add"
+    case chatWarning = "cody_chat_warning"
+    case chatQuestion = "cody_chat_question"
+    case questionCircle = "cody_question_circle"
+    case dictation = "cody_dictation"
+    case group = "cody_group"
+    case pieChart = "cody_pie_chart"
+    case brush = "cody_brush"
+    case numberCircle = "cody_number_circle"
+    case translate = "cody_translate"
+    case heart = "cody_heart"
+    case banknote = "cody_banknote"
+    case map = "cody_map"
+    case book = "cody_book"
+    case palette = "cody_palette"
+    case calendarCheck = "cody_calendar_check"
+    case unlock = "cody_unlock"
+    case pinOff = "cody_pin_off"
+    case paperclip = "cody_paperclip"
+    case textAlignLeft = "cody_text_align_left"
+    case plusCircle = "cody_plus_circle"
+    case alertMark = "cody_alert_mark"
+    case arrowDown = "cody_arrow_down"
+    case speakerPlain = "cody_speaker_plain"
+    case trashFilled = "cody_trash_filled"
+    case command = "cody_command"
+    case pictureInPicture = "cody_picture_in_picture"
+    case textBubble = "cody_text_bubble"
+    case shippingBox = "cody_shipping_box"
+    case folderShared = "cody_folder_shared"
+    case horizontalRange = "cody_horizontal_range"
+    case arrowUpToLine = "cody_arrow_up_to_line"
+    case arrowUpCircle = "cody_arrow_up_circle"
+    case percent = "cody_percent"
+    case repeatCycle = "cody_repeat_cycle"
+    case person = "cody_person"
+    case personFilled = "cody_person_filled"
+    case star = "cody_star"
+    case starFilled = "cody_star_filled"
+    case calendar = "cody_calendar"
+    case accountVerified = "cody_account_verified"
+    case mountains = "cody_mountains"
+    case cube = "cody_cube"
+    case folderMinus = "cody_folder_minus"
+    case keyOutline = "cody_key_outline"
+    case videoCamera = "cody_video_camera"
+    case photoGenerate = "cody_photo_generate"
+    case videoGenerate = "cody_video_generate"
+    case barChart = "cody_bar_chart"
+    case keyOff = "cody_key_off"
 
     /// Maps an existing SF Symbol name to its matching self-drawn vector SVG asset, if available.
     static func fromSystemName(_ systemName: String) -> CodyIcon? {
@@ -83,7 +186,7 @@ enum CodyIcon: String, CaseIterable {
         case "folder", "folder.fill": return .folder
         case "externaldrive.badge.plus", "folder.badge.plus": return .folderPlus
         case "terminal", "terminal.fill", "apple.terminal": return .terminal
-        case "puzzlepiece.extension", "puzzlepiece.extension.fill": return .skills
+        case "puzzlepiece.extension", "puzzlepiece.extension.fill", "puzzlepiece", "puzzlepiece.fill": return .skills
         case "square.stack.3d.up", "square.stack.3d.up.fill": return .mcp
         case "square.3.layers.3d": return .layers
         case "safari", "safari.fill", "globe", "globe.americas.fill", "globe.badge.chevron.backward": return .globe
@@ -94,7 +197,7 @@ enum CodyIcon: String, CaseIterable {
         case "cpu", "cpu.fill": return .cpu
         case "chart.line.uptrend.xyaxis": return .chart
         case "alarm", "alarm.fill": return .alarm
-        case "gearshape", "gearshape.fill": return .settings
+        case "gearshape", "gearshape.fill", "gear": return .settings
         case "slider.horizontal.3": return .sliders
         case "square.and.pencil": return .compose
         case "magnifyingglass": return .search
@@ -105,7 +208,7 @@ enum CodyIcon: String, CaseIterable {
         case "arrow.up": return .arrowUp
         case "stop.fill": return .stop
         case "ellipsis": return .ellipsis
-        case "doc.on.doc", "doc.on.clipboard": return .copy
+        case "doc.on.doc", "doc.on.clipboard", "doc.on.doc.fill", "document.on.clipboard": return .copy
         case "arrow.clockwise": return .refresh
         case "arrow.triangle.2.circlepath", "arrow.triangle.2.circlepath.circle.fill", "clock.arrow.circlepath": return .sync
         case "speaker.wave.2", "speaker.wave.2.fill": return .speaker
@@ -117,8 +220,8 @@ enum CodyIcon: String, CaseIterable {
         case "externaldrive", "externaldrive.fill", "externaldrive.badge.timemachine", "externaldrive.badge.questionmark": return .storage
         case "moon", "moon.stars": return .moon
         case "checkmark.shield", "checkmark.shield.fill": return .shieldCheck
-        case "doc.text", "doc.text.fill", "doc", "arrow.down.doc.fill": return .doc
-        case "bubble.left.and.bubble.right", "bubble.left.fill": return .chatBubbles
+        case "doc.text", "doc.text.fill", "doc", "arrow.down.doc.fill", "doc.fill", "doc.plaintext": return .doc
+        case "bubble.left.and.bubble.right", "bubble.left.fill", "bubble.left.and.bubble.right.fill", "bubble.left.and.text.bubble.right": return .chatBubbles
         case "chevron.forward", "chevron.right", "chevron.compact.right": return .chevronRight
         case "chevron.backward", "chevron.left": return .chevronLeft
         case "chevron.down": return .chevronDown
@@ -126,8 +229,8 @@ enum CodyIcon: String, CaseIterable {
         case "chevron.up.chevron.down": return .chevronUpDown
         case "waveform": return .waveform
         case "checkmark": return .check
-        case "checkmark.circle": return .checkCircle
-        case "checkmark.circle.fill": return .checkCircleFilled
+        case "checkmark.circle", "checkmark.seal": return .checkCircle
+        case "checkmark.circle.fill", "checkmark.seal.fill": return .checkCircleFilled
         case "exclamationmark.triangle", "exclamationmark.circle": return .warning
         case "exclamationmark.triangle.fill", "exclamationmark.circle.fill": return .warningFilled
         case "pencil": return .pencil
@@ -141,6 +244,109 @@ enum CodyIcon: String, CaseIterable {
         case "iphone": return .phone
         case "minus.circle", "minus.circle.fill": return .minusCircle
         case "keyboard": return .keyboard
+        case "chevron.left.forwardslash.chevron.right": return .code
+        case "camera": return .camera
+        case "photo": return .photo
+        case "photo.on.rectangle": return .photos
+        case "speaker.slash", "speaker.slash.fill": return .speakerMuted
+        case "speaker.wave.1", "speaker.wave.1.fill": return .speakerQuiet
+        case "xmark.circle.fill": return .closeCircleFilled
+        case "pause.fill": return .pause
+        case "pause.circle.fill": return .pauseCircleFilled
+        case "play.fill": return .play
+        case "play.circle.fill": return .playCircleFilled
+        case "stop.circle.fill": return .stopCircleFilled
+        case "hourglass": return .hourglass
+        case "clock": return .clock
+        case "info.circle.fill": return .infoCircleFilled
+        case "lightbulb", "lightbulb.fill": return .lightbulb
+        case "sun.max", "sun.max.fill": return .sun
+        case "speedometer": return .speedometer
+        case "square.and.arrow.down": return .download
+        case "tray.and.arrow.up": return .upload
+        case "arrow.up.left.and.arrow.down.right": return .expand
+        case "arrow.down.right.and.arrow.up.left": return .collapse
+        case "play.circle": return .playCircle
+        case "stop.circle": return .stopCircle
+        case "xmark.circle": return .closeCircle
+        case "film": return .film
+        case "archivebox", "archivebox.fill": return .archiveBox
+        case "arrow.2.squarepath": return .cycle
+        case "arrow.counterclockwise": return .restore
+        case "arrow.down.circle": return .arrowDownCircle
+        case "arrow.down.circle.fill": return .arrowDownCircleFilled
+        case "arrow.up.circle.fill": return .arrowUpCircleFilled
+        case "arrow.triangle.branch": return .routeSplit
+        case "aspectratio": return .viewport
+        case "bolt.fill", "bolt.horizontal.fill": return .bolt
+        case "bolt.horizontal.circle": return .boltCircle
+        case "bolt.badge.checkmark": return .boltCheck
+        case "exclamationmark.icloud": return .cloudAlert
+        case "checkmark.icloud", "checkmark.icloud.fill": return .cloudCheck
+        case "icloud.and.arrow.up": return .cloudUpload
+        case "icloud.and.arrow.down": return .cloudDownload
+        case "arrow.triangle.2.circlepath.icloud": return .cloudSync
+        case "doc.badge.arrow.up", "arrow.up.doc": return .docUpload
+        case "list.bullet.indent": return .indentList
+        case "curlybraces": return .braces
+        case "desktopcomputer": return .monitor
+        case "pencil.line": return .pencilLine
+        case "link": return .link
+        case "key.fill": return .key
+        case "memorychip", "memorychip.fill": return .memoryChip
+        case "lock.fill", "lock": return .lock
+        case "hand.raised.fill": return .hand
+        case "hand.raised.circle": return .handCircle
+        case "plus.bubble": return .chatAdd
+        case "exclamationmark.bubble": return .chatWarning
+        case "questionmark.bubble": return .chatQuestion
+        case "questionmark.circle": return .questionCircle
+        case "waveform.and.mic", "waveform.badge.mic": return .dictation
+        case "person.2", "person.2.fill": return .group
+        case "chart.pie", "chart.pie.fill": return .pieChart
+        case "paintbrush", "paintbrush.pointed.fill": return .brush
+        case "number.circle.fill": return .numberCircle
+        case "character.bubble": return .translate
+        case "heart.fill": return .heart
+        case "banknote.fill": return .banknote
+        case "map.fill": return .map
+        case "book.closed.fill": return .book
+        case "paintpalette.fill": return .palette
+        case "calendar.badge.checkmark": return .calendarCheck
+        case "lock.open", "lock.open.fill": return .unlock
+        case "pin.slash": return .pinOff
+        case "paperclip": return .paperclip
+        case "text.alignleft": return .textAlignLeft
+        case "plus.circle": return .plusCircle
+        case "exclamationmark": return .alertMark
+        case "arrow.down": return .arrowDown
+        case "speaker.fill": return .speakerPlain
+        case "trash.fill": return .trashFilled
+        case "command": return .command
+        case "pip": return .pictureInPicture
+        case "text.bubble": return .textBubble
+        case "shippingbox", "shippingbox.fill": return .shippingBox
+        case "folder.badge.person.crop": return .folderShared
+        case "arrow.left.and.right": return .horizontalRange
+        case "arrow.up.to.line": return .arrowUpToLine
+        case "arrow.up.circle": return .arrowUpCircle
+        case "percent": return .percent
+        case "repeat": return .repeatCycle
+        case "person": return .person
+        case "person.fill": return .personFilled
+        case "star": return .star
+        case "star.fill": return .starFilled
+        case "calendar": return .calendar
+        case "person.badge.shield.checkmark": return .accountVerified
+        case "mountain.2": return .mountains
+        case "cube": return .cube
+        case "folder.badge.minus": return .folderMinus
+        case "key": return .keyOutline
+        case "video": return .videoCamera
+        case "photo.badge.plus": return .photoGenerate
+        case "video.badge.plus": return .videoGenerate
+        case "chart.bar": return .barChart
+        case "key.slash": return .keyOff
         default: return nil
         }
     }

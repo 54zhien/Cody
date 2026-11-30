@@ -3,6 +3,8 @@ import SwiftUI
 /// Detail view for a single ProviderInstance.
 /// Allows editing label, managing credential, viewing/hiding models, and deleting.
 struct ProviderInstanceDetailView: View {
+    @ScaledMetric(relativeTo: .caption2) private var modalityIconSize: CGFloat = 12
+
     let instanceId: String
     @ObservedObject private var store = ProviderConfigStore.shared
     @Environment(\.dismiss) private var dismiss
@@ -1080,8 +1082,7 @@ struct ProviderInstanceDetailView: View {
         return HStack(spacing: 3) {
             // Input modalities (muted/secondary).
             if modality.contains(.imageInput) {
-                Image(systemName: "photo")
-                    .font(CodyTypography.labelSmall)
+                CodyIconView(.photo, size: modalityIconSize)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Image input"))
             }
@@ -1098,15 +1099,13 @@ struct ProviderInstanceDetailView: View {
                     .accessibilityLabel(AppLocalized("Audio input"))
             }
             if modality.contains(.videoInput) {
-                Image(systemName: "video")
-                    .font(CodyTypography.labelSmall)
+                CodyIconView(.videoCamera, size: modalityIconSize)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Video input"))
             }
             // Output modalities (tinted, generate-style glyphs).
             if modality.contains(.imageOutput) {
-                Image(systemName: "photo.badge.plus")
-                    .font(CodyTypography.labelSmall)
+                CodyIconView(.photoGenerate, size: modalityIconSize)
                     .foregroundStyle(CodyCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Image output"))
             }
@@ -1117,8 +1116,7 @@ struct ProviderInstanceDetailView: View {
                     .accessibilityLabel(AppLocalized("Audio output"))
             }
             if modality.contains(.videoOutput) {
-                Image(systemName: "video.badge.plus")
-                    .font(CodyTypography.labelSmall)
+                CodyIconView(.videoGenerate, size: modalityIconSize)
                     .foregroundStyle(CodyCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Video output"))
             }

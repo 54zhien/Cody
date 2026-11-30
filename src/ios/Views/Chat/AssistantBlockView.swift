@@ -443,8 +443,7 @@ struct ToolCapsuleView: View {
                 Button {
                     showBgHintAlert = true
                 } label: {
-                    Image(systemName: "info.circle.fill")
-                        .font(.system(size: 15))
+                    CodyIconView(.infoCircleFilled, size: 15)
                         .foregroundStyle(.yellow)
                 }
                 .buttonStyle(.plain)

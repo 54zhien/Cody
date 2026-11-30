@@ -210,8 +210,7 @@ struct MoveToSessionSheet: View {
 
     private func categoryBadge(systemName: String, color: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-        return Image(systemName: systemName)
-            .font(.system(size: 13, weight: .semibold))
+        return CodyIconView(systemName: systemName, size: 14, fallbackWeight: .semibold)
             .foregroundStyle(color)
             .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
             .background(shape.fill(CodyColors.bgListIcon))

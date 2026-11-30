@@ -480,8 +480,7 @@ struct SpeechPlayerControl: View {
         let tint = showFailureFlash
             ? CodyColors.statusErrorText
             : (state.isMuted ? CodyColors.iconSecondary : CodyCategoryTint.blue.color)
-        Image(systemName: state.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-            .font(.system(size: size, weight: .medium))
+        CodyIconView(state.isMuted ? .speakerMuted : .speaker, size: size)
             .foregroundStyle(tint)
             .overlay {
                 // Rotating 75° blue arc around the icon while synthesizing.
@@ -541,8 +540,7 @@ struct SpeechPlayerControl: View {
 
     private var volumeRow: some View {
         HStack(spacing: 8) {
-            Image(systemName: state.readAloudVolume <= 0 ? "speaker.fill" : "speaker.wave.1.fill")
-                .font(.system(size: 12, weight: .semibold))
+            CodyIconView(state.readAloudVolume <= 0 ? .speakerPlain : .speakerQuiet, size: 13)
                 .foregroundStyle(CodyColors.iconSecondary)
                 .frame(width: CodySpacing.lg)
                 .accessibilityHidden(true)

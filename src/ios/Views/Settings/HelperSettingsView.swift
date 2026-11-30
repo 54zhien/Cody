@@ -112,7 +112,7 @@ struct HelperSettingsView: View {
                 Button {
                     move(definition, by: 1)
                 } label: {
-                    Label("Move Down", systemImage: "arrow.down")
+                    Label("Move Down", image: CodyIcon.arrowDown.rawValue)
                 }
             }
         }

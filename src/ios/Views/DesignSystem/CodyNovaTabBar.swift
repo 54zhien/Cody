@@ -329,7 +329,7 @@ struct CodyNovaTabBar: View {
             unpinMenuTool = nil
             unpin(tool)
         } label: {
-            Label("Unpin from Tab Bar", systemImage: "pin.slash")
+            Label("Unpin from Tab Bar", image: CodyIcon.pinOff.rawValue)
                 .padding(CodySpacing.md)
         }
     }
@@ -695,13 +695,11 @@ private struct CodyTabActivityMark: ViewModifier {
                 .fill(CodyColors.iconAccent)
                 .frame(width: markSize, height: markSize)
         case .failed:
-            Image(systemName: "exclamationmark")
-                .font(.system(size: markSize, weight: .bold))
+            CodyIconView(.alertMark, size: markSize)
                 .foregroundStyle(CodyColors.statusErrorText)
         case .running:
             if reduceMotion {
-                Image(systemName: "hourglass")
-                    .font(.system(size: markSize, weight: .semibold))
+                CodyIconView(.hourglass, size: markSize)
                     .foregroundStyle(CodyColors.iconAccent)
             } else {
                 ProgressView()

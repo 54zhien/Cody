@@ -28,6 +28,8 @@ struct CodyVideoPlayerView: View {
     @State private var didNotifyFileReady = false
     @State private var didNotifyThumbnail = false
 
+    @ScaledMetric(relativeTo: .caption2) private var filmIconSize: CGFloat = 12
+
     var body: some View {
         if fileReady {
             videoContent
@@ -45,8 +47,7 @@ struct CodyVideoPlayerView: View {
                     Image(uiImage: thumb)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 48))
+                    CodyIconView(.playCircleFilled, size: 48)
                         .foregroundStyle(.white.opacity(0.9))
                         .shadow(radius: 4)
                 }
@@ -61,8 +62,7 @@ struct CodyVideoPlayerView: View {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(ChatColors.secondaryBg)
                     VStack(spacing: 8) {
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 48))
+                        CodyIconView(.playCircleFilled, size: 48)
                             .foregroundStyle(.secondary)
                         Text(url.lastPathComponent)
                             .lineLimit(1)
@@ -76,8 +76,7 @@ struct CodyVideoPlayerView: View {
 
             if thumbnail != nil {
                 HStack(spacing: 4) {
-                    Image(systemName: "film")
-                        .font(.caption2)
+                    CodyIconView(.film, size: filmIconSize)
                     Text(url.lastPathComponent)
                         .lineLimit(1)
                         .font(.caption)

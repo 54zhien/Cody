@@ -609,8 +609,7 @@ struct SidebarRowBadge: View {
     let tint: Color
 
     var body: some View {
-        Image(systemName: systemImage)
-            .font(.system(size: 9, weight: .semibold))
+        CodyIconView(systemName: systemImage, size: 10, fallbackWeight: .semibold)
             .foregroundStyle(tint)
             .frame(width: CodyMetrics.Sidebar.statusIndicatorSlot,
                    height: CodyMetrics.Sidebar.statusIndicatorSlot)

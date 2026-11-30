@@ -386,7 +386,7 @@ extension ContentView {
                 Button {
                     newChatInFolder(fid)
                 } label: {
-                    Label("New Chat in Group", systemImage: "plus.bubble")
+                    Label("New Chat in Group", image: CodyIcon.chatAdd.rawValue)
                 }
                 Divider()
                 // Dissolve is deliberately NOT destructive-tinted: it touches
@@ -395,7 +395,7 @@ extension ContentView {
                 Button {
                     folderToDissolve = folder
                 } label: {
-                    Label("Dissolve Group", systemImage: "folder.badge.minus")
+                    Label("Dissolve Group", image: CodyIcon.folderMinus.rawValue)
                 }
                 Divider()
                 // The one destructive item, last, with the count in the title

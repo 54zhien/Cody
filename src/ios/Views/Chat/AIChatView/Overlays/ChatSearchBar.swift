@@ -27,12 +27,13 @@ struct ChatSearchBar: View {
     private var hasQuery: Bool { !search.normalizedQuery.isEmpty }
     private var hasResults: Bool { search.matchCount > 0 }
 
+    @ScaledMetric(relativeTo: .subheadline) private var searchIconSize: CGFloat = 16
+
     var body: some View {
         let fieldShape = RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
         HStack(spacing: CodySpacing.xsPlus) {
             HStack(spacing: CodySpacing.xsPlus) {
-                Image(systemName: "magnifyingglass")
-                    .font(CodyTypography.bodyMedium.weight(.medium))
+                CodyIconView(.search, size: searchIconSize)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityHidden(true)
                 TextField(AppLocalized("Search this chat"), text: $search.query)
@@ -56,8 +57,7 @@ struct ChatSearchBar: View {
                         search.query = ""
                         fieldFocused = true
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(CodyTypography.bodyMedium)
+                        CodyIconView(.closeCircleFilled, size: searchIconSize)
                             .foregroundStyle(CodyColors.iconTertiary)
                             .frame(width: CodySpacing.xxl, height: CodyControlHeight.compact)
                             .contentShape(Rectangle().inset(by: -CodySpacing.xs))
@@ -145,8 +145,7 @@ struct ChatSearchBar: View {
 
     private func navButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(CodyTypography.labelLarge)
+            CodyIconView(systemName: systemName, size: searchIconSize, fallbackWeight: .semibold)
                 .foregroundStyle(hasResults ? CodyColors.iconPrimary : CodyColors.iconTertiary)
                 .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
                 .contentShape(Circle())

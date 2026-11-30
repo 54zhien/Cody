@@ -712,7 +712,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         // sync rows (user-requested layout).
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Compact Messages"),
-                     image: UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
+                     image: CodyIcon.collapse.uiImage(pointSize: 17) ?? UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onCompact() },
             UIAction(title: AppLocalized("Clear Chat"),
                      image: UIImage(systemName: "trash"),
@@ -725,10 +725,10 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let disabled: UIMenuElement.Attributes = (!key.hasSession || key.isForcePulling) ? [.disabled] : []
             groups.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: AppLocalized("Force iCloud Sync"),
-                         image: UIImage(systemName: "icloud.and.arrow.up"),
+                         image: CodyIcon.cloudUpload.uiImage(pointSize: 17) ?? UIImage(systemName: "icloud.and.arrow.up"),
                          attributes: disabled) { _ in coordinator.parent.onForceSync() },
                 UIAction(title: AppLocalized("Force Pull Messages"),
-                         image: UIImage(systemName: "icloud.and.arrow.down"),
+                         image: CodyIcon.cloudDownload.uiImage(pointSize: 17) ?? UIImage(systemName: "icloud.and.arrow.down"),
                          attributes: disabled) { _ in coordinator.parent.onForcePull() },
             ]))
         }
@@ -846,9 +846,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let n = LastAPIRequestBody.shared.getAll().count
             completion([
                 UIAction(title: "Copy Requests (\(n))",
-                         image: UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
+                         image: CodyIcon.docUpload.uiImage(pointSize: 17) ?? UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
                 UIAction(title: "Copy Session Data",
-                         image: UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
+                         image: CodyIcon.upload.uiImage(pointSize: 17) ?? UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
             ])
         })
         #endif

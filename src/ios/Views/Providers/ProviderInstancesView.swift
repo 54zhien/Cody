@@ -727,8 +727,7 @@ struct CodyEmptyStateCard<Action: View>: View {
 
     var body: some View {
         VStack(spacing: CodySpacing.md) {
-            Image(systemName: systemImage)
-                .font(.system(size: 28, weight: .medium))
+            CodyIconView(systemName: systemImage, size: 30, fallbackWeight: .medium)
                 .foregroundStyle(CodyColors.iconTertiary)
                 .frame(width: CodySpacing.s56, height: CodySpacing.s56)
                 .background(CodyColors.bgListIcon, in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous))

@@ -100,8 +100,7 @@ struct BrowserSheetView: View {
                                         isFullscreen = false
                                     }
                                 } label: {
-                                    Image(systemName: "arrow.down.right.and.arrow.up.left")
-                                        .font(.system(size: 14, weight: .medium))
+                                    CodyIconView(.collapse, size: 15)
                                         .foregroundStyle(CodyColors.interactivePrimaryLabel)
                                         .padding(CodySpacing.sm)
                                         .background(
@@ -177,7 +176,7 @@ struct BrowserSheetView: View {
                                 isFullscreen = true
                             }
                         } label: {
-                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            CodyIconView(.expand, size: 18)
                                 .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
                         }
                         .buttonStyle(CodyPressableButtonStyle())

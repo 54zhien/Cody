@@ -143,12 +143,12 @@ struct NovaChatGreeting: View {
 /// when either side changes.
 struct EmptyChatDirectoryTimeline: View {
     var onBrowse: () -> Void
+    @ScaledMetric(relativeTo: .caption) private var tipIconSize: CGFloat = 13
 
     var body: some View {
         VStack(alignment: .leading, spacing: CodySpacing.md) {
             HStack(spacing: CodySpacing.sm) {
-                Image(systemName: "lightbulb")
-                    .font(CodyTypography.labelMedium)
+                CodyIconView(.lightbulb, size: tipIconSize)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityHidden(true)
                 Text("Workspace layout")

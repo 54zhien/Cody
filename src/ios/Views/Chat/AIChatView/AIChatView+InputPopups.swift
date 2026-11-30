@@ -301,8 +301,7 @@ extension AIChatView {
 
         var body: some View {
             HStack(spacing: 10) {
-                Image(systemName: iconName)
-                    .font(.system(size: 14, weight: .medium))
+                CodyIconView(systemName: iconName, size: 15, fallbackWeight: .medium)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {

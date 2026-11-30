@@ -48,10 +48,10 @@ extension AIChatView {
 
         if #available(iOS 17, *) {
             Menu {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", systemImage: "photo.on.rectangle") }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", systemImage: "doc") }
-                Button(action: openSlashCommands) { Label("Commands (/)", systemImage: "command") }
+                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
+                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
+                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
+                Button(action: openSlashCommands) { Label("Commands (/)", image: CodyIcon.command.rawValue) }
             } label: {
                 icon
             }
@@ -64,9 +64,9 @@ extension AIChatView {
                 icon
             }
             .confirmationDialog("Add Attachment", isPresented: $showAttachmentMenu) {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", systemImage: "photo.on.rectangle") }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", systemImage: "doc") }
+                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
+                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
+                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
                 Button("Commands (/)", action: openSlashCommands)
             }
         }
@@ -177,8 +177,7 @@ extension AIChatView {
                 // and the row carries visible text — so it is pure decoration
                 // for VoiceOver and would otherwise be read as
                 // "speaker wave 2 fill".
-                Image(systemName: (on && !muted) ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .font(.system(size: 12))
+                CodyIconView(on && !muted ? .speaker : .speakerMuted, size: 13)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 // Scale the label first and use the speaker alone in narrow panes.

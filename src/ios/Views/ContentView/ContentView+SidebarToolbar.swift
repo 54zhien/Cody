@@ -126,15 +126,13 @@ extension ContentView {
                 .foregroundStyle(CodyColors.connectionReady)
                 .accessibilityLabel(Text("Up to date"))
         case .paused:
-            Image(systemName: "pause.circle.fill")
-                .font(.system(size: 11, weight: .semibold))
+            CodyIconView(.pauseCircleFilled, size: 11)
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityLabel(Text("Sync paused"))
         case .migrating, .syncing:
             PulseRotateIcon()
         case .waiting:
-            Image(systemName: "clock")
-                .font(.system(size: 11, weight: .semibold))
+            CodyIconView(.clock, size: 11)
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityLabel(Text("Waiting"))
         }
@@ -145,8 +143,7 @@ extension ContentView {
         HStack(spacing: CodySpacing.xs) {
             switch state {
             case .paused:
-                Image(systemName: "pause.circle.fill")
-                    .font(.system(size: 9, weight: .semibold))
+                CodyIconView(.pauseCircleFilled, size: 9)
                     .foregroundStyle(CodyColors.statusWarningText)
                     .accessibilityHidden(true)
                 Text("Sync paused")
@@ -180,8 +177,7 @@ extension ContentView {
                     .font(.caption2)
                     .foregroundStyle(CodyColors.textSecondary)
             case .waiting:
-                Image(systemName: "clock")
-                    .font(.system(size: 9, weight: .semibold))
+                CodyIconView(.clock, size: 9)
                     .foregroundStyle(CodyColors.statusWarningText)
                     .accessibilityHidden(true)
                 Text("Waiting")

@@ -75,13 +75,13 @@ struct SessionContextMenu: View, Equatable {
                 Button {
                     actions.send(.unlockSession(key.sid))
                 } label: {
-                    Label("Remove \(BiometricAuth.biometryDisplayName) Lock", systemImage: "lock.open")
+                    Label("Remove \(BiometricAuth.biometryDisplayName) Lock", image: CodyIcon.unlock.rawValue)
                 }
             } else if SessionLockStore.shared.globalEnabled {
                 Button {
                     actions.send(.lockSession(key.sid))
                 } label: {
-                    Label(ContentView.lockWithBiometryLabel(), systemImage: "lock.fill")
+                    Label(ContentView.lockWithBiometryLabel(), image: CodyIcon.lock.rawValue)
                 }
             }
         }
@@ -111,12 +111,12 @@ struct SessionContextMenu: View, Equatable {
             Button {
                 actions.send(.forceSync(key.sid))
             } label: {
-                Label("Force iCloud Sync", systemImage: "icloud.and.arrow.up")
+                Label("Force iCloud Sync", image: CodyIcon.cloudUpload.rawValue)
             }
             Button {
                 actions.send(.forcePull(key.sid))
             } label: {
-                Label("Force Pull Messages", systemImage: "icloud.and.arrow.down")
+                Label("Force Pull Messages", image: CodyIcon.cloudDownload.rawValue)
             }
         }
         Button {
@@ -132,7 +132,7 @@ struct SessionContextMenu: View, Equatable {
                 UIApplication.shared.open(url)
             }
         } label: {
-            Label("Report Content", systemImage: "exclamationmark.bubble")
+            Label("Report Content", image: CodyIcon.chatWarning.rawValue)
         }
         Button(role: .destructive) {
             actions.send(.delete(key.sid))

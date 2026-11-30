@@ -142,7 +142,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onReadAloud()
                         } label: {
-                            Label(AppLocalized("Read from Start"), systemImage: "play.circle")
+                            Label(AppLocalized("Read from Start"), image: CodyIcon.playCircle.rawValue)
                         }
                         // Greyed out while streaming so it can't clash with the
                         // live streaming TTS of the same reply.
@@ -168,7 +168,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onForceSync()
                         } label: {
-                            Label(AppLocalized("Force Sync"), systemImage: "arrow.triangle.2.circlepath.icloud")
+                            Label(AppLocalized("Force Sync"), image: CodyIcon.cloudSync.rawValue)
                         }
                     }
                     if let onCompact = bridge.onCompact {
@@ -308,7 +308,7 @@ struct BridgedAssistantFooterV3: View {
     @ViewBuilder
     private func usageCapsule(_ usage: TokenUsage) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "speedometer").font(.system(size: 9))
+            CodyIconView(.speedometer, size: 10)
             Text(usageSummary(usage)).font(.system(size: 10, design: .monospaced))
         }
         .foregroundStyle(CodyColors.textSecondary)
