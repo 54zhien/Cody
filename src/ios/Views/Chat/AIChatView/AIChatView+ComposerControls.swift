@@ -476,7 +476,7 @@ extension AIChatView {
     /// modes are separate branches rather than modifiers stacked on one view.
     private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool, raised: Bool) -> some View {
         let padded = !compact && !raised
-        Group {
+        return Group {
             if let height = composerTextHeight {
                 field.frame(height: height)
             } else {
