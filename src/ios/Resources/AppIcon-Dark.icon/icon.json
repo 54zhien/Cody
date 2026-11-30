@@ -5,29 +5,16 @@
         {
           "glass": true,
           "hidden": false,
-          "image-name": "LadySerene-Dark.svg",
+          "image-name": "LadySerene-Dark-Lavender.png",
           "name": "Lady Serene (Dark)",
           "position": {
-            "scale": 1.20,
+            "scale": 1.2,
             "translation-in-points": [
               0,
               0
             ]
           },
-          "opacity": 1,
-          "fill-specializations": [
-            {
-              "value": {
-                "solid": "srgb:1.00000000,1.00000000,1.00000000,1.00000000"
-              }
-            },
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000000,1.00000000,1.00000000,1.00000000"
-              }
-            }
-          ]
+          "opacity": 1
         }
       ],
       "shadow": {
