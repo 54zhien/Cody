@@ -155,6 +155,34 @@ struct SidebarSessionKey: Equatable {
     let title: String?
 }
 
+/// Keep the value-array snapshot alive. A later edit must copy its storage,
+/// including a rename or reorder that leaves the row count unchanged.
+final class SidebarSessionProjection {
+    let source: [ChatSession]
+    let keys: [SidebarSessionKey]
+    lazy var pinned = keys.filter(\.isPinned).sorted {
+        if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
+        return ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast)
+    }
+
+    init(_ sessions: [ChatSession]) {
+        source = sessions
+        keys = sessions.map {
+            SidebarSessionKey(
+                id: $0.id, updatedAt: $0.updatedAt, pinnedAt: $0.pinnedAt,
+                isPinned: $0.isPinned, folderId: $0.folderId,
+                category: $0.category, title: $0.title)
+        }
+    }
+
+    func sharesStorage(with sessions: [ChatSession]) -> Bool {
+        guard source.count == sessions.count else { return false }
+        return source.withUnsafeBufferPointer { old in
+            sessions.withUnsafeBufferPointer { old.baseAddress == $0.baseAddress }
+        }
+    }
+}
+
 /// Every input `groupedSessionIDs` depends on. Compared (not hashed) so a
 /// hit is provably identical input — no collision risk. The badge/activity
 /// sets are IN the key on purpose: they're both the aggregation inputs and
@@ -187,4 +215,12 @@ struct SidebarGroupsMemoKey: Equatable {
 final class SidebarGroupsMemo {
     var key: SidebarGroupsMemoKey?
     var groups: [SidebarGroup] = []
+    private var projection: SidebarSessionProjection?
+
+    func sessionProjection(for sessions: [ChatSession]) -> SidebarSessionProjection {
+        if let projection, projection.sharesStorage(with: sessions) { return projection }
+        let updated = SidebarSessionProjection(sessions)
+        projection = updated
+        return updated
+    }
 }

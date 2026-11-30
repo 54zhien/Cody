@@ -58,6 +58,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
                     },
                     onEnd: { velocity, cancelled in
                         guard dragStart != nil else { return }
+                        motion.finishDrag()
                         let open: Bool
                         if cancelled { open = isOpen }
                         else if velocity >= 620 { open = true }
@@ -240,6 +241,8 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
     @Published private(set) var progress: CGFloat = 0
     var visibility: CGFloat { min(1, max(0, progress)) }
     private var displayLink: CADisplayLink?
+    private var isTracking = false
+    private var pendingDrag: CGFloat?
     private var springStartTime: CFTimeInterval = 0
     private var start: CGFloat = 0
     private var target: CGFloat = 0
@@ -253,7 +256,20 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
     func drag(to rawProgress: CGFloat) {
         let boundary = min(1, max(0, rawProgress))
         let excess = rawProgress - boundary
-        updateProgress(boundary + excess * 0.10 / (0.25 + abs(excess)))
+        let sample = boundary + excess * 0.10 / (0.25 + abs(excess))
+        if isTracking {
+            pendingDrag = sample
+        } else {
+            isTracking = true
+            updateProgress(sample)
+            startDisplayLink()
+        }
+    }
+
+    func finishDrag() {
+        guard isTracking else { return }
+        if let pendingDrag { updateProgress(pendingDrag) }
+        interrupt()
     }
 
     private func updateProgress(_ value: CGFloat) {
@@ -263,9 +279,12 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
     func interrupt() {
         displayLink?.invalidate()
         displayLink = nil
+        isTracking = false
+        pendingDrag = nil
     }
 
     func settle(open: Bool, immediate: Bool) {
+        finishDrag()
         let destination: CGFloat = open ? 1 : 0
         if immediate || abs(progress - destination) < 0.001 {
             synchronize(open: open)
@@ -276,6 +295,10 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
         start = progress
         target = destination
         springStartTime = CACurrentMediaTime()
+        startDisplayLink()
+    }
+
+    private func startDisplayLink() {
         let link = CADisplayLink(target: self, selector: #selector(advance(_:)))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
@@ -283,6 +306,13 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
     }
 
     @objc private func advance(_ link: CADisplayLink) {
+        if isTracking {
+            if let pendingDrag {
+                updateProgress(pendingDrag)
+                self.pendingDrag = nil
+            }
+            return
+        }
         let elapsed = max(0, link.targetTimestamp - springStartTime)
         guard elapsed < settleDuration else {
             updateProgress(target)

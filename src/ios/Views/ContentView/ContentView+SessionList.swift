@@ -224,15 +224,11 @@ extension ContentView {
     private func novaPinnedSections(_ groups: [SidebarGroup], scrollProxy: ScrollViewProxy) -> some View {
         let pinnedFolders = groups.filter(\.isFolderPinned)
         let pinnedFolderIds = Set(pinnedFolders.compactMap(\.folderId))
-        let pinnedChats = sessions.filter { session in
-            guard session.isPinned else { return false }
+        let pinnedChats = sidebarGroupsMemo.sessionProjection(for: sessions).pinned.filter { session in
             if let folderId = session.folderId, pinnedFolderIds.contains(folderId) {
                 return false
             }
             return true
-        }.sorted {
-            if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
-            return ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast)
         }
         let pinCount = pinnedFolders.count + pinnedChats.count
         if pinCount > 0 {

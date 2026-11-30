@@ -114,12 +114,7 @@ extension ContentView {
         // row is an O(1) lookup instead of two per-row tracker queries.
         noteRunningSessionIds(activeIds)
         let key = SidebarGroupsMemoKey(
-            sessions: list.map {
-                SidebarSessionKey(
-                    id: $0.id, updatedAt: $0.updatedAt, pinnedAt: $0.pinnedAt,
-                    isPinned: $0.isPinned, folderId: $0.folderId,
-                    category: $0.category, title: $0.title)
-            },
+            sessions: sidebarGroupsMemo.sessionProjection(for: list).keys,
             folders: folders,
             collapsedFolderIds: collapsedFolderIds,
             pendingDraftId: pendingFolderDraft?.draftId,
