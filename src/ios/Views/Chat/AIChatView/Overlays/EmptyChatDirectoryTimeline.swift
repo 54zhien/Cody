@@ -15,7 +15,7 @@ struct NovaChatGreeting: View {
 
     @State private var soul = SoulStore.cachedMetadata
     @State private var isExpanded = false
-    @State private var collapsedHeight: CGFloat = 0
+    @State private var greetingHeight: CGFloat = 0
     @State private var cardHeights: [Int: CGFloat] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,9 +32,9 @@ struct NovaChatGreeting: View {
                 VStack(spacing: CodySpacing.md) {
                     VStack(spacing: CodySpacing.md) {
                         greeting
+                            .background { greetingHeightReader }
                         deck
                     }
-                    .background { collapsedHeightReader }
 
                     if isExpanded {
                         showLessRow
@@ -48,9 +48,9 @@ struct NovaChatGreeting: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .onPreferenceChange(CollapsedGreetingHeightKey.self) { height in
-            guard !isExpanded, height > 0 else { return }
-            collapsedHeight = height
+        .onPreferenceChange(GreetingHeightKey.self) { height in
+            guard height > 0, height != greetingHeight else { return }
+            greetingHeight = height
         }
         .onPreferenceChange(StarterCardHeightKey.self) { heights in
             guard heights != cardHeights else { return }
@@ -219,9 +219,18 @@ struct NovaChatGreeting: View {
         max(cardHeights[index] ?? fallbackCardHeight, 1)
     }
 
+    /// The collapsed stack leaves this much of each card behind the front one
+    /// visible.
+    private var collapsedDeckHeight: CGFloat {
+        cardHeight(0) + deckPeek * CGFloat(max(starters.count - 1, 0))
+    }
+
     private func topInset(availableHeight: CGFloat) -> CGFloat {
-        guard collapsedHeight > 0 else { return 0 }
-        return max((availableHeight - collapsedHeight) / 2, 0)
+        // The header's own height is stable through the expansion, so the
+        // inset is too: the greeting stays put and the cards grow downward.
+        let header = greetingHeight > 0 ? greetingHeight : 60
+        let collapsed = header + CodySpacing.md + collapsedDeckHeight
+        return max((availableHeight - collapsed) / 2, 0)
     }
 
     private func accessibilityLabel(for starter: NovaChatStarter, index: Int) -> Text {
@@ -229,11 +238,11 @@ struct NovaChatGreeting: View {
         return index == 0 ? Text(AppLocalized("Show all suggestions")) : Text(starter.title)
     }
 
-    private var collapsedHeightReader: some View {
+    private var greetingHeightReader: some View {
         GeometryReader { geometry in
             Color.clear.preference(
-                key: CollapsedGreetingHeightKey.self,
-                value: isExpanded ? 0 : geometry.size.height
+                key: GreetingHeightKey.self,
+                value: geometry.size.height
             )
         }
     }
@@ -313,7 +322,7 @@ struct NovaChatGreeting: View {
         let prompt: String
     }
 
-    private struct CollapsedGreetingHeightKey: PreferenceKey {
+    private struct GreetingHeightKey: PreferenceKey {
         static var defaultValue: CGFloat = 0
 
         static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
