@@ -202,7 +202,7 @@ final class SessionActivityTracker: ObservableObject {
     /// path, which must know whether a session is mid-run before applying a
     /// remote message. The `@MainActor`-isolated published state can't be read
     /// off-main, so every mutation also refreshes this lock-guarded snapshot.
-    private static let mirrorLock = NSLock()
+    nonisolated(unsafe) private static let mirrorLock = NSLock()
     nonisolated(unsafe) private static var activeSessionsMirror: Set<String> = []
     nonisolated(unsafe) private static var draftAliasesMirror: [String: String] = [:]
 

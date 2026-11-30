@@ -207,7 +207,7 @@ extension AIChatViewModel {
     /// never a broken tool run, so rejecting the whole call over it is pure
     /// downside. Preflight skips these when checking for missing required
     /// fields. [T-preflight-tool-title-nonblocking]
-    static let preflightNonBlockingFields: Set<String> = ["tool_title"]
+    nonisolated static let preflightNonBlockingFields: Set<String> = ["tool_title"]
 
     /// (tool name → field names) where an EMPTY STRING is a semantically valid
     /// value and must not be treated as "missing". Distinct from
@@ -218,7 +218,7 @@ extension AIChatViewModel {
     /// "Use empty string to delete old_string", so blocking `new_string: ""`
     /// broke a promised deletion workflow and pushed the model into
     /// shell_execute workarounds. [T-preflight-empty-string-allowed]
-    static let preflightEmptyStringAllowedFields: [String: Set<String>] = [
+    nonisolated static let preflightEmptyStringAllowedFields: [String: Set<String>] = [
         "file_edit": ["new_string"],
     ]
 

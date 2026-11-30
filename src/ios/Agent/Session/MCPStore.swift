@@ -709,7 +709,7 @@ final class MCPStore: ObservableObject {
     /// acknowledged, keyed by server name. UserDefaults (tiny payload). Used
     /// to (a) detect CLI-authored edits that bypassed the CRUD paths and
     /// (b) suppress echo re-pushes after an inbound apply.
-    private static let fingerprintsKey = "cloudSync.mcp.syncFingerprints"
+    nonisolated private static let fingerprintsKey = "cloudSync.mcp.syncFingerprints"
 
     nonisolated private static func loadFingerprints() -> [String: String] {
         (UserDefaults.standard.dictionary(forKey: fingerprintsKey) as? [String: String]) ?? [:]

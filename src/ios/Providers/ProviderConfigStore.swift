@@ -3055,7 +3055,7 @@ final class ProviderConfigStore: ObservableObject {
     /// cost of keeping a dead entry a few days too long is one greyed-out row,
     /// while the cost of deleting a live one is the user's overrides, silently
     /// and permanently.
-    static let modelAbsenceGracePeriod: TimeInterval = 7 * 24 * 60 * 60
+    nonisolated static let modelAbsenceGracePeriod: TimeInterval = 7 * 24 * 60 * 60
 
     func refreshAllModelsIfNeeded() {
         let key = "lastModelsRefreshDate"

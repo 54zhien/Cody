@@ -309,7 +309,10 @@ struct ModelQuotaStatusDot: View {
     }
 
     @MainActor
-    static func isLow(instanceId: String?, modelId: String?, quota: QuotaStore = .shared) -> Bool {
+    static func isLow(instanceId: String?, modelId: String?, quota: QuotaStore? = nil) -> Bool {
+        // [T-swift6-default-arg] Default arguments are evaluated in the
+        // caller's isolation; `.shared` is main-actor isolated.
+        let quota = quota ?? .shared
         guard let instanceId, let modelId else { return false }
         return QuotaLowRules.isLow(quota.modelView(instanceId: instanceId, modelId: modelId), pools: quota.pools)
     }

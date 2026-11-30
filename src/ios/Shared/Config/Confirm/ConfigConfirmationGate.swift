@@ -88,7 +88,7 @@ final class ConfigConfirmationGate: ObservableObject {
             timeoutTasks[id] = Task { [weak self] in
                 let nanos = UInt64(Self.timeoutSeconds * 1_000_000_000)
                 try? await Task.sleep(nanoseconds: nanos)
-                await self?.timeout(id: id)
+                self?.timeout(id: id)
             }
             if pending == nil {
                 pending = change

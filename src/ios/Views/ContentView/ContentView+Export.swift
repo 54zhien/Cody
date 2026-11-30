@@ -102,6 +102,11 @@ extension ContentView {
             // Delay so context menu dismiss animation finishes
             try? await Task.sleep(nanoseconds: 600_000_000)
 
+            // Snapshot the finished metadata as a `let` before hopping back to
+            // the main actor: a captured `var` is not sendable into the
+            // concurrently-executing closure.
+            let exportSummaryValue = isMulti ? summaryWithSize : nil
+
             await MainActor.run {
                 isExporting = false
                 exportProgress = nil
@@ -114,7 +119,7 @@ extension ContentView {
                 // path — so hand that to the preview. When zipping fell back,
                 // finalURL IS payloadURL and the two are simply the same file.
                 exportPreviewURL = payloadURL
-                exportSummary = isMulti ? summaryWithSize : nil
+                exportSummary = exportSummaryValue
                 showExportPreview = true
             }
         }

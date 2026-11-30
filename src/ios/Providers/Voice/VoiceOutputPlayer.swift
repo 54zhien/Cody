@@ -247,11 +247,11 @@ final class VoiceOutputPlayer: NSObject, ObservableObject {
     /// Floor so we never recommend a uselessly tiny batch.
     static let minBatchChars = 8
     /// Retry the SAME text this many times before falling back to splitting it.
-    static let synthRetriesSameText = 2
+    nonisolated static let synthRetriesSameText = 2
     /// Backoff between retries (seconds), grows per attempt.
-    static let synthRetryBackoff = 0.4
+    nonisolated static let synthRetryBackoff = 0.4
     /// Sub-chunk size when a too-long / rejected batch is split for a final retry.
-    static let synthSplitChunkChars = 60
+    nonisolated static let synthSplitChunkChars = 60
     /// Max concurrent synthesize requests running ahead of playback.
     private static let maxPrefetch = 2
 

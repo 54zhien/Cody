@@ -116,7 +116,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
     private static let readActionTimeout: TimeInterval = 10
 
     /// Shared process pool so all tabs share cookies/sessions (needed for OAuth flows).
-    static let sharedProcessPool = WKProcessPool()
+    nonisolated(unsafe) static let sharedProcessPool = WKProcessPool()
 
     // MARK: - Init
 
@@ -169,7 +169,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
 
     /// Shared scheme handler for `cody://` URLs across all browser tabs
     /// and in-app previews that embed a WKWebView.
-    static let sharedCodySchemeHandler = CodyURLSchemeHandler()
+    nonisolated(unsafe) static let sharedCodySchemeHandler = CodyURLSchemeHandler()
 
     /// Resolve the effective UA string. For `.custom` with an empty custom string,
     /// fall back to mobile Safari so WebKit never reverts to its default UA.

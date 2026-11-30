@@ -2380,7 +2380,7 @@ extension BackgroundKeepAliveManager {
     /// Override: UserDefaults bka.locationLAMode / DEBUG RPC
     /// debug.bka.setLocationMode.
     enum LocationLAMode: String { case continuous, off }
-    static let locationLAModeKey = "bka.locationLAMode"
+    nonisolated static let locationLAModeKey = "bka.locationLAMode"
 
     nonisolated static var locationLAMode: LocationLAMode {
         if let raw = UserDefaults.standard.string(forKey: locationLAModeKey),
@@ -2395,7 +2395,7 @@ extension BackgroundKeepAliveManager {
     /// task is up, so it is the newest system activity. off (default) /
     /// taskStart (when the task starts, ~60ms after submit) / resignActive
     /// (as the app leaves the foreground, if the task runs).
-    static let laRestartAfterTaskKey = "bka.laRestartAfterTask"
+    nonisolated static let laRestartAfterTaskKey = "bka.laRestartAfterTask"
     nonisolated static var laRestartAfterTask: String {
         UserDefaults.standard.string(forKey: laRestartAfterTaskKey) ?? "off"
     }

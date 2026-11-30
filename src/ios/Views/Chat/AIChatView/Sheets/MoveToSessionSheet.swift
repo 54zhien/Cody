@@ -149,7 +149,7 @@ struct MoveToSessionSheet: View {
             // streaming turn writing messages), which is what made the sheet
             // sit on a spinner. A capped query does strictly less work in that
             // slot; `initialSessions` covers the wait itself.
-            sessions = ChatStore.shared.listSessions(limit: Self.recentLimit)
+            sessions = await ChatStore.shared.listSessions(limit: Self.recentLimit)
                 .filter { !$0.isChild }
         }
     }

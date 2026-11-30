@@ -471,10 +471,10 @@ final class BrowserResourceMonitor {
     /// 2s TTL: short enough that a before/after pair around anything slower
     /// than that still shows real movement, long enough that a burst of quick
     /// tool calls shares one reading instead of issuing dozens of walks.
-    private static let cpuCacheTTL: TimeInterval = 2.0
+    nonisolated private static let cpuCacheTTL: TimeInterval = 2.0
     nonisolated(unsafe) private static var cpuCacheValue: Double = -1
     nonisolated(unsafe) private static var cpuCacheStamp: TimeInterval = 0
-    private static let cpuCacheLock = NSLock()
+    nonisolated(unsafe) private static let cpuCacheLock = NSLock()
 
     nonisolated static func currentAppCPUPercent() -> Double {
         let now = Date().timeIntervalSince1970

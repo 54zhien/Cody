@@ -788,7 +788,11 @@ final class EnvVarStore: ObservableObject {
     }
 
     /// Returns all env vars as a dictionary for injection into shell execution.
-    nonisolated func allAsDict() -> [String: String] {
+    ///
+    /// [T-swift6-nonisolated-env] Disk-only, so the implementation is static:
+    /// shell and terminal startup run outside the main actor and must not
+    /// reach through the singleton (`EnvVarStore.shared`) just to read a file.
+    nonisolated static func allAsDict() -> [String: String] {
         var dict: [String: String] = [:]
         // Read entries from the JSON file directly (avoid MainActor requirement)
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!

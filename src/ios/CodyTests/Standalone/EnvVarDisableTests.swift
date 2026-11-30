@@ -189,7 +189,7 @@ let mcp = read("Views/MCP/MCPFormSheet.swift")
 
 print("▶️  environment injection and masking")
 check("allAsDict skips disabled variables",
-      body(storeSrc, "nonisolated func allAsDict()").contains("for entry in entries where book.isEnabled(entry.id) {"))
+      body(storeSrc, "nonisolated static func allAsDict()").contains("for entry in entries where book.isEnabled(entry.id) {"))
 check("masking still covers every variable, disabled ones included",
       redactor.contains("for entry in entries {") && !redactor.contains("loadStateBook")
       && !redactor.contains("stateBook") && !redactor.contains("isEnabled(entry"))
