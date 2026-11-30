@@ -257,27 +257,6 @@ extension ContentView {
         .background(CodyColors.bgCanvas)
     }
 
-    var novaSetupCard: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
-            Text("Set up Cody")
-                .font(CodyTypography.titleSmall)
-                .accessibilityAddTraits(.isHeader)
-            Text("Connect a provider and choose models to start chatting.")
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textSecondary)
-            if providerStore.instances.isEmpty {
-                novaDrawerDestination("Add a Provider", icon: "plus") { showAddProvider = true }
-            } else {
-                novaDrawerDestination("Select Models", icon: "cpu") { showSelectModels = true }
-            }
-            novaDrawerDestination("Restore Backup", icon: "clock.arrow.circlepath") {
-                showRestoreBackup = true
-            }
-        }
-        .foregroundStyle(CodyColors.textPrimary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var novaDrawerActions: some View {
         let pillHeight = NovaDrawerMetrics.bottomPillHeight
         let avatarSize: CGFloat = 38

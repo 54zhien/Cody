@@ -287,13 +287,6 @@ extension ContentView {
         AnyView(
         List {
             novaDrawerPrimaryNavRows
-            if didInitialLoad, sessions.isEmpty, !isSearching, providerStore.modelGroups.isEmpty, !isSelecting {
-                novaSetupCard
-                    .listRowInsets(EdgeInsets(top: CodySpacing.sm, leading: CodySpacing.md,
-                                              bottom: CodySpacing.sm, trailing: CodySpacing.md))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-            }
             // [T-ios-session-list-equatable-jank] id-list projection — see splitList.
             // [T-home-list-perf-diag] Times the grouping and opens a pass
             // for the row lookups that follow; see HomeListPerf.

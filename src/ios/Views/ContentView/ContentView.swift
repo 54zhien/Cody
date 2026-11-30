@@ -463,7 +463,6 @@ struct ContentView: View {
     @State var novaExplorePath: [CodyNovaPinnedTool] = []
     @Namespace var novaExploreTransition
     @StateObject var novaTabStore = CodyNovaTabStore()
-    @State var novaPinDragState = CodyNovaPinDragState()
     @State var showsAllNovaPins = false
     @State var isNovaDrawerOpen: Bool = false
     @State var novaActiveSessionId: String = ContentView.makeNewSessionId()

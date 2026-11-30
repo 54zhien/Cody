@@ -225,7 +225,6 @@ struct AIChatView: View {
     @Environment(\.isNovaHostedChat) var isNovaHostedChat
     @Environment(\.openNovaDrawer) var openNovaDrawer
     @Environment(\.novaNewChatAction) var novaNewChatAction
-    @Environment(\.novaTabBarBottomInset) var novaTabBarBottomInset
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.dynamicTypeSize) var chatDynamicTypeSize
     @State var inputFocused: Bool = false

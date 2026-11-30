@@ -525,10 +525,6 @@ private struct NovaNewChatActionKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
-private struct NovaTabBarBottomInsetKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 0
-}
-
 private struct NovaHostedChatKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
@@ -544,11 +540,6 @@ extension EnvironmentValues {
         set { self[NovaNewChatActionKey.self] = newValue }
     }
 
-    var novaTabBarBottomInset: CGFloat {
-        get { self[NovaTabBarBottomInsetKey.self] }
-        set { self[NovaTabBarBottomInsetKey.self] = newValue }
-    }
-
     var isNovaHostedChat: Bool {
         get { self[NovaHostedChatKey.self] }
         set { self[NovaHostedChatKey.self] = newValue }
@@ -560,8 +551,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Lightweight keyboard visibility observer used by the Nova root shell to
-/// smoothly hide the bottom icon bar whenever the software keyboard is active.
+/// Tracks the software keyboard for the Nova tool pages' bottom clearance.
 @MainActor
 final class CodyKeyboardObserver: ObservableObject {
     @Published private(set) var isVisible: Bool = false

@@ -1,9 +1,7 @@
 import SwiftUI
-import UIKit
 
 struct NovaExploreView: View {
     @ObservedObject var tabStore: CodyNovaTabStore
-    @ObservedObject var pinDragState: CodyNovaPinDragState
     let bottomClearance: CGFloat
     let isWide: Bool
     let transitionNamespace: Namespace.ID
@@ -14,13 +12,7 @@ struct NovaExploreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
-    @State private var showsPinLimit = false
-    @State private var pinDragTool: CodyNovaPinnedTool?
-    @State private var pinDragID: UUID?
-    @State private var pinDragPoint: CGPoint = .zero
-    @State private var pinDragOrigin: CGPoint = .zero
     @FocusState private var searchFocused: Bool
 
     private var columns: [GridItem] {
@@ -31,7 +23,7 @@ struct NovaExploreView: View {
     private var isSearching: Bool { searchFocused || !searchText.isEmpty }
 
     private var matchingTools: [CodyNovaPinnedTool] {
-        let order = pinDragState.previewOrder ?? tabStore.exploreOrder
+        let order = tabStore.exploreOrder
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return order }
         return order.filter { tool in
@@ -42,7 +34,6 @@ struct NovaExploreView: View {
     }
 
     var body: some View {
-        let isDraggingCard = pinDragState.draggingTool != nil
         Group {
             if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
                 exploreScrollContent
@@ -53,10 +44,7 @@ struct NovaExploreView: View {
                     }
                     .safeAreaBar(edge: .bottom, spacing: 0) {
                         footer
-                            .opacity(isDraggingCard ? 0 : 1)
-                            .allowsHitTesting(!isDraggingCard)
                             .padding(.bottom, bottomClearance)
-                            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isDraggingCard)
                     }
             } else {
                 exploreScrollContent
@@ -65,8 +53,6 @@ struct NovaExploreView: View {
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         footer
-                            .opacity(isDraggingCard ? 0 : 1)
-                            .allowsHitTesting(!isDraggingCard)
                             .padding(.bottom, bottomClearance)
                             .background(alignment: .top) {
                                 VStack(spacing: 0) {
@@ -77,45 +63,10 @@ struct NovaExploreView: View {
                                 .ignoresSafeArea(edges: .bottom)
                                 .allowsHitTesting(false)
                             }
-                            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isDraggingCard)
                     }
             }
         }
         .background(CodyColors.bgCanvas.ignoresSafeArea())
-        .overlay { pinDragPreview }
-        .overlay(alignment: .bottom) {
-            if let replacing = pinDragState.replacingTool, !pinDragState.isFlying {
-                pinFeedback(Text("Replace \(replacing.localizedTitle)"))
-            } else if pinDragState.isDropBarFull {
-                pinFeedback(Text("Tab bar is full. Unpin a tool to make room."))
-            }
-        }
-        .alert("Tab bar is full", isPresented: $showsPinLimit) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Unpin a tool to make room.")
-        }
-        .onChange(of: scenePhase) { phase in
-            if phase != .active { pinDragState.reset() }
-        }
-        .onChange(of: pinDragState.draggingTool) { tool in
-            if tool == nil { resetPinDrag() }
-        }
-        .onDisappear { pinDragState.reset() }
-    }
-
-    private func pinFeedback(_ label: Text) -> some View {
-        label
-            .font(CodyTypography.bodySmall)
-            .foregroundStyle(CodyColors.textPrimary)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(CodyColors.bgPrimary, in: Capsule())
-            .padding(.horizontal, 16)
-            .padding(.bottom, bottomClearance + 12)
-            .allowsHitTesting(false)
-            .transition(.opacity)
     }
 
     private var exploreScrollContent: some View {
@@ -144,8 +95,8 @@ struct NovaExploreView: View {
                     .padding(.top, CodySpacing.xl)
             } else {
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(Array(tools.enumerated()), id: \.element) { index, tool in
-                        toolCard(tool, index: index)
+                    ForEach(tools) { tool in
+                        toolCard(tool)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -154,7 +105,6 @@ struct NovaExploreView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .scrollDisabled(pinDragTool != nil)
         .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isSearching)
     }
 
@@ -193,134 +143,18 @@ struct NovaExploreView: View {
         .accessibilityLabel(Text(title))
     }
 
-    private func toolCard(_ tool: CodyNovaPinnedTool, index: Int) -> some View {
+    private func toolCard(_ tool: CodyNovaPinnedTool) -> some View {
         let isPinned = tabStore.isPinned(tool)
-        let isBeingDragged = pinDragState.draggingTool == tool
-        let isJiggling = pinDragState.draggingTool != nil && !isBeingDragged
-
-        return NovaExploreCardBody(tool: tool, isPinned: isPinned)
-            .opacity(isBeingDragged ? 0.0 : 1.0)
-            .background {
-                if isBeingDragged {
-                    RoundedRectangle(cornerRadius: 22)
-                        .strokeBorder(CodyColors.borderDefault, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                }
-            }
-            .modifier(ComposerZoomSourceModifier(id: tool.rawValue, namespace: transitionNamespace))
-            .rotationEffect(.degrees(isJiggling ? (index.isMultiple(of: 2) ? -1.1 : 1.1) : 0))
-            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isBeingDragged)
-            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isJiggling)
-            .onTapGesture {
-                guard pinDragState.draggingTool == nil, pinDragTool == nil else { return }
-                searchFocused = false
-                onSelectTool(tool)
-            }
-            .gesture(pinGesture(for: tool))
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(Text(tool.title))
-            .accessibilityValue(isPinned ? Text("Pinned") : Text(""))
-            .accessibilityAction {
-                searchFocused = false
-                onSelectTool(tool)
-            }
-            .accessibilityAction(named: isPinned ? Text("Unpin from Tab Bar") : Text("Pin to Tab Bar")) {
-                withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
-                    if !tabStore.togglePin(tool) { showsPinLimit = true }
-                }
-            }
-    }
-
-    // MARK: - Explore pin drag
-
-    private var activeWindow: UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }?
-            .windows.first(where: \.isKeyWindow)
-    }
-
-    private var pinPreviewWidth: CGFloat {
-        let count = CGFloat(columns.count)
-        return max(120, (UIScreen.main.bounds.width - 32 - 12 * (count - 1)) / count)
-    }
-
-    /// Long press + drag in one SwiftUI sequence. The pin geometry stays the
-    /// single source of truth; only the finger location is fed to it.
-    private func pinGesture(for tool: CodyNovaPinnedTool) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.35)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-            .onChanged { value in
-                guard case .second(true, let drag?) = value else { return }
-                if pinDragTool == nil {
-                    beginPinDrag(tool, at: drag.startLocation)
-                }
-                guard pinDragID != nil else { return }
-                pinDragPoint = drag.location
-                updatePinDrag(drag.location)
-            }
-            .onEnded { value in
-                guard pinDragID != nil else { return }
-                var point = pinDragPoint
-                if case .second(_, let drag) = value, let drag {
-                    point = drag.location
-                }
-                endPinDrag(at: point)
-            }
-    }
-
-    private func beginPinDrag(_ tool: CodyNovaPinnedTool, at point: CGPoint) {
-        guard pinDragTool == nil, !isSearching else { return }
-        guard let id = pinDragState.begin(tool: tool, order: tabStore.exploreOrder,
-                                          allowsReordering: true) else { return }
-        searchFocused = false
-        pinDragTool = tool
-        pinDragID = id
-        pinDragOrigin = point
-        pinDragPoint = point
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    }
-
-    private func updatePinDrag(_ point: CGPoint) {
-        guard let id = pinDragID, let window = activeWindow else { return }
-        _ = pinDragState.update(id: id, location: point, in: window,
-                                pinned: tabStore.pinnedTools, reduceMotion: reduceMotion)
-    }
-
-    private func endPinDrag(at point: CGPoint) {
-        guard let id = pinDragID else { resetPinDrag(); return }
-        if let window = activeWindow {
-            pinDragState.performDrop(id: id, at: point, in: window, store: tabStore,
-                                     reduceMotion: reduceMotion)
+        return Button {
+            searchFocused = false
+            onSelectTool(tool)
+        } label: {
+            NovaExploreCardBody(tool: tool, isPinned: isPinned)
         }
-        pinDragState.finishDrag(id: id)
-        resetPinDrag()
-    }
-
-    private func resetPinDrag() {
-        pinDragTool = nil
-        pinDragID = nil
-    }
-
-    @ViewBuilder
-    private var pinDragPreview: some View {
-        ZStack(alignment: .topLeading) {
-            if let tool = pinDragTool {
-                let tilt = max(-5, min(5, (pinDragPoint.x - pinDragOrigin.x) / 28))
-                NovaExploreCardBody(tool: tool, isPinned: tabStore.isPinned(tool))
-                    .frame(width: pinPreviewWidth, height: 108)
-                    .scaleEffect(1.05)
-                    .rotationEffect(.degrees(tilt))
-                    .shadow(color: .black.opacity(0.18), radius: 22, y: 10)
-                    .position(x: pinDragPoint.x, y: pinDragPoint.y - 48)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: pinDragTool)
+        .buttonStyle(.plain)
+        .modifier(ComposerZoomSourceModifier(id: tool.rawValue, namespace: transitionNamespace))
+        .accessibilityLabel(Text(tool.title))
+        .accessibilityValue(isPinned ? Text("Pinned") : Text(""))
     }
 
     private var footer: some View {

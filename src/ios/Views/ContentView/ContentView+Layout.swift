@@ -10,7 +10,7 @@ extension ContentView {
             sessionList(useNavigationLinks: false)
                 .appFontScale()
         } detail: {
-            novaTabShell { destination in
+            novaPageHost { destination in
                 switch destination {
                 case .home: detailView
                 case .more: novaExploreNavigation(isWide: true)
@@ -21,18 +21,10 @@ extension ContentView {
         }
     }
 
-    var showNovaTabBar: Bool {
+    private var novaToolScrollEdgeClearance: CGFloat {
+        // Preserve the existing tool-page scroll-edge layout independently of chat.
         !novaKeyboard.isVisible && !isSelecting && navigationPath.isEmpty
-    }
-
-    private var novaBottomClearance: CGFloat {
-        showNovaTabBar ? CodyNovaTabBar.totalClearance : 0
-    }
-
-    /// Place the dock midway between the composer's bottom edge and the
-    /// physical screen edge, instead of pinning it to the bottom safe area.
-    private var novaBarDrop: CGFloat {
-        max(0, (CodyDisplayGeometry.bottomSafeAreaInset - 8) / 2)
+            ? CodyNovaTabBar.totalClearance : 0
     }
 
     private var novaSidebarHasUnread: Bool {
@@ -46,9 +38,9 @@ extension ContentView {
             isOpen: $isNovaDrawerOpen,
             edgeDragEnabled: !isSelecting && navigationPath.isEmpty
                 && (novaDestination != .more || novaExplorePath.isEmpty),
-            canStartEdgeDrag: { novaPinDragState.draggingTool == nil }
+            canStartEdgeDrag: { true }
         ) {
-            novaTabShell { destination in
+            novaPageHost { destination in
                 novaDestinationContent(destination)
                     .accessibilityHidden(isNovaDrawerOpen)
             }
@@ -57,33 +49,13 @@ extension ContentView {
         }
     }
 
-    private func novaTabShell<Content: View>(
+    private func novaPageHost<Content: View>(
         @ViewBuilder content: @escaping (CodyNovaDestination) -> Content
     ) -> some View {
         CodyNovaRouteHost(destination: $novaDestination) { destination in
             content(destination)
                 .environment(\.novaSidebarHasUnread, novaSidebarHasUnread)
-        } tabBar: { destination in
-            if showNovaTabBar {
-                CodyNovaTabBar(
-                    selection: destination,
-                    tabStore: novaTabStore,
-                    pinDragState: novaPinDragState,
-                    onSelectDestination: selectNovaDestination,
-                    onReselect: { destination in
-                        if destination == .more { novaExplorePath.removeAll() }
-                        if destination == .home {
-                            if isWideLayout { columnVisibility = .all } else { openNovaDrawer() }
-                        }
-                    }
-                )
-                .accessibilityHidden(isNovaDrawerOpen)
-                .allowsHitTesting(!isNovaDrawerOpen)
-                .offset(y: novaBarDrop)
-                .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
-            }
         }
-        .animation(CodyMotion.resolved(.easeInOut(duration: 0.30), reduceMotion: reduceMotion), value: showNovaTabBar)
     }
 
     @ViewBuilder
@@ -110,8 +82,6 @@ extension ContentView {
             .environment(\.isNovaHostedChat, !isPushed)
             .environment(\.openNovaDrawer, isPushed ? nil : { openNovaDrawer() })
             .environment(\.novaNewChatAction, { startNewNovaChat() })
-            .environment(\.novaTabBarBottomInset, !isPushed && showNovaTabBar
-                         ? novaBottomClearance : 0)
             .onAppear {
                 novaChatAppeared(id, isPushed: isPushed)
                 shareLog.info("🔄SESSION stackNav APPEAR id=\(id)")
@@ -127,8 +97,7 @@ extension ContentView {
         NavigationStack(path: $novaExplorePath) {
             NovaExploreView(
                 tabStore: novaTabStore,
-                pinDragState: novaPinDragState,
-                bottomClearance: novaBottomClearance,
+                bottomClearance: novaToolScrollEdgeClearance,
                 isWide: isWide,
                 transitionNamespace: novaExploreTransition,
                 onOpenDrawer: isWide ? { columnVisibility = .all } : openNovaDrawer,
@@ -159,7 +128,7 @@ extension ContentView {
     }
 
     private func novaTool(_ tool: CodyNovaPinnedTool, isWide: Bool) -> some View {
-        let clearance = novaBottomClearance
+        let clearance = novaToolScrollEdgeClearance
         return Group {
             if tool == .files {
                 NovaFilesTabView(bottomClearance: clearance)
@@ -201,7 +170,6 @@ extension ContentView {
         if let id = selectedSessionId {
             sessionChat(id)
                 .id(id)
-                .environment(\.novaTabBarBottomInset, novaBottomClearance)
                 .onAppear {
                     let localId = Self.remoteSessionRoute(id) == nil ? persistedSessionId(for: id) : nil
                     AIChatViewModel.activeSessionId = localId
@@ -244,16 +212,12 @@ extension ContentView {
     }
 }
 
-/// The destination changes only the page identity. The bar and its active
-/// gesture remain attached to the same host and read the same binding.
-private struct CodyNovaRouteHost<Page: View, Bar: View>: View {
+private struct CodyNovaRouteHost<Page: View>: View {
     @Binding var destination: CodyNovaDestination
     @ViewBuilder let page: (CodyNovaDestination) -> Page
-    @ViewBuilder let tabBar: (CodyNovaDestination) -> Bar
 
     var body: some View {
         page(destination).id(destination)
-            .overlay(alignment: .bottom) { tabBar(destination) }
     }
 }
 
