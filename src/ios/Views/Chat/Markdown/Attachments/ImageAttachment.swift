@@ -529,6 +529,8 @@ final class ImageAttachment: NSTextAttachment {
                 if !isCodyURL { NativeMediaImageCache.shared.recordFailure(src) }
             }
 
+            // Snapshot the local `var` before the @Sendable main-actor hop.
+            let resolvedURLSnapshot = fileURL
             await MainActor.run {
                 // [T-ios-image-single-writer] Stale-completion gate. If the
                 // generation moved on (invalidateLoadedImage ran, or a newer
@@ -540,7 +542,7 @@ final class ImageAttachment: NSTextAttachment {
                     imgLogger.info("[CodyImage][Load] DROP STALE completion gen=\(gen) current=\(self.loadGeneration) src=\(src)")
                     return
                 }
-                self.resolvedFileURL = fileURL
+                self.resolvedFileURL = resolvedURLSnapshot
                 if let img {
                     self.adoptLoaded(img, fingerprint: postLoadKey, canonicalSrc: src, via: "disk-load")
                 } else {

@@ -355,8 +355,9 @@ struct CodyAudioPreviewView: View {
                     }
                 }
             }
+            let artwork = foundImage
             await MainActor.run {
-                if let img = foundImage {
+                if let img = artwork {
                     artworkImage = img
                     dominantColor = img.dominantSwiftUIColor()
                 }

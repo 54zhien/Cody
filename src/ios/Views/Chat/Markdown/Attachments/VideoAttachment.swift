@@ -217,12 +217,13 @@ final class VideoAttachment: NSTextAttachment {
                 NativeMediaImageCache.shared.recordSize(thumb.size, forSource: src)
             }
 
+            let thumbSnapshot = thumb
             await MainActor.run {
-                self.thumbnail = thumb
+                self.thumbnail = thumbSnapshot
                 self.resolvedURL = fileURL
                 self.isLoading = false
                 self.onLoad?()
-                if thumb != nil {
+                if thumbSnapshot != nil {
                     NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: src)
                 }
             }

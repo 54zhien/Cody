@@ -574,9 +574,11 @@ final class AOJITSettingsModel: ObservableObject {
                 output = error.localizedDescription
             }
             let tail = output.split(separator: "\n").suffix(3).joined(separator: "\n")
+            // Snapshot the local `var` before the @Sendable main-actor hop.
+            let exitCode = code
             await MainActor.run {
                 self.fixing = nil
-                switch code {
+                switch exitCode {
                 case 0: self.fixNotice = AppLocalized("Restored \(target). Commands started from now on use AOJIT.")
                 case 1: self.fixNotice = AppLocalized("\(target) is already installed.")
                 case 11: self.fixError = AppLocalized("Nothing was changed: the installed build could not be downloaded as a rollback (offline, or the repository has another build). Try again online.")

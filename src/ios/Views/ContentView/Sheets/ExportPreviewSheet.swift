@@ -290,8 +290,9 @@ struct ExportPreviewSheet: View {
                     }
                 }
             }
+            let previewSnapshot = preview
             await MainActor.run {
-                previewText = preview
+                previewText = previewSnapshot
                 isLoadingPreview = false
             }
         }.value
