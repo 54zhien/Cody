@@ -302,7 +302,7 @@ struct ChatShareSelectionView: View {
                         Button {
                             selection = []
                         } label: {
-                            floatingLabel(AppLocalized("Clear Selection"), image: "cody_close")
+                            floatingLabel(AppLocalized("Clear Selection"), systemImage: "xmark")
                         }
                         .modifier(ChatShareFloatingButtonSurface())
                         .transition(.opacity.combined(with: .scale(scale: 0.9)))
@@ -325,7 +325,7 @@ struct ChatShareSelectionView: View {
     /// variants look), for glyphs that have no system slash variant.
     private func floatingLabel(_ title: String, systemImage: String, struck: Bool = false) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: systemImage)
+            CodyIconView(systemName: systemImage, size: 12, fallbackWeight: .medium)
                 .mask {
                     ZStack {
                         Rectangle()
