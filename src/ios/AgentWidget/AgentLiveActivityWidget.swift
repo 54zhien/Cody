@@ -14,7 +14,7 @@ struct AgentLiveActivityWidget: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 3) {
-                        CodyIconView(systemName: "sparkles")
+                        Image(systemName: "sparkles")
                             .font(.caption2)
                         Text(context.state.soulName.isEmpty ? "Cody" : context.state.soulName)
                             .font(.caption.bold())
@@ -27,7 +27,7 @@ struct AgentLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.state.allCompleted {
                         HStack(spacing: 3) {
-                            CodyIconView(systemName: "checkmark.circle.fill")
+                            Image(systemName: "checkmark.circle.fill")
                                 .font(.caption)
                                 .foregroundStyle(.green)
                             Text("\(context.state.sessions.count)")
@@ -55,7 +55,7 @@ struct AgentLiveActivityWidget: Widget {
                     if let session = context.state.currentSession {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 0) {
-                                CodyIconView(systemName: "bubble.left.fill")
+                                Image(systemName: "bubble.left.fill")
                                     .font(.caption)
                                     .foregroundStyle(.blue)
                                     .padding(.trailing, 5)
@@ -99,7 +99,7 @@ struct AgentLiveActivityWidget: Widget {
                             }
                             if session.isCompleted {
                                 HStack(alignment: .top, spacing: 5) {
-                                    CodyIconView(systemName: "checkmark.circle.fill")
+                                    Image(systemName: "checkmark.circle.fill")
                                         .font(.caption)
                                         .foregroundStyle(.green)
                                     if !session.lastMessage.isEmpty {
@@ -215,7 +215,7 @@ struct AgentLockScreenView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 HStack(spacing: 3) {
-                    CodyIconView(systemName: "sparkles")
+                    Image(systemName: "sparkles")
                         .font(.caption2)
                     Text(state.soulName.isEmpty ? "Cody" : state.soulName)
                         .font(.caption.bold())
@@ -260,7 +260,7 @@ struct AgentLockScreenView: View {
             if let session = state.currentSession {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
-                        CodyIconView(systemName: "bubble.left.fill")
+                        Image(systemName: "bubble.left.fill")
                             .font(.caption)
                             .foregroundStyle(.blue)
                         Text(session.title)
@@ -295,7 +295,7 @@ struct AgentLockScreenView: View {
                     }
                     if session.isCompleted {
                         HStack(alignment: .top, spacing: 5) {
-                            CodyIconView(systemName: "checkmark.circle.fill")
+                            Image(systemName: "checkmark.circle.fill")
                                 .font(.caption)
                                 .foregroundStyle(.green)
                             if !session.lastMessage.isEmpty {
