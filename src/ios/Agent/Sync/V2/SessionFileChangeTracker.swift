@@ -319,7 +319,11 @@ func installSessionFileChangeTracker(kernel: ISHKernel) {
         // Done synchronously here (cheap path check) so we don't lose
         // the signal if the consumer queue is backed up.
         if FakefsSkillPathCheck.batchTouchesSkills(events: events, codyBaseURL: codyBaseURL) {
-            SkillFilesystemNotifier.shared.notifyChanged()
+            // [T-swift6-notifier-hop] `SkillFilesystemNotifier` is main-actor
+            // isolated and this runs on the actor's executor, so the nudge
+            // hops instead of reaching through the singleton. `notifyChanged`
+            // is itself debounced, so one extra hop is invisible.
+            Task { @MainActor in SkillFilesystemNotifier.shared.notifyChanged() }
         }
     }
 }
