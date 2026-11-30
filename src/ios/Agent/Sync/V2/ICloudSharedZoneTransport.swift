@@ -16,7 +16,10 @@ private let logger = AppLogger(category: "SyncTransport")
 ///                      toggle this category off without losing chat sync)
 @available(iOS 17.0, *)
 @MainActor
-final class ICloudSharedZoneTransport: NSObject, SyncTransport {
+// [T-swift6-preconcurrency] `SyncTransport` is a nonisolated protocol but every
+// witness here is main-actor isolated (CloudKit callbacks land on main). The
+// conformance stays @preconcurrency, matching the behaviour shipped today.
+final class ICloudSharedZoneTransport: NSObject, @preconcurrency SyncTransport {
 
     // MARK: - SyncTransport conformance
 

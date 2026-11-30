@@ -1419,7 +1419,7 @@ final class VoiceInputViewModel: ObservableObject {
 
 // MARK: - VoiceActivityDelegate
 
-extension VoiceInputViewModel: VoiceActivityDelegate {
+extension VoiceInputViewModel: @preconcurrency VoiceActivityDelegate {
     func voiceActivityDidStart() {
         VoiceLog.log("delegate voiceActivityDidStart (state=\(state), editing=\(isEditingTranscript))")
         // Ignore detected speech while the user is hand-editing the transcript.
