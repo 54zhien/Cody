@@ -51,6 +51,18 @@ extension AIChatViewModel {
             logger.info("[CtxMeter] advisory limit reached site=\(site) model=\(entry.model.id) measured=\(measured) inputBoundary=\(inputBoundary) - rechecking outbound request")
             return .ok
         }
+        // [T-ctx-fresh-session-overflow] A brand-new conversation has nothing to
+        // compact and no session to "start over": with `history` near zero the
+        // only term past the boundary is the fixed prompt (system prompt + tool
+        // schemas). Answering the FIRST message with "start a new session or
+        // clear the chat" asks the user to do what they already did, and the
+        // composer is then permanently dead for that model. Send once instead
+        // and let the provider's own limit — or `noteContextOverflow` — answer;
+        // that error names the real ceiling, which this estimate cannot.
+        if result == .exhausted, m.history <= 200 {
+            logger.info("[CtxMeter] fresh-session overflow site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) window=\(contextWindow) boundary=\(inputBoundary) - sending once for the provider to decide")
+            return .ok
+        }
         // [CtxMeter] decide — every capacity decision with its inputs, so a
         // field log can replay why a turn compacted, stopped or was sent.
         logger.info("[CtxMeter] decide site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) ratio=\(String(format: "%.3f", m.ratio))(\(m.source)) echo=\(self.contextEchoesReasoning) measured=\(measured) threshold=\(policy.compactThreshold) window=\(contextWindow) userCap=\(resolved.isUserCap) → \(String(describing: result))")
