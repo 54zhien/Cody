@@ -57,8 +57,12 @@ check("a re-plan that did not run clears the flag",
       ordered(["lastTrimPlanEscalates = false", "if !tight, !trimReplanPending, size <= trigger { return nil }"], in: compaction))
 check("the loop turns an ok verdict into the compaction branch, only while a compaction is available",
       ordered(["var inLoopVerdict = checkContextBeforeSend(site: \"in-loop\")",
-               "if inLoopVerdict == .ok, inLoopCompactAvailable, lastTrimPlanEscalates {",
+               "if inLoopVerdict == .ok, inLoopCompactAvailable, lastTrimPlanEscalates,",
+               "!canTryFirstRequest(for: activeModelForOffload)",
                "inLoopVerdict = .needsCompact", "lastTrimPlanEscalates = false", "switch inLoopVerdict {"], in: loop))
+check("both capacity overrides respect the fresh-request exception",
+      loop.contains("trimmedOverHard(), !canTryFirstRequest(for: activeModelForOffload)") &&
+      compaction.contains("if result != .ok, canTryFirstRequest(for: entry.model)"))
 check("the bar is the midpoint between target and trigger", policy.contains("after > target && after > (target + trigger) / 2"))
 
 print("\n══ [2c] a plan belongs to the window it was made for ══")
