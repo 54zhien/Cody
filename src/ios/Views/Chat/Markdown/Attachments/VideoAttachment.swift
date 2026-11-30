@@ -19,7 +19,10 @@ import UIKit
 
 // MARK: - Video Attachment
 
-final class VideoAttachment: NSTextAttachment {
+/// [T-swift6-unchecked-sendable] Same contract as ImageAttachment: the
+/// detached thumbnail task reads entry data and hops to the main actor for
+/// every write.
+final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
     let source: String
     let theme: SelectableMarkdownTheme
     private(set) var thumbnail: UIImage?

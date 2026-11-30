@@ -189,7 +189,10 @@ struct ISHTerminalView: View {
 
 // MARK: - View Model
 
-class ISHTerminalViewModel: ObservableObject {
+/// [T-swift6-unchecked-sendable] Shell startup runs parts of its work in a
+/// detached task; every mutation of this view model still happens on the main
+/// actor, which the detached task reaches through `MainActor.run`.
+class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
     let emulator = TerminalEmulator()
     private let logger = AppLogger(category: "ISHTerminalViewModel")
 

@@ -21,7 +21,11 @@ import UIKit
 
 // MARK: - Image Attachment
 
-final class ImageAttachment: NSTextAttachment {
+/// [T-swift6-unchecked-sendable] Loading happens in a detached task, but every
+/// mutation of this object still hops back to the main actor; the detached
+/// work only reads immutable entry data and hops for anything else. The
+/// annotation states that contract to the compiler.
+final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
     let source: String
     let theme: SelectableMarkdownTheme
     /// Assistant message this attachment belongs to, for resolving all sibling
