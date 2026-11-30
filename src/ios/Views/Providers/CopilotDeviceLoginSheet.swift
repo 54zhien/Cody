@@ -59,7 +59,7 @@ struct CopilotDeviceLoginSheet: View {
                     awaitingBody(userCode: userCode, url: url)
 
                 case .success:
-                    Image(systemName: "checkmark.circle.fill")
+                    CodyIconView(systemName: "checkmark.circle.fill")
                         .font(.system(size: 48))
                         .foregroundStyle(CodyColors.connectionReady)
                         .accessibilityHidden(true)
@@ -68,7 +68,7 @@ struct CopilotDeviceLoginSheet: View {
                         .foregroundStyle(CodyColors.textPrimary)
 
                 case let .failed(message):
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CodyIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 40))
                         .foregroundStyle(CodyColors.statusWarningText)
                         .accessibilityHidden(true)
@@ -255,7 +255,7 @@ struct CopilotDeviceLoginSheet: View {
             copied = true
             if let u = URL(string: url) { presentSafari(u) }
         } label: {
-            Label(AppLocalized("Open verification page"), systemImage: "safari")
+            Label(AppLocalized("Open verification page"), image: "cody_globe")
                 .font(CodyTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }

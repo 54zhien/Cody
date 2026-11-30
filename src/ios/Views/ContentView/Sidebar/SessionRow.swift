@@ -265,7 +265,7 @@ struct SessionRow: View, Equatable {
             VStack(alignment: .leading, spacing: CodySpacing.xxs) {
                 HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
                     if session.isPinned {
-                        Image(systemName: "pin.fill")
+                        CodyIconView(systemName: "pin.fill")
                             .font(.system(size: 10))
                             .foregroundStyle(CodyColors.textTertiary)
                             .accessibilityHidden(true)
@@ -569,7 +569,7 @@ struct RemoteSessionRow: View {
                     .foregroundStyle(CodyColors.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "icloud")
+                CodyIconView(systemName: "icloud")
                     .font(.system(size: 12))
                     .foregroundStyle(CodyColors.textSecondary)
                     .accessibilityHidden(true)
@@ -645,7 +645,7 @@ struct SidebarRowActivity: View {
             if isSuspended {
                 SuspendedRing(color: CodyColors.statusWarningText)
             } else if reduceMotion {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(tint)
             } else {

@@ -114,7 +114,7 @@ struct QuotaDetailSheet: View {
                         Button {
                             Task { await refresh() }
                         } label: {
-                            Image(systemName: "arrow.clockwise")
+                            CodyIconView(systemName: "arrow.clockwise")
                         }
                         .accessibilityLabel(Text("Refresh quota"))
                     }

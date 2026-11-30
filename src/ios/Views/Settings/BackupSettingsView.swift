@@ -581,7 +581,7 @@ struct BackupSettingsView: View {
             Label {
                 Text(note).font(CodyTypography.bodySmall)
             } icon: {
-                Image(systemName: "sparkles").foregroundStyle(CodyColors.statusSuccessText)
+                CodyIconView(systemName: "sparkles").foregroundStyle(CodyColors.statusSuccessText)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(CodyColors.textSecondary)
@@ -709,14 +709,14 @@ struct BackupSettingsView: View {
                             Button(role: .destructive) {
                                 BackupHistory.shared.remove(record.id)
                             } label: {
-                                Label("Remove", systemImage: "trash")
+                                Label("Remove", image: "cody_trash")
                             }
                             if isResumable(record) {
                                 Button {
                                     let task = Task { await runExport(resuming: true) }
                                     BackupRunController.shared.started(task: task)
                                 } label: {
-                                    Label("Resume", systemImage: "play.circle")
+                                    Label("Resume", image: "cody_play_circle")
                                 }
                             }
                         }
@@ -816,7 +816,7 @@ struct BackupSettingsView: View {
                 .fixedSize()
             SettingsNovaRowMenu(title: "Actions for \(name)") {
                 Button(role: .destructive, action: remove) {
-                    Label("Remove", systemImage: "trash")
+                    Label("Remove", image: "cody_trash")
                 }
             }
         }

@@ -159,7 +159,7 @@ private struct ConfigConfirmRow: View {
                         .lineLimit(2)
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)
-                    Image(systemName: "arrow.right")
+                    CodyIconView(systemName: "arrow.right")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -181,7 +181,7 @@ private struct ConfigConfirmRow: View {
             if let readable = item.readable, !readable.displayText.isEmpty {
                 ConfigReadableDivider()
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "text.bubble")
+                    CodyIconView(systemName: "text.bubble")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(verbatim: readable.displayText)
@@ -193,11 +193,11 @@ private struct ConfigConfirmRow: View {
             }
 
             if item.risk == .destructive {
-                Label("This may affect later tool calls.", systemImage: "exclamationmark.triangle.fill")
+                Label("This may affect later tool calls.", image: "cody_warning_filled")
                     .font(.caption2)
                     .foregroundStyle(.red)
             } else if item.risk == .sensitive {
-                Label("Reversible, but worth a quick look.", systemImage: "exclamationmark.circle")
+                Label("Reversible, but worth a quick look.", image: "cody_warning")
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }

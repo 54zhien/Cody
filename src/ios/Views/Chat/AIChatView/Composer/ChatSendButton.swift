@@ -356,8 +356,8 @@ struct ChatSendButton: View {
 
     private var stopModePicker: some View {
         Picker(selection: Binding(get: { confirmBeforeStopping }, set: { setStopMode(confirm: $0) })) {
-            SwiftUI.Label(AppLocalized("Stop Immediately"), systemImage: "stop.circle").tag(false)
-            SwiftUI.Label(AppLocalized("Confirm Before Stopping"), systemImage: "questionmark.circle").tag(true)
+            SwiftUI.Label(AppLocalized("Stop Immediately"), image: "cody_stop_circle").tag(false)
+            SwiftUI.Label(AppLocalized("Confirm Before Stopping"), image: "cody_question_circle").tag(true)
         } label: {
             Text(AppLocalized("Stop Button"))
         }

@@ -368,19 +368,19 @@ private struct ChatTrailingMenu: View, Equatable {
         #endif
         return Menu {
             Button { onNewChat() } label: {
-                Label(AppLocalized("New Chat"), systemImage: "square.and.pencil")
+                Label(AppLocalized("New Chat"), image: "cody_compose")
             }
 
             Divider()
 
             // [T-chat-menu-compact-entry] Compact above Clear Chat.
             Button { onCompact() } label: {
-                Label(AppLocalized("Compact Messages"), systemImage: "arrow.down.right.and.arrow.up.left")
+                Label(AppLocalized("Compact Messages"), image: "cody_collapse")
             }
             .disabled(messagesEmpty)
 
             Button(role: .destructive) { onClearChat() } label: {
-                Label(AppLocalized("Clear Chat"), systemImage: "trash")
+                Label(AppLocalized("Clear Chat"), image: "cody_trash")
             }
             .disabled(messagesEmpty)
 
@@ -390,12 +390,12 @@ private struct ChatTrailingMenu: View, Equatable {
             // iCloud Sync toggle on.
             if #available(iOS 17.0, *), iCloudSyncEnabled {
                 Button { onForceSync() } label: {
-                    Label(AppLocalized("Force iCloud Sync"), systemImage: "icloud.and.arrow.up")
+                    Label(AppLocalized("Force iCloud Sync"), image: "cody_cloud_upload")
                 }
                 .disabled(!hasSession || isForcePulling)
 
                 Button { onForcePull() } label: {
-                    Label(AppLocalized("Force Pull Messages"), systemImage: "icloud.and.arrow.down")
+                    Label(AppLocalized("Force Pull Messages"), image: "cody_cloud_download")
                 }
                 .disabled(!hasSession || isForcePulling)
 
@@ -403,15 +403,15 @@ private struct ChatTrailingMenu: View, Equatable {
             }
 
             Button { onOpenTerminal() } label: {
-                Label(AppLocalized("Open Terminal"), systemImage: "terminal")
+                Label(AppLocalized("Open Terminal"), image: "cody_mc_terminal")
             }
 
             Button { onOpenBrowser() } label: {
-                Label(AppLocalized("Open Browser"), systemImage: "globe")
+                Label(AppLocalized("Open Browser"), image: "cody_globe")
             }
 
             Button { onBrowseFiles() } label: {
-                Label(AppLocalized("Browse Chat Files"), systemImage: "folder")
+                Label(AppLocalized("Browse Chat Files"), image: "cody_mc_files")
             }
 
             Divider()
@@ -426,7 +426,7 @@ private struct ChatTrailingMenu: View, Equatable {
 
             if memoryEnabled {
                 Button { onMemories() } label: {
-                    Label(AppLocalized("Memories in Session"), systemImage: "brain.head.profile")
+                    Label(AppLocalized("Memories in Session"), image: "cody_brain")
                 }
             }
 
@@ -434,7 +434,7 @@ private struct ChatTrailingMenu: View, Equatable {
                 get: { speakEnabled },
                 set: { setSpeakEnabled($0) }
             )) {
-                Label(AppLocalized("Speak Responses"), systemImage: "speaker.wave.2")
+                Label(AppLocalized("Speak Responses"), image: "cody_speaker")
             }
 
             // [T-keepawake-submenu] One "Keep Screen On" row opening a submenu
@@ -446,13 +446,13 @@ private struct ChatTrailingMenu: View, Equatable {
                         get: { keepAwakeEnabled },
                         set: { setKeepAwake($0) }
                     )) {
-                        Label(AppLocalized("Keep Screen On"), systemImage: "sun.max")
+                        Label(AppLocalized("Keep Screen On"), image: "cody_sun")
                     }
                     Toggle(isOn: Binding(
                         get: { screenSaverNowEnabled },
                         set: { setScreenSaverNow($0) }
                     )) {
-                        Label(AppLocalized("Use Screen Saver"), systemImage: "moon.stars")
+                        Label(AppLocalized("Use Screen Saver"), image: "cody_moon")
                     }
                 } label: {
                     Label(AppLocalized("Keep Screen On"),
@@ -470,7 +470,7 @@ private struct ChatTrailingMenu: View, Equatable {
                         get: { enhancedCacheEnabled },
                         set: { setEnhancedCache($0) }
                     )) {
-                        Label(AppLocalized("Enhanced Cache"), systemImage: "clock.arrow.circlepath")
+                        Label(AppLocalized("Enhanced Cache"), image: "cody_sync")
                     }
                 }
 
@@ -520,11 +520,11 @@ private struct ChatTrailingMenu: View, Equatable {
 
             Button { onCopyRequests() } label: {
                 let n = LastAPIRequestBody.shared.getAll().count
-                Label("Copy Requests (\(n))", systemImage: "arrow.up.doc")
+                Label("Copy Requests (\(n))", image: "cody_doc_upload")
             }
 
             Button { onCopySessionData() } label: {
-                Label("Copy Session Data", systemImage: "tray.and.arrow.up")
+                Label("Copy Session Data", image: "cody_upload")
             }
             #endif
         } label: {

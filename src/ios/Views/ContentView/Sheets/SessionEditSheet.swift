@@ -108,7 +108,7 @@ struct SessionEditSheet: View {
                                 SpinningRing(color: CodyColors.iconPrimary)
                                     .frame(width: 18, height: 18)
                             } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
+                                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                                     .accessibilityHidden(true)
                             }
                             Text("Regenerate Title")

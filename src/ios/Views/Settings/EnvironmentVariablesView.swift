@@ -220,7 +220,7 @@ struct EnvironmentVariablesView: View {
             Button(role: .destructive) {
                 store.delete(id: entry.id)
             } label: {
-                Label(AppLocalized("Delete"), systemImage: "trash")
+                Label(AppLocalized("Delete"), image: "cody_trash")
             }
             Button {
                 store.setEnabled(id: entry.id, !isEnabled)

@@ -521,7 +521,7 @@ extension ContentView {
                     if isWideLayout {
                         FolderComposedIcon(glyphs: folderMiniBarGlyphs(folder.id), diameter: 30)
                     } else {
-                        Image(systemName: "folder")
+                        CodyIconView(systemName: "folder")
                             .foregroundStyle(CodyColors.iconSecondary)
                             .accessibilityHidden(true)
                     }
@@ -550,7 +550,7 @@ extension ContentView {
                     }
                     toggleFolderCollapsed(folder.id)
                 } label: {
-                    Image(systemName: "chevron.up")
+                    CodyIconView(systemName: "chevron.up")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(UIColor.secondaryLabel))
                         .frame(width: 32, height: 32)

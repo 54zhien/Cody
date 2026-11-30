@@ -664,7 +664,7 @@ struct UnifiedModelPicker: View {
             if let note = config.headerNote {
                 Section {
                     HStack(alignment: .top, spacing: CodySpacing.sm) {
-                        Image(systemName: "info.circle")
+                        CodyIconView(systemName: "info.circle")
                             .font(CodyTypography.bodySmall)
                             .foregroundStyle(CodyColors.iconSecondary)
                             .accessibilityHidden(true)
@@ -878,7 +878,7 @@ struct UnifiedModelPicker: View {
         Button {
             quickTestEntry = entry
         } label: {
-            Image(systemName: "bolt.badge.checkmark")
+            CodyIconView(systemName: "bolt.badge.checkmark")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(CodyColors.iconSecondary)
                 .frame(width: 32, height: 32)
@@ -984,7 +984,7 @@ struct UnifiedModelPicker: View {
                 .font(.system(size: 20))
                 .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                 .accessibilityHidden(true)
-            Image(systemName: "square.stack.3d.up.fill")
+            CodyIconView(systemName: "square.stack.3d.up.fill")
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityHidden(true)
@@ -1048,7 +1048,7 @@ struct UnifiedModelPicker: View {
                 UIPasteboard.general.string = "group:\(group.id)"
                 CodyToast.show(AppLocalized("Copied: \(group.name)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), systemImage: "link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
             }
         }
     }
@@ -1296,7 +1296,7 @@ struct UnifiedModelPicker: View {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
                 CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), systemImage: "link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
             }
         }
     }
@@ -1419,7 +1419,7 @@ struct UnifiedModelPicker: View {
                 Button {
                     removeDanglingMember(entryId, from: group)
                 } label: {
-                    Image(systemName: "minus.circle.fill")
+                    CodyIconView(systemName: "minus.circle.fill")
                         .font(.system(size: 17))
                         .foregroundStyle(CodyColors.statusErrorText)
                 }
@@ -1465,7 +1465,7 @@ struct UnifiedModelPicker: View {
                     }
                 } label: {
                     HStack(spacing: CodySpacing.xsPlus) {
-                        Image(systemName: "chevron.down")
+                        CodyIconView(systemName: "chevron.down")
                             .font(.system(size: 11, weight: .semibold))
                             .accessibilityHidden(true)
                         Text(AppLocalized("Show \(item.entries.count) models"))
@@ -1634,7 +1634,7 @@ struct UnifiedModelPicker: View {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
                 CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), systemImage: "link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
             }
         }
     }

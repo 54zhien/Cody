@@ -34,7 +34,7 @@ struct ZoomableImageView: View {
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
                 .contextMenu {
                     Button { UIPasteboard.general.image = image } label: {
-                        Label("Copy Image", systemImage: "doc.on.doc")
+                        Label("Copy Image", image: "cody_copy")
                     }
                 }
                 .scaleEffect(scale)
@@ -426,7 +426,7 @@ struct ImagePreviewView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(ChatColors.primaryText)
                             .frame(width: 44, height: 44)
@@ -461,16 +461,16 @@ struct ImagePreviewView: View {
                         Group {
                             switch saveStatus {
                             case .idle:
-                                Image(systemName: "square.and.arrow.down")
+                                CodyIconView(systemName: "square.and.arrow.down")
                                     .offset(y: -1)
                             case .saving:
                                 ProgressView()
                                     .tint(ChatColors.primaryText)
                             case .saved:
-                                Image(systemName: "checkmark")
+                                CodyIconView(systemName: "checkmark")
                                     .foregroundStyle(.green)
                             case .failed:
-                                Image(systemName: "exclamationmark.triangle")
+                                CodyIconView(systemName: "exclamationmark.triangle")
                             }
                         }
                         .font(.body.weight(.semibold))
@@ -503,7 +503,7 @@ struct ImagePreviewView: View {
                             showShareSheet = shareURL != nil
                         }
                     } label: {
-                        Image(systemName: "square.and.arrow.up")
+                        CodyIconView(systemName: "square.and.arrow.up")
                             .offset(y: -1)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(ChatColors.primaryText)
@@ -560,7 +560,7 @@ struct AsyncImagePreviewView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(ChatColors.primaryText)
                         .frame(width: 44, height: 44)

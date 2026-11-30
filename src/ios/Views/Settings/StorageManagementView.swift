@@ -801,7 +801,7 @@ struct StorageManagementView: View {
             }
         } else {
             HStack {
-                Label("Clean Up Orphaned Session Files", systemImage: "trash")
+                Label("Clean Up Orphaned Session Files", image: "cody_trash")
                     .labelStyle(.titleOnly)
                 Spacer()
                 Text(vm.format(vm.orphanedSessionSize))
@@ -846,7 +846,7 @@ struct StorageManagementView: View {
                 Button {
                     confirm(.delete, [session.id])
                 } label: {
-                    Label("Delete", systemImage: "trash")
+                    Label("Delete", image: "cody_trash")
                 }
                 .tint(.red)
                 Button {

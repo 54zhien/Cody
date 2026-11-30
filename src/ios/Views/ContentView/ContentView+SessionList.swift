@@ -148,7 +148,7 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                Image(systemName: "chevron.down")
+                CodyIconView(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
                     .accessibilityHidden(true)
                 Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")

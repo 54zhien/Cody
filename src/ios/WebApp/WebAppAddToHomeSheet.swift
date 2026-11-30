@@ -46,7 +46,7 @@ struct WebAppAddToHomeSheet: View {
                        classification?.scope != .mount {
                         Section {
                             HStack {
-                                Image(systemName: "link").foregroundStyle(.secondary)
+                                CodyIconView(systemName: "link").foregroundStyle(.secondary)
                                 Text("Associated with session")
                                 Spacer()
                                 Text(sid.prefix(8))
@@ -108,7 +108,7 @@ struct WebAppAddToHomeSheet: View {
                         .foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: "exclamationmark.triangle")
+                CodyIconView(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
         }

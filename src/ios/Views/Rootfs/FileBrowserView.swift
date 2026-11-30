@@ -93,7 +93,7 @@ struct FileBrowserView: View {
                     }
                     .buttonStyle(CodyPressableButtonStyle())
                     if !isCurrent {
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(CodyColors.iconDisclosure)
                             .accessibilityHidden(true)
@@ -113,7 +113,7 @@ struct FileBrowserView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
-                    Image(systemName: "folder")
+                    CodyIconView(systemName: "folder")
                         .foregroundStyle(CodyColors.iconTertiary)
                         .accessibilityHidden(true)
                     ForEach(viewModel.pathComponents.indices, id: \.self) { index in
@@ -128,7 +128,7 @@ struct FileBrowserView: View {
                                 compactPathLabel(at: index, isCurrent: false)
                             }
                             .buttonStyle(CodyPressableButtonStyle())
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.system(size: 9, weight: .semibold))
                                 .foregroundStyle(CodyColors.iconTertiary)
                                 .accessibilityHidden(true)
@@ -173,7 +173,7 @@ struct FileBrowserView: View {
             } else if viewModel.items.isEmpty {
                 Spacer()
                 VStack(spacing: CodySpacing.md) {
-                    Image(systemName: "folder")
+                    CodyIconView(systemName: "folder")
                         .font(.system(size: 28, weight: .medium))
                         .foregroundStyle(CodyColors.iconTertiary)
                         .frame(width: CodySpacing.s56, height: CodySpacing.s56)
@@ -242,7 +242,7 @@ struct FileBrowserView: View {
         // [T-ios-copy-abs-path-copied-toast] Self-dismissing "Copied" capsule.
         .overlay(alignment: .bottom) {
             if copiedToast {
-                Label(AppLocalized("Copied"), systemImage: "checkmark.circle.fill")
+                Label(AppLocalized("Copied"), image: "cody_check_circle_filled")
                     .font(CodyTypography.titleSmall)
                     .foregroundStyle(CodyColors.interactivePrimaryLabel)
                     .padding(.horizontal, CodySpacing.lg)
@@ -402,14 +402,14 @@ struct FileBrowserView: View {
                 Button {
                     viewModel.goBack()
                 } label: {
-                    Label("Go to Parent Folder", systemImage: "arrow.up.doc")
+                    Label("Go to Parent Folder", image: "cody_doc_upload")
                 }
                 Divider()
             }
             Button {
                 showImportPicker = true
             } label: {
-                Label("Import File", systemImage: "plus")
+                Label("Import File", image: "cody_plus")
             }
             Divider()
             Picker(selection: $sortKeyRaw) {
@@ -428,7 +428,7 @@ struct FileBrowserView: View {
                 )
             }
             Toggle(isOn: $foldersFirst) {
-                Label("Folders First", systemImage: "folder")
+                Label("Folders First", image: "cody_mc_files")
             }
             Toggle(isOn: $showHidden) {
                 Label(
@@ -437,7 +437,7 @@ struct FileBrowserView: View {
                 )
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            CodyIconView(systemName: "ellipsis.circle")
         }
         .accessibilityLabel(Text("More options"))
     }
@@ -715,7 +715,7 @@ private struct FileLoadErrorView: View {
 
     var body: some View {
         VStack(spacing: CodySpacing.md) {
-            Image(systemName: "exclamationmark.triangle")
+            CodyIconView(systemName: "exclamationmark.triangle")
                 .font(.system(size: 40))
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityHidden(true)
@@ -877,18 +877,18 @@ private struct FileBrowserRow: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onCopiedPath()
                 } label: {
-                    Label(AppLocalized("Copy Absolute Path"), systemImage: "document.on.clipboard")
+                    Label(AppLocalized("Copy Absolute Path"), image: "cody_copy")
                 }
                 Button { onCopy() } label: {
-                    Label("Copy to…", systemImage: "doc.on.doc")
+                    Label("Copy to…", image: "cody_copy")
                 }
                 Button { onMove() } label: {
-                    Label("Move to…", systemImage: "folder")
+                    Label("Move to…", image: "cody_mc_files")
                 }
                 Divider()
                 if !item.isDirectory {
                     Button { onExport() } label: {
-                        Label("Export", systemImage: "square.and.arrow.up")
+                        Label("Export", image: "cody_share")
                     }
                     if isHTML {
                         // WebApp entry point — file browser surfaces both
@@ -904,14 +904,14 @@ private struct FileBrowserRow: View {
                 Button(role: .destructive) {
                     itemToDelete = item
                 } label: {
-                    Label("Delete", systemImage: "trash")
+                    Label("Delete", image: "cody_trash")
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive) {
                     itemToDelete = item
                 } label: {
-                    Label("Delete", systemImage: "trash")
+                    Label("Delete", image: "cody_trash")
                 }
             }
             .sheet(isPresented: $showAddWebApp) {
@@ -974,7 +974,7 @@ struct FileItemRow: View {
             // Export button for files
             if !item.isDirectory {
                 Button(action: onExport) {
-                    Image(systemName: "square.and.arrow.up")
+                    CodyIconView(systemName: "square.and.arrow.up")
                         .foregroundStyle(CodyColors.iconAccent)
                 }
                 .buttonStyle(.borderless)
@@ -983,7 +983,7 @@ struct FileItemRow: View {
 
             // Chevron for directories
             if item.isDirectory {
-                Image(systemName: "chevron.right")
+                CodyIconView(systemName: "chevron.right")
                     .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                     .foregroundStyle(CodyColors.iconDisclosure)
                     .accessibilityHidden(true)
@@ -1740,7 +1740,7 @@ private struct DirectoryPickerView: View {
                         }
                         .buttonStyle(CodyPressableButtonStyle())
                         if !isCurrent {
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(CodyColors.iconDisclosure)
                                 .accessibilityHidden(true)
@@ -1759,7 +1759,7 @@ private struct DirectoryPickerView: View {
             if items.isEmpty {
                 Spacer()
                 VStack(spacing: CodySpacing.md) {
-                    Image(systemName: "folder")
+                    CodyIconView(systemName: "folder")
                         .font(.system(size: 28, weight: .medium))
                         .foregroundStyle(CodyColors.iconTertiary)
                         .frame(width: CodySpacing.s56, height: CodySpacing.s56)
@@ -1789,7 +1789,7 @@ private struct DirectoryPickerView: View {
                                 .foregroundStyle(CodyColors.textPrimary)
                                 .lineLimit(1)
                             Spacer()
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                                 .foregroundStyle(CodyColors.iconDisclosure)
                                 .accessibilityHidden(true)

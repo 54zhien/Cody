@@ -303,7 +303,7 @@ private struct MemoryContentView: View {
                             editedContent = content
                             isEditing = true
                         } label: {
-                            Image(systemName: "pencil")
+                            CodyIconView(systemName: "pencil")
                         }
                         .accessibilityLabel(Text("Edit"))
                     }
@@ -413,14 +413,14 @@ private struct MemoryWriteDetailView: View {
                             editedContent = item.writtenContent ?? ""
                             isEditing = true
                         } label: {
-                            Image(systemName: "pencil")
+                            CodyIconView(systemName: "pencil")
                         }
                         .accessibilityLabel(Text("Edit"))
                     }
                     Button {
                         showRevokeAlert = true
                     } label: {
-                        Image(systemName: "arrow.uturn.backward")
+                        CodyIconView(systemName: "arrow.uturn.backward")
                     }
                     .disabled(item.writtenContent == nil)
                     .accessibilityLabel(Text("Revoke"))
@@ -541,7 +541,7 @@ private struct MemoryGetDetailView: View {
             VStack(alignment: .leading, spacing: CodySpacing.md) {
                 if let kw = item.keywords, !kw.isEmpty {
                     HStack(spacing: CodySpacing.xsPlus) {
-                        Image(systemName: "magnifyingglass")
+                        CodyIconView(systemName: "magnifyingglass")
                             .foregroundStyle(CodyColors.iconSecondary)
                             .accessibilityHidden(true)
                         Text(kw)

@@ -92,7 +92,7 @@ struct CodyAudioPreviewView: View {
             Button {
                 dismiss()
             } label: {
-                Image(systemName: "xmark")
+                CodyIconView(systemName: "xmark")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(ChatColors.primaryText)
                     .frame(width: 44, height: 44)
@@ -118,7 +118,7 @@ struct CodyAudioPreviewView: View {
             Button {
                 showShareSheet = true
             } label: {
-                Image(systemName: "square.and.arrow.up")
+                CodyIconView(systemName: "square.and.arrow.up")
                     .offset(y: -1)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(ChatColors.primaryText)
@@ -149,7 +149,7 @@ struct CodyAudioPreviewView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(Color(UIColor.secondarySystemBackground))
-                Image(systemName: "waveform")
+                CodyIconView(systemName: "waveform")
                     .font(.system(size: 64, weight: .light))
                     .foregroundStyle(Color.accentColor.opacity(0.8))
             }
@@ -262,7 +262,7 @@ struct CodyAudioPreviewView: View {
                     Button {
                         player.setRate(r)
                     } label: {
-                        if player.rate == r { Label(rateDisplayLabel(r), systemImage: "checkmark") }
+                        if player.rate == r { Label(rateDisplayLabel(r), image: "cody_check") }
                         else { Text(rateDisplayLabel(r)) }
                     }
                 }

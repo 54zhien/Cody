@@ -236,7 +236,7 @@ struct CodyVideoFullscreenPlayer: View {
                             player?.pause()
                             dismiss()
                         } label: {
-                            Image(systemName: "xmark")
+                            CodyIconView(systemName: "xmark")
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(ChatColors.primaryText)
                                 .frame(width: 44, height: 44)
@@ -252,16 +252,16 @@ struct CodyVideoFullscreenPlayer: View {
                             Group {
                                 switch saveStatus {
                                 case .idle:
-                                    Image(systemName: "square.and.arrow.down")
+                                    CodyIconView(systemName: "square.and.arrow.down")
                                         .offset(y: -1)
                                 case .saving:
                                     ProgressView()
                                         .tint(ChatColors.primaryText)
                                 case .saved:
-                                    Image(systemName: "checkmark")
+                                    CodyIconView(systemName: "checkmark")
                                         .foregroundStyle(.green)
                                 case .failed:
-                                    Image(systemName: "exclamationmark.triangle")
+                                    CodyIconView(systemName: "exclamationmark.triangle")
                                 }
                             }
                             .font(.body.weight(.semibold))
@@ -275,7 +275,7 @@ struct CodyVideoFullscreenPlayer: View {
                         Button {
                             showShareSheet = true
                         } label: {
-                            Image(systemName: "square.and.arrow.up")
+                            CodyIconView(systemName: "square.and.arrow.up")
                                 .offset(y: -1)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(ChatColors.primaryText)

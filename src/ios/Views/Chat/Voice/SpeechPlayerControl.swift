@@ -586,14 +586,14 @@ struct SpeechPlayerControl: View {
                 showModelSelector = true; bumpIdle()
             } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: "waveform")
+                    CodyIconView(systemName: "waveform")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(CodyColors.iconSecondary)
                     Text(modelLabel.isEmpty ? "Voice" : modelLabel)
                         .font(CodyTypography.labelMedium)
                         .foregroundStyle(CodyColors.textPrimary)
                         .lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down")
+                    CodyIconView(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(CodyColors.iconDisclosure)
                 }
@@ -621,7 +621,7 @@ struct SpeechPlayerControl: View {
             Button {
                 state.disable()
             } label: {
-                Image(systemName: "xmark")
+                CodyIconView(systemName: "xmark")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(CodyColors.iconSecondary)
                     .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)

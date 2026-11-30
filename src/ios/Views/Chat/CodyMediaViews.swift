@@ -701,7 +701,7 @@ private struct CodyImageView: View {
                             AsyncImagePreviewView(url: url)
                         }
                 case .failure:
-                    Label("Image failed to load", systemImage: "photo")
+                    Label("Image failed to load", image: "cody_file_photo")
                         .foregroundColor(ChatColors.secondaryText)
                 default:
                     ProgressView()
@@ -832,7 +832,7 @@ struct CodyImageFilePreviewView: View {
             }
             .overlay(alignment: .topLeading) {
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(ChatColors.primaryText)
                         .frame(width: 44, height: 44)
@@ -923,7 +923,7 @@ struct CodyTextPreviewView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        CodyIconView(systemName: "xmark.circle.fill")
                             .foregroundStyle(ChatColors.secondaryText)
                     }
                 }
@@ -939,10 +939,10 @@ struct CodyTextPreviewView: View {
                         }
                         .disabled(text.isEmpty)
                         Button { showShareSheet = true } label: {
-                            Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
+                            Label(AppLocalized("Share"), image: "cody_share")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        CodyIconView(systemName: "ellipsis.circle")
                     }
                 }
             }
@@ -1046,7 +1046,7 @@ struct CodyMarkdownPreviewView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        CodyIconView(systemName: "xmark.circle.fill")
                             .foregroundStyle(ChatColors.secondaryText)
                     }
                 }
@@ -1062,17 +1062,17 @@ struct CodyMarkdownPreviewView: View {
                         }
                         .disabled(markdownContent.isEmpty)
                         Button { showShareSheet = true } label: {
-                            Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
+                            Label(AppLocalized("Share"), image: "cody_share")
                         }
                         Button {
                             VoiceOutputPlayer.shared.stopAll()
                             VoiceOutputPlayer.shared.enqueueSegmented(markdownContent, sessionId: VoiceOutputPlayer.manualOwnerId)
                         } label: {
-                            Label(AppLocalized("Read Aloud"), systemImage: "speaker.wave.2")
+                            Label(AppLocalized("Read Aloud"), image: "cody_speaker")
                         }
                         .disabled(markdownContent.isEmpty)
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        CodyIconView(systemName: "ellipsis.circle")
                     }
                 }
             }
@@ -1129,7 +1129,7 @@ struct CodyHTMLPreviewView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: {
-                            Image(systemName: "xmark.circle.fill")
+                            CodyIconView(systemName: "xmark.circle.fill")
                                 .foregroundStyle(ChatColors.secondaryText)
                         }
                     }

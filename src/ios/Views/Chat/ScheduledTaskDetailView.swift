@@ -542,7 +542,7 @@ struct ScheduledTaskDetailView: View {
                 .font(.headline)
             HStack {
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .frame(width: 36, height: 36)
@@ -642,7 +642,7 @@ struct ScheduledTaskDetailView: View {
                     HStack(spacing: 4) {
                         Text(String(store.callback.jobId.prefix(8)))
                             .font(.subheadline.monospaced())
-                        Image(systemName: "doc.on.doc").font(.caption)
+                        CodyIconView(systemName: "doc.on.doc").font(.caption)
                     }
                     .foregroundStyle(.primary)
                 }
@@ -663,7 +663,7 @@ struct ScheduledTaskDetailView: View {
                     UIPasteboard.general.string = store.prompt
                     flash(AppLocalized("Copied"))
                 } label: {
-                    Image(systemName: "doc.on.doc")
+                    CodyIconView(systemName: "doc.on.doc")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -741,7 +741,7 @@ struct ScheduledTaskDetailView: View {
             }
             Spacer()
             if r.isOtherSession, r.sessionId != nil {
-                Image(systemName: "chevron.right")
+                CodyIconView(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
@@ -773,7 +773,7 @@ struct ScheduledTaskDetailView: View {
                 UIPasteboard.general.string = store.prompt
                 flash(AppLocalized("Copied"))
             } label: {
-                Label(AppLocalized("Copy prompt"), systemImage: "doc.on.doc")
+                Label(AppLocalized("Copy prompt"), image: "cody_copy")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(cardBackground)
@@ -823,9 +823,9 @@ struct ScheduledTaskDetailView: View {
             Circle().fill(ScheduledAccent.color).frame(width: 8, height: 8)
                 .modifier(PulseModifier())
         } else if r.ok == false {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.subheadline)
+            CodyIconView(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.subheadline)
         } else {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
+            CodyIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
         }
     }
 
@@ -1321,11 +1321,11 @@ struct ScheduledTaskBanner: View {
     private func menu(jobId: String, phase: ScheduledBannerModel.Phase, run: Int) -> some View {
         if runNowOffered(jobId: jobId, phase: phase) {
             Button { runNow(jobId, run: run) } label: {
-                Label(AppLocalized("Run Now"), systemImage: "play.fill")
+                Label(AppLocalized("Run Now"), image: "cody_play")
             }
         }
         Button { hide() } label: {
-            Label(AppLocalized("Hide This Countdown"), systemImage: "eye.slash")
+            Label(AppLocalized("Hide This Countdown"), image: "cody_eye_slash")
         }
         // The menu's items are built as it opens, so this is the moment
         // it appears: one medium tap, like the composer's other press-and-
@@ -1336,7 +1336,7 @@ struct ScheduledTaskBanner: View {
             Label(AppLocalized("Skip Next Run"), systemImage: "forward.end")
         }
         Button(role: .destructive) { confirmCancelAll = true } label: {
-            Label(AppLocalized("Cancel All Scheduled Tasks"), systemImage: "xmark.circle")
+            Label(AppLocalized("Cancel All Scheduled Tasks"), image: "cody_close_circle")
         }
     }
 

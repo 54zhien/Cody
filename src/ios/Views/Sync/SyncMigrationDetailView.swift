@@ -183,7 +183,7 @@ struct SyncMigrationDetailView: View {
                                     if #available(iOS 17.0, *) { SyncCore.shared.resume() }
                                     Task { await refresh() }
                                 } label: {
-                                    Image(systemName: "play.fill")
+                                    CodyIconView(systemName: "play.fill")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(CodyColors.interactivePrimaryLabel)
                                         .frame(width: CodySpacing.xxxl, height: CodySpacing.xxxl)
@@ -195,7 +195,7 @@ struct SyncMigrationDetailView: View {
                                 Button {
                                     showPauseDialog = true
                                 } label: {
-                                    Image(systemName: "pause.fill")
+                                    CodyIconView(systemName: "pause.fill")
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(CodyColors.iconPrimary)
                                         .frame(width: CodySpacing.xxxl, height: CodySpacing.xxxl)
@@ -397,7 +397,7 @@ struct SyncMigrationDetailView: View {
                     // letting a throttled wait read as "stuck".
                     if m.isSuspended {
                         HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            Image(systemName: "pause.circle.fill")
+                            CodyIconView(systemName: "pause.circle.fill")
                                 .foregroundStyle(CodyColors.statusWarningText)
                                 .accessibilityHidden(true)
                             Text("Paused — no progress for 30 minutes. Cody continues automatically when you come back to the app.")
@@ -482,7 +482,7 @@ struct SyncMigrationDetailView: View {
                         // the button and show a green confirmation
                         // instead. Survives relaunches via @AppStorage.
                         HStack(spacing: CodySpacing.sm) {
-                            Image(systemName: "checkmark.seal.fill")
+                            CodyIconView(systemName: "checkmark.seal.fill")
                                 .foregroundStyle(CodyColors.connectionReady)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: CodySpacing.xxs) {
@@ -759,7 +759,7 @@ struct SyncMigrationDetailView: View {
             // row silently stayed and the user was left retrying forever.
             if let zoneDeleteError {
                 HStack(alignment: .top, spacing: CodySpacing.xsPlus) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CodyIconView(systemName: "exclamationmark.triangle.fill")
                         .font(CodyTypography.bodySmall)
                         .foregroundStyle(CodyColors.statusWarningText)
                         .accessibilityHidden(true)
@@ -777,7 +777,7 @@ struct SyncMigrationDetailView: View {
                     if zonesLoading {
                         ProgressView().controlSize(.small)
                     } else {
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(systemName: "arrow.clockwise")
                             .accessibilityHidden(true)
                     }
                     Text("Refresh")
@@ -829,7 +829,7 @@ struct SyncMigrationDetailView: View {
                 Button(role: .destructive) {
                     pendingZoneDelete = row
                 } label: {
-                    Image(systemName: "trash")
+                    CodyIconView(systemName: "trash")
                         .foregroundStyle(row.kind == .system ? CodyColors.iconTertiary : CodyColors.statusErrorText)
                 }
                 .buttonStyle(.borderless)
@@ -1023,7 +1023,7 @@ struct SyncMigrationDetailView: View {
     private var upgradeTipsBanner: some View {
         let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
         HStack(alignment: .top, spacing: CodySpacing.smPlus) {
-            Image(systemName: "lightbulb.fill")
+            CodyIconView(systemName: "lightbulb.fill")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityHidden(true)
@@ -1040,7 +1040,7 @@ struct SyncMigrationDetailView: View {
             Button {
                 tipsDismissed = true
             } label: {
-                Image(systemName: "xmark")
+                CodyIconView(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(CodyColors.iconSecondary)
                     .frame(width: 24, height: 24)
@@ -1293,7 +1293,7 @@ private struct PauseSyncSheet: View {
                                     .font(CodyTypography.bodyLarge)
                                     .foregroundStyle(CodyColors.textPrimary)
                                 Spacer()
-                                Image(systemName: "chevron.right")
+                                CodyIconView(systemName: "chevron.right")
                                     .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                                     .foregroundStyle(CodyColors.iconDisclosure)
                                     .accessibilityHidden(true)

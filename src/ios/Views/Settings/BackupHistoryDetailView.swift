@@ -41,7 +41,7 @@ struct BackupHistoryDetailView: View {
                     Button(role: .destructive) {
                         showDeleteConfirm = true
                     } label: {
-                        Label("Delete", systemImage: "trash")
+                        Label("Delete", image: "cody_trash")
                     }
                 }
             }
@@ -111,7 +111,7 @@ struct BackupHistoryDetailView: View {
                     BackupScreenAwake.set(on)
                 }
             )) {
-                Label("Keep Screen Awake", systemImage: "sun.max")
+                Label("Keep Screen Awake", image: "cody_sun")
             }
         } footer: {
             Text("Stopping keeps what has been backed up so far, and this run can be resumed later. Deleting the record discards it.")
@@ -439,7 +439,7 @@ private struct BackupRunningIndicator: View {
         TimelineView(.animation) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let turns = t / Self.secondsPerTurn
-            Image(systemName: "arrow.triangle.2.circlepath")
+            CodyIconView(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(turns.truncatingRemainder(dividingBy: 1) * 360))

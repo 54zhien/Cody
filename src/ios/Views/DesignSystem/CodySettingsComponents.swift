@@ -36,7 +36,7 @@ struct CodySettingsSectionHeader: View {
                 .lineSpacing(max(0, lineHeight - UIFont.systemFont(ofSize: fontSize).lineHeight))
 
             if disclosure != nil {
-                Image(systemName: "chevron.forward")
+                CodyIconView(systemName: "chevron.forward")
                     .font(.system(size: disclosureSize, weight: .semibold))
                     .foregroundStyle(CodyColors.iconDisclosure)
                     .accessibilityHidden(true)

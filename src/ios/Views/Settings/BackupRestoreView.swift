@@ -484,7 +484,7 @@ struct BackupRestoreView: View {
                             .accessibilityHidden(true)
                         Text(statusText.isEmpty ? AppLocalized("Working…") : statusText)
                     } else {
-                        Image(systemName: "arrow.down.doc.fill")
+                        CodyIconView(systemName: "arrow.down.doc.fill")
                             .accessibilityHidden(true)
                         Text("Start Restore")
                     }
@@ -512,7 +512,7 @@ struct BackupRestoreView: View {
             Label {
                 text
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                     .accessibilityHidden(true)
             }
             .font(CodyTypography.bodySmall)
@@ -897,7 +897,7 @@ struct FolderPackageListView: View {
                 // Hand-rolled rather than ContentUnavailableView: the
                 // deployment target is iOS 16 and that is iOS 17+.
                 VStack(spacing: 10) {
-                    Image(systemName: "externaldrive.badge.questionmark")
+                    CodyIconView(systemName: "externaldrive.badge.questionmark")
                         .font(.system(size: 40))
                         .foregroundStyle(.secondary)
                     Text("No .codybak files in this folder.")
@@ -938,7 +938,7 @@ struct FolderPackageListView: View {
                     Button(role: .destructive) {
                         pendingDelete = pkg
                     } label: {
-                        Label(AppLocalized("Delete"), systemImage: "trash")
+                        Label(AppLocalized("Delete"), image: "cody_trash")
                     }
                 }
                     .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
@@ -1311,7 +1311,7 @@ struct ServerPackageListView: View {
                 Button {
                     goUp()
                 } label: {
-                    Image(systemName: "chevron.backward")
+                    CodyIconView(systemName: "chevron.backward")
                         .font(.body.weight(.semibold))
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
@@ -1327,7 +1327,7 @@ struct ServerPackageListView: View {
                         HStack(spacing: 2) {
                             crumb(title: remote.name, target: "", isLast: path.isEmpty)
                             ForEach(Array(crumbs.enumerated()), id: \.offset) { i, c in
-                                Image(systemName: "chevron.compact.right")
+                                CodyIconView(systemName: "chevron.compact.right")
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                                 crumb(title: c.name, target: c.path,
@@ -1416,7 +1416,7 @@ struct ServerPackageListView: View {
                         descend(into: e)
                     } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "folder")
+                            CodyIconView(systemName: "folder")
                                 .font(.system(size: 19, weight: .regular))
                                 .foregroundStyle(CodyColors.iconPrimary)
                                 .frame(width: 24, height: 24, alignment: .center)
@@ -1461,7 +1461,7 @@ struct ServerPackageListView: View {
                         Button(role: .destructive) {
                             pendingConfirm = .delete(e.asPackage)
                         } label: {
-                            Label(AppLocalized("Delete"), systemImage: "trash")
+                            Label(AppLocalized("Delete"), image: "cody_trash")
                         }
                         .disabled(downloadingKey != nil || loading)
                     }

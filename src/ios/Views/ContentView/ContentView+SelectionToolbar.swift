@@ -19,16 +19,16 @@ extension ContentView {
                 Button {
                     exportSessions(ids: selectedIds, format: .json)
                 } label: {
-                    Label("JSON", systemImage: "doc.text")
+                    Label("JSON", image: "cody_file_doc")
                 }
                 Button {
                     exportSessions(ids: selectedIds, format: .plainText)
                 } label: {
-                    Label("Plain Text", systemImage: "text.alignleft")
+                    Label("Plain Text", image: "cody_text_align_left")
                 }
             } label: {
                 VStack(spacing: CodySpacing.xs) {
-                    Image(systemName: "square.and.arrow.up")
+                    CodyIconView(systemName: "square.and.arrow.up")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Export")
@@ -45,7 +45,7 @@ extension ContentView {
                     sessionIds: selectedIds, fromMultiSelect: true, anyFiled: anyFiled)
             } label: {
                 VStack(spacing: CodySpacing.xs) {
-                    Image(systemName: "folder")
+                    CodyIconView(systemName: "folder")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Move")
@@ -91,7 +91,7 @@ extension ContentView {
                 }
             } label: {
                 VStack(spacing: CodySpacing.xs) {
-                    Image(systemName: "trash")
+                    CodyIconView(systemName: "trash")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Delete")

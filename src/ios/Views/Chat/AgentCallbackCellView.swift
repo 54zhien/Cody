@@ -288,7 +288,7 @@ struct AgentCallbackCellView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(ChatColors.tertiaryText)
         }

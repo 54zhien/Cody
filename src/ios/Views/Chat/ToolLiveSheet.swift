@@ -267,7 +267,7 @@ private struct LazyRevealChunks<ChunkView: View>: View {
             Button {
                 revealed = min(revealed + LazyRenderTuning.batchChunks, chunks.count)
             } label: {
-                Label("Load more (\(nextBatch * LazyRenderTuning.chunkLines) lines)", systemImage: "chevron.down")
+                Label("Load more (\(nextBatch * LazyRenderTuning.chunkLines) lines)", image: "cody_chevron_down")
                     .font(.system(size: 13, weight: .medium))
             }
             Button {
@@ -833,7 +833,7 @@ extension FloatingToolBar {
                     Button(role: .destructive) {
                         Self.closeToolPreview()
                     } label: {
-                        Label(AppLocalized("Close Preview Window"), systemImage: "eye.slash")
+                        Label(AppLocalized("Close Preview Window"), image: "cody_eye_slash")
                     }
                 }
                 .offset(x: 10)
@@ -1144,7 +1144,7 @@ struct ToolLiveSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(ChatColors.primaryText)
                         .frame(width: 32, height: 32)
@@ -1173,7 +1173,7 @@ struct ToolLiveSheet: View {
                             Image(systemName: "hand.point.up.left")
                                 .font(.system(size: 13, weight: .semibold))
                                 .offset(x: -2, y: -1)
-                            Image(systemName: "globe")
+                            CodyIconView(systemName: "globe")
                                 .font(.system(size: 8, weight: .bold))
                                 .offset(x: 5, y: 5)
                         }
@@ -1283,7 +1283,7 @@ struct ToolLiveSheet: View {
                                 }
                             }
                         } label: {
-                            Image(systemName: "arrow.clockwise")
+                            CodyIconView(systemName: "arrow.clockwise")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(HelperAccent.color)
                                 .frame(width: 32, height: 32)
@@ -1407,17 +1407,17 @@ struct ToolLiveSheet: View {
     @ViewBuilder
     private var toolIcon: some View {
         switch block.kind {
-        case .shellTool: Image(systemName: "terminal")
-        case .fileReadTool: Image(systemName: "doc.text")
-        case .fileWriteTool: Image(systemName: "doc.text.fill")
-        case .fileEditTool: Image(systemName: "square.and.pencil")
-        case .browserTool: Image(systemName: "globe")
-        case .readImageTool: Image(systemName: "photo")
-        case .memoryTool: Image(systemName: "brain.head.profile")
+        case .shellTool: CodyIconView(systemName: "terminal")
+        case .fileReadTool: CodyIconView(systemName: "doc.text")
+        case .fileWriteTool: CodyIconView(systemName: "doc.text.fill")
+        case .fileEditTool: CodyIconView(systemName: "square.and.pencil")
+        case .browserTool: CodyIconView(systemName: "globe")
+        case .readImageTool: CodyIconView(systemName: "photo")
+        case .memoryTool: CodyIconView(systemName: "brain.head.profile")
         case .delegateTool: Image(systemName: HelperAccent.icon)
-        case .userAskTool: Image(systemName: "questionmark.bubble")
-        case .info: Image(systemName: "arrow.triangle.2.circlepath")
-        case .text: Image(systemName: "text.alignleft")
+        case .userAskTool: CodyIconView(systemName: "questionmark.bubble")
+        case .info: CodyIconView(systemName: "arrow.triangle.2.circlepath")
+        case .text: CodyIconView(systemName: "text.alignleft")
         case .thinking: Image("ThinkingIcon")
         }
     }
@@ -1588,7 +1588,7 @@ struct ToolLiveSheet: View {
                     .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 3)
                     .contextMenu {
                         Button { UIPasteboard.general.image = image } label: {
-                            Label("Copy Image", systemImage: "doc.on.doc")
+                            Label("Copy Image", image: "cody_copy")
                         }
                     }
                     .padding(.horizontal, 12)
@@ -1599,7 +1599,7 @@ struct ToolLiveSheet: View {
                         VStack(spacing: 0) {
                             // Title bar
                             HStack(spacing: 6) {
-                                Image(systemName: "globe")
+                                CodyIconView(systemName: "globe")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Color(UIColor.secondaryLabel))
                                 Text("Result")
@@ -1680,7 +1680,7 @@ struct ToolLiveSheet: View {
                     VStack(spacing: 0) {
                         // Title bar
                         HStack(spacing: 6) {
-                            Image(systemName: "globe")
+                            CodyIconView(systemName: "globe")
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color(UIColor.secondaryLabel))
                             Text("Result")
@@ -1805,7 +1805,7 @@ struct ToolLiveSheet: View {
     /// Minimal info stub for file_read in snapshot view — avoids duplicating content already shown in chat.
     private func fileReadInfoView(fileName: String, charCount: Int) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "doc.text")
+            CodyIconView(systemName: "doc.text")
                 .font(.system(size: 12))
                 .foregroundStyle(Color(UIColor.secondaryLabel))
             Text(fileName)
@@ -1886,7 +1886,7 @@ struct ToolLiveSheet: View {
                             VStack(spacing: 0) {
                             // Title bar — filename + byte size only
                             HStack(spacing: 6) {
-                                Image(systemName: "square.and.pencil")
+                                CodyIconView(systemName: "square.and.pencil")
                                     .font(.system(size: 12))
                                     .foregroundStyle(.orange)
                                 Text(fileName)
@@ -2085,7 +2085,7 @@ struct ToolLiveSheet: View {
         VStack(spacing: 0) {
             // Title bar
             HStack(spacing: 6) {
-                Image(systemName: "chevron.left.forwardslash.chevron.right")
+                CodyIconView(systemName: "chevron.left.forwardslash.chevron.right")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange.opacity(0.7))
                 Text("JavaScript")
@@ -2135,7 +2135,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        Image(systemName: "brain.head.profile")
+                        CodyIconView(systemName: "brain.head.profile")
                             .font(.system(size: 12))
                             .foregroundStyle(.pink.opacity(0.6))
                         Text(action)
@@ -2245,7 +2245,7 @@ struct ToolLiveSheet: View {
 
                 if !path.isEmpty {
                     HStack(spacing: 6) {
-                        Image(systemName: "info.circle")
+                        CodyIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(path)
@@ -2348,7 +2348,7 @@ struct ToolLiveSheet: View {
                 }()
                 if let fullPath = footerPath {
                     HStack(spacing: 6) {
-                        Image(systemName: "info.circle")
+                        CodyIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(fullPath)
@@ -2434,7 +2434,7 @@ struct ToolLiveSheet: View {
                 Button {
                     revealedChunkCount = min(revealedChunkCount + Self.lazyRenderBatchChunks, totalChunks)
                 } label: {
-                    Label("Load more (\(nextBatch * Self.lazyRenderChunkLines) lines)", systemImage: "chevron.down")
+                    Label("Load more (\(nextBatch * Self.lazyRenderChunkLines) lines)", image: "cody_chevron_down")
                         .font(.system(size: 13, weight: .medium))
                 }
                 Button {
@@ -2667,7 +2667,7 @@ struct ToolLiveSheet: View {
                             .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 3)
                             .contextMenu {
                                 Button { UIPasteboard.general.image = img } label: {
-                                    Label("Copy Image", systemImage: "doc.on.doc")
+                                    Label("Copy Image", image: "cody_copy")
                                 }
                             }
                             .padding(.horizontal, 12)
@@ -2703,7 +2703,7 @@ struct ToolLiveSheet: View {
                     }
                     Spacer()
                     VStack(spacing: 8) {
-                        Image(systemName: "globe")
+                        CodyIconView(systemName: "globe")
                             .font(.system(size: 32))
                             .foregroundStyle(ChatColors.tertiaryText)
                         Text("Loading...")
@@ -2822,7 +2822,7 @@ struct ToolLiveSheet: View {
                 .scaleEffect(0.7)
                 .frame(width: 20, height: 20)
         case .success:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 18))
                 .foregroundStyle(.green)
         case .failed:
@@ -3194,7 +3194,7 @@ private struct ToolPreviewThumbnail: View {
             } else {
                 ZStack {
                     Color(red: 0.12, green: 0.12, blue: 0.14)
-                    Image(systemName: "globe")
+                    CodyIconView(systemName: "globe")
                         .font(.system(size: 16))
                         .foregroundStyle(.white.opacity(0.2))
                 }
@@ -3501,7 +3501,7 @@ private struct ToolStatusBar: View {
                 .scaleEffect(0.6)
                 .frame(width: 16, height: 16)
         case .success:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 15))
                 .foregroundStyle(.green)
         case .failed:

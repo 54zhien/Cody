@@ -22,7 +22,7 @@ struct RetryMarkerButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "arrow.triangle.2.circlepath")
+            CodyIconView(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.black.opacity(0.75))
                 .padding(.horizontal, 7)

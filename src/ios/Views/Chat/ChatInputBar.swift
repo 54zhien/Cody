@@ -262,7 +262,7 @@ private struct ComposerAttachmentRemoveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark")
+            CodyIconView(systemName: "xmark")
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(CodyColors.iconPrimary)
                 .frame(width: CodySpacing.xl, height: CodySpacing.xl)
@@ -360,7 +360,7 @@ private struct AttachmentChip: View {
     private var failedChip: some View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 18))
                     .foregroundStyle(CodyColors.statusWarningText)
                 Text("Failed")
@@ -522,7 +522,7 @@ struct PastedTextChipRow: View {
                 ForEach(pastedTexts) { entry in
                     ZStack(alignment: .topTrailing) {
                         VStack(spacing: 2) {
-                            Image(systemName: "doc.text")
+                            CodyIconView(systemName: "doc.text")
                                 .font(.system(size: 20))
                                 .foregroundStyle(CodyColors.iconSecondary)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
@@ -875,7 +875,7 @@ struct UserAttachmentList: View {
             if let url = URL(string: meta.codyURL) { openURL(url) }
         } label: {
             VStack(spacing: 2) {
-                Image(systemName: "doc.text")
+                CodyIconView(systemName: "doc.text")
                     .font(.system(size: 20))
                     .foregroundStyle(ChatColors.secondaryText)
                     .frame(maxHeight: .infinity, alignment: .bottom)

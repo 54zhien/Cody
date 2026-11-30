@@ -342,13 +342,13 @@ struct MessageImageGallery: View {
                 Group {
                     switch saveStatus {
                     case .idle:
-                        Image(systemName: "square.and.arrow.down").offset(y: -1)
+                        CodyIconView(systemName: "square.and.arrow.down").offset(y: -1)
                     case .saving:
                         ProgressView().tint(ChatColors.primaryText)
                     case .saved:
-                        Image(systemName: "checkmark").foregroundStyle(.green)
+                        CodyIconView(systemName: "checkmark").foregroundStyle(.green)
                     case .failed:
-                        Image(systemName: "exclamationmark.triangle")
+                        CodyIconView(systemName: "exclamationmark.triangle")
                     }
                 }
                 .font(.body.weight(.semibold))

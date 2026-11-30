@@ -45,7 +45,7 @@ struct CompactSummarySheet: View {
                             showRevertConfirm = true
                         } label: {
                             HStack(spacing: CodySpacing.xsPlus) {
-                                Image(systemName: "arrow.uturn.backward")
+                                CodyIconView(systemName: "arrow.uturn.backward")
                                     .accessibilityHidden(true)
                                 Text("Revert Compact")
                             }
@@ -85,7 +85,7 @@ struct CompactSummarySheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        CodyIconView(systemName: "xmark.circle.fill")
                             .foregroundStyle(CodyColors.iconSecondary)
                     }
                     .accessibilityLabel(AppLocalized("Close"))

@@ -118,7 +118,7 @@ struct ShadowVoiceProviderDetailView: View {
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(CodyColors.textPrimary)
                 Spacer()
-                Image(systemName: "bolt.fill")
+                CodyIconView(systemName: "bolt.fill")
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(CodyCategoryTint.orange.color)
                     .accessibilityHidden(true)

@@ -315,14 +315,14 @@ extension ContentView {
     private var novaProfileMenu: some View {
         if #available(iOS 17.0, *), SyncV2Bootstrap.isEnabled {
             Button { openNovaToolSheet(.syncMigrationDetail) } label: {
-                Label("Sync Status", systemImage: "arrow.triangle.2.circlepath")
+                Label("Sync Status", image: "cody_sync")
             }
         }
         Button { openNovaToolSheet(.rootfsManagement) } label: {
-            Label("Rootfs Management", systemImage: "externaldrive")
+            Label("Rootfs Management", image: "cody_storage")
         }
         Button { openNovaToolSheet(.browserManagement) } label: {
-            Label("Browser Settings", systemImage: "globe.badge.chevron.backward")
+            Label("Browser Settings", image: "cody_globe")
         }
         #if DEBUG
         Button(action: toggleDebugScreenAwake) {

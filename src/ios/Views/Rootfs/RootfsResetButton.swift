@@ -60,12 +60,12 @@ struct RootfsResetButton: View {
     private var compactButton: some View {
         Menu {
             Button(action: { showResetAlert = true }) {
-                Label("Reset All", systemImage: "trash")
+                Label("Reset All", image: "cody_trash")
             }
 
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
-                    Label("Reset & Backup", systemImage: "archivebox")
+                    Label("Reset & Backup", image: "cody_archive_box")
                 }
             }
         } label: {
@@ -80,16 +80,16 @@ struct RootfsResetButton: View {
     private var normalButton: some View {
         Menu {
             Button(action: { showResetAlert = true }) {
-                Label("Reset All", systemImage: "trash")
+                Label("Reset All", image: "cody_trash")
             }
 
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
-                    Label("Reset & Backup", systemImage: "archivebox")
+                    Label("Reset & Backup", image: "cody_archive_box")
                 }
             }
         } label: {
-            Label("Reset Rootfs", systemImage: "arrow.clockwise")
+            Label("Reset Rootfs", image: "cody_refresh")
                 .font(CodyTypography.bodyLarge)
                 .foregroundStyle(CodyColors.statusErrorText)
         }
@@ -100,7 +100,7 @@ struct RootfsResetButton: View {
         VStack(spacing: CodySpacing.md) {
             Button(action: { showResetAlert = true }) {
                 let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                Label("Reset Rootfs", systemImage: "arrow.clockwise")
+                Label("Reset Rootfs", image: "cody_refresh")
                     .font(CodyTypography.labelLarge)
                     .padding(CodySpacing.lg)
                     .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
@@ -116,7 +116,7 @@ struct RootfsResetButton: View {
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
                     let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                    Label("Reset & Backup", systemImage: "archivebox")
+                    Label("Reset & Backup", image: "cody_archive_box")
                         .font(CodyTypography.labelLarge)
                         .padding(CodySpacing.lg)
                         .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)

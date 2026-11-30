@@ -78,7 +78,7 @@ extension ContentView {
                                     }
                                 }
                             } label: {
-                                Label("Fork Session", systemImage: "arrow.branch")
+                                Label("Fork Session", image: "cody_branch")
                             }
                         } preview: {
                             if isWideLayout {
@@ -88,7 +88,7 @@ extension ContentView {
                     }
                 }
             } header: {
-                Label(entry.name, systemImage: "iphone")
+                Label(entry.name, image: "cody_phone")
                     .modifier(SidebarSectionHeaderStyle())
             }
         }

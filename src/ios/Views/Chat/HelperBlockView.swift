@@ -518,7 +518,7 @@ struct HelperBlockView: View {
                     ZStack {
                         Circle().fill(CodyColors.interactiveSecondaryBg)
                             .frame(width: 24, height: 24)
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(systemName: "arrow.clockwise")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(HelperAccent.color)
                     }
@@ -528,7 +528,7 @@ struct HelperBlockView: View {
                 .disabled(resuming)
                 .accessibilityLabel(AppLocalized("Resume sub agent"))
             }
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(CodyColors.iconDisclosure)
                 .accessibilityHidden(true)
@@ -656,7 +656,7 @@ struct HelperBlockView: View {
                         .fixedSize()
                 }
                 if escalation {
-                    Image(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
+                    CodyIconView(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
                 }
                 if background {
                     Image(systemName: "arrow.turn.down.left").font(.system(size: 10)).foregroundStyle(ChatColors.tertiaryText)
@@ -723,7 +723,7 @@ struct HelperThumbnailView: View {
                 // working one. The detail sheet carries the sentence.
                 HStack(spacing: 2) {
                     if info.model?.modelGroupUnavailable == true {
-                        Image(systemName: "exclamationmark.triangle.fill")
+                        CodyIconView(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 6, weight: .bold))
                             .foregroundStyle(.yellow.opacity(0.9))
                     }

@@ -188,6 +188,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            MARKETING_VERSION="${{ steps.version.outputs.value }}" \
             2>&1 | tee build/xcodebuild.log
         shell: bash
 

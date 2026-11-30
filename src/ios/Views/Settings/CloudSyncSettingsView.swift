@@ -93,7 +93,7 @@ struct CloudSyncSettingsView: View {
         switch engine.syncStatus {
         case .idle:
             HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill")
+                CodyIconView(systemName: "checkmark.circle.fill")
                 Text("Up to date")
             }
             .foregroundStyle(.green)
@@ -108,7 +108,7 @@ struct CloudSyncSettingsView: View {
             }
         case .error(let msg):
             HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                 Text(msg)
                     .lineLimit(1)
             }
@@ -116,7 +116,7 @@ struct CloudSyncSettingsView: View {
             .font(.caption)
         case .disabled:
             HStack(spacing: 4) {
-                Image(systemName: "minus.circle.fill")
+                CodyIconView(systemName: "minus.circle.fill")
                 Text("Disabled")
             }
             .foregroundStyle(.secondary)
@@ -487,7 +487,7 @@ struct RemoteDeviceSessionsView: View {
                             Button {
                                 forkSession(session)
                             } label: {
-                                Label("Fork", systemImage: "arrow.branch")
+                                Label("Fork", image: "cody_branch")
                                     .font(.caption)
                             }
                             .buttonStyle(.bordered)
@@ -498,7 +498,7 @@ struct RemoteDeviceSessionsView: View {
                         Button {
                             forkSession(session)
                         } label: {
-                            Label("Fork Session", systemImage: "arrow.branch")
+                            Label("Fork Session", image: "cody_branch")
                         }
                     }
                 }
@@ -566,7 +566,7 @@ struct RemoteSkillsListView: View {
                         Spacer()
 
                         if copiedIds.contains(skill.id) {
-                            Image(systemName: "checkmark.circle.fill")
+                            CodyIconView(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(.green)
                         } else {
                             Button {
@@ -625,7 +625,7 @@ struct RemoteMemoriesListView: View {
                         Spacer()
 
                         if copiedIds.contains(memory.id) {
-                            Image(systemName: "checkmark.circle.fill")
+                            CodyIconView(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(.green)
                         } else {
                             Button {
@@ -694,7 +694,7 @@ struct SyncLogView: View {
                             .lineLimit(1)
                         if let deviceName = entry.deviceName {
                             HStack(spacing: 4) {
-                                Image(systemName: "iphone")
+                                CodyIconView(systemName: "iphone")
                                     .font(.system(size: 9))
                                 Text(deviceName)
                             }
@@ -728,7 +728,7 @@ struct SyncLogView: View {
                     try? report.write(to: tempURL, atomically: true, encoding: .utf8)
                     shareItem = ShareFileItem(url: tempURL)
                 } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    CodyIconView(systemName: "square.and.arrow.up")
                 }
                 .disabled(store.entries.isEmpty)
 
@@ -747,16 +747,16 @@ struct SyncLogView: View {
         Group {
             switch direction {
             case .sent:
-                Image(systemName: "arrow.up.circle.fill")
+                CodyIconView(systemName: "arrow.up.circle.fill")
                     .foregroundStyle(.blue)
             case .received:
-                Image(systemName: "arrow.down.circle.fill")
+                CodyIconView(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(.green)
             case .conflict:
-                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                CodyIconView(systemName: "arrow.triangle.2.circlepath.circle.fill")
                     .foregroundStyle(.yellow)
             case .error:
-                Image(systemName: "exclamationmark.circle.fill")
+                CodyIconView(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(.red)
             }
         }

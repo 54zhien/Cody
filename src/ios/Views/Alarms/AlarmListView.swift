@@ -235,7 +235,7 @@ struct AlarmListView: View {
             Group {
                 if vm.alarms.isEmpty && !vm.isLoading {
                     VStack(spacing: CodySpacing.md) {
-                        Image(systemName: "alarm")
+                        CodyIconView(systemName: "alarm")
                             .font(.system(size: 32, weight: .medium))
                             .foregroundStyle(CodyColors.iconTertiary)
                             .frame(width: CodySpacing.s64, height: CodySpacing.s64)

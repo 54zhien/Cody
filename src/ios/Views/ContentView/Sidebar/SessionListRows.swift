@@ -271,7 +271,7 @@ struct SessionMenuPreview: View {
 
         VStack(alignment: .leading, spacing: CodySpacing.md) {
             if isLocked {
-                Label("Locked", systemImage: "lock.fill")
+                Label("Locked", image: "cody_lock")
                     .font(CodyTypography.titleSmall)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

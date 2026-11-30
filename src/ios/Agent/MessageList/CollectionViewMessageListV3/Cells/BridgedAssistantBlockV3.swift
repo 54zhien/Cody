@@ -102,7 +102,7 @@ struct BridgedAssistantBlockV3: View {
                             .map(\.content).joined(separator: "\n\n")
                         UIPasteboard.general.string = text
                     } label: {
-                        Label(AppLocalized("Copy All"), systemImage: "doc.on.doc")
+                        Label(AppLocalized("Copy All"), image: "cody_copy")
                     }
                     Button {
                         let text = message.blocks
@@ -110,13 +110,13 @@ struct BridgedAssistantBlockV3: View {
                             .map(\.content).joined(separator: "\n\n")
                         UIPasteboard.general.string = text
                     } label: {
-                        Label(AppLocalized("Copy as Markdown"), systemImage: "text.quote")
+                        Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
                     }
                     if let onReadAloud = bridge.onReadAloud {
                         Button {
                             onReadAloud()
                         } label: {
-                            Label(AppLocalized("Read from Start"), systemImage: "play.circle")
+                            Label(AppLocalized("Read from Start"), image: "cody_play_circle")
                         }
                         // Greyed out while streaming so it can't clash with the
                         // live streaming TTS of the same reply.
@@ -126,7 +126,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             onShareMessages()
                         } label: {
-                            Label(AppLocalized("Share Chat…"), systemImage: "square.and.arrow.up")
+                            Label(AppLocalized("Share Chat…"), image: "cody_share")
                         }
                     }
                     // [T-in-chat-search]
@@ -134,7 +134,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), systemImage: "magnifyingglass")
+                            Label(AppLocalized("Search in Chat"), image: "cody_search")
                         }
                     }
                     if let onForceSync = bridge.onForceSync {
@@ -142,7 +142,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             onForceSync()
                         } label: {
-                            Label(AppLocalized("Force Sync"), systemImage: "arrow.triangle.2.circlepath.icloud")
+                            Label(AppLocalized("Force Sync"), image: "cody_cloud_sync")
                         }
                     }
                     // [T-thinking-autoexpand-toggle-longpress] A thinking block's
@@ -162,7 +162,7 @@ struct BridgedAssistantBlockV3: View {
                         Button(role: .destructive) {
                             onCompact()
                         } label: {
-                            Label(AppLocalized("Compact Above"), systemImage: "arrow.down.right.and.arrow.up.left")
+                            Label(AppLocalized("Compact Above"), image: "cody_collapse")
                         }
                     }
                 } preview: {

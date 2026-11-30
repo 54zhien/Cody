@@ -98,7 +98,7 @@ private struct SpeechLanguagePickerSheet: View {
                 }
                 Spacer()
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    CodyIconView(systemName: "checkmark")
                         .font(CodyTypography.labelLarge)
                         .foregroundStyle(CodyColors.iconPrimary)
                         .accessibilityHidden(true)

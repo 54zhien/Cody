@@ -99,7 +99,7 @@ struct ISHTerminalView: View {
             if showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                     }
                 }
             }
@@ -107,7 +107,7 @@ struct ISHTerminalView: View {
                 Button {
                     viewModel.clearScreen()
                 } label: {
-                    Image(systemName: "paintbrush")
+                    CodyIconView(systemName: "paintbrush")
                 }
             }
         }

@@ -161,7 +161,7 @@ struct ChatShareSelectionView: View {
                 Button {
                     showOptions = true
                 } label: {
-                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), systemImage: "square.and.arrow.up")
+                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), image: "cody_share")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
@@ -302,7 +302,7 @@ struct ChatShareSelectionView: View {
                         Button {
                             selection = []
                         } label: {
-                            floatingLabel(AppLocalized("Clear Selection"), systemImage: "xmark")
+                            floatingLabel(AppLocalized("Clear Selection"), image: "cody_close")
                         }
                         .modifier(ChatShareFloatingButtonSurface())
                         .transition(.opacity.combined(with: .scale(scale: 0.9)))
@@ -613,7 +613,7 @@ private struct ChatSharePreviewSheet: View {
                     // anything is rendered: removing it under a presented share sheet traps
                     // in SwiftUI when the sheet re-anchors.
                     if let target = ChatShareLinkTarget.resolve(current: rendered[key]?.url, last: lastShareURL) {
-                        ShareLink(item: target.url) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: target.url) { CodyIconView(systemName: "square.and.arrow.up") }
                             .disabled(!target.enabled)
                     }
                 }

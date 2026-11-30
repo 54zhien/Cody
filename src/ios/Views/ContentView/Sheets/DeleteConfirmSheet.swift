@@ -65,7 +65,7 @@ struct DeleteConfirmSheet: View {
                                         .foregroundStyle(CodyColors.textPrimary)
                                     ForEach(info.fileNames, id: \.self) { name in
                                         HStack(spacing: CodySpacing.xsPlus) {
-                                            Image(systemName: "doc")
+                                            CodyIconView(systemName: "doc")
                                                 .font(CodyTypography.bodySmall)
                                                 .foregroundStyle(CodyColors.iconSecondary)
                                                 .accessibilityHidden(true)

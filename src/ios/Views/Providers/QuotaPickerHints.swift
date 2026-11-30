@@ -67,7 +67,7 @@ struct QuotaSectionHeaderBadge: View {
                         Text(text)
                             .lineLimit(1)
                         if onTap != nil {
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.system(size: 8, weight: .semibold))
                                 .accessibilityHidden(true)
                         }
@@ -123,7 +123,7 @@ struct ModelQuotaMemberPill: View {
                         }
                         Text(pill.text)
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.system(size: 6, weight: .semibold))
                             .accessibilityHidden(true)
                     }

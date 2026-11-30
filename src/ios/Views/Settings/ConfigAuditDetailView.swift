@@ -85,7 +85,7 @@ struct ConfigAuditDetailView: View {
                 }
             } else if status == .reverted {
                 CodySettingsNovaSection {
-                    Label("Reverted", systemImage: "arrow.uturn.backward.circle.fill")
+                    Label("Reverted", image: "cody_undo")
                         .foregroundStyle(CodyCategoryTint.purple.color)
                         .settingsNovaControlRow()
                 }

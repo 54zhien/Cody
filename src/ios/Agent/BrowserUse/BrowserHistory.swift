@@ -156,7 +156,7 @@ struct BrowserHistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "clock.arrow.circlepath")
+            CodyIconView(systemName: "clock.arrow.circlepath")
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
             Text("No History")
@@ -192,7 +192,7 @@ struct BrowserHistoryView: View {
 
     private func historyRow(_ entry: BrowserHistoryEntry) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "globe")
+            CodyIconView(systemName: "globe")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .frame(width: 24)

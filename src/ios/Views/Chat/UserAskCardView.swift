@@ -935,7 +935,7 @@ private struct UserAskPendingCard: View {
     private var confirmBody: some View {
         if let impact = q.impact, !impact.isEmpty {
             HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: t.meta))
                     .foregroundStyle(tint)
                 Text(impact)
@@ -1963,7 +1963,7 @@ struct UserAskSummaryView: View {
     private var sheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Label(AppLocalized("Question for you"), systemImage: "questionmark.bubble")
+                Label(AppLocalized("Question for you"), image: "cody_chat_question")
                     .font(.system(size: t.title, weight: .semibold))
                     .foregroundStyle(ChatColors.primaryText)
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in

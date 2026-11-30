@@ -47,7 +47,7 @@ struct GroupSlotPicker: View {
                 selection = nil
             } label: {
                 if selection == nil {
-                    Label(AppLocalized("None", comment: "No group selected"), systemImage: "checkmark")
+                    Label(AppLocalized("None", comment: "No group selected"), image: "cody_check")
                 } else {
                     Text("None", comment: "No group selected")
                 }
@@ -57,7 +57,7 @@ struct GroupSlotPicker: View {
                     selection = group.id
                 } label: {
                     if selection == group.id {
-                        Label(group.name, systemImage: "checkmark")
+                        Label(group.name, image: "cody_check")
                     } else {
                         Text(group.name)
                     }
@@ -79,7 +79,7 @@ struct GroupSlotPicker: View {
                 Text(selectedName)
                     .font(CodyTypography.bodyMedium)
                     .foregroundStyle(CodyColors.textSecondary)
-                Image(systemName: "chevron.up.chevron.down")
+                CodyIconView(systemName: "chevron.up.chevron.down")
                     .font(CodyTypography.labelSmall)
                     .foregroundStyle(CodyColors.iconDisclosure)
                     .accessibilityHidden(true)

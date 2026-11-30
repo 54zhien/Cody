@@ -496,7 +496,7 @@ extension AIChatView {
                             .font(isHighlighted ? CodyTypography.labelMedium : CodyTypography.bodySmall)
                             .lineLimit(1)
                         if isClampedHighlight {
-                            Image(systemName: "arrow.up")
+                            CodyIconView(systemName: "arrow.up")
                                 .font(.system(size: 8, weight: .bold))
                         }
                     }

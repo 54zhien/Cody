@@ -19,10 +19,10 @@ extension ContentView {
         Button { dismissSearch() } label: {
             Group {
                 if #available(iOS 26.0, *) {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
                 } else {
-                    Image(systemName: "xmark.circle.fill")
+                    CodyIconView(systemName: "xmark.circle.fill")
                 }
             }
             .foregroundStyle(CodyColors.textSecondary)
@@ -131,7 +131,7 @@ extension ContentView {
                                     Button { [fabActions] in
                                         fabActions.send(.newChatInGroup(group.id))
                                     } label: {
-                                        Label(group.name, systemImage: "square.stack.3d.up")
+                                        Label(group.name, image: "cody_mc_mcp")
                                     }
                                 }
                             }
@@ -153,7 +153,7 @@ extension ContentView {
                         let barWidth: CGFloat = geo.size.width - edgePad * 2 - fabSize - gap
 
                         HStack(spacing: CodySpacing.sm) {
-                            Image(systemName: "magnifyingglass")
+                            CodyIconView(systemName: "magnifyingglass")
                                 .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(CodyColors.textSecondary)
                                 .accessibilityHidden(true)
@@ -205,7 +205,7 @@ extension ContentView {
                         fabActions.send(.openSearch)
                     } label: {
                         Self.fabCircleSurface(isPrimary: false) {
-                            Image(systemName: "magnifyingglass")
+                            CodyIconView(systemName: "magnifyingglass")
                                 .font(.system(size: 22, weight: .semibold))
                         }
                             .accessibilityLabel(Text("Search chats..."))

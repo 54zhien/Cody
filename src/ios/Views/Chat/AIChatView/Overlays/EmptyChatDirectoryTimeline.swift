@@ -150,7 +150,7 @@ struct NovaChatGreeting: View {
                         isExpanded = false
                     }
                 } label: {
-                    Label(AppLocalized("Show less"), systemImage: "chevron.up")
+                    Label(AppLocalized("Show less"), image: "cody_chevron_up")
                         .font(CodyTypography.labelSmall)
                         .foregroundStyle(CodyColors.textSecondary)
                 }
@@ -314,7 +314,7 @@ struct EmptyChatDirectoryTimeline: View {
                 Spacer()
                 Button(action: onBrowse) {
                     HStack(spacing: CodySpacing.xsPlus) {
-                        Image(systemName: "folder")
+                        CodyIconView(systemName: "folder")
                             .font(CodyTypography.labelSmall.weight(.semibold))
                             .accessibilityHidden(true)
                         Text("Browse Chat Files")

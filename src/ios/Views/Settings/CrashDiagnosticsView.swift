@@ -145,7 +145,7 @@ struct CrashDiagnosticsView: View {
                     export()
                 } label: {
                     HStack(spacing: CodySpacing.sm) {
-                        Label("Export Diagnostics", systemImage: "square.and.arrow.up")
+                        Label("Export Diagnostics", image: "cody_share")
                             .font(CodyTypography.titleMedium)
                         if exporting {
                             ProgressView()
