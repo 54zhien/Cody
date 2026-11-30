@@ -8,16 +8,13 @@ extension AIChatViewModel {
 
     // MARK: - Context Compaction
 
-    /// True until the session's first assistant turn lands.
-    ///
-    /// The first request of a session has nothing to compact, offload or trim:
-    /// capacity estimates can only be judging the fixed prompt and the message
-    /// being sent. Capacity guards read this to let the request through once
-    /// and leave the verdict to the provider. Raw `agentHistory` (not the
-    /// compaction-aware view) so a compacted-away assistant turn still counts
-    /// as a reply having happened.
-    var isFirstRequestOfSession: Bool {
-        !agentHistory.contains { $0.role == .assistant }
+    /// Before the first provider response, the prompt estimate has no local
+    /// calibration. A rejected request and an explicit group cap still apply.
+    func canTryFirstRequest(for model: LLMModel) -> Bool {
+        guard !sentPastExtrapolatedLimitThisLoop, cachedLatestMarker == nil,
+              agentHistory.count <= 1, agentHistory.first?.role != .assistant,
+              !resolvedContextWindow(for: model).isUserCap else { return false }
+        return true
     }
 
     /// Check context usage against the model's policy thresholds.
@@ -77,7 +74,7 @@ extension AIChatViewModel {
         // assistant turn means there is nothing to compact, offload or trim, so
         // send once and let the provider's own limit — or `noteContextOverflow`
         // — answer. That error names the real ceiling; this estimate cannot.
-        if result != .ok, isFirstRequestOfSession {
+        if result != .ok, canTryFirstRequest(for: entry.model) {
             logger.info("[CtxMeter] first-request overflow site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) window=\(contextWindow) boundary=\(inputBoundary) → \(String(describing: result)) - sending once for the provider to decide")
             return .ok
         }
