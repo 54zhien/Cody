@@ -313,7 +313,12 @@ final class KeepScreenAwakeController {
             forName: UserDefaults.didChangeNotification,
             object: nil, queue: .main
         ) { _ in
-            KeepScreenAwakeController.shared.refresh(reason: "defaults")
+            // `queue: .main` ⇒ this block always runs on the main actor, but
+            // the observer closure is @Sendable, so isolation has to be
+            // asserted rather than inherited.
+            MainActor.assumeIsolated {
+                KeepScreenAwakeController.shared.refresh(reason: "defaults")
+            }
         }
 
         // Release the lock when the app is not in the foreground so we
@@ -325,7 +330,9 @@ final class KeepScreenAwakeController {
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil, queue: .main
         ) { _ in
-            KeepScreenAwakeController.shared.onScenePhaseChanged(background: true)
+            MainActor.assumeIsolated {
+                KeepScreenAwakeController.shared.onScenePhaseChanged(background: true)
+            }
         }
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.willEnterForegroundNotification,
