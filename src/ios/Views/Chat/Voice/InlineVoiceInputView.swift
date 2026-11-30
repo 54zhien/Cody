@@ -270,7 +270,7 @@ struct InlineVoiceInputView: View {
                             for image in images { onPasteImage?(image) }
                             VoiceLog.log("voice panel paste: \(images.count) image(s)")
                         } label: {
-                            Label("Paste Image", systemImage: "photo.on.rectangle")
+                            Label("Paste Image", image: "cody_photos")
                         }
                     }
                     if UIPasteboard.general.hasStrings {
@@ -305,7 +305,7 @@ struct InlineVoiceInputView: View {
                             }
                             VoiceLog.log("voice panel paste: +\(text.count) chars")
                         } label: {
-                            Label("Paste", systemImage: "doc.on.clipboard")
+                            Label("Paste", image: "cody_copy")
                         }
                     }
                 }
@@ -723,7 +723,7 @@ struct InlineVoiceInputView: View {
             // decides; this pill only states the last error.
             if let error = viewModel.transcribeError {
                 HStack(spacing: 5) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CodyIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10))
                         .foregroundStyle(CodyColors.statusWarningText)
                     Text(error)
@@ -782,8 +782,7 @@ struct InlineVoiceInputView: View {
         Button {
             withAnimation(panelLayoutAnimation) { expanded.toggle() }
         } label: {
-            Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                .font(.system(size: 14, weight: .semibold))
+            CodyIconView(systemName: expanded ? "chevron.down" : "chevron.up", size: 14, fallbackWeight: .semibold)
                 .modifier(ComposerSecondaryControlSurface())
         }
         .accessibilityLabel(expanded
@@ -873,7 +872,7 @@ struct InlineVoiceInputView: View {
                                 viewModel.clearTranscript()
                                 VoiceLog.log("cleared transcript via long-press")
                             } label: {
-                                Label(AppLocalized("Clear", comment: "Clear transcript context menu"), systemImage: "trash")
+                                Label(AppLocalized("Clear", comment: "Clear transcript context menu"), image: "cody_trash")
                             }
                         }
                         // [T-voice-scroll-gesture-priority] Same boundary probe as
@@ -941,7 +940,7 @@ struct InlineVoiceInputView: View {
                     .font(CodyTypography.labelMedium)
                     .foregroundStyle(CodyColors.textPrimary)
                     .lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down")
+                CodyIconView(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(CodyColors.iconDisclosure)
             }
@@ -965,7 +964,7 @@ struct InlineVoiceInputView: View {
                     viewModel.language = opt.code
                 } label: {
                     if viewModel.language == opt.code {
-                        Label(opt.label, systemImage: "checkmark")
+                        Label(opt.label, image: "cody_check")
                     } else {
                         Text(opt.label)
                     }
@@ -974,7 +973,7 @@ struct InlineVoiceInputView: View {
         } label: {
             // Globe-only, like the keyboard's language switch key. Matches the
             // other controls: black fill, white icon, subtle border.
-            Image(systemName: "globe")
+            CodyIconView(systemName: "globe")
                 .font(.system(size: 16, weight: .medium))
                 .modifier(ComposerSecondaryControlSurface())
         }
@@ -1028,7 +1027,7 @@ struct InlineVoiceInputView: View {
                 if isCorrecting {
                     ProgressView().controlSize(.small)
                 } else {
-                    Image(systemName: "sparkles")
+                    CodyIconView(systemName: "sparkles")
                         .font(.system(size: 16, weight: .medium))
                 }
             }
@@ -1205,11 +1204,11 @@ struct InlineVoiceInputView: View {
                     )
                 default:
                     if showCancelIcon {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                             .font(.system(size: expanded ? 22 : 16, weight: .semibold))
                             .foregroundStyle(viewModel.isTranscribing ? .black : CodyColors.iconPrimary)
                     } else {
-                        Image(systemName: "mic.fill")
+                        CodyIconView(systemName: "mic.fill")
                             .font(.system(size: expanded ? 24 : 18, weight: .medium))
                             .foregroundStyle(viewModel.isTranscribing ? .black : CodyColors.iconPrimary)
                     }

@@ -44,7 +44,7 @@ struct OnboardingModelSelectionView: View {
                     Section {
                         VStack(alignment: .leading, spacing: CodySpacing.md) {
                             HStack(alignment: .top, spacing: CodySpacing.sm) {
-                                Image(systemName: "exclamationmark.triangle")
+                                CodyIconView(systemName: "exclamationmark.triangle")
                                     .font(CodyTypography.titleSmall)
                                     .foregroundStyle(CodyColors.statusWarningText)
                                     .accessibilityHidden(true)
@@ -63,7 +63,7 @@ struct OnboardingModelSelectionView: View {
                                 Button {
                                     fetchMissingModels()
                                 } label: {
-                                    Label("Retry", systemImage: "arrow.clockwise")
+                                    Label("Retry", image: "cody_refresh")
                                         .font(CodyTypography.labelLarge)
                                         .foregroundStyle(CodyColors.textPrimary)
                                         .padding(.horizontal, CodySpacing.md)
@@ -193,7 +193,7 @@ struct OnboardingModelSelectionView: View {
     }
 
     private var manualAddLabel: some View {
-        Label("Add Model Manually", systemImage: "plus")
+        Label("Add Model Manually", image: "cody_plus")
             .font(CodyTypography.labelLarge)
             .foregroundStyle(CodyColors.textPrimary)
             .padding(.horizontal, CodySpacing.md)
@@ -287,7 +287,7 @@ struct OnboardingModelSelectionView: View {
                         )
                         .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)
                     if isSelected {
-                        Image(systemName: "checkmark")
+                        CodyIconView(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(CodyColors.interactivePrimaryLabel)
                     }

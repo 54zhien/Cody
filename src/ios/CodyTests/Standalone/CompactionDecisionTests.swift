@@ -167,6 +167,12 @@ enum Port {
             return .stop
         }
     }
+
+    static func lastResortInputBoundary(window: Int, maxOutput: Int) -> Int {
+        guard window > 0 else { return 0 }
+        let minimumOutput = min(1024, max(1, maxOutput))
+        return max(1, window - minimumOutput + 1)
+    }
 }
 
 /// `func NAME(` … its matching `}`, with `//` comments and whitespace removed.
@@ -233,6 +239,12 @@ checkEq("…already used → stop", step(measured: 140_000, raw: 100_000, ratio:
 checkEq("…ratio ≤ 1: the raw estimate IS the verdict", step(measured: 140_000, raw: 140_000, ratio: 1.0), .stop)
 checkEq("…raw estimate over the window too → stop", step(measured: 190_000, raw: window, ratio: 1.4), .stop)
 checkEq("an unknown window never stops a request", step(measured: 900_000, window: 0), .sendWithinWindow)
+let smallModelInputBoundary = Port.lastResortInputBoundary(window: 32_000, maxOutput: 8_192)
+checkEq("short input and fixed schemas still fit beyond the advisory line",
+        step(measured: 28_500, window: smallModelInputBoundary), .sendWithinWindow)
+checkEq("the reply floor must fit too", step(measured: 31_000, window: smallModelInputBoundary), .stop)
+checkEq("an explicit smaller reply cap is respected",
+        Port.lastResortInputBoundary(window: 32_000, maxOutput: 32), 31_969)
 do {
     var stopped: [String] = []
     for raw in [1, 60_000, 100_000, window - 1] { for r in [0.8, 1.0, 1.01, 1.3, 2.0, 3.0] {
@@ -431,6 +443,12 @@ do {
           && vm.contains("let settle = settleWithoutCompacting()")
           && vm.contains("if settle.step == .sendWithinWindow {")
           && vm.contains("if settle.step == .sendUncalibratedOnce {"))
+    let contextPolicy = source("Agent/Chat/ContextPolicy.swift")
+    let selfSource = (try? String(contentsOfFile: #filePath, encoding: .utf8)) ?? ""
+    check("reply-floor boundary port matches production",
+          functionText("lastResortInputBoundary", in: contextPolicy) != nil
+          && functionText("lastResortInputBoundary", in: contextPolicy)
+              == functionText("lastResortInputBoundary", in: selfSource))
     check("compaction only with budget, progress and an anchor",
           vm.contains("if compactionsThisLoop < Self.maxInLoopCompactions,\n                   !lastInLoopCompactionMadeNoProgress,\n                   let anchorId = compactAnchorId {"))
     check("reload replays the transcript", compaction.contains("let seeded = ContextSizeMeter.replayCalibration(samples)"))

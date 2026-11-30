@@ -21,7 +21,11 @@ import UIKit
 
 // MARK: - Image Attachment
 
-final class ImageAttachment: NSTextAttachment {
+/// [T-swift6-unchecked-sendable] Loading happens in a detached task, but every
+/// mutation of this object still hops back to the main actor; the detached
+/// work only reads immutable entry data and hops for anything else. The
+/// annotation states that contract to the compiler.
+final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
     let source: String
     let theme: SelectableMarkdownTheme
     /// Assistant message this attachment belongs to, for resolving all sibling
@@ -529,6 +533,8 @@ final class ImageAttachment: NSTextAttachment {
                 if !isCodyURL { NativeMediaImageCache.shared.recordFailure(src) }
             }
 
+            // Snapshot the local `var` before the @Sendable main-actor hop.
+            let resolvedURLSnapshot = fileURL
             await MainActor.run {
                 // [T-ios-image-single-writer] Stale-completion gate. If the
                 // generation moved on (invalidateLoadedImage ran, or a newer
@@ -540,7 +546,7 @@ final class ImageAttachment: NSTextAttachment {
                     imgLogger.info("[CodyImage][Load] DROP STALE completion gen=\(gen) current=\(self.loadGeneration) src=\(src)")
                     return
                 }
-                self.resolvedFileURL = fileURL
+                self.resolvedFileURL = resolvedURLSnapshot
                 if let img {
                     self.adoptLoaded(img, fingerprint: postLoadKey, canonicalSrc: src, via: "disk-load")
                 } else {
@@ -642,8 +648,7 @@ final class ImageAttachment: NSTextAttachment {
         bg.clipsToBounds = true
         container.addSubview(bg)
 
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 32, weight: .light)
-        let icon = UIImageView(image: UIImage(systemName: "photo", withConfiguration: iconConfig))
+        let icon = UIImageView(image: CodyIcon.uiImage(for: "photo", pointSize: 32))
         icon.tintColor = .tertiaryLabel
         icon.sizeToFit()
         icon.center = CGPoint(x: bg.bounds.midX, y: bg.bounds.midY - 12)

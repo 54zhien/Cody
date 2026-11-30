@@ -78,15 +78,17 @@ extension ContentView {
                                     }
                                 }
                             } label: {
-                                Label("Fork Session", systemImage: "arrow.branch")
+                                Label("Fork Session", image: "cody_branch")
                             }
                         } preview: {
-                            SessionMenuPreview(session: session, remoteDeviceID: entry.deviceId)
+                            if isWideLayout {
+                                SessionMenuPreview(session: session, remoteDeviceID: entry.deviceId)
+                            }
                         }
                     }
                 }
             } header: {
-                Label(entry.name, systemImage: "iphone")
+                Label(entry.name, image: "cody_phone")
                     .modifier(SidebarSectionHeaderStyle())
             }
         }

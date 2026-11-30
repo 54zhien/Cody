@@ -121,7 +121,7 @@ extension ContentView {
     func titleSyncIndicator(for state: SyncSubtitleState?) -> some View {
         switch state {
         case .none, .upToDate:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(CodyColors.connectionReady)
                 .accessibilityLabel(Text("Up to date"))
@@ -150,7 +150,7 @@ extension ContentView {
                     .font(.caption2)
                     .foregroundStyle(CodyColors.textSecondary)
             case .migrating(let pct, let byType):
-                Image(systemName: "arrow.triangle.2.circlepath")
+                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(CodyColors.textSecondary)
                     .accessibilityHidden(true)
@@ -161,7 +161,7 @@ extension ContentView {
                     syncTypeChip(label: byType[i].label, count: byType[i].count)
                 }
             case .syncing(let byType):
-                Image(systemName: "arrow.triangle.2.circlepath")
+                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(CodyColors.textSecondary)
                     .accessibilityHidden(true)
@@ -169,7 +169,7 @@ extension ContentView {
                     syncTypeChip(label: byType[i].label, count: byType[i].count)
                 }
             case .upToDate:
-                Image(systemName: "checkmark.circle.fill")
+                CodyIconView(systemName: "checkmark.circle.fill")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(CodyColors.connectionReady)
                     .accessibilityHidden(true)
@@ -359,7 +359,7 @@ extension ContentView {
                 Button {
                     activeToolSheet = .settings
                 } label: {
-                    Image(systemName: "gear")
+                    CodyIconView(systemName: "gear")
                 }
             }
         }
@@ -376,7 +376,7 @@ extension ContentView {
                 Button {
                     showAlarmList = true
                 } label: {
-                    Image(systemName: "alarm")
+                    CodyIconView(systemName: "alarm")
                         .font(.system(size: 15, weight: .medium))
                 }
             }
@@ -387,23 +387,23 @@ extension ContentView {
                     Button {
                         showTerminal = true
                     } label: {
-                        Label("Shell Terminal", systemImage: "terminal")
+                        Label("Shell Terminal", image: "cody_mc_terminal")
                     }
                     Button {
                         activeToolSheet = .rootfsManagement
                     } label: {
-                        Label("Rootfs Management", systemImage: "externaldrive")
+                        Label("Rootfs Management", image: "cody_storage")
                     }
                     Divider()
                     Button {
                         activeToolSheet = .browser
                     } label: {
-                        Label("Open Browser", systemImage: "globe")
+                        Label("Open Browser", image: "cody_globe")
                     }
                     Button {
                         activeToolSheet = .browserManagement
                     } label: {
-                        Label("Browser Settings", systemImage: "globe.badge.chevron.backward")
+                        Label("Browser Settings", image: "cody_globe")
                     }
                     #if DEBUG
                     Divider()
@@ -411,7 +411,7 @@ extension ContentView {
                     // is foregrounded. Tap toggles; a checkmark shows the current
                     // state. Memory-only (not persisted). DEBUG builds only.
                     Button(action: toggleDebugScreenAwake) {
-                        Label("Keep Screen Awake", systemImage: keepScreenAwake ? "checkmark.circle.fill" : "sun.max")
+                        Label("Keep Screen Awake", image: (keepScreenAwake ? CodyIcon.checkCircleFilled : .sun).rawValue)
                     }
                     #endif
                 } label: {

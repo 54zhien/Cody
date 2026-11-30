@@ -768,9 +768,12 @@ extension AIChatViewModel {
                 }
 
                 // Past the throttle — find the target block.
+                // Snapshot before the hop: `currentStreamingToolId` is a local
+                // `var` and the closure is @Sendable.
+                let streamingToolIdSnapshot = currentStreamingToolId
                 let updateInfo: (blockIdx: Int, blk: AssistantBlock)? = await MainActor.run {
                     guard msgIdx < messages.count else { return nil }
-                    if let toolId = currentStreamingToolId,
+                    if let toolId = streamingToolIdSnapshot,
                        let blockIdx = messages[msgIdx].blocks.indices.last(where: {
                            messages[msgIdx].blocks[$0].toolUseId == toolId
                        }) {
@@ -1028,10 +1031,13 @@ extension AIChatViewModel {
                     result.thinkingText = ""
                 }
                 result.thinkingText += text
+                // Snapshot the block index once; both hops below are @Sendable
+                // closures and cannot read the local `var` directly.
+                let thinkingBlockIdxSnapshot = currentThinkingBlockIdx
                 // Append to the block's non-published buffer (O(1) for SwiftUI).
                 await MainActor.run {
                     guard msgIdx < self.messages.count,
-                          let thinkIdx = currentThinkingBlockIdx,
+                          let thinkIdx = thinkingBlockIdxSnapshot,
                           thinkIdx < self.messages[msgIdx].blocks.count else { return }
                     self.messages[msgIdx].blocks[thinkIdx].appendThinkingDelta(text)
                 }
@@ -1048,7 +1054,7 @@ extension AIChatViewModel {
                     lastThinkingDeltaFlush = thinkNow
                     await MainActor.run {
                         guard msgIdx < self.messages.count,
-                              let thinkIdx = currentThinkingBlockIdx,
+                              let thinkIdx = thinkingBlockIdxSnapshot,
                               thinkIdx < self.messages[msgIdx].blocks.count else { return }
                         self.messages[msgIdx].blocks[thinkIdx].flushThinkingBuffer()
                         // [T-ios-stream-publish-transition-gap]
@@ -1117,14 +1123,15 @@ extension AIChatViewModel {
         } catch is CancellationError {
             // Flush any throttled text to the block before propagating cancellation,
             // so handleUserCancelledCleanup sees the full streamed content.
-            if let blockIdx = currentTextBlockIdx, !result.assistantText.isEmpty {
+            let cancelledText = result.assistantText
+            if let blockIdx = currentTextBlockIdx, !cancelledText.isEmpty {
                 await MainActor.run {
                     guard msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count else { return }
                     self.setStreamingTextBlockContent(
                         msgIdx: msgIdx,
                         blockIdx: blockIdx,
-                        text: result.assistantText,
-                        parsedMarkdown: MarkdownContent(prepareMarkdownForRender(result.assistantText)),
+                        text: cancelledText,
+                        parsedMarkdown: MarkdownContent(prepareMarkdownForRender(cancelledText)),
                         cacheAttributedString: true,
                         requestScroll: false
                     )

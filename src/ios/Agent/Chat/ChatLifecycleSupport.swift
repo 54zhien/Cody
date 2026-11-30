@@ -202,7 +202,7 @@ final class SessionActivityTracker: ObservableObject {
     /// path, which must know whether a session is mid-run before applying a
     /// remote message. The `@MainActor`-isolated published state can't be read
     /// off-main, so every mutation also refreshes this lock-guarded snapshot.
-    private static let mirrorLock = NSLock()
+    nonisolated(unsafe) private static let mirrorLock = NSLock()
     nonisolated(unsafe) private static var activeSessionsMirror: Set<String> = []
     nonisolated(unsafe) private static var draftAliasesMirror: [String: String] = [:]
 
@@ -313,7 +313,12 @@ final class KeepScreenAwakeController {
             forName: UserDefaults.didChangeNotification,
             object: nil, queue: .main
         ) { _ in
-            KeepScreenAwakeController.shared.refresh(reason: "defaults")
+            // `queue: .main` ⇒ this block always runs on the main actor, but
+            // the observer closure is @Sendable, so isolation has to be
+            // asserted rather than inherited.
+            MainActor.assumeIsolated {
+                KeepScreenAwakeController.shared.refresh(reason: "defaults")
+            }
         }
 
         // Release the lock when the app is not in the foreground so we
@@ -325,7 +330,9 @@ final class KeepScreenAwakeController {
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil, queue: .main
         ) { _ in
-            KeepScreenAwakeController.shared.onScenePhaseChanged(background: true)
+            MainActor.assumeIsolated {
+                KeepScreenAwakeController.shared.onScenePhaseChanged(background: true)
+            }
         }
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.willEnterForegroundNotification,

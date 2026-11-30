@@ -50,25 +50,25 @@ struct SessionContextMenu: View, Equatable {
             Button {
                 actions.send(.exportJSON(key.sid))
             } label: {
-                Label("JSON", systemImage: "doc.text")
+                Label("JSON", image: "cody_file_doc")
             }
             Button {
                 actions.send(.exportText(key.sid))
             } label: {
-                Label("Plain Text", systemImage: "text.alignleft")
+                Label("Plain Text", image: "cody_text_align_left")
             }
         } label: {
-            Label("Export", systemImage: "square.and.arrow.up")
+            Label("Export", image: "cody_share")
         }
         Button {
             actions.send(.editTitle(key.sid))
         } label: {
-            Label("Edit Title & Category", systemImage: "square.and.pencil")
+            Label("Edit Title & Category", image: "cody_compose")
         }
         Button {
             actions.send(.regenerateTitle(key.sid))
         } label: {
-            Label("Regenerate Title", systemImage: "arrow.triangle.2.circlepath")
+            Label("Regenerate Title", image: "cody_sync")
         }
         if BiometricAuth.isAvailable {
             if SessionLockStore.shared.isLocked(key.sid) {
@@ -88,7 +88,7 @@ struct SessionContextMenu: View, Equatable {
         Button {
             actions.send(.duplicate(key.sid))
         } label: {
-            Label("Duplicate", systemImage: "doc.on.doc")
+            Label("Duplicate", image: "cody_copy")
         }
         // Single Button that opens the shared folder-picker sheet. Deliberately
         // NOT an inline submenu of folder names: this menu body is the
@@ -122,7 +122,7 @@ struct SessionContextMenu: View, Equatable {
         Button {
             actions.send(.select(key.sid))
         } label: {
-            Label("Select", systemImage: "checkmark.circle")
+            Label("Select", image: "cody_check_circle")
         }
         Button {
             let title = (key.title ?? "Untitled").prefix(60)
@@ -137,7 +137,7 @@ struct SessionContextMenu: View, Equatable {
         Button(role: .destructive) {
             actions.send(.delete(key.sid))
         } label: {
-            Label("Delete", systemImage: "trash")
+            Label("Delete", image: "cody_trash")
         }
     }
 

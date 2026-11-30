@@ -91,7 +91,7 @@ struct ModelGroupDetailView: View {
                         UIPasteboard.general.string = "group:\(group.id)"
                         CodyToast.show(AppLocalized("Copied: \(group.name)"))
                     } label: {
-                        Label(AppLocalized("Copy Shortcut Model ID"), systemImage: "link")
+                        Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
                     }
                 }
             }
@@ -237,7 +237,7 @@ struct ModelGroupDetailView: View {
                 Button {
                     showAddModels = true
                 } label: {
-                    Label("Add Models", systemImage: "plus.circle")
+                    Label("Add Models", image: "cody_plus_circle")
                         .font(CodyTypography.bodyMedium.weight(.medium))
                         .foregroundStyle(CodyColors.textAccent)
                 }
@@ -521,7 +521,7 @@ struct ModelGroupDetailView: View {
     /// typically because the provider's model list changed and dropped this model.
     private func staleMemberRow(entryId: String, group: ModelGroup) -> some View {
         HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            CodyIconView(systemName: "exclamationmark.triangle.fill")
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityHidden(true)
@@ -542,7 +542,7 @@ struct ModelGroupDetailView: View {
             Button {
                 removeMember(entryId: entryId, from: group)
             } label: {
-                Image(systemName: "trash")
+                CodyIconView(systemName: "trash")
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(CodyColors.statusErrorText)
                     .frame(width: 28, height: 28)

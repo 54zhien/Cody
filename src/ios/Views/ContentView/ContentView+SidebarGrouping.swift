@@ -114,12 +114,7 @@ extension ContentView {
         // row is an O(1) lookup instead of two per-row tracker queries.
         noteRunningSessionIds(activeIds)
         let key = SidebarGroupsMemoKey(
-            sessions: list.map {
-                SidebarSessionKey(
-                    id: $0.id, updatedAt: $0.updatedAt, pinnedAt: $0.pinnedAt,
-                    isPinned: $0.isPinned, folderId: $0.folderId,
-                    category: $0.category, title: $0.title)
-            },
+            sessions: sidebarGroupsMemo.sessionProjection(for: list).keys,
             folders: folders,
             collapsedFolderIds: collapsedFolderIds,
             pendingDraftId: pendingFolderDraft?.draftId,
@@ -521,7 +516,7 @@ extension ContentView {
                     if isWideLayout {
                         FolderComposedIcon(glyphs: folderMiniBarGlyphs(folder.id), diameter: 30)
                     } else {
-                        Image(systemName: "folder")
+                        CodyIconView(systemName: "folder")
                             .foregroundStyle(CodyColors.iconSecondary)
                             .accessibilityHidden(true)
                     }
@@ -550,7 +545,7 @@ extension ContentView {
                     }
                     toggleFolderCollapsed(folder.id)
                 } label: {
-                    Image(systemName: "chevron.up")
+                    CodyIconView(systemName: "chevron.up")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(UIColor.secondaryLabel))
                         .frame(width: 32, height: 32)

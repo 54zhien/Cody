@@ -468,8 +468,7 @@ struct SubAgentToolTimelineCard: View {
                     ChipFlow(spacing: CodySpacing.xsPlus) {
                         ForEach(Array(split.enumerated()), id: \.offset) { _, entry in
                             HStack(spacing: CodySpacing.xs) {
-                                Image(systemName: HelperAccent.symbol(forTool: entry.tool))
-                                    .font(.system(size: 9, weight: .semibold))
+                                CodyIconView(systemName: HelperAccent.symbol(forTool: entry.tool), size: 9, fallbackWeight: .semibold)
                                     .accessibilityHidden(true)
                                 Text("\(HelperAccent.displayName(forTool: entry.tool)) ×\(entry.count)")
                                     .font(CodyTypography.labelSmall.weight(.medium))
@@ -551,15 +550,15 @@ struct SubAgentToolTimelineCard: View {
         case .running:
             ReattachingSpinner(size: 11, lineWidth: 1.6, color: HelperAccent.color)
         case .ok:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyColors.connectionReady)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
+            CodyIconView(systemName: "xmark.circle.fill")
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyColors.statusErrorText)
         case .cancelled:
-            Image(systemName: "minus.circle.fill")
+            CodyIconView(systemName: "minus.circle.fill")
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyColors.iconTertiary)
         }
@@ -604,7 +603,7 @@ struct SubAgentActionsCard: View {
                                 focused = false
                             }
                         } label: {
-                            Image(systemName: "arrow.up.circle.fill")
+                            CodyIconView(systemName: "arrow.up.circle.fill")
                                 .font(.system(size: 28))
                                 .foregroundStyle(isBlank ? CodyColors.interactiveControlDefault : CodyColors.interactivePrimaryBg)
                                 .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
@@ -623,7 +622,7 @@ struct SubAgentActionsCard: View {
                 }
                 Button(role: .destructive) { confirmStop = true } label: {
                     HStack(spacing: CodySpacing.xsPlus) {
-                        Image(systemName: "stop.circle.fill")
+                        CodyIconView(systemName: "stop.circle.fill")
                             .accessibilityHidden(true)
                         Text(AppLocalized("Stop agent"))
                     }

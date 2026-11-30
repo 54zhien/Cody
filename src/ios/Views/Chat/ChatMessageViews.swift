@@ -310,7 +310,7 @@ struct ChatMessageRow: View {
                             showCompactSummary = true
                         }
                     } label: {
-                        Image(systemName: "info.circle")
+                        CodyIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                     }
                     .buttonStyle(.plain)
@@ -340,8 +340,7 @@ struct ChatMessageRow: View {
                         .scaleEffect(0.6)
                         .frame(width: 12, height: 12)
                 } else if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 10))
+                    CodyIconView(systemName: icon, size: 10)
                 }
                 SearchHighlightText(message.content, key: searchKey())
                     .font(.system(size: 12, weight: .medium))
@@ -418,13 +417,13 @@ struct ChatMessageRow: View {
                 Button {
                     UIPasteboard.general.string = message.content
                 } label: {
-                    Label("Copy", systemImage: "doc.on.doc")
+                    Label("Copy", image: "cody_copy")
                 }
                 if let onEdit {
                     Button {
                         onEdit()
                     } label: {
-                        Label("Edit", systemImage: "square.and.pencil")
+                        Label("Edit", image: "cody_compose")
                     }
                 }
                 if let onRetry {
@@ -441,7 +440,7 @@ struct ChatMessageRow: View {
                     Button {
                         onShareMessages()
                     } label: {
-                        Label(AppLocalized("Share Chat…"), systemImage: "square.and.arrow.up")
+                        Label(AppLocalized("Share Chat…"), image: "cody_share")
                     }
                 }
                 // [T-in-chat-search]
@@ -450,7 +449,7 @@ struct ChatMessageRow: View {
                     Button {
                         open(nil)
                     } label: {
-                        Label(AppLocalized("Search in Chat"), systemImage: "magnifyingglass")
+                        Label(AppLocalized("Search in Chat"), image: "cody_search")
                     }
                 }
                 if onDeleteFrom != nil || onCompact != nil {
@@ -460,14 +459,14 @@ struct ChatMessageRow: View {
                     Button(role: .destructive) {
                         showDeleteFromConfirm = true
                     } label: {
-                        Label("Delete From Here", systemImage: "trash")
+                        Label("Delete From Here", image: "cody_trash")
                     }
                 }
                 if let onCompact {
                     Button(role: .destructive) {
                         onCompact()
                     } label: {
-                        Label("Compact Above", systemImage: "arrow.down.right.and.arrow.up.left")
+                        Label("Compact Above", image: "cody_collapse")
                     }
                 }
             } preview: {
@@ -497,7 +496,7 @@ struct ChatMessageRow: View {
         VStack(alignment: .leading, spacing: CodySpacing.sm) {
             // Assistant label
             HStack(spacing: CodySpacing.xsPlus) {
-                Image(systemName: "sparkles")
+                CodyIconView(systemName: "sparkles")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(
                         LinearGradient(
@@ -633,18 +632,18 @@ struct ChatMessageRow: View {
                         Button {
                             UIPasteboard.general.string = fullReplyText
                         } label: {
-                            Label("Copy All", systemImage: "doc.on.doc")
+                            Label("Copy All", image: "cody_copy")
                         }
                         Button {
                             UIPasteboard.general.string = fullReplyText
                         } label: {
-                            Label(AppLocalized("Copy as Markdown"), systemImage: "text.quote")
+                            Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
                         }
                         if let onReadAloud {
                             Button {
                                 onReadAloud()
                             } label: {
-                                Label(AppLocalized("Read from Start"), systemImage: "play.circle")
+                                Label(AppLocalized("Read from Start"), image: "cody_play_circle")
                             }
                             // Greyed out while streaming so it can't clash with the
                             // live streaming TTS of the same reply.
@@ -654,7 +653,7 @@ struct ChatMessageRow: View {
                             Button {
                                 onShareMessages()
                             } label: {
-                                Label(AppLocalized("Share Chat…"), systemImage: "square.and.arrow.up")
+                                Label(AppLocalized("Share Chat…"), image: "cody_share")
                             }
                         }
                         // [T-in-chat-search]
@@ -662,7 +661,7 @@ struct ChatMessageRow: View {
                             Button {
                                 open(nil)
                             } label: {
-                                Label(AppLocalized("Search in Chat"), systemImage: "magnifyingglass")
+                                Label(AppLocalized("Search in Chat"), image: "cody_search")
                             }
                         }
                         if let onCompact {
@@ -670,7 +669,7 @@ struct ChatMessageRow: View {
                             Button(role: .destructive) {
                                 onCompact()
                             } label: {
-                                Label("Compact Above", systemImage: "arrow.down.right.and.arrow.up.left")
+                                Label("Compact Above", image: "cody_collapse")
                             }
                         }
                     }
@@ -749,7 +748,7 @@ struct ChatMessageRow: View {
     private func inlineError(_ error: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
                 // [T-error-detail-visible issue #368] Was lineLimit(2), which
@@ -780,7 +779,7 @@ struct ChatMessageRow: View {
                 Button {
                     UIPasteboard.general.string = error
                 } label: {
-                    Label(AppLocalized("Copy Error"), systemImage: "doc.on.doc")
+                    Label(AppLocalized("Copy Error"), image: "cody_copy")
                 }
             }
 
@@ -797,7 +796,7 @@ struct ChatMessageRow: View {
             } else if let onRetry {
                 Button(action: onRetry) {
                     HStack(spacing: 4) {
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(systemName: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
                         Text("Retry")
                             .font(.caption.weight(.semibold))
@@ -819,7 +818,7 @@ struct ChatMessageRow: View {
     private var resumeBanner: some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "pause.circle.fill")
+                CodyIconView(systemName: "pause.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                 Text("Interrupted — tap Resume to continue")
@@ -832,7 +831,7 @@ struct ChatMessageRow: View {
             if let onResume {
                 Button(action: onResume) {
                     HStack(spacing: 4) {
-                        Image(systemName: "play.fill")
+                        CodyIconView(systemName: "play.fill")
                             .font(.caption.weight(.semibold))
                         Text("Resume")
                             .font(.caption.weight(.semibold))

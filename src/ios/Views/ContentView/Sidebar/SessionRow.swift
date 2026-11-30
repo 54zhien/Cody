@@ -221,11 +221,12 @@ struct SessionRow: View, Equatable {
     }
 
     private var framelessRow: some View {
-        HStack(spacing: CodySpacing.sm) {
+        let titleSize = CodyMetrics.Sidebar.drawerTitleSize
+        return HStack(spacing: CodySpacing.sm) {
             VStack(alignment: .leading, spacing: CodySpacing.xxs) {
                 highlightedText(
                     session.title ?? AppLocalized("New Chat"),
-                    font: .system(size: fontSettings.scaledApp(19), weight: isHighlighted ? .medium : .regular),
+                    font: .system(size: titleSize, weight: .medium),
                     color: CodyColors.textPrimary
                 )
                 .lineLimit(1)
@@ -241,12 +242,13 @@ struct SessionRow: View, Equatable {
             }
             .modifier(LockedRowEffect(isLocked: isVisuallyLocked))
             .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
-            statusIndicators(tint: sessionCategoryBadge(for: session.category).tint.color)
+            statusIndicators(tint: sessionCategoryBadge(for: session.category).tint.color, titleSize: titleSize)
         }
-        .padding(.trailing, CodySpacing.sm)
+        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
         .padding(.vertical, CodySpacing.xs)
-        .frame(minHeight: 54)
+        .frame(minHeight: CodyMetrics.Sidebar.drawerRowMinHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isVisuallyLocked ? Text("Locked") : Text(verbatim: session.title ?? AppLocalized("New Chat")))
@@ -263,7 +265,7 @@ struct SessionRow: View, Equatable {
             VStack(alignment: .leading, spacing: CodySpacing.xxs) {
                 HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
                     if session.isPinned {
-                        Image(systemName: "pin.fill")
+                        CodyIconView(systemName: "pin.fill")
                             .font(.system(size: 10))
                             .foregroundStyle(CodyColors.textTertiary)
                             .accessibilityHidden(true)
@@ -313,7 +315,7 @@ struct SessionRow: View, Equatable {
                 .foregroundStyle(CodyColors.textTertiary)
                 .lineLimit(1)
 
-            statusIndicators(tint: icon.tint.color)
+            statusIndicators(tint: icon.tint.color, titleSize: fontSettings.scaledApp(16))
         }
         .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
         .padding(.vertical, CodySpacing.xxs)
@@ -339,8 +341,13 @@ struct SessionRow: View, Equatable {
     }
 
     @ViewBuilder
-    private func statusIndicators(tint: Color) -> some View {
-        if isActive || isSuspended || isVisuallyLocked || visibleBadge != nil
+    private func statusIndicators(tint: Color, titleSize: CGFloat) -> some View {
+        if visibleBadge == .paused && !isVisuallyLocked && !isSuspended {
+            CodyIconView(.warningCircle, size: titleSize)
+                .foregroundStyle(CodyColors.statusErrorText)
+                .fixedSize()
+                .accessibilityHidden(true)
+        } else if isActive || isSuspended || isVisuallyLocked || visibleBadge != nil
             || session.source == "shortcut" || session.isRemote || showsUnreadDot {
             VStack(spacing: CodySpacing.xxs) {
                 if isSuspended || isActive {
@@ -387,7 +394,7 @@ struct SessionRow: View, Equatable {
     private func badgeView(for state: SessionBadgeState) -> some View {
         switch state {
         case .paused:
-            SidebarRowBadge(systemImage: "pause.fill", tint: CodyColors.statusWarningText)
+            EmptyView()
         case .iCloudSyncing:
             SidebarRowBadge(systemImage: "icloud.fill", tint: CodyCategoryTint.blue.color)
         case .unread:
@@ -558,17 +565,17 @@ struct RemoteSessionRow: View {
         if isFrameless {
             HStack {
                 Text(session.title ?? AppLocalized("Untitled"))
-                    .font(.system(size: fontSettings.scaledApp(16)))
+                    .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
                     .foregroundStyle(CodyColors.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "icloud")
+                CodyIconView(systemName: "icloud")
                     .font(.system(size: 12))
                     .foregroundStyle(CodyColors.textSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(.trailing, CodySpacing.sm)
-            .frame(minHeight: 42)
+            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+            .frame(minHeight: CodyMetrics.Sidebar.drawerRowMinHeight)
             .contentShape(Rectangle())
         } else {
             detailedRow
@@ -638,7 +645,7 @@ struct SidebarRowActivity: View {
             if isSuspended {
                 SuspendedRing(color: CodyColors.statusWarningText)
             } else if reduceMotion {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(tint)
             } else {

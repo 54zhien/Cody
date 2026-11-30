@@ -395,7 +395,6 @@ struct NovaComposerModelSheet: View {
                     }
                 }
         }
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
     }
 
     private var thinkingIntensityBar: some View {
@@ -477,8 +476,7 @@ struct ComposerZoomSourceModifier: ViewModifier {
     }
 }
 
-/// Applies the iOS 18+ zoom transition (and rounded sheet radius on iOS 16.4+) so
-/// `NovaComposerModelSheet` expands directly out of the composer.
+/// Applies the iOS 18+ zoom transition so `NovaComposerModelSheet` expands directly out of the composer.
 struct ComposerZoomDestinationModifier: ViewModifier {
     let id: String
     let namespace: Namespace.ID
@@ -486,14 +484,215 @@ struct ComposerZoomDestinationModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
-            content
-                .navigationTransition(.zoom(sourceID: id, in: namespace))
-                .presentationCornerRadius(32)
-        } else if #available(iOS 16.4, *) {
-            content
-                .presentationCornerRadius(32)
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
         } else {
             content
+        }
+    }
+}
+
+/// Gives the Model/Thinking sheet a Settings canvas surface and shapes the
+/// actual UIKit-presented sheet view, including its display-sized lower corners.
+/// SwiftUI's presentation corner-radius API is uniform; the public
+/// `UIPresentationController.presentedView` surface lets us apply independent
+/// top and bottom radii without reaching into UIKit's private sheet subviews.
+struct ComposerModelFloatingSheetSurfaceModifier: ViewModifier {
+    private let topRadius: CGFloat = 32
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let bottomRadius = CodyDisplayGeometry.displayCornerRadius
+        let shape = ComposerModelFloatingSheetShape(topRadius: topRadius, bottomRadius: bottomRadius)
+        let contentWithMaskAnchor = content.overlay {
+            ComposerModelFloatingSheetMaskAnchor(topRadius: topRadius, bottomRadius: bottomRadius)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+
+        if #available(iOS 16.4, *) {
+            contentWithMaskAnchor
+                .presentationBackground {
+                    shape
+                        .fill(CodyColors.bgCanvas)
+                        .overlay {
+                            shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                                .allowsHitTesting(false)
+                        }
+                        .ignoresSafeArea()
+                }
+                // Keep native drag/transition treatment aligned with the
+                // floating menu's upper corners. The anchor supplies the
+                // independent, device-sized lower corners.
+                .presentationCornerRadius(topRadius)
+        } else {
+            contentWithMaskAnchor
+                .background(CodyColors.bgCanvas.ignoresSafeArea())
+                .overlay {
+                    shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                        .allowsHitTesting(false)
+                }
+        }
+    }
+}
+
+private struct ComposerModelFloatingSheetShape: InsettableShape {
+    let topRadius: CGFloat
+    let bottomRadius: CGFloat
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let insetRect = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        let radiusLimit = max(0, min(insetRect.width, insetRect.height) / 2)
+        let top = min(max(0, topRadius - insetAmount), radiusLimit)
+        let bottom = min(max(0, bottomRadius - insetAmount), radiusLimit)
+        return UnevenRoundedRectangle(
+            topLeadingRadius: top,
+            bottomLeadingRadius: bottom,
+            bottomTrailingRadius: bottom,
+            topTrailingRadius: top,
+            style: .continuous
+        ).path(in: insetRect)
+    }
+
+    func inset(by amount: CGFloat) -> some InsettableShape {
+        var insetShape = self
+        insetShape.insetAmount += amount
+        return insetShape
+    }
+}
+
+/// A child hosted in the sheet that finds the public presented view and keeps
+/// its asymmetric mask in sync with detent changes and rotation.
+private struct ComposerModelFloatingSheetMaskAnchor: UIViewControllerRepresentable {
+    let topRadius: CGFloat
+    let bottomRadius: CGFloat
+
+    func makeUIViewController(context: Context) -> Controller {
+        Controller(topRadius: topRadius, bottomRadius: bottomRadius)
+    }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.topRadius = topRadius
+        controller.bottomRadius = bottomRadius
+        controller.updatePresentedViewMask()
+    }
+
+    final class Controller: UIViewController {
+        var topRadius: CGFloat
+        var bottomRadius: CGFloat
+
+        private weak var maskedView: UIView?
+        private var originalMask: CALayer?
+        private var shapeMask: CAShapeLayer?
+
+        init(topRadius: CGFloat, bottomRadius: CGFloat) {
+            self.topRadius = topRadius
+            self.bottomRadius = bottomRadius
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        override func loadView() {
+            let anchor = UIView()
+            anchor.backgroundColor = .clear
+            anchor.isUserInteractionEnabled = false
+            anchor.accessibilityElementsHidden = true
+            view = anchor
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            updatePresentedViewMask()
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            updatePresentedViewMask()
+            DispatchQueue.main.async { [weak self] in
+                self?.updatePresentedViewMask()
+            }
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            updatePresentedViewMask()
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            clearPresentedViewMask()
+        }
+
+        func updatePresentedViewMask() {
+            guard let presentedView = resolvePresentedView(), presentedView.bounds.width > 0,
+                  presentedView.bounds.height > 0 else { return }
+
+            if maskedView !== presentedView {
+                clearPresentedViewMask()
+                maskedView = presentedView
+                originalMask = presentedView.layer.mask
+                shapeMask = CAShapeLayer()
+            }
+
+            guard let shapeMask else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            shapeMask.frame = CGRect(origin: .zero, size: presentedView.bounds.size)
+            shapeMask.path = ComposerModelFloatingSheetShape(
+                topRadius: topRadius,
+                bottomRadius: bottomRadius
+            ).path(in: CGRect(origin: .zero, size: presentedView.bounds.size)).cgPath
+            shapeMask.contentsScale = presentedView.window?.screen.scale ?? UIScreen.main.scale
+            if presentedView.layer.mask !== shapeMask {
+                // UIKit can refresh its uniform sheet clip during a detent or
+                // size transition. Keep the latest native mask for restoration,
+                // then replace it with our single asymmetric outer mask.
+                originalMask = presentedView.layer.mask
+                presentedView.layer.mask = shapeMask
+            }
+            CATransaction.commit()
+        }
+
+        private func resolvePresentedView() -> UIView? {
+            var controllers: [UIViewController] = []
+            var ancestor: UIViewController? = self
+            while let current = ancestor {
+                controllers.append(current)
+                ancestor = current.parent
+            }
+            if let root = view.window?.rootViewController {
+                controllers.append(root)
+            }
+
+            var visited = Set<ObjectIdentifier>()
+            while !controllers.isEmpty {
+                let controller = controllers.removeFirst()
+                guard visited.insert(ObjectIdentifier(controller)).inserted else { continue }
+
+                if let presentedView = controller.presentationController?.presentedView,
+                   view.isDescendant(of: presentedView) {
+                    return presentedView
+                }
+
+                if let presented = controller.presentedViewController {
+                    controllers.append(presented)
+                }
+                controllers.append(contentsOf: controller.children)
+            }
+            return nil
+        }
+
+        private func clearPresentedViewMask() {
+            if let maskedView, let shapeMask, maskedView.layer.mask === shapeMask {
+                maskedView.layer.mask = originalMask
+            }
+            maskedView = nil
+            originalMask = nil
+            shapeMask = nil
         }
     }
 }

@@ -2096,7 +2096,7 @@ enum SkillError: LocalizedError {
 extension SkillStore {
     /// Directory names to exclude when scanning/zipping a skill for sync.
     /// Covers package managers, caches, build artifacts, and VCS directories.
-    nonisolated(unsafe) private static let excludedDirNames: Set<String> = [
+    nonisolated private static let excludedDirNames: Set<String> = [
         ".venv", "venv", "__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache",
         "node_modules", ".npm", "bower_components",
         ".git", ".svn", ".hg",

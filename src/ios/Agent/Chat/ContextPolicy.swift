@@ -135,6 +135,14 @@ struct ContextPolicy {
         case stop
     }
 
+    /// Exclusive input boundary with room for the output floor used by
+    /// dynamicMaxTokens. A zero window retains the unknown-window behavior.
+    static func lastResortInputBoundary(window: Int, maxOutput: Int) -> Int {
+        guard window > 0 else { return 0 }
+        let minimumOutput = min(1024, max(1, maxOutput))
+        return max(1, window - minimumOutput + 1)
+    }
+
     /// [T-ctx-measure-outbound] The in-loop guard's decision table, shared with
     /// Android `ContextPolicy.inLoopStep`. Every branch that is not `.compact`
     /// or `.stop` exists to keep a session from wedging: above the compact line

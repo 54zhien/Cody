@@ -70,7 +70,7 @@ struct SkillsManagementView: View {
                         Button {
                             showImportSheet = true
                         } label: {
-                            Label(AppLocalized("Import Skill"), systemImage: "square.and.arrow.down")
+                            Label(AppLocalized("Import Skill"), image: CodyIcon.download.rawValue)
                                 .font(CodyTypography.labelLarge)
                         }
                         .buttonStyle(CodyPrimaryCapsuleButtonStyle())
@@ -147,11 +147,11 @@ struct SkillsManagementView: View {
                     } label: {
                         Label(
                             sortAscending ? "Ascending" : "Descending",
-                            systemImage: sortAscending ? "arrow.up" : "arrow.down"
+                            image: (sortAscending ? CodyIcon.arrowUp : .arrowDown).rawValue
                         )
                     }
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down")
+                    CodyIconView(.chevronUpDown, size: 17)
                 }
                 .accessibilityLabel(Text("Sort By"))
             }
@@ -160,12 +160,12 @@ struct SkillsManagementView: View {
                     Button {
                         showImportSheet = true
                     } label: {
-                        Label(AppLocalized("Import Skill"), systemImage: "square.and.arrow.down")
+                        Label(AppLocalized("Import Skill"), image: CodyIcon.download.rawValue)
                     }
                     Button {
                         showSkillsBrowser = true
                     } label: {
-                        Label(AppLocalized("Cody Skills"), systemImage: "globe")
+                        Label(AppLocalized("Cody Skills"), image: CodyIcon.globe.rawValue)
                     }
                     // Skill iCloud sync is wired through SyncV2; hide the
                     // force-sync entry entirely when the user has the
@@ -175,11 +175,11 @@ struct SkillsManagementView: View {
                         Button {
                             forceSyncAllSkills()
                         } label: {
-                            Label(AppLocalized("Force iCloud Sync All"), systemImage: "icloud.and.arrow.up")
+                            Label(AppLocalized("Force iCloud Sync All"), image: CodyIcon.cloudUpload.rawValue)
                         }
                     }
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("Import Skill"))
             }
@@ -261,7 +261,7 @@ struct SkillSourceURLContextMenu: ViewModifier {
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     onCopied()
                 } label: {
-                    Label(title, systemImage: "link")
+                    Label(title, image: CodyIcon.link.rawValue)
                 }
             }
         } else {
@@ -598,7 +598,7 @@ private struct SkillDetailView: View {
                                 editingName = skill.name == SkillStore.defaultSkillName ? "" : skill.name
                                 isEditingName = true
                             } label: {
-                                Image(systemName: "pencil")
+                                CodyIconView(.pencil, size: 17)
                                     .font(CodyTypography.bodySmall)
                                     .foregroundStyle(CodyColors.iconSecondary)
                             }
@@ -805,7 +805,7 @@ private struct SkillDetailView: View {
                     } label: {
                         HStack {
                             Spacer()
-                            Label(AppLocalized("Delete Skill"), systemImage: "trash")
+                            Label(AppLocalized("Delete Skill"), image: CodyIcon.trash.rawValue)
                                 .font(CodyTypography.bodyLarge)
                                 .foregroundStyle(CodyColors.statusErrorText)
                             Spacer()
@@ -827,7 +827,7 @@ private struct SkillDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { shareSkill() } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    CodyIconView(.share, size: 17)
                 }
                 .disabled(skill == nil)
             }
@@ -1142,21 +1142,21 @@ struct CodySkillsBrowserView: View {
                 Text(AppLocalized("Importing…"))
                     .foregroundStyle(CodyColors.interactivePrimaryLabel)
             case .success(let name):
-                Image(systemName: "checkmark.circle.fill")
+                CodyIconView(.checkCircleFilled, size: 17)
                     .foregroundStyle(CodyColors.connectionReady)
                     .accessibilityHidden(true)
                 Text(AppLocalized("\(name) imported"))
                     .foregroundStyle(CodyColors.interactivePrimaryLabel)
                     .lineLimit(1)
             case .error(let msg):
-                Image(systemName: "xmark.circle.fill")
+                CodyIconView(.closeCircleFilled, size: 17)
                     .foregroundStyle(CodyColors.statusErrorText)
                     .accessibilityHidden(true)
                 Text(msg)
                     .foregroundStyle(CodyColors.interactivePrimaryLabel)
                     .lineLimit(2)
             case .hint(let msg):
-                Image(systemName: "info.circle.fill")
+                CodyIconView(.infoCircleFilled, size: 17)
                     .foregroundStyle(CodyColors.textAccent)
                     .accessibilityHidden(true)
                 Text(msg)

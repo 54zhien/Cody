@@ -21,7 +21,7 @@ private let iCloudLogger = AppLogger(category: "iCloud")
 extension ChatStore {
     // MARK: - Database Setup
 
-    func openDatabase() {
+    nonisolated func openDatabase() {
         let result = sqlite3_open(dbURL.path, &db)
         if result != SQLITE_OK {
             logger.error("Failed to open database at \(self.dbURL.path): \(result)")
@@ -31,7 +31,7 @@ extension ChatStore {
         exec("PRAGMA foreign_keys=ON")
     }
 
-    func createTables() {
+    nonisolated func createTables() {
         exec("""
             CREATE TABLE IF NOT EXISTS sessions (
                 id          TEXT PRIMARY KEY,
@@ -517,7 +517,7 @@ extension ChatStore {
         }
     }
 
-    private func purgeUnusableSessionRows() {
+    nonisolated private func purgeUnusableSessionRows() {
         var stmt: OpaquePointer?
         var count = 0
         if sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM sessions WHERE id IS NULL OR id = ''", -1, &stmt, nil) == SQLITE_OK,
@@ -532,7 +532,7 @@ extension ChatStore {
         exec("DELETE FROM sessions WHERE id IS NULL OR id = ''")
     }
 
-    func exec(_ sql: String) {
+    nonisolated func exec(_ sql: String) {
         var errMsg: UnsafeMutablePointer<CChar>?
         let result = sqlite3_exec(db, sql, nil, nil, &errMsg)
         if result != SQLITE_OK {
@@ -543,7 +543,7 @@ extension ChatStore {
     }
 
     /// Returns true if `column` exists on `table`. Uses `PRAGMA table_info`.
-    private func columnExists(table: String, column: String) -> Bool {
+    nonisolated private func columnExists(table: String, column: String) -> Bool {
         var stmt: OpaquePointer?
         defer { sqlite3_finalize(stmt) }
         let sql = "PRAGMA table_info(\(table))"
@@ -559,7 +559,7 @@ extension ChatStore {
 
     /// Idempotent `ALTER TABLE ADD COLUMN` — checks `PRAGMA table_info` first
     /// so re-runs don't emit `duplicate column name` SQL errors into the log.
-    private func addColumnIfMissing(table: String, column: String, definition: String) {
+    nonisolated private func addColumnIfMissing(table: String, column: String, definition: String) {
         if columnExists(table: table, column: column) { return }
         exec("ALTER TABLE \(table) ADD COLUMN \(column) \(definition)")
     }

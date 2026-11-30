@@ -99,7 +99,7 @@ struct ISHTerminalView: View {
             if showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                     }
                 }
             }
@@ -107,7 +107,7 @@ struct ISHTerminalView: View {
                 Button {
                     viewModel.clearScreen()
                 } label: {
-                    Image(systemName: "paintbrush")
+                    CodyIconView(systemName: "paintbrush")
                 }
             }
         }
@@ -189,7 +189,10 @@ struct ISHTerminalView: View {
 
 // MARK: - View Model
 
-class ISHTerminalViewModel: ObservableObject {
+/// [T-swift6-unchecked-sendable] Shell startup runs parts of its work in a
+/// detached task; every mutation of this view model still happens on the main
+/// actor, which the detached task reaches through `MainActor.run`.
+class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
     let emulator = TerminalEmulator()
     private let logger = AppLogger(category: "ISHTerminalViewModel")
 
@@ -395,7 +398,7 @@ class ISHTerminalViewModel: ObservableObject {
 
         // Inject user-defined environment variables
         stepStart = CFAbsoluteTimeGetCurrent()
-        let customEnv = EnvVarStore.shared.allAsDict()
+        let customEnv = EnvVarStore.allAsDict()
         // [T-envvar-disable] Always assign, even when empty. With the old
         // `if !customEnv.isEmpty` guard, deleting or disabling the last
         // variable left the kernel holding the previous environment, so the

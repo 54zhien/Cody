@@ -184,7 +184,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// 200 + empty SSE + `finish_reason=stop` and the client treats the
     /// empty turn as completion (T-request-imgsize). Eldest images are
     /// elided to text placeholders here.
-    static let kRequestImageMaxBytes = 25 * 1024 * 1024
+    nonisolated static let kRequestImageMaxBytes = 25 * 1024 * 1024
 
     /// Hard ceiling on agent loop iterations within a single user turn.
     /// Backstop against runaway tool-call cycles that slip past

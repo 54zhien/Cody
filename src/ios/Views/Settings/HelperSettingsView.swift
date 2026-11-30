@@ -105,7 +105,7 @@ struct HelperSettingsView: View {
                 Button {
                     move(definition, by: -1)
                 } label: {
-                    Label("Move Up", systemImage: "arrow.up")
+                    Label("Move Up", image: "cody_arrow_up")
                 }
             }
             if index + 1 < roster.endIndex {

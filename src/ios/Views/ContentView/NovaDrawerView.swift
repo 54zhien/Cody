@@ -127,7 +127,7 @@ extension ContentView {
                     novaDrawerDestination(destination.novaTitle, icon: destination.novaIcon) {
                         selectNovaDestination(destination)
                     }
-                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -220,10 +220,10 @@ extension ContentView {
                     .frame(width: 30, height: 30, alignment: .center)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 21, weight: .medium))
+                    .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
             }
             .foregroundStyle(CodyColors.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(CodyPressableButtonStyle())
@@ -315,14 +315,14 @@ extension ContentView {
     private var novaProfileMenu: some View {
         if #available(iOS 17.0, *), SyncV2Bootstrap.isEnabled {
             Button { openNovaToolSheet(.syncMigrationDetail) } label: {
-                Label("Sync Status", systemImage: "arrow.triangle.2.circlepath")
+                Label("Sync Status", image: "cody_sync")
             }
         }
         Button { openNovaToolSheet(.rootfsManagement) } label: {
-            Label("Rootfs Management", systemImage: "externaldrive")
+            Label("Rootfs Management", image: "cody_storage")
         }
         Button { openNovaToolSheet(.browserManagement) } label: {
-            Label("Browser Settings", systemImage: "globe.badge.chevron.backward")
+            Label("Browser Settings", image: "cody_globe")
         }
         #if DEBUG
         Button(action: toggleDebugScreenAwake) {

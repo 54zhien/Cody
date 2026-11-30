@@ -345,7 +345,7 @@ struct AddProviderView: View {
                     Button {
                         requestExit()
                     } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                     }
                     .accessibilityLabel(Text("Cancel"))
                 }
@@ -540,7 +540,7 @@ struct AddProviderView: View {
 
                         Spacer(minLength: CodySpacing.sm)
 
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                             .foregroundStyle(CodyColors.iconDisclosure)
                             .accessibilityHidden(true)
@@ -573,7 +573,7 @@ struct AddProviderView: View {
 
                     Spacer(minLength: CodySpacing.sm)
 
-                    Image(systemName: "chevron.right")
+                    CodyIconView(systemName: "chevron.right")
                         .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                         .foregroundStyle(CodyColors.iconDisclosure)
                         .accessibilityHidden(true)
@@ -613,7 +613,7 @@ struct AddProviderView: View {
 
                         Spacer(minLength: CodySpacing.sm)
 
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                             .foregroundStyle(CodyColors.iconDisclosure)
                             .accessibilityHidden(true)
@@ -681,7 +681,7 @@ struct AddProviderView: View {
 
                                 Spacer(minLength: CodySpacing.sm)
 
-                                Image(systemName: "chevron.right")
+                                CodyIconView(systemName: "chevron.right")
                                     .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                                     .foregroundStyle(CodyColors.iconDisclosure)
                                     .accessibilityHidden(true)
@@ -829,7 +829,7 @@ struct AddProviderView: View {
                         Button {
                             showApiKeyPlaintext.toggle()
                         } label: {
-                            Image(systemName: showApiKeyPlaintext ? "eye.slash" : "eye")
+                            CodyIconView(systemName: showApiKeyPlaintext ? "eye.slash" : "eye", size: 17)
                                 .foregroundStyle(CodyColors.iconSecondary)
                         }
                         .buttonStyle(.plain)

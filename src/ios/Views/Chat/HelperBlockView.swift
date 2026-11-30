@@ -518,7 +518,7 @@ struct HelperBlockView: View {
                     ZStack {
                         Circle().fill(CodyColors.interactiveSecondaryBg)
                             .frame(width: 24, height: 24)
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(systemName: "arrow.clockwise")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(HelperAccent.color)
                     }
@@ -528,7 +528,7 @@ struct HelperBlockView: View {
                 .disabled(resuming)
                 .accessibilityLabel(AppLocalized("Resume sub agent"))
             }
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(CodyColors.iconDisclosure)
                 .accessibilityHidden(true)
@@ -558,11 +558,10 @@ struct HelperBlockView: View {
                 // Queued is not a failure — it is waiting its turn, and an
                 // exclamation mark read as something having gone wrong. Pause
                 // matches the accent colour `statusColor` already gives it.
-                Image(systemName: Self.finishedGlyph(status))
-                    .font(.system(size: 13, weight: .bold))
+                CodyIconView(systemName: Self.finishedGlyph(status), size: 13, fallbackWeight: .bold)
                     .foregroundStyle(HelperBlockInfo.statusColor(status))
             } else {
-                Image(systemName: HelperAccent.glyph).font(.system(size: 13)).foregroundStyle(HelperAccent.color)
+                CodyIconView(systemName: HelperAccent.glyph, size: 13).foregroundStyle(HelperAccent.color)
             }
         }
     }
@@ -591,7 +590,7 @@ struct HelperBlockView: View {
             HStack(spacing: 6) {
                 if let tool {
                     HStack(spacing: 3) {
-                        Image(systemName: HelperAccent.symbol(forTool: tool)).font(.system(size: 10, weight: .semibold))
+                        CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 10, fallbackWeight: .semibold)
                         Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundStyle(HelperAccent.color)
@@ -656,7 +655,7 @@ struct HelperBlockView: View {
                         .fixedSize()
                 }
                 if escalation {
-                    Image(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
+                    CodyIconView(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
                 }
                 if background {
                     Image(systemName: "arrow.turn.down.left").font(.system(size: 10)).foregroundStyle(ChatColors.tertiaryText)
@@ -689,7 +688,7 @@ struct HelperThumbnailView: View {
         }()
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {
-                Image(systemName: HelperAccent.glyph).font(.system(size: 7, weight: .bold))
+                CodyIconView(systemName: HelperAccent.glyph, size: 7, fallbackWeight: .bold)
                 Text(AppLocalized("Agent")).font(.system(size: 6, weight: .bold))
             }
             .foregroundStyle(HelperAccent.color)
@@ -702,7 +701,7 @@ struct HelperThumbnailView: View {
             case .running(let tool, let activity, let clock):
                 if let tool {
                     HStack(spacing: 2) {
-                        Image(systemName: HelperAccent.symbol(forTool: tool)).font(.system(size: 6, weight: .bold))
+                        CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 6, fallbackWeight: .bold)
                         Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 6, weight: .semibold))
                     }
                     .foregroundStyle(HelperAccent.color)
@@ -723,7 +722,7 @@ struct HelperThumbnailView: View {
                 // working one. The detail sheet carries the sentence.
                 HStack(spacing: 2) {
                     if info.model?.modelGroupUnavailable == true {
-                        Image(systemName: "exclamationmark.triangle.fill")
+                        CodyIconView(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 6, weight: .bold))
                             .foregroundStyle(.yellow.opacity(0.9))
                     }
@@ -815,7 +814,7 @@ struct HelperDetailCard: View {
                         VStack(alignment: .leading, spacing: 6) {
                             if let tool {
                                 HStack(spacing: 6) {
-                                    Image(systemName: HelperAccent.symbol(forTool: tool)).font(.system(size: 13, weight: .semibold))
+                                    CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 13, fallbackWeight: .semibold)
                                     Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 14, weight: .semibold))
                                 }
                                 .foregroundStyle(HelperAccent.color)

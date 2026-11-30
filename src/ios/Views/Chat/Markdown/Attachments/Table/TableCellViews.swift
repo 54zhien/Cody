@@ -251,7 +251,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
             children.append(
                 UICommand(
                     title: AppLocalized("Read Selected Aloud"),
-                    image: UIImage(systemName: "speaker.wave.2"),
+                    image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
                     action: #selector(readSelectedAloud)
                 )
             )
@@ -259,7 +259,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
         children.append(
             UICommand(
                 title: AppLocalized("Read All Aloud"),
-                image: UIImage(systemName: "play.circle"),
+                image: CodyIcon.uiImage(for: "play.circle", pointSize: 17),
                 action: #selector(readAllAloud)
             )
         )

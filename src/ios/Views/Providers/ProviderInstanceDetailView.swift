@@ -59,7 +59,7 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     showExportShare = true
                 } label: {
-                    Image(systemName: "square.and.arrow.up")
+                    CodyIconView(systemName: "square.and.arrow.up")
                 }
             }
         }
@@ -390,7 +390,7 @@ struct ProviderInstanceDetailView: View {
                                     .controlSize(.small)
                             } else {
                                 HStack(spacing: CodySpacing.xs) {
-                                    Image(systemName: "arrow.clockwise")
+                                    CodyIconView(systemName: "arrow.clockwise")
                                     Text("Refresh")
                                 }
                                 .font(CodyTypography.labelMedium)
@@ -446,7 +446,7 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     showAddCustomModel = true
                 } label: {
-                    Label("Add Custom Model", systemImage: "plus.circle")
+                    Label("Add Custom Model", image: "cody_plus_circle")
                         .font(CodyTypography.bodyLarge)
                         .foregroundStyle(CodyColors.textAccent)
                 }
@@ -576,7 +576,7 @@ struct ProviderInstanceDetailView: View {
             Button {
                 showKeyRevealed.toggle()
             } label: {
-                Image(systemName: showKeyRevealed ? "eye.slash" : "eye")
+                CodyInlineIcon(showKeyRevealed ? "eye.slash" : "eye")
                     .foregroundStyle(CodyColors.iconSecondary)
             }
             .buttonStyle(.plain)
@@ -587,7 +587,7 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     UIPasteboard.general.string = key
                 } label: {
-                    Label("Copy API Key", systemImage: "doc.on.doc")
+                    Label("Copy API Key", image: "cody_copy")
                 }
             }
         }
@@ -982,7 +982,7 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     showAddCustomModel = true
                 } label: {
-                    Label("Add Custom Model", systemImage: "plus.circle")
+                    Label("Add Custom Model", image: "cody_plus_circle")
                         .font(CodyTypography.labelLarge)
                 }
                 .buttonStyle(CodyPrimaryCapsuleButtonStyle())
@@ -1030,7 +1030,7 @@ struct ProviderInstanceDetailView: View {
                 updated.isHidden = !entry.isHidden
                 store.updateEntry(updated)
             } label: {
-                Image(systemName: entry.isHidden ? "eye.slash" : "eye")
+                CodyInlineIcon(entry.isHidden ? "eye.slash" : "eye", size: 12, relativeTo: .caption)
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(entry.isHidden ? CodyColors.iconTertiary : CodyColors.iconSecondary)
                     .frame(width: 28, height: 28)
@@ -1042,7 +1042,7 @@ struct ProviderInstanceDetailView: View {
             Button {
                 pendingDeleteModelEntry = entry
             } label: {
-                Image(systemName: "trash")
+                CodyIconView(systemName: "trash")
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(CodyColors.statusErrorText)
                     .frame(width: 28, height: 28)
@@ -1051,7 +1051,7 @@ struct ProviderInstanceDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Delete"))
 
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                 .foregroundStyle(CodyColors.iconDisclosure)
                 .accessibilityHidden(true)
@@ -1065,7 +1065,7 @@ struct ProviderInstanceDetailView: View {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
                 CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), systemImage: "link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
             }
         }
     }
@@ -1087,13 +1087,13 @@ struct ProviderInstanceDetailView: View {
                     .accessibilityLabel(AppLocalized("Image input"))
             }
             if modality.contains(.pdfInput) {
-                Image(systemName: "doc")
+                CodyIconView(systemName: "doc")
                     .font(CodyTypography.labelSmall)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("PDF input"))
             }
             if modality.contains(.audioInput) {
-                Image(systemName: "waveform")
+                CodyIconView(systemName: "waveform")
                     .font(CodyTypography.labelSmall)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Audio input"))
@@ -1110,7 +1110,7 @@ struct ProviderInstanceDetailView: View {
                     .accessibilityLabel(AppLocalized("Image output"))
             }
             if modality.contains(.audioOutput) {
-                Image(systemName: "speaker.wave.2")
+                CodyIconView(systemName: "speaker.wave.2")
                     .font(CodyTypography.labelSmall)
                     .foregroundStyle(CodyCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Audio output"))
@@ -1771,7 +1771,7 @@ struct ModelEntryDetailSheet: View {
                             showResetAlert = true
                         } label: {
                             HStack {
-                                Image(systemName: "arrow.counterclockwise")
+                                CodyIconView(systemName: "arrow.counterclockwise")
                                 Text(AppLocalized("Reset to Default"))
                             }
                             .foregroundStyle(CodyColors.statusErrorText)
@@ -1796,7 +1796,7 @@ struct ModelEntryDetailSheet: View {
                                 .font(CodyTypography.bodyLarge)
                                 .foregroundStyle(CodyColors.textPrimary)
                             Spacer()
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                                 .foregroundStyle(CodyColors.iconDisclosure)
                                 .accessibilityHidden(true)
@@ -1936,7 +1936,7 @@ struct ModelEntryDetailSheet: View {
             }
             if maxTokensExceedsApiLimit, let apiMax = entry.baseModel.maxOutputTokens {
                 HStack(spacing: CodySpacing.xsPlus) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CodyIconView(systemName: "exclamationmark.triangle.fill")
                         .accessibilityHidden(true)
                     Text(String(
                         localized: "Above the provider's reported limit of \(apiMax) — the API may reject requests."

@@ -1112,6 +1112,23 @@ actor BackupExporter {
         try out.write(to: url, options: .atomic)
     }
 
+    /// Regular files staged for packaging, as plain URLs.
+    ///
+    /// Synchronous on purpose: `FileManager.DirectoryEnumerator`'s
+    /// `makeIterator()` is unavailable from async contexts (Swift 6), and the
+    /// walk is cheap enough to keep off the actor's suspension points.
+    private static func stagedFiles(under staging: URL, fm: FileManager) -> [URL] {
+        guard let e = fm.enumerator(at: staging,
+                                    includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
+        var out: [URL] = []
+        for case let url as URL in e {
+            if (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true {
+                out.append(url)
+            }
+        }
+        return out
+    }
+
     private func buildManifest(backupId: String,
                                categories: [String: BackupManifest.CategoryStat],
                                blobStore: BackupBlobStore,
@@ -1128,25 +1145,24 @@ actor BackupExporter {
         // encryption lands, which is why they're computed here over whatever
         // bytes actually ship rather than over the source data.
         var integrity: [String: String] = [:]
-        if let e = fm.enumerator(at: staging, includingPropertiesForKeys: [.isRegularFileKey]) {
-            for case let url as URL in e {
-                guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
-                else { continue }
-                // Standardize BOTH sides before the prefix strip. Application
-            // Support resolves through /private/var/… while `staging.path` is
-            // the unresolved /var/… form, so a raw character-count drop cut 8
-            // characters too few and produced integrity keys like
-            // "71B13F/blobs/…". The package then failed its OWN verification on
-            // restore with hundreds of bogus "integrity check failed" entries.
-            // Caught on device; a relative-path computation is immune to it.
-            let base = staging.standardizedFileURL.resolvingSymlinksInPath().path
+        // Standardize BOTH sides before the prefix strip. Application
+        // Support resolves through /private/var/… while `staging.path` is
+        // the unresolved /var/… form, so a raw character-count drop cut 8
+        // characters too few and produced integrity keys like
+        // "71B13F/blobs/…". The package then failed its OWN verification on
+        // restore with hundreds of bogus "integrity check failed" entries.
+        // Caught on device; a relative-path computation is immune to it.
+        let base = staging.standardizedFileURL.resolvingSymlinksInPath().path
+        // [T-swift6-enumerator] `makeIterator()` on FileManager's enumerator is
+        // unavailable from async contexts, so the walk happens in a sync helper
+        // and hands back plain URLs.
+        for url in Self.stagedFiles(under: staging, fm: fm) {
             let full = url.standardizedFileURL.resolvingSymlinksInPath().path
             let rel = full.hasPrefix(base + "/")
                 ? String(full.dropFirst(base.count + 1))
                 : url.lastPathComponent
-                guard rel != "manifest.json" else { continue }  // can't hash itself
-                integrity[rel] = try BackupBlobStore.sha256OfFile(at: url)
-            }
+            guard rel != "manifest.json" else { continue }  // can't hash itself
+            integrity[rel] = try BackupBlobStore.sha256OfFile(at: url)
         }
 
         // Streamed blobs never touched staging, so the walk above cannot see

@@ -294,7 +294,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.showFullPreview = true
             } label: {
-                Image(systemName: "waveform")
+                CodyIconView(systemName: "waveform")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(width: 36, height: 40)
@@ -306,7 +306,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.togglePlayPause()
             } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                CodyInlineIcon(player.isPlaying ? "pause.fill" : "play.fill", size: 20, relativeTo: .title3)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 36, height: 40)
@@ -318,7 +318,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.stop()
             } label: {
-                Image(systemName: "xmark")
+                CodyIconView(systemName: "xmark")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 36, height: 40)
@@ -378,7 +378,7 @@ struct CodyAudioPlayerView: View {
     private var audioControls: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Image(systemName: "waveform")
+                CodyIconView(systemName: "waveform")
                     .font(.caption2)
                 Text(url.lastPathComponent)
                     .lineLimit(1)
@@ -387,7 +387,7 @@ struct CodyAudioPlayerView: View {
                 Button {
                     showPreview = true
                 } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    CodyIconView(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.caption2)
                         .foregroundColor(ChatColors.secondaryText)
                 }
@@ -403,7 +403,7 @@ struct CodyAudioPlayerView: View {
                         player.play(url: fileURL)
                     }
                 } label: {
-                    Image(systemName: isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    CodyInlineIcon(isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 22, relativeTo: .title2)
                         .font(.title2)
                         .foregroundColor(.accentColor)
                 }

@@ -8,7 +8,7 @@ extension AIChatViewModel {
 
     // MARK: - Auto-Retry on Network Errors
 
-    static let retryDelays = [3, 5, 10, 15, 30]
+    nonisolated static let retryDelays = [3, 5, 10, 15, 30]
 
     /// [T-fallback-503-budget] Budget for a transient the SERVER answered with
     /// a 5xx (`isServerCapacityTransient`). Waiting 63s across five attempts is
@@ -17,7 +17,7 @@ extension AIChatViewModel {
     /// twice, briefly, then let the caller fall back. Only reached in a group
     /// context — a session with no group keeps the full budget, since there is
     /// nothing to fall back to.
-    static let serverCapacityRetryDelays = [2, 5]
+    nonisolated static let serverCapacityRetryDelays = [2, 5]
 
     /// [T-fallback-503-budget] Which retry budget this error gets on the
     /// current model before the group falls back.

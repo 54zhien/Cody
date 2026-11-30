@@ -3150,22 +3150,36 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                 }
 
                 // Batch all MainActor state updates into a single hop
+                // [T-swift6-sendable-hop] This hop is a @Sendable closure,
+                // so it may not read the enclosing local `var`s. Snapshot the
+                // accumulators gathered off-MainActor first; nothing writes
+                // them between here and the closure body.
+                let savedRecordsSnapshot = savedRecordsToCache
+                let syncDeviceSavedSnapshot = hasSyncDeviceSaved
+                let serverRecordsSnapshot = serverRecordsToCache
+                let unknownEtagClearSnapshot = unknownItemEtagToClear
+                let unknownEtagInsertSnapshot = unknownItemMarkInserted
+                let unknownEtagRemoveSnapshot = unknownItemMarkCleared
+                let syncDeviceConflictSnapshot = hasSyncDeviceConflict
+                let conflictRetrySnapshot = conflictRetryIDs
+                let transientRetrySnapshot = transientRetryIDs
+                let recordIDsToRemoveSnapshot = recordIDsToRemove
                 await MainActor.run { [weak self] in
                     guard let self else { return }
                     // Cache saved records (etags)
-                    for record in savedRecordsToCache {
+                    for record in savedRecordsSnapshot {
                         self.cacheServerRecord(record)
                     }
-                    if hasSyncDeviceSaved { self.deviceRecordFailCount = 0 }
+                    if syncDeviceSavedSnapshot { self.deviceRecordFailCount = 0 }
                     // Tally successful uploads into the full-sync bucket if
                     // one is currently active (see `forceFullSync`).
                     if self.fullSyncUploadCounts != nil {
-                        for record in savedRecordsToCache {
+                        for record in savedRecordsSnapshot {
                             self.fullSyncUploadCounts?[record.recordType, default: 0] += 1
                         }
                     }
                     // Cache conflict server records (etags for retry)
-                    for record in serverRecordsToCache {
+                    for record in serverRecordsSnapshot {
                         self.cacheServerRecord(record)
                     }
                     // Evict stale etags for NOT_FOUND records so the next send
@@ -3173,8 +3187,8 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                     // Flag the matching cache tier dirty (per-session vs global)
                     // so the cleared etag survives an app restart — mirroring
                     // cacheServerRecord's tiering. [T-icloud-notfound-retry-loop]
-                    if !unknownItemEtagToClear.isEmpty {
-                        for rid in unknownItemEtagToClear {
+                    if !unknownEtagClearSnapshot.isEmpty {
+                        for rid in unknownEtagClearSnapshot {
                             let cached = self.serverRecordCache[rid]
                             self.serverRecordCache.removeValue(forKey: rid)
                             if let rtype = cached?.recordType,
@@ -3185,34 +3199,34 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                                 self.globalEtagCacheDirty = true
                             }
                         }
-                        logger.info("[CloudSync] cleared \(unknownItemEtagToClear.count) stale etag(s) after NOT_FOUND; records will re-create on next send")
+                        logger.info("[CloudSync] cleared \(unknownEtagClearSnapshot.count) stale etag(s) after NOT_FOUND; records will re-create on next send")
                     }
                     // Apply the once-guard mutations collected off-MainActor.
                     // [T-icloud-notfound-retry-loop]
-                    for name in unknownItemMarkInserted { self.unknownItemEtagCleared.insert(name) }
-                    for name in unknownItemMarkCleared { self.unknownItemEtagCleared.remove(name) }
-                    if hasSyncDeviceConflict {
+                    for name in unknownEtagInsertSnapshot { self.unknownItemEtagCleared.insert(name) }
+                    for name in unknownEtagRemoveSnapshot { self.unknownItemEtagCleared.remove(name) }
+                    if syncDeviceConflictSnapshot {
                         self.deviceRecordFailCount += 1
                         if self.deviceRecordFailCount < 3 { self.queueDeviceRecord() }
                     }
                     // Re-queue conflicted records so the engine retries the
                     // save now that `serverRecordCache` holds the fresh etag.
-                    if !conflictRetryIDs.isEmpty {
-                        self.syncEngine?.state.add(pendingRecordZoneChanges: conflictRetryIDs.map { .saveRecord($0) })
-                        logger.info("[CloudSync] re-queued \(conflictRetryIDs.count) records for immediate retry after serverRecordChanged")
+                    if !conflictRetrySnapshot.isEmpty {
+                        self.syncEngine?.state.add(pendingRecordZoneChanges: conflictRetrySnapshot.map { .saveRecord($0) })
+                        logger.info("[CloudSync] re-queued \(conflictRetrySnapshot.count) records for immediate retry after serverRecordChanged")
                     }
                     // Re-queue transient-error records (network, throttling,
                     // server busy) so they actually get retried instead of
                     // having their dirty marks cleared. The dirty rows in DB
                     // are NOT cleared for these — clearDirtyRecord was only
                     // called for permanent-failure recordNames above.
-                    if !transientRetryIDs.isEmpty {
-                        self.syncEngine?.state.add(pendingRecordZoneChanges: transientRetryIDs.map { .saveRecord($0) })
-                        logger.info("[CloudSync] re-queued \(transientRetryIDs.count) records after transient save error")
+                    if !transientRetrySnapshot.isEmpty {
+                        self.syncEngine?.state.add(pendingRecordZoneChanges: transientRetrySnapshot.map { .saveRecord($0) })
+                        logger.info("[CloudSync] re-queued \(transientRetrySnapshot.count) records after transient save error")
                     }
                     // Remove non-recoverable failures from pending queue
-                    if !recordIDsToRemove.isEmpty {
-                        self.syncEngine?.state.remove(pendingRecordZoneChanges: recordIDsToRemove.map { .saveRecord($0) })
+                    if !recordIDsToRemoveSnapshot.isEmpty {
+                        self.syncEngine?.state.remove(pendingRecordZoneChanges: recordIDsToRemoveSnapshot.map { .saveRecord($0) })
                     }
                     // Write SyncLog entries (batched)
                     let now = Date()

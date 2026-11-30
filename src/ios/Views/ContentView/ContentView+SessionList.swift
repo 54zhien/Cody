@@ -148,7 +148,7 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                Image(systemName: "chevron.down")
+                CodyIconView(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
                     .accessibilityHidden(true)
                 Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
@@ -208,11 +208,11 @@ extension ContentView {
 
     private func novaHistoryHeader(_ title: LocalizedStringKey, topPadding: CGFloat = 0) -> some View {
         Text(title)
-            .font(.system(size: 16, weight: .medium))
+            .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
             .foregroundStyle(CodyColors.textSecondary)
+            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .padding(.top, topPadding)
-            .padding(.bottom, 6)
-            .frame(maxWidth: .infinity, minHeight: 36 + topPadding, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
@@ -224,15 +224,11 @@ extension ContentView {
     private func novaPinnedSections(_ groups: [SidebarGroup], scrollProxy: ScrollViewProxy) -> some View {
         let pinnedFolders = groups.filter(\.isFolderPinned)
         let pinnedFolderIds = Set(pinnedFolders.compactMap(\.folderId))
-        let pinnedChats = sessions.filter { session in
-            guard session.isPinned else { return false }
+        let pinnedChats = sidebarGroupsMemo.sessionProjection(for: sessions).pinned.filter { session in
             if let folderId = session.folderId, pinnedFolderIds.contains(folderId) {
                 return false
             }
             return true
-        }.sorted {
-            if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
-            return ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast)
         }
         let pinCount = pinnedFolders.count + pinnedChats.count
         if pinCount > 0 {

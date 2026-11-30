@@ -94,6 +94,12 @@ extension AIChatView {
 
     var inputBar: some View {
         let compact = usesCompactSingleRowComposer
+        let raised = !voiceInputActive && speechManager.state != .recording
+            && ((inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
+                || composerAttachmentPanel.keyboardReservation > 0)
+        let restingInsets = CodyRaisedComposerGeometry.restingInsets(
+            compact: compact, edgeToEdge: UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
+        )
         return VStack(spacing: 0) {
             if vm.isSuspended {
                 HStack(spacing: CodySpacing.sm) {
@@ -139,9 +145,9 @@ extension AIChatView {
                     .padding(.top, 8)
                 }
 
-                composerRows(compact: compact)
+                composerRows(compact: compact, raised: raised)
             })
-            .contentShape(composerShape(compact: compact))
+            .contentShape(composerShape(compact: compact, raised: raised))
             .onTapGesture { inputFocused = true }
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
@@ -177,13 +183,14 @@ extension AIChatView {
                     .padding(.trailing, CodyMetrics.Composer.paddingH)
                 }
             }
-            .modifier(ComposerSurface())
+            .modifier(ComposerSurface(isRaised: raised))
+            .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel, isSurface: true) }
             // [T-ios-context-usage-hint] Inner glow along the glass wall.
             // An overlay ABOVE the material (so the Liquid Glass backdrop
             // sampler never sees it) that clips itself to the same shape, so
             // it cannot spill past the outline (see ComposerContextGlow).
             .overlay {
-                ComposerContextGlow(tier: vm.contextUsage?.tier ?? .normal)
+                ComposerContextGlow(tier: vm.contextUsage?.tier ?? .normal, isRaised: raised)
             }
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.45)
@@ -200,9 +207,10 @@ extension AIChatView {
             .environment(\.isCompactComposer, compact)
             .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: compact)
             .frame(maxWidth: maxContentWidth)
-            .padding(.horizontal, CodyMetrics.Composer.outerMarginH)
+            .padding(.horizontal, raised ? CodyRaisedComposerGeometry.edgeInset : restingInsets.leading)
             .padding(.top, CodySpacing.xs)
-            .padding(.bottom, CodyMetrics.Composer.outerMarginBottom)
+            .padding(.bottom, raised ? CodyRaisedComposerGeometry.bottomSpacing : restingInsets.bottom)
+            .animation(reduceMotion ? nil : composerAttachmentPanel.raisedAnimation, value: raised)
             // [T-ios-geometry-observer-crash] onGeometryChange replaces the
             // GeometryReader scaffold (async-renderer SIGTRAP — see the
             // floating-bar site). Fires with the initial value too, so the
@@ -266,7 +274,6 @@ extension AIChatView {
                 // the current callback (writing it after the seed's `return`
                 // would leave the confirm reading a stale/zero value).
                 if onscreen {
-                    latestInputBarFrameH = newH
                     composerLiveHeight.report(newH)
                 }
                 // [T-voice-inputbar-collapse-selfheal] Liveness, recorded for

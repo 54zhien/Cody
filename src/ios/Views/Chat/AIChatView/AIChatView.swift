@@ -228,6 +228,7 @@ struct AIChatView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.dynamicTypeSize) var chatDynamicTypeSize
     @State var inputFocused: Bool = false
+    @State private var composerFocusLossRevision = 0
     /// [T-in-chat-search] The search bar is open (mirrors vm.chatSearch.isActive):
     /// it shows under the navigation bar and the composer is hidden.
     @State var isChatSearchActive = false
@@ -255,7 +256,7 @@ struct AIChatView: View {
     /// settled=312.67 / 363 while the panel was really 232 → 210). Writing every
     /// callback here and committing the freshest one makes the debounce a
     /// genuine trailing edge.
-    @State var latestInputBarFrameH: CGFloat = 0
+    var latestInputBarFrameH: CGFloat { composerLiveHeight.value }
     /// [T-send-composer-shrink-absorb] The same measurement, handed to the
     /// message list the moment it is made (a reference box: writing it does not
     /// re-evaluate this body). See `ComposerShrinkAbsorption`.
@@ -341,7 +342,7 @@ struct AIChatView: View {
     @State var showBrowserSheet = false
     @State var showTerminal = false
     @State private var terminalInitCommand: String?
-    @State var showAttachmentMenu = false
+    @StateObject var composerAttachmentPanel = ComposerAttachmentPanel()
     @State private var isDropTargeted = false
     @State var showCamera = false
     @State var showPhotoPicker = false
@@ -979,6 +980,7 @@ struct AIChatView: View {
                 ensureSessionId: { await vm.ensureSessionReturningId() }
             )
             .modifier(ComposerZoomDestinationModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
+            .modifier(ComposerModelFloatingSheetSurfaceModifier())
             .presentationDetents([.fraction(0.76), .large])
             .presentationDragIndicator(.visible)
         }
@@ -1308,8 +1310,10 @@ struct AIChatView: View {
             } else if !isNovaHostedChat {
                 codyLogger.info("🔄SESSION AIChatView.onAppear nil sessionId — draft mode")
                 // Draft session — auto-focus input for immediate typing
+                let focusRevision = composerFocusLossRevision
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    guard !hasOverlayPresented, canRunDelayedComposerFocus("draft") else { return }
+                    guard composerFocusLossRevision == focusRevision,
+                          !hasOverlayPresented, canRunDelayedComposerFocus("draft") else { return }
                     inputFocused = true
                 }
             }
@@ -1364,8 +1368,9 @@ struct AIChatView: View {
         // as leaving, so a delayed composer focus that fires after the pop is
         // over (but before onDisappear) is refused instead of raising the
         // keyboard over the home screen. Cleared when the page shows again.
-        .background(ViewWillDisappearHook(action: { [composerActions, pageLeaveLatch] in
+        .background(ViewWillDisappearHook(action: { [composerActions, composerAttachmentPanel, pageLeaveLatch] in
             pageLeaveLatch.markLeaving()
+            composerAttachmentPanel.cancel()
             _ = composerActions.send(.releaseFocus)
             let keyWindow = UIApplication.shared.connectedScenes
                 .compactMap { $0 as? UIWindowScene }
@@ -1378,6 +1383,7 @@ struct AIChatView: View {
             pageLeaveLatch.markAppeared()
         }))
         .onDisappear {
+            composerAttachmentPanel.cancel()
             isChatViewVisible = false
             CrashBreadcrumbs.record("page.hide",
                                     detail: "chat:" + CrashBreadcrumbs.hash8(vm.sessionId ?? vm.draftId ?? "draft"))
@@ -1452,8 +1458,12 @@ struct AIChatView: View {
         // respects the keyboard.
         .ignoresSafeArea(
             .keyboard,
-            edges: ((voiceInputActive && !voiceVM.isEditingTranscript) || keyboardUndocked) ? .bottom : []
+            edges: ((voiceInputActive && !voiceVM.isEditingTranscript)
+                || keyboardUndocked || composerAttachmentPanel.keyboardReservation > 0) ? .bottom : []
         )
+        .onChange(of: inputFocused) { focused in
+            if !focused { composerFocusLossRevision &+= 1 }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard UIDevice.current.userInterfaceIdiom == .pad,
                   let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
@@ -1660,8 +1670,11 @@ struct AIChatView: View {
                     AppLogger(category: "ContextUsageHint").info("[AutoFocus] immediate (hardware keyboard) → inputFocused=true")
                     inputFocused = true
                 } else {
+                    guard !inputFocused else { return }
+                    let focusRevision = composerFocusLossRevision
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        guard !hasOverlayPresented, canRunDelayedComposerFocus("after-reply") else { return }
+                        guard composerFocusLossRevision == focusRevision,
+                              !hasOverlayPresented, canRunDelayedComposerFocus("after-reply") else { return }
                         guard !vm.isProcessing, vm.promptQueue.isEmpty else { return }
                         // Re-check: a retry started during the 1.5s window would
                         // otherwise be focused by this older timer.

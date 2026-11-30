@@ -760,14 +760,19 @@ extension BackupImporter {
         // writer of these values - is not part of this restore.
         await MainActor.run { _ = BackupSecretsImporter.restoreEnvVarValues(from: root) }
 
-        await MainActor.run {
+        // [T-swift6-sendable-hop] The hop is a @Sendable closure, so it may not
+        // mutate the `report` accumulator; return the deltas and fold them in
+        // here instead.
+        let (importedCount, skippedCount) = await MainActor.run { () -> (imported: Int, skipped: Int) in
+            var imported = 0
+            var skipped = 0
             let store = EnvVarStore.shared
             let existing = Set(store.entries.map(\.key))
             for entry in incoming {
                 // An existing variable of that name is left exactly as it is,
                 // its enabled state included (never overwrite).
                 guard !existing.contains(entry.key) else {
-                    report.skipped += 1
+                    skipped += 1
                     continue
                 }
                 // The secrets importer may already have written this key's
@@ -778,9 +783,12 @@ extension BackupImporter {
                    let created = store.entries.first(where: { $0.key == entry.key.uppercased() }) {
                     store.setEnabled(id: created.id, false)
                 }
-                report.imported += 1
+                imported += 1
             }
+            return (imported, skipped)
         }
+        report.imported += importedCount
+        report.skipped += skippedCount
         return report
     }
 

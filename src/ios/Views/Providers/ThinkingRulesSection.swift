@@ -83,7 +83,7 @@ struct ThinkingRulesSection: View {
     private var unsupportedNoticeSection: some View {
         Section {
             HStack(alignment: .firstTextBaseline, spacing: CodySpacing.sm) {
-                Image(systemName: "info.circle")
+                CodyIconView(systemName: "info.circle")
                     .foregroundStyle(CodyColors.iconSecondary)
                     .accessibilityHidden(true)
                 Text("This provider uses an official protocol, so its thinking parameters are maintained by Cody. Custom rules apply to OpenAI-compatible providers on the Chat Completions API.")
@@ -125,7 +125,7 @@ struct ThinkingRulesSection: View {
                 }
             } label: {
                 HStack(spacing: CodySpacing.xsPlus) {
-                    Image(systemName: "lock.fill")
+                    CodyIconView(systemName: "lock.fill")
                         .font(CodyTypography.bodySmall)
                         .foregroundStyle(CodyColors.iconSecondary)
                         .accessibilityHidden(true)
@@ -145,7 +145,7 @@ struct ThinkingRulesSection: View {
             Button {
                 editorRequest = .init(rule: nil, isNew: true)
             } label: {
-                Label("Add Rule", systemImage: "plus.circle")
+                Label("Add Rule", image: "cody_plus_circle")
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(CodyColors.textAccent)
             }
@@ -199,7 +199,7 @@ struct ThinkingRulesSection: View {
                         .font(isBuiltIn ? CodyTypography.bodyMedium : CodyTypography.bodyLarge)
                         .foregroundStyle(CodyColors.textPrimary)
                     if isBuiltIn {
-                        Image(systemName: "lock.fill")
+                        CodyIconView(systemName: "lock.fill")
                             .font(CodyTypography.labelSmall)
                             .foregroundStyle(CodyColors.iconTertiary)
                             .accessibilityHidden(true)
@@ -215,7 +215,7 @@ struct ThinkingRulesSection: View {
                 }
             }
             Spacer()
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                 .foregroundStyle(CodyColors.iconDisclosure)
                 .accessibilityHidden(true)

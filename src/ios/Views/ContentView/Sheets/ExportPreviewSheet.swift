@@ -290,8 +290,9 @@ struct ExportPreviewSheet: View {
                     }
                 }
             }
+            let previewSnapshot = preview
             await MainActor.run {
-                previewText = preview
+                previewText = previewSnapshot
                 isLoadingPreview = false
             }
         }.value
@@ -301,8 +302,7 @@ struct ExportPreviewSheet: View {
         let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
         return Button(action: action) {
             VStack(spacing: CodySpacing.xs) {
-                Image(systemName: icon)
-                    .font(.system(size: 18, weight: .medium))
+                CodyIconView(systemName: icon, size: 18, fallbackWeight: .medium)
                     .accessibilityHidden(true)
                 Text(label)
                     .font(CodyTypography.labelSmall)

@@ -54,12 +54,12 @@ struct ProviderInstancesView: View {
                                 Button(role: .destructive) {
                                     pendingDeleteInstance = instance
                                 } label: {
-                                    Label("Delete", systemImage: "trash")
+                                    Label("Delete", image: "cody_trash")
                                 }
                                 Button {
                                     editingInstanceId = instance.id
                                 } label: {
-                                    Label("Edit", systemImage: "pencil")
+                                    Label("Edit", image: "cody_pencil")
                                 }
                                 .tint(CodyColors.textAccent)
                             }
@@ -84,7 +84,7 @@ struct ProviderInstancesView: View {
                     if store.hasFoldedShadowDuplicates() {
                         // Non-destructive hint: same MiMo service configured twice.
                         HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            Image(systemName: "info.circle")
+                            CodyIconView(systemName: "info.circle")
                                 .foregroundStyle(CodyColors.iconSecondary)
                                 .accessibilityHidden(true)
                             Text("A voice service is configured more than once. Voice is merged into a single row here; you can delete the extra provider above if you want.",
@@ -118,7 +118,7 @@ struct ProviderInstancesView: View {
                         Button {
                             showAddProvider = true
                         } label: {
-                            Label(AppLocalized("Add Provider"), systemImage: "plus")
+                            Label(AppLocalized("Add Provider"), image: "cody_plus")
                                 .font(CodyTypography.labelLarge)
                         }
                         .buttonStyle(CodyPrimaryCapsuleButtonStyle())
@@ -141,12 +141,12 @@ struct ProviderInstancesView: View {
                     Button {
                         showAddProvider = true
                     } label: {
-                        Label(AppLocalized("Add Provider"), systemImage: "plus")
+                        Label(AppLocalized("Add Provider"), image: "cody_plus")
                     }
                     Button {
                         showImportFile = true
                     } label: {
-                        Label(AppLocalized("Import Provider"), systemImage: "square.and.arrow.down")
+                        Label(AppLocalized("Import Provider"), image: "cody_download")
                     }
                     if #available(iOS 17.0, *), iCloudSyncEnabled {
                         Divider()
@@ -158,7 +158,7 @@ struct ProviderInstancesView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(systemName: "plus")
                 }
                 .accessibilityLabel(AppLocalized("Add Provider"))
             }

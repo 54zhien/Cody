@@ -35,7 +35,7 @@ struct ChatScreenshotPreviewSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -43,18 +43,18 @@ struct ChatScreenshotPreviewSheet: View {
                         Button {
                             copyImage(image)
                         } label: {
-                            Image(systemName: "doc.on.doc")
+                            CodyIconView(systemName: "doc.on.doc")
                                 .font(.system(size: 14))
                         }
                         Button {
                             shareImage(image)
                         } label: {
-                            Image(systemName: "square.and.arrow.up")
+                            CodyIconView(systemName: "square.and.arrow.up")
                         }
                         Button {
                             saveImageToPhotos(image)
                         } label: {
-                            Image(systemName: "square.and.arrow.down")
+                            CodyIconView(systemName: "square.and.arrow.down")
                         }
                     }
                 }

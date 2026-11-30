@@ -60,6 +60,7 @@ enum CodyIcon: String, CaseIterable {
     case checkCircle = "cody_check_circle"
     case checkCircleFilled = "cody_check_circle_filled"
     case warning = "cody_warning"
+    case warningCircle = "cody_warning_circle"
     case warningFilled = "cody_warning_filled"
     case pencil = "cody_pencil"
     case eye = "cody_eye"
@@ -352,6 +353,11 @@ enum CodyIcon: String, CaseIterable {
     }
 
     /// Returns a template-rendered `UIImage` scaled cleanly for UIKit surfaces (menus, nav bar items).
+    static func uiImage(for systemName: String, pointSize: CGFloat) -> UIImage? {
+        fromSystemName(systemName)?.uiImage(pointSize: pointSize)
+            ?? UIImage(systemName: systemName, withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize))
+    }
+
     func uiImage(pointSize: CGFloat = 20) -> UIImage? {
         guard let raw = UIImage(named: rawValue) else { return nil }
         let target = CGSize(width: pointSize, height: pointSize)
@@ -359,6 +365,42 @@ enum CodyIcon: String, CaseIterable {
         return renderer.image { _ in
             raw.draw(in: CGRect(origin: .zero, size: target))
         }.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+/// The flat preview inside the app follows its appearance or the explicit icon choice.
+struct CodyAppIconPreview: View {
+    @AppStorage("appIconMode") private var mode = 0
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if mode == 2 || (mode != 1 && colorScheme == .dark) {
+            Image("LadySereneIconDark")
+                .resizable()
+                .scaledToFit()
+                .scaleEffect(1.2)
+                .background(Color.black)
+                .clipped()
+        } else if let light = UIImage(named: "AppIcon60x60") {
+            Image(uiImage: light).resizable().scaledToFit()
+        } else {
+            Image("LadySereneIconLight").resizable().scaledToFit()
+        }
+    }
+}
+
+/// A catalog glyph next to Dynamic Type text, sized with the same text style.
+struct CodyInlineIcon: View {
+    let systemName: String
+    @ScaledMetric private var size: CGFloat
+
+    init(_ systemName: String, size: CGFloat = 17, relativeTo style: Font.TextStyle = .body) {
+        self.systemName = systemName
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    var body: some View {
+        CodyIconView(systemName: systemName, size: size)
     }
 }
 

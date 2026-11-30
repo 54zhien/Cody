@@ -160,6 +160,8 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
         // the buttons stayed hidden at diff≈2700pt from the bottom).
         coord.rebindViewModelIfNeeded(vm)
         vc.composerBlurHeight = composerBlurHeight
+        coord.composerBlurHeightOffset = (composerBlurHeight ?? 0) > 0
+            ? floatingBarHeight - CodySpacing.sm : nil
         coord.onRetryMessage = onRetryMessage
         coord.onOpenSoulSettings = onOpenSoulSettings
         coord.onRetryLast = onRetryLast

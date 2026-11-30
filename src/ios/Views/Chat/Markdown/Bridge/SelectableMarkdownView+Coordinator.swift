@@ -227,10 +227,10 @@ extension SelectableMarkdownView {
         func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
             switch textItem.content {
             case .link(let url):
-                let copyAction = UIAction(title: AppLocalized("Copy Link"), image: UIImage(systemName: "doc.on.doc")) { _ in
+                let copyAction = UIAction(title: AppLocalized("Copy Link"), image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
                     UIPasteboard.general.string = url.absoluteString
                 }
-                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: UIImage(systemName: "safari")) { _ in
+                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: CodyIcon.uiImage(for: "safari", pointSize: 17)) { _ in
                     UIApplication.shared.open(url)
                 }
                 let menu = UIMenu(children: [copyAction, openAction])
@@ -263,10 +263,10 @@ extension SelectableMarkdownView {
                 // [T-image-save-original] `image` is the display decode (≤2048 px);
                 // copy and save the original file behind it.
                 let source = ImageExport.Source.markdown(imageAttach.source)
-                let copyAction = UIAction(title: AppLocalized("Copy Image"), image: UIImage(systemName: "doc.on.doc")) { _ in
+                let copyAction = UIAction(title: AppLocalized("Copy Image"), image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
                     Task { await ImageExport.copy(source: source, displayed: image) }
                 }
-                let saveAction = UIAction(title: AppLocalized("Save to Camera Roll"), image: UIImage(systemName: "square.and.arrow.down")) { _ in
+                let saveAction = UIAction(title: AppLocalized("Save to Camera Roll"), image: CodyIcon.uiImage(for: "square.and.arrow.down", pointSize: 17)) { _ in
                     ImageExport.saveToPhotos(source: source, displayed: image) { _ in }
                 }
                 let menu = UIMenu(children: [copyAction, saveAction])

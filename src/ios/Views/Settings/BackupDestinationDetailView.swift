@@ -242,7 +242,7 @@ struct BackupDestinationDetailView: View {
                 LabeledContent("Name") {
                     HStack(spacing: 6) {
                         Text(current.name).foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
@@ -258,7 +258,7 @@ struct BackupDestinationDetailView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.head)
-                        Image(systemName: "chevron.right")
+                        CodyIconView(systemName: "chevron.right")
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
@@ -342,7 +342,7 @@ struct BackupDestinationDetailView: View {
             // crush the button's own label. The thing that went wrong is also
             // what the user needs to read, so it gets the width.
             if !testOK, let testResult {
-                Label(testResult, systemImage: "exclamationmark.triangle.fill")
+                Label(testResult, image: "cody_warning_filled")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
@@ -391,7 +391,7 @@ struct BackupDestinationDetailView: View {
                         Button(role: .destructive) {
                             pendingDelete = p
                         } label: {
-                            Label(AppLocalized("Delete"), systemImage: "trash")
+                            Label(AppLocalized("Delete"), image: "cody_trash")
                         }
                     }
                 }
@@ -473,7 +473,7 @@ struct BackupDestinationDetailView: View {
                         Button(role: .destructive) {
                             pendingFolderDelete = p
                         } label: {
-                            Label(AppLocalized("Delete"), systemImage: "trash")
+                            Label(AppLocalized("Delete"), image: "cody_trash")
                         }
                     }
                 }
@@ -611,14 +611,14 @@ struct RcloneFolderBrowser: View {
                                     Task { await list(e.path) }
                                 } label: {
                                     HStack {
-                                        Label(e.name, systemImage: "folder.fill")
+                                        Label(e.name, image: "cody_mc_files")
                                         Spacer()
-                                        Image(systemName: "chevron.right")
+                                        CodyIconView(systemName: "chevron.right")
                                             .font(.caption2).foregroundStyle(.tertiary)
                                     }
                                 }
                             } else {
-                                Label(e.name, systemImage: "doc")
+                                Label(e.name, image: "cody_file_doc")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -638,7 +638,7 @@ struct RcloneFolderBrowser: View {
                             newFolderName = ""
                             showNewFolder = true
                         } label: {
-                            Label("New Folder", systemImage: "folder.badge.plus")
+                            Label("New Folder", image: "cody_folder_plus")
                                 .labelStyle(.iconOnly)
                                 .font(.body)
                         }

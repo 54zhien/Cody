@@ -31,14 +31,14 @@ struct MCPIntegrationsView: View {
             if store.servers.isEmpty {
                 Section {
                     CodyEmptyStateCard(
-                        systemImage: "puzzlepiece.extension",
+                        systemImage: "square.stack.3d.up",
                         title: "No MCP Servers",
                         subtitle: "Add an MCP server to give the agent extra tools. Tap + to add one manually or import a JSON config."
                     ) {
                         Button {
                             showAddForm = true
                         } label: {
-                            Label(AppLocalized("Add Server"), systemImage: "plus")
+                            Label(AppLocalized("Add Server"), image: CodyIcon.plus.rawValue)
                                 .font(CodyTypography.labelLarge)
                         }
                         .buttonStyle(CodyPrimaryCapsuleButtonStyle())
@@ -61,14 +61,14 @@ struct MCPIntegrationsView: View {
                             Button {
                                 toolsServer = server
                             } label: {
-                                Label(AppLocalized("Refresh Tools"), systemImage: "arrow.clockwise")
+                                Label(AppLocalized("Refresh Tools"), image: CodyIcon.refresh.rawValue)
                             }
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
                                 toolsServer = server
                             } label: {
-                                Label(AppLocalized("Tools"), systemImage: "arrow.clockwise")
+                                Label(AppLocalized("Tools"), image: CodyIcon.refresh.rawValue)
                             }
                             .tint(CodyColors.textAccent)
                         }
@@ -108,15 +108,15 @@ struct MCPIntegrationsView: View {
                     Button {
                         showAddForm = true
                     } label: {
-                        Label(AppLocalized("Add Server"), systemImage: "plus")
+                        Label(AppLocalized("Add Server"), image: CodyIcon.plus.rawValue)
                     }
                     Button {
                         showJSONImport = true
                     } label: {
-                        Label(AppLocalized("Import JSON"), systemImage: "doc.text")
+                        Label(AppLocalized("Import JSON"), image: CodyIcon.doc.rawValue)
                     }
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("Add Server"))
             }
@@ -162,8 +162,7 @@ struct MCPIntegrationsView: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: CodySpacing.sm)
-            Image(systemName: "chevron.right")
-                .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
+            CodyIconView(.chevronRight, size: CodyMetrics.Settings.disclosureSize)
                 .foregroundStyle(CodyColors.iconDisclosure)
                 .accessibilityHidden(true)
         }
@@ -201,7 +200,7 @@ struct MCPToolsSheet: View {
                 } else if let errorText {
                     Section {
                         HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            Image(systemName: "exclamationmark.triangle")
+                            CodyIconView(.warning, size: 17)
                                 .foregroundStyle(CodyColors.statusWarningText)
                                 .accessibilityHidden(true)
                             Text(errorText)
@@ -246,7 +245,7 @@ struct MCPToolsSheet: View {
                     Button {
                         Task { await refresh() }
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(.refresh, size: 17)
                     }
                     .disabled(isLoading)
                     .accessibilityLabel(Text("Refresh tools"))

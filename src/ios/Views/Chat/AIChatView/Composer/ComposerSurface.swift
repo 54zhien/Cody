@@ -35,18 +35,48 @@ extension EnvironmentValues {
     }
 }
 
-func composerShape(compact: Bool) -> AnyShape {
-    if compact { return AnyShape(Capsule()) }
-    return AnyShape(RoundedRectangle(cornerRadius: CodyMetrics.Composer.cornerRadius, style: .continuous))
+/// Composer geometry from Zen's ComposerGeometry and ComposerShapeToken.
+enum CodyRaisedComposerGeometry {
+    static let edgeInset: CGFloat = 16
+    static let textInset: CGFloat = 12
+    static let editorTopInset: CGFloat = 14
+    static let controlRailMinHeight: CGFloat = 52
+    static let minHeight: CGFloat = 124
+    static let bottomSpacing: CGFloat = 12
+    static let cornerRadius = max(18, controlRailMinHeight / 2)
+
+    // Zen's resting minimum (50) plus its 12 pt vertical growth.
+    static let restingHeight: CGFloat = 62
+
+    @MainActor
+    static func restingInsets(compact: Bool, edgeToEdge: Bool) -> EdgeInsets {
+        let fallback = EdgeInsets(top: 0, leading: CodyMetrics.Composer.outerMarginH,
+                                  bottom: CodyMetrics.Composer.outerMarginBottom,
+                                  trailing: CodyMetrics.Composer.outerMarginH)
+        guard edgeToEdge else { return fallback }
+        let radius = compact ? restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+        let concentricInset = CodyDisplayGeometry.displayCornerRadius - radius
+        guard concentricInset >= 0 else { return fallback }
+        return EdgeInsets(top: 0, leading: concentricInset,
+                          bottom: concentricInset - CodyDisplayGeometry.bottomSafeAreaInset,
+                          trailing: concentricInset)
+    }
+}
+
+func composerShape(compact: Bool, raised: Bool = false) -> RoundedRectangle {
+    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
+        : compact ? CodyRaisedComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+    // One interpolatable outline for the clip, glass and hit test.
+    return RoundedRectangle(cornerRadius: radius, style: .circular)
 }
 
 /// Positions the same editor and controls in both modes so changing rows
 /// keeps the UIKit text view's first responder, selection and marked text.
 struct ComposerRowsLayout: Layout {
     let compact: Bool
+    var raisedProgress: CGFloat = 0
     private let spacing = CodyMetrics.Composer.buttonSpacing
     private static let compactHorizontalPadding: CGFloat = 12
-    private static let compactMinHeight: CGFloat = 54
 
     static var compactChromeWidth: CGFloat {
         2 * compactHorizontalPadding + 2 * CodyMetrics.Composer.buttonVisualSize
@@ -59,6 +89,25 @@ struct ComposerRowsLayout: Layout {
         var center: CGRect
         var trailing: CGRect
         var height: CGFloat
+
+        // Zen's ComposerMorphGeometry interpolates geometry without replacing
+        // the editor or controls. Here SwiftUI supplies the animation progress.
+        func interpolated(to end: Rows, progress: CGFloat) -> Rows {
+            let p = min(1, max(0, progress))
+            func value(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
+            func rect(_ a: CGRect, _ b: CGRect) -> CGRect {
+                CGRect(x: value(a.minX, b.minX), y: value(a.minY, b.minY),
+                       width: value(a.width, b.width), height: value(a.height, b.height))
+            }
+            return Rows(field: rect(field, end.field), leading: rect(leading, end.leading),
+                        center: rect(center, end.center), trailing: rect(trailing, end.trailing),
+                        height: value(height, end.height))
+        }
+    }
+
+    var animatableData: CGFloat {
+        get { raisedProgress }
+        set { raisedProgress = newValue }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -69,15 +118,45 @@ struct ComposerRowsLayout: Layout {
             let fieldWidth = subviews[1].sizeThatFits(.unspecified).width
             width = compact ? fieldWidth + Self.compactChromeWidth : fieldWidth
         }
-        return CGSize(width: width, height: rows(width: width, subviews: subviews).height)
+        return CGSize(width: width, height: displayedRows(width: width, subviews: subviews).height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let rows = rows(width: bounds.width, subviews: subviews)
+        let rows = displayedRows(width: bounds.width, subviews: subviews)
         for (view, frame) in zip(subviews, [rows.leading, rows.field, rows.center, rows.trailing]) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                        anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
+    }
+
+    private func displayedRows(width: CGFloat, subviews: Subviews) -> Rows {
+        if raisedProgress >= 1 { return raisedRows(width: width, subviews: subviews) }
+        let resting = rows(width: width, subviews: subviews)
+        if raisedProgress <= 0 { return resting }
+        return resting.interpolated(to: raisedRows(width: width, subviews: subviews), progress: raisedProgress)
+    }
+
+    private func raisedRows(width: CGFloat, subviews: Subviews) -> Rows {
+        let inset = CodyRaisedComposerGeometry.textInset
+        let textWidth = max(0, width - 2 * inset)
+        let field = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
+        let leading = subviews[0].sizeThatFits(.unspecified)
+        let trailing = subviews[3].sizeThatFits(.unspecified)
+        let centerWidth = max(0, textWidth - leading.width - trailing.width - 2 * spacing)
+        let center = subviews[2].sizeThatFits(ProposedViewSize(width: centerWidth, height: nil))
+        let rail = max(CodyRaisedComposerGeometry.controlRailMinHeight, leading.height, trailing.height, center.height)
+        let top = CodyRaisedComposerGeometry.editorTopInset
+        let height = max(CodyRaisedComposerGeometry.minHeight, top + field.height + rail)
+        let railCenter = height - rail / 2
+        return Rows(
+            field: CGRect(x: inset, y: top, width: textWidth, height: field.height),
+            leading: CGRect(origin: CGPoint(x: inset, y: railCenter - leading.height / 2), size: leading),
+            center: CGRect(x: inset + leading.width + spacing, y: railCenter - center.height / 2,
+                           width: centerWidth, height: center.height),
+            trailing: CGRect(origin: CGPoint(x: width - inset - trailing.width, y: railCenter - trailing.height / 2),
+                             size: trailing),
+            height: height
+        )
     }
 
     private func rows(width: CGFloat, subviews: Subviews) -> Rows {
@@ -89,7 +168,8 @@ struct ComposerRowsLayout: Layout {
         if compact {
             let vertical: CGFloat = 8
             let field = subviews[1].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
-            let height = max(Self.compactMinHeight, max(field.height, leading.height, trailing.height) + 2 * vertical)
+            let height = max(CodyRaisedComposerGeometry.restingHeight,
+                             max(field.height, leading.height, trailing.height) + 2 * vertical)
             return Rows(
                 field: CGRect(x: horizontal + leading.width + spacing, y: (height - field.height) / 2,
                               width: rowWidth, height: field.height),
@@ -187,50 +267,38 @@ struct FloatingCircleButtonSurface: ViewModifier {
 /// Liquid Glass draws its own edge and shadow. The opaque surface keeps a
 /// border and lift on earlier systems and when Reduce Transparency is enabled.
 struct ComposerSurface: ViewModifier {
+    var isRaised = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.isCompactComposer) private var isCompact
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: CodyMetrics.Composer.cornerRadius, style: .continuous)
-    }
-
     func body(content: Content) -> some View {
+        let compact = isCompact && !isRaised
+        let shape = composerShape(compact: isCompact, raised: isRaised)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
-            if isCompact {
-                content
-                    .clipShape(Capsule())
-                    .glassEffect(.regular.interactive(), in: .capsule)
-            } else {
-                content
-                    .glassEffect(.regular, in: shape)
-                    .clipShape(shape)
-            }
-        } else if isCompact {
+            // Keep the same material host and editor across the focus morph.
             content
-                .background {
-                    if reduceTransparency || MacOS27GlassWorkaround.isActive {
-                        Capsule().fill(CodyColors.bgElevatedPrimary)
-                    } else {
-                        Capsule().fill(.ultraThinMaterial)
-                            .overlay { Capsule().fill(CodyColors.bgElevatedPrimary.opacity(0.55)) }
-                    }
-                }
-                .clipShape(Capsule())
-                .overlay {
-                    Capsule().strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+                .clipShape(shape)
+                .glassEffect(compact ? .regular.interactive() : .regular, in: shape)
         } else {
             content
-                .background(shape.fill(CodyColors.bgPrimary))
+                .background {
+                    if compact && !reduceTransparency && !MacOS27GlassWorkaround.isActive {
+                        shape.fill(.ultraThinMaterial)
+                            .overlay { shape.fill(CodyColors.bgElevatedPrimary.opacity(0.55)) }
+                    } else {
+                        shape.fill(compact ? CodyColors.bgElevatedPrimary : CodyColors.bgPrimary)
+                    }
+                }
                 .clipShape(shape)
                 .overlay {
-                    shape.strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
+                    shape.stroke(CodyColors.borderInput, lineWidth: 2 * CodySpacing.px)
+                        .clipShape(shape)
                         .allowsHitTesting(false)
                 }
                 .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 2)
-                .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.5) : UIColor(white: 0, alpha: 0) }), radius: 8, x: 0, y: -4)
+                .shadow(color: compact ? .clear : Color(UIColor {
+                    $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.5) : .clear
+                }), radius: 8, x: 0, y: -4)
         }
     }
 }
@@ -263,6 +331,7 @@ struct ComposerSurface: ViewModifier {
 /// never sees it.
 struct ComposerContextGlow: View {
     let tier: ContextUsage.Tier
+    var isRaised = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isCompactComposer) private var isCompact
@@ -270,8 +339,8 @@ struct ComposerContextGlow: View {
 
     /// Must match ComposerSurface's shape exactly: it is the stroke path and
     /// the clip that keeps the glow inside the wall.
-    private var shape: AnyShape {
-        composerShape(compact: isCompact)
+    private var shape: RoundedRectangle {
+        composerShape(compact: isCompact, raised: isRaised)
     }
     private var color: Color {
         tier == .critical ? Color(UIColor.systemRed) : Color(UIColor.systemOrange)

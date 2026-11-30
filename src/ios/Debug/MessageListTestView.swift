@@ -681,12 +681,12 @@ struct MessageListTestView: View {
                             }
                         }
                     } label: {
-                        Label("Built-in Sample", systemImage: "doc.text")
+                        Label("Built-in Sample", image: "cody_file_doc")
                     }
                     Button {
                         showPasteSheet = true
                     } label: {
-                        Label("Paste Session JSON", systemImage: "doc.on.clipboard")
+                        Label("Paste Session JSON", image: "cody_copy")
                     }
                     Button {
                         if let str = UIPasteboard.general.string {
@@ -705,7 +705,7 @@ struct MessageListTestView: View {
                 // Playback controls
                 if simulator.state == .playing {
                     Button { simulator.pause() } label: {
-                        Image(systemName: "pause.fill")
+                        CodyIconView(systemName: "pause.fill")
                     }
                     .accessibilityIdentifier("pauseButton")
                     .font(.caption.weight(.semibold))
@@ -713,7 +713,7 @@ struct MessageListTestView: View {
                     .background(Color.secondary.opacity(0.12)).clipShape(Capsule())
                 } else {
                     Button { simulator.play() } label: {
-                        Image(systemName: "play.fill")
+                        CodyIconView(systemName: "play.fill")
                     }
                     .accessibilityIdentifier("playButton")
                     .font(.caption.weight(.semibold))
@@ -730,7 +730,7 @@ struct MessageListTestView: View {
                 .background(Color.secondary.opacity(0.12)).clipShape(Capsule())
 
                 Button { simulator.reset() } label: {
-                    Image(systemName: "arrow.counterclockwise")
+                    CodyIconView(systemName: "arrow.counterclockwise")
                 }
                 .accessibilityIdentifier("resetButton")
                 .font(.caption.weight(.semibold))

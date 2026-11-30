@@ -805,7 +805,7 @@ final class SyncCore {
                         // once, then suppress. Downgraded to debug so even the
                         // first-seen line is Debug-only.
                         let dedupKey = "\(record.id.type)|\(record.unknownFields.keys.sorted().joined(separator: ","))"
-                        if loggedUnknownFieldKeys.insert(dedupKey).inserted {
+                        if self?.loggedUnknownFieldKeys.insert(dedupKey).inserted == true {
                             logger.debug("[SyncSchema] unknownFields (first-seen, further occurrences suppressed): type=\(record.id.type) keys=\(record.unknownFields.keys.sorted())")
                         }
                     }

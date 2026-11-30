@@ -185,7 +185,7 @@ struct HelperTranscriptPage: View {
                     Button {
                         dismiss()
                     } label: {
-                        Image(systemName: "chevron.left")
+                        CodyIconView(systemName: "chevron.left")
                             .font(.system(size: 16, weight: .semibold))
                     }
                     .accessibilityLabel(AppLocalized("Close"))
@@ -332,7 +332,7 @@ struct HelperTranscriptPage: View {
                 if isRunning {
                     ReattachingSpinner(size: 12, lineWidth: 1.8, color: HelperAccent.color)
                 } else {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 13))
+                    CodyIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 13))
                 }
                 Text(AgentJobRegistry.childSessionTitle(target.title))
                     .font(.system(size: 15, weight: .semibold))

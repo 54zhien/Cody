@@ -215,11 +215,11 @@ extension SelectableMarkdownTextView {
         // Add to Chat Input / the read-aloud pair.
         let copyFull = UIMenu(
             title: AppLocalized("Copy Full Reply"),
-            image: UIImage(systemName: "doc.on.doc"),
+            image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17),
             children: [
                 UICommand(
                     title: AppLocalized("Copy as Markdown"),
-                    image: UIImage(systemName: "text.quote"),
+                    image: CodyIcon.uiImage(for: "text.quote", pointSize: 17),
                     action: #selector(copyMarkdown(_:))
                 ),
                 UICommand(
@@ -229,7 +229,7 @@ extension SelectableMarkdownTextView {
                 ),
                 UICommand(
                     title: AppLocalized("Copy as Plain Text"),
-                    image: UIImage(systemName: "text.alignleft"),
+                    image: CodyIcon.uiImage(for: "text.alignleft", pointSize: 17),
                     action: #selector(copyFullPlainText(_:))
                 ),
             ]
@@ -243,14 +243,14 @@ extension SelectableMarkdownTextView {
         if selectedRange.length > 0, onSpeakText != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read Selection"),
-                image: UIImage(systemName: "speaker.wave.1"),
+                image: CodyIcon.uiImage(for: "speaker.wave.1", pointSize: 17),
                 action: #selector(readSelectionFromMenu(_:))
             ))
         }
         if onReadAloud != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read from Start"),
-                image: UIImage(systemName: "speaker.wave.2"),
+                image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
                 action: #selector(readReplyFromMenu(_:))
             ))
         }
@@ -280,14 +280,14 @@ extension SelectableMarkdownTextView {
         if onSearchInChat != nil {
             chatWide.append(UICommand(
                 title: AppLocalized("Search in Chat"),
-                image: UIImage(systemName: "magnifyingglass"),
+                image: CodyIcon.uiImage(for: "magnifyingglass", pointSize: 17),
                 action: #selector(searchInChatFromMenu(_:))
             ))
         }
         if onShareMessages != nil {
             chatWide.append(UICommand(
                 title: AppLocalized("Share Chat…"),
-                image: UIImage(systemName: "square.and.arrow.up"),
+                image: CodyIcon.uiImage(for: "square.and.arrow.up", pointSize: 17),
                 action: #selector(shareMessagesFromMenu(_:))
             ))
         }

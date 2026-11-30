@@ -79,7 +79,7 @@ struct SessionLockGateOverlay: View {
                 .ignoresSafeArea()
 
             VStack(spacing: CodySpacing.xxl) {
-                Image(systemName: "lock.fill")
+                CodyIconView(systemName: "lock.fill")
                     .font(.system(size: iconSize, weight: .regular))
                     .foregroundStyle(CodyColors.iconPrimary)
                     .accessibilityHidden(true)

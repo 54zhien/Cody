@@ -91,7 +91,7 @@ struct FolderPickerSheet: View {
             List {
                 Section {
                     HStack(spacing: CodySpacing.smPlus) {
-                        Image(systemName: "folder.badge.plus")
+                        CodyIconView(systemName: "folder.badge.plus")
                             .foregroundStyle(CodyColors.iconPrimary)
                             .accessibilityHidden(true)
                         TextField("New Group Name", text: $newFolderName)
@@ -131,7 +131,7 @@ struct FolderPickerSheet: View {
                                 if suggesting {
                                     ProgressView().controlSize(.small)
                                 } else {
-                                    Image(systemName: "sparkles")
+                                    CodyIconView(systemName: "sparkles")
                                         .foregroundStyle(CodyCategoryTint.purple.color)
                                         .accessibilityHidden(true)
                                 }
@@ -186,7 +186,7 @@ struct FolderPickerSheet: View {
                                         .foregroundStyle(CodyColors.textSecondary)
                                 }
                             } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill")
+                                CodyIconView(systemName: "exclamationmark.triangle.fill")
                                     .foregroundStyle(CodyColors.statusWarningText)
                                     .accessibilityHidden(true)
                             }
@@ -204,7 +204,7 @@ struct FolderPickerSheet: View {
                                     .font(CodyTypography.bodyMedium)
                                     .foregroundStyle(CodyColors.textPrimary)
                             } icon: {
-                                Image(systemName: "sparkles")
+                                CodyIconView(systemName: "sparkles")
                                     .foregroundStyle(CodyCategoryTint.purple.color)
                                     .accessibilityHidden(true)
                             }
@@ -250,7 +250,7 @@ struct FolderPickerSheet: View {
                                                 .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
                                                 .allowsHitTesting(false)
                                         }
-                                    Image(systemName: "folder.badge.minus")
+                                    CodyIconView(systemName: "folder.badge.minus")
                                         .foregroundStyle(CodyColors.iconSecondary)
                                 }
                                 .accessibilityHidden(true)

@@ -17,4 +17,8 @@
 "NSSpeechRecognitionUsageDescription" = "Cody 使用语音识别将您的语音转换为文字消息。";
 "NSHomeKitUsageDescription" = "Cody 需要访问 HomeKit，以便 AI 智能体代您查询和控制智能家居设备。";
 "NSAlarmKitUsageDescription" = "Cody 使用闹钟功能，以便 AI 智能体代您设置闹钟和计时器。";
+"NFCReaderUsageDescription" = "Cody 需要使用 NFC，以便 AI 智能体代您读取和写入 NFC 标签。";
+"NSBluetoothAlwaysUsageDescription" = "Cody 需要使用蓝牙，以便 AI 智能体代您搜索、连接附近的低功耗蓝牙设备并与其通信。";
+"NSBluetoothPeripheralUsageDescription" = "Cody 需要使用蓝牙，以便 AI 智能体代您搜索、连接附近的低功耗蓝牙设备并与其通信。";
+"NSFaceIDUsageDescription" = "Cody 使用面容 ID 保护已锁定的对话，仅您可以查看其中的内容。";
 "NSLocalNetworkUsageDescription" = "虚拟机需要网络访问以进行 SLIRP 网络连接";

@@ -131,7 +131,7 @@ struct AssistantBlockView: View {
                 Button {
                     UIPasteboard.general.string = block.content
                 } label: {
-                    Label(AppLocalized("Copy Error"), systemImage: "doc.on.doc")
+                    Label(AppLocalized("Copy Error"), image: "cody_copy")
                 }
             }
         }
@@ -386,14 +386,14 @@ struct ToolCapsuleView: View {
                     Button {
                         UIPasteboard.general.string = toolDetailsClipboard
                     } label: {
-                        Label(AppLocalized("Copy Tool Details"), systemImage: "doc.on.doc")
+                        Label(AppLocalized("Copy Tool Details"), image: "cody_copy")
                     }
                     // [T-in-chat-search] Read at tap time, like the clipboard dump.
                     if let open = searchHighlights?.openSearch {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), systemImage: "magnifyingglass")
+                            Label(AppLocalized("Search in Chat"), image: "cody_search")
                         }
                     }
                     // [T-ios-retry-hide-when-processing] Only expose the
@@ -417,7 +417,7 @@ struct ToolCapsuleView: View {
                                 userInfo: ["blockId": block.id]
                             )
                         } label: {
-                            Label(AppLocalized("Re-run From Here"), systemImage: "arrow.clockwise")
+                            Label(AppLocalized("Re-run From Here"), image: "cody_refresh")
                         }
                     }
                     // [T-ios-memory-write-revoke] Undo the daily-log entry this
@@ -584,7 +584,7 @@ struct ToolGroupRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 5) {
-                Image(systemName: "chevron.right")
+                CodyIconView(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 Text(title)
@@ -831,7 +831,7 @@ struct ThinkingBlockView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Header
             HStack(spacing: CodySpacing.xsPlus) {
-                Image(systemName: "brain.head.profile")
+                CodyIconView(systemName: "brain.head.profile")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(CodyCategoryTint.neutral.color)
                     .frame(width: CodySpacing.lg, height: CodySpacing.lg)
@@ -863,8 +863,7 @@ struct ThinkingBlockView: View {
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
                             .foregroundStyle(CodyColors.textSecondary)
                     }
-                    Image(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .medium))
+                    CodyIconView(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .medium)
                         .foregroundStyle(CodyColors.iconDisclosure)
                         .accessibilityHidden(true)
                 }
@@ -1223,7 +1222,7 @@ struct ThinkingLevelSheetView: View {
                     .foregroundStyle(.primary)
                 Spacer()
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    CodyIconView(systemName: "checkmark")
                         .foregroundStyle(.blue)
                         .fontWeight(.semibold)
                 }
@@ -1247,8 +1246,7 @@ private struct ToolCopyButton: View {
                 copied = false
             }
         } label: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 11))
+            CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 11)
                 .frame(width: 16, height: 16)
                 .foregroundStyle(copied ? accentColor : accentColor.opacity(0.4))
         }

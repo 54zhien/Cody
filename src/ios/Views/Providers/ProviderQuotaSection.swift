@@ -61,7 +61,7 @@ struct ProviderQuotaSection: View {
                     Button {
                         Task { await manualRefresh() }
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        CodyIconView(systemName: "arrow.clockwise")
                             .foregroundStyle(CodyColors.iconSecondary)
                     }
                     .buttonStyle(.borderless)
@@ -137,7 +137,7 @@ struct ProviderQuotaSection: View {
             Label {
                 Text(Self.message(for: err))
             } icon: {
-                Image(systemName: "exclamationmark.triangle")
+                CodyIconView(systemName: "exclamationmark.triangle")
             }
             .font(CodyTypography.bodySmall)
             .foregroundStyle(CodyColors.statusWarningText)
@@ -149,7 +149,7 @@ struct ProviderQuotaSection: View {
                 Label {
                     Text("Shared by all models on this account")
                 } icon: {
-                    Image(systemName: "person.2")
+                    CodyIconView(systemName: "person.2")
                 }
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyColors.textSecondary)

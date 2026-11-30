@@ -16,7 +16,10 @@ private let logger = AppLogger(category: "SyncTransport")
 ///                      toggle this category off without losing chat sync)
 @available(iOS 17.0, *)
 @MainActor
-final class ICloudSharedZoneTransport: NSObject, SyncTransport {
+// [T-swift6-preconcurrency] `SyncTransport` is a nonisolated protocol but every
+// witness here is main-actor isolated (CloudKit callbacks land on main). The
+// conformance stays @preconcurrency, matching the behaviour shipped today.
+final class ICloudSharedZoneTransport: NSObject, @preconcurrency SyncTransport {
 
     // MARK: - SyncTransport conformance
 
@@ -30,9 +33,9 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
     static let containerIdentifier = "iCloud.com.imzhien.cody"
 
     /// Fixed zone names. Never include device id.
-    static let sharedZoneName  = "cody-shared"
-    static let devicesZoneName = "cody-devices"
-    static let secretsZoneName = "cody-secrets"
+    nonisolated static let sharedZoneName  = "cody-shared"
+    nonisolated static let devicesZoneName = "cody-devices"
+    nonisolated static let secretsZoneName = "cody-secrets"
 
     /// recordType → zone name. Drives where each type's records live.
     /// Stays consistent with §3.1 of the design.
@@ -108,7 +111,7 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
     /// On miss we just construct a fresh CKRecord — the next save will
     /// hit a serverRecordChanged conflict that the existing path
     /// recovers from cleanly.
-    private static let serverRecordCacheCap = 5000
+    nonisolated private static let serverRecordCacheCap = 5000
     private var serverRecordCache: [CKRecord.ID: CKRecord] = [:] {
         didSet {
             guard serverRecordCache.count > Self.serverRecordCacheCap else { return }
@@ -480,7 +483,7 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
     /// Background queue used by flushEtagCacheIfDirty so the per-record
     /// NSKeyedArchive + plist serialization (can be 5–10MB at scale) does
     /// not block the main thread between sends.
-    private static let etagFlushQueue = DispatchQueue(label: "com.cody.sync.etagFlush", qos: .utility)
+    nonisolated(unsafe) private static let etagFlushQueue = DispatchQueue(label: "com.cody.sync.etagFlush", qos: .utility)
     private var etagFlushScheduled: Bool = false
     private static let etagFlushDebounce: TimeInterval = 2.0
 

@@ -398,7 +398,7 @@ final class CodyNovaPinDragState: ObservableObject {
     private func fly(tool: CodyNovaPinnedTool, from start: CGPoint, to end: CGPoint, in window: UIWindow) {
         let duration = 0.70
         let handoff = duration * 0.84
-        let image = UIImage(systemName: tool.iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 27))
+        let image = CodyIcon.uiImage(for: tool.iconName, pointSize: 27)
         let view = UIImageView(image: image?.withRenderingMode(.alwaysTemplate))
         view.tintColor = .label
         view.contentMode = .center

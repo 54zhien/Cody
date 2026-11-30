@@ -47,9 +47,13 @@ import Foundation
 ///
 /// Mirrors `Bundle.main.languageBundle` (set by `Bundle.setLanguage(_:)`), so
 /// the in-app picker and this helper can never disagree about which language is
-/// active. Falls back to `Bundle.main` when no in-app override is set, which is
-/// the normal case — the system language then applies exactly as before.
+/// active. Falls back to `Bundle.main` when the user explicitly selects System;
+/// CodyApp seeds the first launch with `defaultLanguageCode`.
 enum AppBundle {
+    /// First-launch language. An explicit Settings choice, including System,
+    /// continues to take precedence over this default.
+    static let defaultLanguageCode = "zh-Hans"
+
     static var current: Bundle {
         Bundle.main.languageBundle ?? Bundle.main
     }

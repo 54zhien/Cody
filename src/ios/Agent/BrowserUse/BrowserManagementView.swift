@@ -105,7 +105,7 @@ struct BrowserManagementView: View {
                 }
                 Spacer()
                 if isSelected {
-                    Image(systemName: "checkmark")
+                    CodyIconView(systemName: "checkmark")
                         .foregroundStyle(CodyColors.textAccent)
                         .accessibilityHidden(true)
                 }
@@ -119,7 +119,7 @@ struct BrowserManagementView: View {
             Button {
                 UIPasteboard.general.string = displayUA(for: profile)
             } label: {
-                Label("Copy User Agent", systemImage: "doc.on.doc")
+                Label("Copy User Agent", image: "cody_copy")
             }
         }
     }
@@ -140,7 +140,7 @@ struct BrowserManagementView: View {
                         .foregroundStyle(CodyColors.textPrimary)
                     Spacer()
                     if isSelected {
-                        Image(systemName: "checkmark")
+                        CodyIconView(systemName: "checkmark")
                             .foregroundStyle(CodyColors.textAccent)
                             .accessibilityHidden(true)
                     }
@@ -167,7 +167,7 @@ struct BrowserManagementView: View {
                 Button {
                     UIPasteboard.general.string = customUA
                 } label: {
-                    Label("Copy User Agent", systemImage: "doc.on.doc")
+                    Label("Copy User Agent", image: "cody_copy")
                 }
             }
         }
@@ -228,7 +228,7 @@ struct BrowserManagementView: View {
                     .foregroundStyle(CodyColors.textPrimary)
                 Spacer()
                 if !isCustomViewportActive {
-                    Image(systemName: "checkmark")
+                    CodyIconView(systemName: "checkmark")
                         .foregroundStyle(CodyColors.textAccent)
                         .accessibilityHidden(true)
                 }
@@ -253,7 +253,7 @@ struct BrowserManagementView: View {
                     .foregroundStyle(CodyColors.textPrimary)
                 Spacer()
                 if isCustomViewportActive {
-                    Image(systemName: "checkmark")
+                    CodyIconView(systemName: "checkmark")
                         .foregroundStyle(CodyColors.textAccent)
                         .accessibilityHidden(true)
                 }
@@ -347,7 +347,7 @@ struct BrowserManagementView: View {
     private func uaMismatchBanner(_ message: String) -> some View {
         let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
         return HStack(alignment: .top, spacing: CodySpacing.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            CodyIconView(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(CodyColors.statusWarningText)
                 .accessibilityHidden(true)
             Text(message)
@@ -435,7 +435,7 @@ struct BrowserManagementView: View {
             Button(role: .destructive) {
                 showClearConfirm = true
             } label: {
-                Label("Clear All Cookies", systemImage: "trash")
+                Label("Clear All Cookies", image: "cody_trash")
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(CodyColors.statusErrorText)
             }
@@ -475,7 +475,7 @@ struct BrowserManagementView: View {
                         Button(role: .destructive) {
                             clearCookies(for: group.domain)
                         } label: {
-                            Label("Delete", systemImage: "trash")
+                            Label("Delete", image: "cody_trash")
                         }
                     }
                 }

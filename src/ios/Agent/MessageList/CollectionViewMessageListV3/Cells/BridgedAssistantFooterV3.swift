@@ -133,10 +133,10 @@ struct BridgedAssistantFooterV3: View {
                 }
                 .contextMenu {
                     Button(action: copyReply) {
-                        Label(AppLocalized("Copy All"), systemImage: "doc.on.doc")
+                        Label(AppLocalized("Copy All"), image: "cody_copy")
                     }
                     Button(action: copyReply) {
-                        Label(AppLocalized("Copy as Markdown"), systemImage: "text.quote")
+                        Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
                     }
                     if let onReadAloud = bridge.onReadAloud {
                         Button {
@@ -152,7 +152,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onShareMessages()
                         } label: {
-                            Label(AppLocalized("Share Chat…"), systemImage: "square.and.arrow.up")
+                            Label(AppLocalized("Share Chat…"), image: "cody_share")
                         }
                     }
                     // [T-in-chat-search]
@@ -160,7 +160,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), systemImage: "magnifyingglass")
+                            Label(AppLocalized("Search in Chat"), image: "cody_search")
                         }
                     }
                     if let onForceSync = bridge.onForceSync {
@@ -176,7 +176,7 @@ struct BridgedAssistantFooterV3: View {
                         Button(role: .destructive) {
                             onCompact()
                         } label: {
-                            Label(AppLocalized("Compact Above"), systemImage: "arrow.down.right.and.arrow.up.left")
+                            Label(AppLocalized("Compact Above"), image: "cody_collapse")
                         }
                     }
                 } preview: {
@@ -234,7 +234,7 @@ struct BridgedAssistantFooterV3: View {
     private func inlineError(_ error: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "exclamationmark.triangle.fill")
+                CodyIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.red)
                 SearchHighlightText(error, key: ChatSearchUnitKey(messageId: message.id, blockId: nil, field: .footerError))
                     .font(.caption).foregroundStyle(.red).lineLimit(2)
@@ -244,7 +244,7 @@ struct BridgedAssistantFooterV3: View {
                 Button {
                     UIPasteboard.general.string = error
                 } label: {
-                    Label(AppLocalized("Copy Error"), systemImage: "doc.on.doc")
+                    Label(AppLocalized("Copy Error"), image: "cody_copy")
                 }
             }
             Spacer()
@@ -256,7 +256,7 @@ struct BridgedAssistantFooterV3: View {
             } else if let onRetry = bridge.onRetry {
                 Button(action: onRetry) {
                     HStack(spacing: 4) {
-                        Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold))
+                        CodyIconView(systemName: "arrow.clockwise").font(.caption.weight(.semibold))
                         Text(AppLocalized("Retry")).font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(ChatColors.primaryText)
@@ -272,14 +272,14 @@ struct BridgedAssistantFooterV3: View {
     private var resumeBanner: some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "pause.circle.fill").font(.caption).foregroundStyle(.orange)
+                CodyIconView(systemName: "pause.circle.fill").font(.caption).foregroundStyle(.orange)
                 Text(AppLocalized("Interrupted — tap Resume to continue")).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if let onResume = bridge.onResume {
                 Button(action: onResume) {
                     HStack(spacing: 4) {
-                        Image(systemName: "play.fill").font(.caption.weight(.semibold))
+                        CodyIconView(systemName: "play.fill").font(.caption.weight(.semibold))
                         Text(AppLocalized("Resume")).font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(.white)

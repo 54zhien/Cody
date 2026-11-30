@@ -25,7 +25,7 @@ struct PulseRotateIcon: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Image(systemName: "arrow.triangle.2.circlepath")
+        CodyIconView(systemName: "arrow.triangle.2.circlepath")
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(CodyColors.textSecondary)
             .rotationEffect(.degrees(reduceMotion ? 0 : rotation))
@@ -72,7 +72,7 @@ struct ForceSyncToastBanner: View {
     let text: String
     var body: some View {
         HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: "icloud.and.arrow.up")
+            CodyIconView(systemName: "icloud.and.arrow.up")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(CodyColors.textSecondary)
                 .accessibilityHidden(true)

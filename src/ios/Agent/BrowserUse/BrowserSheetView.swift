@@ -45,7 +45,7 @@ struct BrowserSheetView: View {
 
                         if manager?.isLoading ?? false {
                             Button { manager?.webView.stopLoading() } label: {
-                                Image(systemName: "xmark")
+                                CodyIconView(systemName: "xmark")
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(CodyColors.iconSecondary)
                             }
@@ -136,7 +136,7 @@ struct BrowserSheetView: View {
                     // Bottom navigation toolbar
                     HStack(spacing: 0) {
                         Button { pool.touchActivity(); manager?.goBack() } label: {
-                            Image(systemName: "chevron.left")
+                            CodyIconView(systemName: "chevron.left")
                                 .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
                         }
                         .buttonStyle(CodyPressableButtonStyle())
@@ -144,7 +144,7 @@ struct BrowserSheetView: View {
                         .accessibilityLabel(Text("Back"))
 
                         Button { pool.touchActivity(); manager?.goForward() } label: {
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
                         }
                         .buttonStyle(CodyPressableButtonStyle())
@@ -153,7 +153,7 @@ struct BrowserSheetView: View {
 
                         if manager?.isLoading ?? false {
                             Button { pool.touchActivity(); manager?.stopLoading() } label: {
-                                Image(systemName: "xmark")
+                                CodyIconView(systemName: "xmark")
                                     .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
                             }
                             .buttonStyle(CodyPressableButtonStyle())
@@ -162,7 +162,7 @@ struct BrowserSheetView: View {
                             .transition(.identity)
                         } else {
                             Button { pool.touchActivity(); manager?.reload() } label: {
-                                Image(systemName: "arrow.clockwise")
+                                CodyIconView(systemName: "arrow.clockwise")
                                     .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
                             }
                             .buttonStyle(CodyPressableButtonStyle())
@@ -217,7 +217,7 @@ struct BrowserSheetView: View {
                         Button {
                             _ = pool.newTab()
                         } label: {
-                            Image(systemName: "plus")
+                            CodyIconView(systemName: "plus")
                         }
                         .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
                         .accessibilityLabel(Text("New Tab"))
@@ -225,7 +225,7 @@ struct BrowserSheetView: View {
                         Button {
                             showHistory = true
                         } label: {
-                            Image(systemName: "clock.arrow.circlepath")
+                            CodyIconView(systemName: "clock.arrow.circlepath")
                         }
                         .disabled(isAgentBusy)
                         .accessibilityLabel(Text("History"))
@@ -327,7 +327,7 @@ struct BrowserSheetView: View {
                     Button {
                         _ = pool.closeTab(id: tab.id)
                     } label: {
-                        Image(systemName: "xmark")
+                        CodyIconView(systemName: "xmark")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(CodyColors.iconSecondary)
                     }
@@ -367,7 +367,7 @@ private struct BrowserAddressBarIcon: View {
 
     var body: some View {
         ZStack {
-            Image(systemName: "globe")
+            CodyIconView(systemName: "globe")
                 .font(.system(size: 14))
                 .foregroundStyle(isLoading ? CodyColors.iconAccent : CodyColors.iconSecondary)
                 .accessibilityHidden(true)
@@ -515,7 +515,7 @@ struct BrowserDownloadFloatingButton: View {
             let badge = center.badgeCount(for: sessionId)
             let downloading = items.contains { $0.state == .downloading }
             Button(action: action) {
-                Image(systemName: "arrow.down.circle")
+                CodyIconView(systemName: "arrow.down.circle")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
                     .modifier(DownloadPulseModifier(active: downloading, legacyPulse: $legacyPulse))
@@ -593,7 +593,7 @@ struct BrowserDownloadPanelSheet: View {
                     .sorted { $0.startedAt > $1.startedAt }
                 if items.isEmpty {
                     VStack(spacing: CodySpacing.md) {
-                        Image(systemName: "arrow.down.circle")
+                        CodyIconView(systemName: "arrow.down.circle")
                             .font(.system(size: 28, weight: .medium))
                             .foregroundStyle(CodyColors.iconTertiary)
                             .frame(width: CodySpacing.s56, height: CodySpacing.s56)
@@ -719,20 +719,20 @@ private struct BrowserDownloadPanelRow: View {
             switch entry.state {
             case .downloading:
                 Button(action: onCancel) {
-                    Image(systemName: "xmark.circle.fill")
+                    CodyIconView(systemName: "xmark.circle.fill")
                         .font(.system(size: 20))
                         .foregroundStyle(CodyColors.iconSecondary)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Cancel"))
             case .completed:
-                Image(systemName: "chevron.right")
+                CodyIconView(systemName: "chevron.right")
                     .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
                     .foregroundStyle(CodyColors.iconDisclosure)
                     .accessibilityHidden(true)
             case .failed:
                 Button(action: onClear) {
-                    Image(systemName: "trash")
+                    CodyIconView(systemName: "trash")
                         .font(.system(size: 15))
                         .foregroundStyle(CodyColors.iconSecondary)
                 }
@@ -748,7 +748,7 @@ private struct BrowserDownloadPanelRow: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if entry.state != .downloading {
                 Button(role: .destructive, action: onClear) {
-                    Label(AppLocalized("Clear"), systemImage: "trash")
+                    Label(AppLocalized("Clear"), image: "cody_trash")
                 }
             }
         }
@@ -757,14 +757,14 @@ private struct BrowserDownloadPanelRow: View {
     @ViewBuilder private var stateIcon: some View {
         switch entry.state {
         case .downloading:
-            Image(systemName: "arrow.down.circle")
+            CodyIconView(systemName: "arrow.down.circle")
                 .foregroundStyle(CodyColors.iconAccent)
                 .symbolEffectPulseIfAvailable()
         case .completed:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .foregroundStyle(CodyColors.connectionReady)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
+            CodyIconView(systemName: "xmark.circle.fill")
                 .foregroundStyle(CodyColors.statusErrorText)
         }
     }
@@ -812,7 +812,7 @@ struct BrowserDownloadCardRow: View {
 
             if let onDismiss {
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark")
+                    CodyIconView(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(CodyColors.iconSecondary)
                         .padding(CodySpacing.xsPlus)
@@ -843,14 +843,14 @@ struct BrowserDownloadCardRow: View {
     @ViewBuilder private var stateIcon: some View {
         switch entry.state {
         case .downloading:
-            Image(systemName: "arrow.down.circle")
+            CodyIconView(systemName: "arrow.down.circle")
                 .foregroundStyle(CodyColors.iconAccent)
                 .symbolEffectPulseIfAvailable()
         case .completed:
-            Image(systemName: "checkmark.circle.fill")
+            CodyIconView(systemName: "checkmark.circle.fill")
                 .foregroundStyle(CodyColors.connectionReady)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
+            CodyIconView(systemName: "xmark.circle.fill")
                 .foregroundStyle(CodyColors.statusErrorText)
         }
     }

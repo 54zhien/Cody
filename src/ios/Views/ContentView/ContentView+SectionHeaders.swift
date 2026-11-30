@@ -24,8 +24,7 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: 0) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18))
+                CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 18)
                     .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textTertiary)
                     .accessibilityHidden(true)
                 SessionRow(session: session, isFrameless: !isWideLayout)
@@ -52,8 +51,7 @@ extension ContentView {
                 }
             } label: {
                 HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                    Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 18))
+                    CodyIconView(systemName: allSelected ? "checkmark.circle.fill" : "circle", size: 18)
                         .foregroundStyle(allSelected ? CodyColors.textAccent : CodyColors.textTertiary)
                         .accessibilityHidden(true)
                     // group.label is a stable English key (used for logic like
@@ -75,7 +73,7 @@ extension ContentView {
             sessionUnfileDropTarget {
                 HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
                     if group.label == "Pinned" {
-                        Image(systemName: "pin.fill")
+                        CodyIconView(systemName: "pin.fill")
                             .font(.system(size: 10))
                     }
                     Text(LocalizedStringKey(group.label))
@@ -310,12 +308,12 @@ extension ContentView {
                     }
                     HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
                         if group.isFolderPinned {
-                            Image(systemName: "pin.fill")
+                            CodyIconView(systemName: "pin.fill")
                                 .font(.system(size: 10))
                         }
                         // [T-search-folder-expand] Search results keep folders open.
                         if !searchResultsActive {
-                            Image(systemName: "chevron.down")
+                            CodyIconView(systemName: "chevron.down")
                                 .font(.system(size: 11, weight: .semibold))
                                 .rotationEffect(.degrees(group.isCollapsed ? -90 : 0))
                         }
@@ -381,7 +379,7 @@ extension ContentView {
                     renameFolderDesc = folder.desc ?? ""
                     folderToRename = folder
                 } label: {
-                    Label("Rename Group", systemImage: "square.and.pencil")
+                    Label("Rename Group", image: "cody_compose")
                 }
                 Button {
                     newChatInFolder(fid)
@@ -404,7 +402,7 @@ extension ContentView {
                 Button(role: .destructive) {
                     requestDeleteFolderWithSessions(folder)
                 } label: {
-                    Label("Delete Group & \(group.totalCount) Sessions", systemImage: "trash")
+                    Label("Delete Group & \(group.totalCount) Sessions", image: "cody_trash")
                 }
             }
     }

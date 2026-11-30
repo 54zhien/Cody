@@ -197,7 +197,7 @@ struct RcloneAddServerView: View {
                         }
                         Spacer()
                         if backend?.type == b.type {
-                            Image(systemName: "checkmark").foregroundStyle(.blue)
+                            CodyIconView(systemName: "checkmark").foregroundStyle(.blue)
                         }
                     }
                 }
@@ -360,9 +360,9 @@ struct RcloneAddServerView: View {
                         Task { await list(dir: e.path) }
                     } label: {
                         HStack {
-                            Label(e.name, systemImage: "folder.fill")
+                            Label(e.name, image: "cody_mc_files")
                             Spacer()
-                            Image(systemName: "chevron.right")
+                            CodyIconView(systemName: "chevron.right")
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }
@@ -400,7 +400,7 @@ struct RcloneAddServerView: View {
                     newFolderName = ""
                     showNewFolder = true
                 } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
+                    Label("New Folder", image: "cody_folder_plus")
                         .labelStyle(.iconOnly)
                         .font(.body)
                 }

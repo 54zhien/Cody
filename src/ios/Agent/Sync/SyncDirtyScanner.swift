@@ -67,6 +67,21 @@ final class SyncDirtyScanner {
 
     // MARK: - Scan
 
+    /// Atomically take the single in-flight scan slot.
+    private func claimScanSlot() -> Bool {
+        scanLock.lock()
+        defer { scanLock.unlock() }
+        if isScanning { return false }
+        isScanning = true
+        return true
+    }
+
+    private func releaseScanSlot() {
+        scanLock.lock()
+        isScanning = false
+        scanLock.unlock()
+    }
+
     private func scan() async {
         // [T-ios-sync-dirty-scanner-skills-race] Atomic check-and-set of the
         // reentrancy flag: if another scan is already in flight, skip this tick.
@@ -74,20 +89,14 @@ final class SyncDirtyScanner {
         // is the sole accessor of `knownModDates` — no concurrent mutation, no
         // CoW-buffer corruption. The lock guards ONLY the flag (held for
         // microseconds), never the scan body, so the FS work stays off-main.
-        scanLock.lock()
-        if isScanning {
-            scanLock.unlock()
+        // [T-swift6-async-lock] The lock is only ever taken inside these two
+        // synchronous helpers: NSLock is not async-safe, so it must never be
+        // acquired directly across a suspension in `scan()`.
+        guard claimScanSlot() else {
             logger.info("[SyncDirtyScanner] scan already in flight — skipping this tick")
             return
         }
-        isScanning = true
-        scanLock.unlock()
-
-        defer {
-            scanLock.lock()
-            isScanning = false
-            scanLock.unlock()
-        }
+        defer { releaseScanSlot() }
 
         await scanSkills()
         await scanConfigFiles()

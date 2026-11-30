@@ -219,7 +219,7 @@ struct ChatShareCellContent: View {
                     .padding(.horizontal, 16)
             }
         case .note:
-            Label(message.error ?? "", systemImage: "exclamationmark.triangle")
+            Label(message.error ?? "", image: "cody_warning")
                 .font(.footnote)
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,10 +273,6 @@ private struct ChatExportHeaderView: View {
     /// The parts of the line under the title (model, date), joined with " · ".
     let subtitle: [String]
     let width: CGFloat
-
-    /// The app icon, loaded the way AboutView does (nil if the asset lookup fails;
-    /// the brand name still shows).
-    private static let appIcon = UIImage(named: "AppIcon60x60") ?? UIImage(named: "AppIcon")
 
     private static let avatarSize: CGFloat = 28
 
@@ -340,16 +336,11 @@ private struct ChatExportHeaderView: View {
                 .layoutPriority(1)
                 Spacer(minLength: 12)
                 HStack(spacing: 6) {
-                    if let icon = Self.appIcon {
-                        // The icon is a pale M on white: a hairline keeps its edge
-                        // visible on the white page.
-                        Image(uiImage: icon)
-                            .resizable()
-                            .frame(width: 24, height: 24)
-                            .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5.5, style: .continuous)
-                                .stroke(Color(uiColor: .separator), lineWidth: 0.5))
-                    }
+                    CodyAppIconPreview()
+                        .frame(width: 24, height: 24)
+                        .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                            .stroke(Color(uiColor: .separator), lineWidth: 0.5))
                     // Product name: not localized.
                     ExportLabel(text: "Cody", font: .systemFont(ofSize: 14, weight: .semibold),
                                 color: .label, lines: 1)

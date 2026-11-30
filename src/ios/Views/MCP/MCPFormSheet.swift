@@ -148,15 +148,15 @@ struct MCPFormSheet: View {
                             // so the tap appeared to do nothing.
                             DispatchQueue.main.async { copyJSON() }
                         } label: {
-                            Label(AppLocalized("Copy JSON"), systemImage: "doc.on.doc")
+                            Label(AppLocalized("Copy JSON"), image: "cody_copy")
                         }
                         Button {
                             DispatchQueue.main.async { shareJSON() }
                         } label: {
-                            Label(AppLocalized("Share JSON"), systemImage: "square.and.arrow.up")
+                            Label(AppLocalized("Share JSON"), image: "cody_share")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        CodyIconView(systemName: "ellipsis.circle")
                     }
                     .disabled(!canSave)   // need a name + a transport to export anything
                     .accessibilityLabel(Text("More options"))
@@ -182,7 +182,7 @@ struct MCPFormSheet: View {
             // Self-dismissing "Copied" capsule, mirroring FileBrowserView.
             .overlay(alignment: .bottom) {
                 if copiedToast {
-                    Label(AppLocalized("Copied"), systemImage: "checkmark.circle.fill")
+                    Label(AppLocalized("Copied"), image: "cody_check_circle_filled")
                         .font(CodyTypography.titleSmall)
                         .foregroundStyle(CodyColors.interactivePrimaryLabel)
                         .padding(.horizontal, CodySpacing.lg)
@@ -383,7 +383,7 @@ struct MCPFormSheet: View {
                 Label {
                     Text(AppLocalized("Ready to sign in"))
                 } icon: {
-                    Image(systemName: "checkmark.shield")
+                    CodyIconView(systemName: "checkmark.shield")
                         .accessibilityHidden(true)
                 }
                 .font(CodyTypography.labelLarge)
@@ -650,7 +650,7 @@ struct MCPFormSheet: View {
                     Button {
                         requestDelete(pair.wrappedValue, in: pairs)
                     } label: {
-                        Image(systemName: "minus.circle.fill")
+                        CodyIconView(systemName: "minus.circle.fill")
                             .foregroundStyle(CodyColors.statusErrorText)
                     }
                     .buttonStyle(.borderless)   // keep it tap-isolated inside the row
@@ -748,7 +748,7 @@ struct MCPFormSheet: View {
                 }
             }
         } label: {
-            Image(systemName: "curlybraces")
+            CodyIconView(systemName: "curlybraces")
                 .foregroundStyle(CodyColors.iconSecondary)
         }
         .accessibilityLabel(Text("Insert App environment variable reference"))

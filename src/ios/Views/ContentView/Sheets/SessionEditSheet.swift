@@ -63,8 +63,7 @@ struct SessionEditSheet: View {
                                 editCategory = cat.key
                             } label: {
                                 VStack(spacing: CodySpacing.xsPlus) {
-                                    Image(systemName: cat.icon)
-                                        .font(.system(size: 18, weight: .semibold))
+                                    CodyIconView(systemName: cat.icon, size: 18, fallbackWeight: .semibold)
                                         .foregroundStyle(cat.tint.color)
                                         .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
                                         .background(
@@ -108,7 +107,7 @@ struct SessionEditSheet: View {
                                 SpinningRing(color: CodyColors.iconPrimary)
                                     .frame(width: 18, height: 18)
                             } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
+                                CodyIconView(systemName: "arrow.triangle.2.circlepath")
                                     .accessibilityHidden(true)
                             }
                             Text("Regenerate Title")

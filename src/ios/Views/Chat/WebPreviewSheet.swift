@@ -296,21 +296,21 @@ struct WebPreviewMoreMenu: View {
                 Button {
                     holder.reload()
                 } label: {
-                    Label(AppLocalized("Reload"), systemImage: "arrow.clockwise")
+                    Label(AppLocalized("Reload"), image: "cody_refresh")
                 }
             }
             if let onExpand {
                 Button {
                     onExpand()
                 } label: {
-                    Label(AppLocalized("Fullscreen"), systemImage: "arrow.up.left.and.arrow.down.right")
+                    Label(AppLocalized("Fullscreen"), image: "cody_expand")
                 }
             }
             if let onCollapse {
                 Button {
                     onCollapse()
                 } label: {
-                    Label(AppLocalized("Exit Fullscreen"), systemImage: "arrow.down.right.and.arrow.up.left")
+                    Label(AppLocalized("Exit Fullscreen"), image: "cody_collapse")
                 }
             }
             if let onAddToHomeScreen {
@@ -325,16 +325,16 @@ struct WebPreviewMoreMenu: View {
                 holder.setDesktopMode(desktopMode)
             } label: {
                 if desktopMode {
-                    Label(AppLocalized("Request Mobile Site"), systemImage: "iphone")
+                    Label(AppLocalized("Request Mobile Site"), image: "cody_phone")
                 } else {
-                    Label(AppLocalized("Request Desktop Site"), systemImage: "desktopcomputer")
+                    Label(AppLocalized("Request Desktop Site"), image: "cody_monitor")
                 }
             }
             if allowOpenInSafari {
                 Button {
                     UIApplication.shared.open(url)
                 } label: {
-                    Label(AppLocalized("Open in Safari"), systemImage: "safari")
+                    Label(AppLocalized("Open in Safari"), image: "cody_globe")
                 }
             }
             Button {
@@ -345,15 +345,15 @@ struct WebPreviewMoreMenu: View {
             Button {
                 showShareSheet = true
             } label: {
-                Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
+                Label(AppLocalized("Share"), image: "cody_share")
             }
             Button {
                 UIPasteboard.general.string = url.absoluteString
             } label: {
-                Label(AppLocalized("Copy Link"), systemImage: "doc.on.doc")
+                Label(AppLocalized("Copy Link"), image: "cody_copy")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            CodyIconView(systemName: "ellipsis.circle")
         }
     }
 }
@@ -762,13 +762,13 @@ struct CodySafariView: View {
                 Button {
                     exitFullscreen(returnToSheet: true)
                 } label: {
-                    Label(AppLocalized("Exit Fullscreen"), systemImage: "arrow.down.right.and.arrow.up.left")
+                    Label(AppLocalized("Exit Fullscreen"), image: "cody_collapse")
                 }
             }
             Button {
                 reload()
             } label: {
-                Label(AppLocalized("Reload"), systemImage: "arrow.clockwise")
+                Label(AppLocalized("Reload"), image: "cody_refresh")
             }
             Button {
                 holder.printPage()
@@ -778,16 +778,16 @@ struct CodySafariView: View {
             Button {
                 showShareSheet = true
             } label: {
-                Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
+                Label(AppLocalized("Share"), image: "cody_share")
             }
             Divider()
             Button(role: .destructive) {
                 exitFullscreen(returnToSheet: false)
             } label: {
-                Label(AppLocalized("Close"), systemImage: "xmark")
+                Label(AppLocalized("Close"), image: "cody_close")
             }
         } label: {
-            Image(systemName: "ellipsis")
+            CodyIconView(systemName: "ellipsis")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
@@ -889,7 +889,7 @@ struct CodyLinkPreviewView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: {
-                            Image(systemName: "xmark")
+                            CodyIconView(systemName: "xmark")
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {

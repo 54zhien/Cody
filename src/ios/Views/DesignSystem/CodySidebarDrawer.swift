@@ -9,7 +9,8 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
     private let drawer: Drawer
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    // Only CodySidebarPresentation subscribes to the per-frame publisher.
+    // The visual modifiers subscribe to progress. The list and backdrop hosts
+    // keep their identity through the drag and settle.
     @State private var motion = CodySidebarMotion()
     @State private var dragStart: CGFloat?
     @State private var hasMountedDrawer = false
@@ -44,10 +45,11 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
                 CodySidebarPanSurface(
                     isOpen: isOpen,
                     canOpen: { edgeDragEnabled && canStartEdgeDrag() },
+                    onEligibleEdgeTouch: prepareDrawer,
                     onBegin: {
                         motion.interrupt()
-                        dragStart = min(1, max(0, motion.progress))
-                        hasMountedDrawer = true
+                        dragStart = motion.visibility
+                        prepareDrawer()
                     },
                     onMove: { translation in
                         if let dragStart {
@@ -56,6 +58,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
                     },
                     onEnd: { velocity, cancelled in
                         guard dragStart != nil else { return }
+                        motion.finishDrag()
                         let open: Bool
                         if cancelled { open = isOpen }
                         else if velocity >= 620 { open = true }
@@ -82,6 +85,12 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
         }
     }
 
+    private func prepareDrawer() {
+        // Give the first List and blur layout a head start before the pan
+        // crosses UIKit's recognition threshold.
+        if !hasMountedDrawer { hasMountedDrawer = true }
+    }
+
     private func settle(open: Bool) {
         dragStart = nil
         motion.settle(open: open, immediate: reduceMotion)
@@ -93,7 +102,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
 }
 
 private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
-    @ObservedObject var motion: CodySidebarMotion
+    let motion: CodySidebarMotion
     let content: Content
     let drawer: Drawer
     let isOpen: Bool
@@ -105,7 +114,6 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var backdropRadius: CGFloat {
@@ -114,31 +122,20 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
     }
 
     var body: some View {
-        let visibility = min(1, max(0, motion.progress))
-        let showingDrawer = isOpen || visibility > 0
-
         ZStack(alignment: .leading) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // Keep the exposed right edge aligned as the conversation recedes.
-                .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: UnitPoint(x: 1, y: 0))
-                .blur(radius: reduceTransparency ? 0 : visibility * 8)
-                .allowsHitTesting(!showingDrawer && !isDragging)
-                .accessibilityHidden(showingDrawer)
+                .modifier(CodySidebarConversationMotion(motion: motion, isOpen: isOpen, isDragging: isDragging))
 
             if hasMountedDrawer {
                 backdrop
-                    .opacity(visibility)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onBackdropTap)
-                    .allowsHitTesting(showingDrawer && !isDragging)
-                    .accessibilityHidden(true)
+                    .modifier(CodySidebarBackdropMotion(
+                        motion: motion, isOpen: isOpen, isDragging: isDragging, onTap: onBackdropTap
+                    ))
 
                 drawer
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .offset(x: reduceMotion ? 0 : ((motion.progress - 1) * travelWidth * 2 / 3).rounded())
-                    .opacity(visibility)
+                    .modifier(CodySidebarPanelMotion(motion: motion, travelWidth: travelWidth))
                     .allowsHitTesting(isOpen && !isDragging)
                     .accessibilityHidden(!isOpen)
                     .accessibilityAddTraits(.isModal)
@@ -177,6 +174,56 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
     }
 }
 
+private struct CodySidebarConversationMotion: ViewModifier {
+    @ObservedObject var motion: CodySidebarMotion
+    let isOpen: Bool
+    let isDragging: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let visibility = motion.visibility
+        let showingDrawer = isOpen || visibility > 0
+        return content
+            // Keep the exposed right edge aligned as the conversation recedes.
+            .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: UnitPoint(x: 1, y: 0))
+            .blur(radius: reduceTransparency ? 0 : visibility * 8)
+            .allowsHitTesting(!showingDrawer && !isDragging)
+            .accessibilityHidden(showingDrawer)
+    }
+}
+
+private struct CodySidebarBackdropMotion: ViewModifier {
+    @ObservedObject var motion: CodySidebarMotion
+    let isOpen: Bool
+    let isDragging: Bool
+    let onTap: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(motion.visibility)
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onTap)
+            .allowsHitTesting((isOpen || motion.visibility > 0) && !isDragging)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct CodySidebarPanelMotion: ViewModifier {
+    @ObservedObject var motion: CodySidebarMotion
+    let travelWidth: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: reduceMotion ? 0 : (motion.progress - 1) * travelWidth * 2 / 3)
+            .opacity(motion.visibility)
+    }
+}
+
 private struct CodySidebarBlurSurface: UIViewRepresentable {
     let radius: CGFloat
 
@@ -192,7 +239,10 @@ private struct CodySidebarBlurSurface: UIViewRepresentable {
 @MainActor
 private final class CodySidebarMotion: NSObject, ObservableObject {
     @Published private(set) var progress: CGFloat = 0
+    var visibility: CGFloat { min(1, max(0, progress)) }
     private var displayLink: CADisplayLink?
+    private var isTracking = false
+    private var pendingDrag: CGFloat?
     private var springStartTime: CFTimeInterval = 0
     private var start: CGFloat = 0
     private var target: CGFloat = 0
@@ -200,21 +250,41 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
 
     func synchronize(open: Bool) {
         interrupt()
-        progress = open ? 1 : 0
+        updateProgress(open ? 1 : 0)
     }
 
     func drag(to rawProgress: CGFloat) {
         let boundary = min(1, max(0, rawProgress))
         let excess = rawProgress - boundary
-        progress = boundary + excess * 0.10 / (0.25 + abs(excess))
+        let sample = boundary + excess * 0.10 / (0.25 + abs(excess))
+        if isTracking {
+            pendingDrag = sample
+        } else {
+            isTracking = true
+            updateProgress(sample)
+            startDisplayLink()
+        }
+    }
+
+    func finishDrag() {
+        guard isTracking else { return }
+        if let pendingDrag { updateProgress(pendingDrag) }
+        interrupt()
+    }
+
+    private func updateProgress(_ value: CGFloat) {
+        if progress != value { progress = value }
     }
 
     func interrupt() {
         displayLink?.invalidate()
         displayLink = nil
+        isTracking = false
+        pendingDrag = nil
     }
 
     func settle(open: Bool, immediate: Bool) {
+        finishDrag()
         let destination: CGFloat = open ? 1 : 0
         if immediate || abs(progress - destination) < 0.001 {
             synchronize(open: open)
@@ -225,27 +295,40 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
         start = progress
         target = destination
         springStartTime = CACurrentMediaTime()
+        startDisplayLink()
+    }
+
+    private func startDisplayLink() {
         let link = CADisplayLink(target: self, selector: #selector(advance(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
 
     @objc private func advance(_ link: CADisplayLink) {
+        if isTracking {
+            if let pendingDrag {
+                updateProgress(pendingDrag)
+                self.pendingDrag = nil
+            }
+            return
+        }
         let elapsed = max(0, link.targetTimestamp - springStartTime)
         guard elapsed < settleDuration else {
-            progress = target
+            updateProgress(target)
             interrupt()
             return
         }
         // Critically damped, with the reference's time-scaled natural frequency.
         let phase = elapsed * 31.416
-        progress = target + (start - target) * CGFloat((1 + phase) * exp(-phase))
+        updateProgress(target + (start - target) * CGFloat((1 + phase) * exp(-phase)))
     }
 }
 
 private struct CodySidebarPanSurface: UIViewRepresentable {
     let isOpen: Bool
     let canOpen: () -> Bool
+    let onEligibleEdgeTouch: () -> Void
     let onBegin: () -> Void
     let onMove: (CGFloat) -> Void
     let onEnd: (CGFloat, Bool) -> Void
@@ -298,18 +381,35 @@ private struct CodySidebarPanSurface: UIViewRepresentable {
             return superview
         }
 
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard gestureRecognizer === pan, let configuration else { return false }
+            let origin = touch.location(in: self)
+            guard bounds.contains(origin) else { return false }
+            if configuration.isOpen { return true }
+            guard origin.x < 24, origin.y >= 72, origin.y <= bounds.height - 110,
+                  configuration.canOpen() else { return false }
+            configuration.onEligibleEdgeTouch()
+            return true
+        }
+
         override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            guard let configuration, gestureRecognizer === pan else { return true }
+            guard gestureRecognizer === pan else { return true }
+            guard let configuration else { return false }
             let velocity = pan.velocity(in: self)
             guard abs(velocity.x) > abs(velocity.y) else { return false }
-
-            let point = pan.location(in: self)
-            let translation = pan.translation(in: self)
-            let origin = CGPoint(x: point.x - translation.x, y: point.y - translation.y)
-            guard bounds.contains(origin) else { return false }
             if configuration.isOpen { return velocity.x < 0 }
-            return configuration.canOpen() && velocity.x > 0 && origin.x < 24
-                && origin.y >= 72 && origin.y <= bounds.height - 110
+            return configuration.canOpen() && velocity.x > 0
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            // Let the direction test resolve before an eligible sidebar swipe
+            // can be claimed by a vertical scroll view's own pan.
+            guard gestureRecognizer === pan, let host = gestureHost,
+                  let scrollView = other.view as? UIScrollView, other === scrollView.panGestureRecognizer,
+                  scrollView.isDescendant(of: host) else { return false }
+            let verticalInset = scrollView.adjustedContentInset.top + scrollView.adjustedContentInset.bottom
+            return scrollView.alwaysBounceVertical || scrollView.contentSize.height + verticalInset > scrollView.bounds.height
         }
 
         @objc private func handle(_ recognizer: UIPanGestureRecognizer) {

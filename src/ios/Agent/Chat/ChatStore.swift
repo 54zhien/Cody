@@ -97,7 +97,11 @@ actor ChatStore {
     static let shared = ChatStore()
     #endif
 
-    var db: OpaquePointer?
+    /// [T-swift6-actor-init] The SQLite handle is declared nonisolated(unsafe):
+    /// `init` is nonisolated for actors, so the connection is opened from
+    /// there. Every other access still happens inside the actor, so the
+    /// handle never gains a second concurrent user.
+    nonisolated(unsafe) var db: OpaquePointer?
     /// Base URL for per-session media storage: Library/CodyChat/cody/
     let codyBaseURL: URL
 
@@ -202,16 +206,16 @@ actor ChatStore {
     /// list reads as empty and the home screen looks freshly installed until
     /// the process is killed. Nothing is deleted (we never drop/recreate on
     /// failure), so a post-unlock reopen fully restores the store.
-    private var dbDegraded = false
+    nonisolated(unsafe) private var dbDegraded = false
 
-    private func probeDBUsable() -> Bool {
+    nonisolated private func probeDBUsable() -> Bool {
         var stmt: OpaquePointer?
         let rc = sqlite3_prepare_v2(db, "SELECT count(*) FROM sessions", -1, &stmt, nil)
         sqlite3_finalize(stmt)
         return rc == SQLITE_OK
     }
 
-    private func armRebootGuardIfDegraded() {
+    nonisolated private func armRebootGuardIfDegraded() {
         guard !probeDBUsable() else { return }
         dbDegraded = true
         logger.error("[RebootGuard] cody.db unusable after open — likely launched before first unlock; arming post-unlock reopen")
@@ -238,6 +242,7 @@ actor ChatStore {
         // about the cached list can be trusted.
         invalidateSessionListCache()
         logger.info("[RebootGuard] cody.db reopened after unlock — session store restored")
+        NotificationCenter.default.post(name: .chatStoreDidReopen, object: nil)
     }
 
     /// Initialize with a custom base URL (for testing).

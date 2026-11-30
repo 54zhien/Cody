@@ -353,7 +353,11 @@ extension HelperModelIdentity {
     /// stay empty until the child's loop reports a served turn.
     @MainActor
     static func make(resolution: HelperModelResolution,
-                     store: ProviderConfigStore = .shared) -> HelperModelIdentity {
+                     store: ProviderConfigStore? = nil) -> HelperModelIdentity {
+        // [T-swift6-default-arg] `.shared` is main-actor isolated, and default
+        // arguments are evaluated in the caller's (possibly nonisolated)
+        // context. Resolve it here, inside the @MainActor body.
+        let store = store ?? .shared
         var id = HelperModelIdentity(modelOrigin: resolution.origin.rawValue)
         id.modelGroupUnavailable = resolution.modelGroupUnavailable
         // The group behind the strategy, when there is one. `.group` is the
@@ -378,7 +382,10 @@ extension HelperModelIdentity {
 extension EffectiveModelRecord {
     /// Request-side facts for the entry the send loop is serving a turn on.
     @MainActor
-    static func make(entryId: String, store: ProviderConfigStore = .shared) -> EffectiveModelRecord? {
+    static func make(entryId: String, store: ProviderConfigStore? = nil) -> EffectiveModelRecord? {
+        // See the note on HelperModelIdentity.make: resolve the isolated
+        // singleton inside the @MainActor body, not in a default argument.
+        let store = store ?? .shared
         guard let entry = store.entry(for: entryId) else { return nil }
         var rec = EffectiveModelRecord()
         rec.entryId = entry.id

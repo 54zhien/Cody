@@ -4,11 +4,10 @@
       "layers": [
         {
           "glass": true,
-          "hidden": false,
           "image-name": "LadySerene-Light.svg",
           "name": "Lady Serene",
           "position": {
-            "scale": 1.20,
+            "scale": 1.2,
             "translation-in-points": [
               0,
               0
@@ -20,12 +19,37 @@
               "value": {
                 "solid": "srgb:0.14509804,0.13725490,0.15686275,1.00000000"
               }
+            }
+          ],
+          "hidden-specializations": [
+            {
+              "value": false
             },
             {
               "appearance": "dark",
-              "value": {
-                "solid": "srgb:1.00000000,1.00000000,1.00000000,1.00000000"
-              }
+              "value": true
+            }
+          ]
+        },
+        {
+          "glass": true,
+          "image-name": "LadySerene-Dark-Lavender.png",
+          "name": "Lady Serene (Dark)",
+          "position": {
+            "scale": 1.2,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          },
+          "opacity": 1,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
             }
           ]
         }
@@ -40,6 +64,37 @@
       },
       "specular": true,
       "lighting": "individual"
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "Light-Lavender-Halo.png",
+          "name": "Lavender Halo",
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "dark",
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "specular": false
     }
   ],
   "supported-platforms": {
@@ -57,7 +112,7 @@
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.08235294,0.07843137,0.09411765,1.00000000"
+        "solid": "srgb:0.00000000,0.00000000,0.00000000,1.00000000"
       }
     }
   ]

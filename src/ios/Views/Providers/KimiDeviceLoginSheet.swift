@@ -43,7 +43,7 @@ struct KimiDeviceLoginSheet: View {
                     awaitingBody(userCode: userCode, url: url)
 
                 case .success:
-                    Image(systemName: "checkmark.circle.fill")
+                    CodyIconView(systemName: "checkmark.circle.fill")
                         .font(.system(size: 44))
                         .foregroundStyle(CodyColors.connectionReady)
                         .accessibilityHidden(true)
@@ -52,7 +52,7 @@ struct KimiDeviceLoginSheet: View {
                         .foregroundStyle(CodyColors.textPrimary)
 
                 case let .failed(message):
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    CodyIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 44))
                         .foregroundStyle(CodyColors.statusWarningText)
                         .accessibilityHidden(true)
@@ -108,7 +108,7 @@ struct KimiDeviceLoginSheet: View {
                 Text(userCode)
                     .font(.system(.title, design: .monospaced).weight(.semibold))
                     .foregroundStyle(CodyColors.textPrimary)
-                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(copied ? CodyColors.connectionReady : CodyColors.iconSecondary)
                     .accessibilityHidden(true)
@@ -127,7 +127,7 @@ struct KimiDeviceLoginSheet: View {
         Button {
             if let u = URL(string: url) { presentSafari(u) }
         } label: {
-            Label(AppLocalized("Open verification page"), systemImage: "safari")
+            Label(AppLocalized("Open verification page"), image: "cody_globe")
                 .font(CodyTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }

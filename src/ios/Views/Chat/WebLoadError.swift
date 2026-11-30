@@ -121,7 +121,7 @@ struct WebLoadErrorOverlay: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onRetry) {
-                Label(AppLocalized("Try Again"), systemImage: "arrow.clockwise")
+                Label(AppLocalized("Try Again"), image: "cody_refresh")
                     .font(.subheadline.weight(.medium))
             }
             .buttonStyle(.borderedProminent)

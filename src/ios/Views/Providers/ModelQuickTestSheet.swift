@@ -66,7 +66,7 @@ struct ModelQuickTestSheet: View {
                     Button {
                         model.runAll()
                     } label: {
-                        Label("Run again", systemImage: "arrow.clockwise")
+                        Label("Run again", image: "cody_refresh")
                     }
                     .disabled(model.isRunning)
                 }
@@ -378,7 +378,7 @@ private struct TestCard: View {
         let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
         VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
             HStack(spacing: CodySpacing.sm) {
-                Image(systemName: run.kind.icon)
+                CodyInlineIcon(run.kind.icon)
                     .foregroundStyle(CodyCategoryTint.blue.color)
                     .accessibilityHidden(true)
                 Text(run.kind.title)
@@ -426,7 +426,7 @@ private struct TestCard: View {
                 .accessibilityLabel(Text("Failed"))
         default:
             HStack(spacing: CodySpacing.xs) {
-                Image(systemName: "checkmark.seal.fill")
+                CodyIconView(systemName: "checkmark.seal.fill")
                     .foregroundStyle(CodyColors.connectionReady)
                     .accessibilityHidden(true)
                 if run.elapsed > 0 {
@@ -469,7 +469,7 @@ private struct TestCard: View {
             Button {
                 onPlay(data)
             } label: {
-                Label("Play", systemImage: "play.circle.fill")
+                Label("Play", image: "cody_play_circle_filled")
                     .font(CodyTypography.labelLarge)
             }
             .buttonStyle(CodyPrimaryCapsuleButtonStyle())

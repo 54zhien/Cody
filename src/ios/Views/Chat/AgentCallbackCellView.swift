@@ -269,8 +269,7 @@ struct AgentCallbackCellView: View {
         HStack(spacing: 10) {
             ZStack {
                 Circle().fill(accent.opacity(0.15))
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                CodyIconView(systemName: icon, size: 14, fallbackWeight: .semibold)
                     .foregroundStyle(accent)
             }
             .frame(width: 30, height: 30)
@@ -288,7 +287,7 @@ struct AgentCallbackCellView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Image(systemName: "chevron.right")
+            CodyIconView(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(ChatColors.tertiaryText)
         }

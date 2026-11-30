@@ -33,54 +33,40 @@ extension AIChatView {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    /// Attachment "+" button.
-    /// iOS 16's Menu has a vertical alignment bug inside HStack that causes it
-    /// to sit higher than sibling buttons when the keyboard is up.
-    /// Use confirmationDialog on iOS 16, Menu on iOS 17+.
-    @ViewBuilder
     private var attachmentMenuButton: some View {
-        // [T-ios-voiceover-labels] Labelled on the shared `icon` so both the
-        // iOS 17 Menu branch and the iOS 16 confirmationDialog branch below
-        // announce the same thing; otherwise VoiceOver reads "plus".
-        let icon = CodyIconView(.plus, size: 25)
-            .modifier(ComposerSecondaryControlSurface())
-            .accessibilityLabel(Text("Add attachment", comment: "VoiceOver label for the attachment button"))
-
-        if #available(iOS 17, *) {
-            Menu {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
-                Button(action: openSlashCommands) { Label("Commands (/)", image: CodyIcon.command.rawValue) }
-            } label: {
-                icon
+        let menuExpanded = composerAttachmentPanel.keyboardGlyphExpanded
+        let focus = $inputFocused
+        let camera = $showCamera
+        let photos = $showPhotoPicker
+        let files = $showDocumentPicker
+        return Button {
+            composerAttachmentPanel.toggle(focus: focus) { [vm] action in
+                switch action {
+                case .camera: focus.wrappedValue = false; camera.wrappedValue = true
+                case .photos: focus.wrappedValue = false; photos.wrappedValue = true
+                case .files: focus.wrappedValue = false; files.wrappedValue = true
+                case .commands:
+                    vm.showSlashMenuOverInput()
+                    focus.wrappedValue = true
+                }
             }
-            .simultaneousGesture(TapGesture().onEnded { dismissChatKeyboard() })
-        } else {
-            Button {
-                dismissChatKeyboard()
-                showAttachmentMenu = true
-            } label: {
-                icon
-            }
-            .confirmationDialog("Add Attachment", isPresented: $showAttachmentMenu) {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
-                Button("Commands (/)", action: openSlashCommands)
-            }
+        } label: {
+            ComposerAttachmentGlyph(panel: composerAttachmentPanel)
+                .frame(width: 25, height: 25)
+                .modifier(ComposerSecondaryControlSurface())
+                .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
+                .opacity(composerAttachmentPanel.hidesFloatingSource ? 0 : 1)
         }
+        .buttonStyle(CodyPressableButtonStyle())
+        .accessibilityLabel(menuExpanded ? Text("Close menu") : Text("Add attachment"))
     }
 
     /// Erase the rows before applying the input bar's modifier chain.
-    func composerRows(compact: Bool) -> AnyView {
+    func composerRows(compact: Bool, raised: Bool) -> AnyView {
         let spacing = CodyMetrics.Composer.buttonSpacing
-        return AnyView(ComposerRowsLayout(compact: compact) {
-            HStack(spacing: spacing) {
-                attachmentMenuButton
-                if !compact { slashMenuButton }
-            }
-            inputFieldOrWaveform
+        return AnyView(ComposerRowsLayout(compact: compact, raisedProgress: raised ? 1 : 0) {
+            attachmentMenuButton
+            inputFieldOrWaveform(raised: raised)
             ZStack {
                 Color.clear.frame(width: 0, height: 0)
                 if vm.editingMessageIndex != nil {
@@ -104,10 +90,10 @@ extension AIChatView {
         })
     }
 
-    /// Width of the four outer controls and the four gaps around the center slot.
+    /// Width occupied by the attachment, microphone, send and their spacing.
     private static let readAloudRowFixedWidth: CGFloat =
-        CodyMetrics.Composer.buttonVisualSize * 3 + ChatSendButton.visualSize
-        + CodyMetrics.Composer.buttonSpacing * 4
+        CodyMetrics.Composer.buttonVisualSize * 2 + ChatSendButton.visualSize
+        + CodyMetrics.Composer.buttonSpacing * 3
 
     /// Free width below which the toggle drops its text and becomes icon-only.
     ///
@@ -122,9 +108,6 @@ extension AIChatView {
     /// shrinking (readable) before it degrades by vanishing. Only when the row
     /// drops under 130pt, where even a short label would be cramped against
     /// the mic and send buttons, does the text go entirely.
-    ///
-    /// In a full-width pane, 320pt leaves 96pt for the toggle, so it uses
-    /// the icon alone. A 375pt pane leaves 151pt, so the label stays visible.
     private static let readAloudLabelMinWidth: CGFloat = 130
 
     /// Whether the read-aloud toggle shows its text label.
@@ -222,28 +205,6 @@ extension AIChatView {
         .accessibilityHint(Text("Toggles reading replies aloud", comment: "VoiceOver hint for the read-replies toggle"))
     }
 
-    /// `/` button that opens the slash command menu.
-    private var slashMenuButton: some View {
-        Button {
-            if vm.showSlashMenu {
-                vm.dismissSlashMenu()
-            } else {
-                openSlashCommands()
-            }
-        } label: {
-            Text("/")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .italic()
-                .modifier(ComposerSecondaryControlSurface(isActive: vm.showSlashMenu))
-                .accessibilityLabel(Text("Slash commands"))
-        }
-    }
-
-    private func openSlashCommands() {
-        vm.showSlashMenuOverInput()
-        inputFocused = true
-    }
-
     /// "Exit Edit Mode" capsule shown while editing a past message.
     private var editExitButton: some View {
         Button {
@@ -330,7 +291,7 @@ extension AIChatView {
     /// decoder doesn't recurse past its stack limit (see crash 2026-04-17
     /// where `AIChatView.inputBar.getter` blew the stack via
     /// `__swift_instantiateConcreteTypeFromMangledNameV2`).
-    var inputFieldOrWaveform: AnyView {
+    private func inputFieldOrWaveform(raised: Bool) -> AnyView {
         // [T-ios-chat-body-stack-erase] Deepest app frame of the chat page's
         // body; record how much main-thread stack is left here (new lows only).
         MainStackHeadroom.note("chat-input")
@@ -403,34 +364,7 @@ extension AIChatView {
             hasSelection: $inputHasSelection,
             isScrollable: $inputIsScrollable,
             isAtScrollBottom: $inputAtScrollBottom,
-            // `String(localized:)` with an interpolation extracts the
-            // `%@` form ("Message %@ (@ to mention files)") as the lookup
-            // key in Localizable.xcstrings, so translators get one
-            // parameterized entry per locale instead of one per soul name.
-            placeholder: compact
-                ? AppLocalized("Message \(soulName)")
-                : AppLocalized("Message \(soulName) (@ to mention files)"),
-            // [T-ios-composer-placeholder-rotation] Feature hints cycled
-            // while the composer sits empty. Same parameterized-`%@` rule as
-            // the default above: the soul name is interpolated INTO the
-            // localized key, never concatenated onto it, so each hint stays
-            // one translatable entry rather than one per soul name.
-            placeholderRotation: [
-                AppLocalized("Try @ to mention files for \(soulName) to read"),
-                AppLocalized("Type / for SKILLs and quick commands"),
-                AppLocalized("Try dragging text into the chat to send it"),
-                AppLocalized("Long-press anywhere in a reply to select and copy it all"),
-                // Unlike the hints above, this one points at a Setting rather
-                // than an in-composer gesture, and so takes no soul name — the
-                // Return Key preference (Settings -> Appearance) is global.
-                AppLocalized("Cody can make the Return key send or insert a newline"),
-            ],
-            // [T-ios-composer-placeholder-rotation] Rotate on the very first
-            // focus too, but only when there is already a conversation to
-            // apply the hints to. In an empty session the default ("Message
-            // <soul>…") is the one line that tells a new user what the field
-            // is for, so it stays put until they have actually sent something.
-            placeholderRotatesOnFirstFocus: !vm.messages.isEmpty,
+            placeholder: AppLocalized("Press and hold the input field to switch models"),
             // [T-ios-context-usage-hint] One request per finished turn; the
             // Coordinator debounces and shows it for a few seconds.
             contextUsageHint: vm.contextUsageHint,
@@ -474,7 +408,7 @@ extension AIChatView {
             // 120pt inside a taller box and the extra space would be dead.
             maxHeightOverride: composerTextHeight
         )
-        return AnyView(composerBody(field: field, topPadding: topPadding, compact: compact))
+        return AnyView(composerBody(field: field, topPadding: topPadding, compact: compact, raised: raised))
     }
 
     /// [T-ipad-composer-resize] Wraps the text field with its (optional) fixed
@@ -484,18 +418,19 @@ extension AIChatView {
     /// exclusive: fixedSize asks the view for its intrinsic height, which is
     /// exactly what we're overriding once the user has resized. So the two
     /// modes are separate branches rather than modifiers stacked on one view.
-    private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool) -> some View {
-        Group {
+    private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool, raised: Bool) -> some View {
+        let padded = !compact && !raised
+        return Group {
             if let height = composerTextHeight {
                 field.frame(height: height)
             } else {
                 field.fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, compact ? 0 : CodyMetrics.Composer.paddingH)
-        .padding(.top, compact ? 0 : topPadding)
-        .padding(.bottom, compact ? 0 : CodyMetrics.Composer.paddingV)
-        .frame(minHeight: compact ? 0 : CodyMetrics.Composer.minHeight)
+        .padding(.horizontal, padded ? CodyMetrics.Composer.paddingH : 0)
+        .padding(.top, padded || (raised && composerResizeEnabled) ? topPadding : 0)
+        .padding(.bottom, padded ? CodyMetrics.Composer.paddingV : 0)
+        .frame(minHeight: padded ? CodyMetrics.Composer.minHeight : 0)
         .overlay {
             // While unfocused, intercept taps (focus keyboard) and long-presses (expand into
             // the Model & Thinking sheet) above the UIKit UITextView so UITextView never

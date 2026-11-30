@@ -161,7 +161,7 @@ struct ChatShareSelectionView: View {
                 Button {
                     showOptions = true
                 } label: {
-                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), systemImage: "square.and.arrow.up")
+                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), image: "cody_share")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
@@ -196,10 +196,9 @@ struct ChatShareSelectionView: View {
                 if isOn {
                     // Small, tucked into the 16pt side margin and centred on the row's
                     // height, so it marks the row without covering the reply's text.
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                    CodyIconView(.checkCircleFilled, size: 13)
+                        .foregroundStyle(Color.accentColor)
+                        .background(Circle().fill(.white).padding(2))
                         .padding(.leading, 1)
                         .allowsHitTesting(false)
                 }
@@ -325,7 +324,7 @@ struct ChatShareSelectionView: View {
     /// variants look), for glyphs that have no system slash variant.
     private func floatingLabel(_ title: String, systemImage: String, struck: Bool = false) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: systemImage)
+            CodyIconView(systemName: systemImage, size: 12, fallbackWeight: .medium)
                 .mask {
                     ZStack {
                         Rectangle()
@@ -541,8 +540,7 @@ private struct ChatSharePreviewSheet: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 20))
+                CodyIconView(systemName: icon, size: 20)
                     .frame(height: 26)
                 Text(label)
                     .font(.caption2)
@@ -613,7 +611,7 @@ private struct ChatSharePreviewSheet: View {
                     // anything is rendered: removing it under a presented share sheet traps
                     // in SwiftUI when the sheet re-anchors.
                     if let target = ChatShareLinkTarget.resolve(current: rendered[key]?.url, last: lastShareURL) {
-                        ShareLink(item: target.url) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: target.url) { CodyIconView(systemName: "square.and.arrow.up") }
                             .disabled(!target.enabled)
                     }
                 }

@@ -421,9 +421,7 @@ extension AIChatView {
                                 .resizable()
                                 .frame(width: 16, height: 16)
                         } else {
-                            Image(systemName: cmd.icon)
-                                .font(.system(size: 15, weight: .medium))
-                                .symbolRenderingMode(.hierarchical)
+                            CodyIconView(systemName: cmd.icon, size: 16, fallbackWeight: .medium)
                         }
                     }
                     .foregroundStyle(thinkingIconColor)
@@ -460,8 +458,7 @@ extension AIChatView {
                     // [T-ios-voiceover-labels] Status glyph, not a control:
                     // give it the on/off meaning in words instead of letting
                     // VoiceOver read "checkmark circle fill" / "slash circle".
-                    Image(systemName: memoryEnabled ? "checkmark.circle.fill" : "slash.circle")
-                        .font(.system(size: 16))
+                    CodyIconView(systemName: memoryEnabled ? "checkmark.circle.fill" : "slash.circle", size: 16)
                         .foregroundStyle(memoryEnabled ? CodyCategoryTint.green.color : CodyColors.iconSecondary)
                         .accessibilityLabel(Text(
                             memoryEnabled
@@ -498,7 +495,7 @@ extension AIChatView {
                             .font(isHighlighted ? CodyTypography.labelMedium : CodyTypography.bodySmall)
                             .lineLimit(1)
                         if isClampedHighlight {
-                            Image(systemName: "arrow.up")
+                            CodyIconView(systemName: "arrow.up")
                                 .font(.system(size: 8, weight: .bold))
                         }
                     }

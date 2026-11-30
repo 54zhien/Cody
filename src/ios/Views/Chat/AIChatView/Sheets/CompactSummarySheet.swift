@@ -45,7 +45,7 @@ struct CompactSummarySheet: View {
                             showRevertConfirm = true
                         } label: {
                             HStack(spacing: CodySpacing.xsPlus) {
-                                Image(systemName: "arrow.uturn.backward")
+                                CodyIconView(systemName: "arrow.uturn.backward")
                                     .accessibilityHidden(true)
                                 Text("Revert Compact")
                             }
@@ -85,7 +85,7 @@ struct CompactSummarySheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        CodyIconView(systemName: "xmark.circle.fill")
                             .foregroundStyle(CodyColors.iconSecondary)
                     }
                     .accessibilityLabel(AppLocalized("Close"))
@@ -96,7 +96,7 @@ struct CompactSummarySheet: View {
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                     } label: {
-                        Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                        CodyIconView(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill", size: 17)
                             .foregroundStyle(copied ? CodyColors.statusSuccessText : CodyColors.iconSecondary)
                     }
                     .accessibilityLabel(copied ? AppLocalized("Copied") : AppLocalized("Copy"))
