@@ -1402,12 +1402,6 @@ struct ContentView: View {
     // Used by ContentView+RemoteSessions.swift.
     let syncLog = AppLogger(category: "RemoteSync")
 
-    // Used by ContentView+EmptyState.swift.
-    @StateObject var providerStore = ProviderConfigStore.shared
-    @State var showAddProvider = false
-    @State var showSelectModels = false
-    @State var showRestoreBackup = false
-
     // Used by ContentView+FAB.swift (and the search field focus).
     @State var fabDidDrag = false
     @FocusState var searchFocused: Bool

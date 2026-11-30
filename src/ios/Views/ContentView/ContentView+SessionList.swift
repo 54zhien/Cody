@@ -459,18 +459,13 @@ extension ContentView {
         // of sessionList) is unaffected and does not get it.
         .modifier(MacOS27OpaqueNavigationBar(background: Material.bar))
         .opacity(didInitialLoad ? 1 : 0)
-        .overlay {
-            if didInitialLoad, displaySessions.isEmpty, !isSearching, remoteDeviceSessions.isEmpty {
-                emptyState
-            }
-        }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .top, spacing: 0) {
             if !isSelecting { novaSplitDestinations }
         }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
-            else if !hidesFABForOnboarding(listIsEmpty: displaySessions.isEmpty) { sidebarFABInset }
+            else { sidebarFABInset }
         }
         // [T-home-fab-keyboard-inset] Same structural immunity as the compact
         // list above — see that call site for the full rationale. On iPad the

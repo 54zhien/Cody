@@ -116,11 +116,6 @@ extension ContentView {
             novaDrawerActions
         }
         .accessibilityAction(.escape) { closeNovaDrawer() }
-        .modifier(NovaOnboardingSheets(
-            showAddProvider: $showAddProvider,
-            showSelectModels: $showSelectModels,
-            showRestoreBackup: $showRestoreBackup
-        ))
     }
 
     /// Top primary navigation rows rendered inside `stackListBody` so scrolling moves the entire sidebar together.
@@ -370,32 +365,6 @@ private extension CodyNovaDestination {
         case .tool(let tool): tool.iconName
         case .more: "square.grid.2x2"
         }
-    }
-}
-
-private struct NovaOnboardingSheets: ViewModifier {
-    @Binding var showAddProvider: Bool
-    @Binding var showSelectModels: Bool
-    @Binding var showRestoreBackup: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .sheet(isPresented: $showAddProvider) {
-                NavigationStack { AddProviderView() }
-            }
-            .sheet(isPresented: $showSelectModels) {
-                NavigationStack { OnboardingModelSelectionView() }
-            }
-            .sheet(isPresented: $showRestoreBackup) {
-                NavigationStack {
-                    BackupAndRestoreView(initialTab: .restore)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close") { showRestoreBackup = false }
-                            }
-                        }
-                }
-            }
     }
 }
 
