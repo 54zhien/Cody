@@ -6,7 +6,7 @@ import UIKit
 /// Design rules:
 /// - Centered compact layout: slots use a capped max width so removing tools pulls the remaining
 ///   icons inward toward the center instead of stretching them across the screen edges.
-/// - The dock has one calm solid surface. Selection is a tinted shape inside it.
+/// - The icon row floats over the page. The selected icon has its own tinted pill.
 /// - During a horizontal scrub the selection indicator becomes a Liquid Glass ball.
 /// - Horizontal scrubbing moves the ball and commits selection on release.
 /// - Long-pressing a pinned custom tool lifts its slot for the unpin action.
@@ -87,7 +87,6 @@ struct CodyNovaTabBar: View {
                         .transition(.scale(scale: 0.92).combined(with: .opacity))
                 }
             }
-            .modifier(CodyNovaBarSurface())
             .contentShape(Capsule())
             .simultaneousGesture(scrubGesture(items: destinations, geometry: geometry))
             .position(x: row.midX, y: row.midY)
@@ -385,24 +384,6 @@ struct CodyNovaTabBar: View {
         case .tool(let tool): Text(tool.title)
         case .more: Text("More")
         }
-    }
-}
-
-/// A single calm dock surface. The bar is deliberately **not** Liquid Glass:
-/// only the scrubbing ball uses the system glass material.
-struct CodyNovaBarSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .background {
-                Capsule()
-                    .fill(CodySettingsHairline.cardFill)
-                    .shadow(color: .black.opacity(0.10), radius: 18, y: 6)
-            }
-            .overlay {
-                Capsule()
-                    .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
     }
 }
 

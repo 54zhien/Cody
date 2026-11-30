@@ -120,7 +120,8 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
         ZStack(alignment: .leading) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: .top)
+                // Keep the exposed right edge aligned as the conversation recedes.
+                .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: UnitPoint(x: 1, y: 0))
                 .blur(radius: reduceTransparency ? 0 : visibility * 8)
                 .allowsHitTesting(!showingDrawer && !isDragging)
                 .accessibilityHidden(showingDrawer)
@@ -136,14 +137,15 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
 
                 drawer
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background { CodyColors.bgCanvas.ignoresSafeArea() }
                     .offset(x: reduceMotion ? 0 : ((motion.progress - 1) * travelWidth * 2 / 3).rounded())
                     .opacity(visibility)
                     .allowsHitTesting(isOpen && !isDragging)
                     .accessibilityHidden(!isOpen)
                     .accessibilityAddTraits(.isModal)
+                    .zIndex(1)
             }
         }
+        .background { CodyColors.bgCanvas.ignoresSafeArea() }
     }
 
     @ViewBuilder

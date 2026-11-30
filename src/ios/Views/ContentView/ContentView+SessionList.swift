@@ -372,7 +372,6 @@ extension ContentView {
         // the visible jump. Remove with the probe. (iOS 18+ only.)
         .modifier(ScrollPhaseProbe())
         #endif
-        .opacity(didInitialLoad ? 1 : 0)
         .overlay {
             if didInitialLoad, isSearching, filteredSessions.isEmpty, searchMatchedFolderIds.isEmpty,
                searchMatchedIds != nil, !hasMatchingRemoteSessions {
