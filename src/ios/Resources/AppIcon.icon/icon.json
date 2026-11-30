@@ -70,10 +70,6 @@
           "name": "Lavender Halo",
           "hidden-specializations": [
             {
-              "appearance": "dark",
-              "value": true
-            },
-            {
               "appearance": "tinted",
               "value": true
             }
