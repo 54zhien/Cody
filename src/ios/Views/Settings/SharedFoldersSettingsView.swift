@@ -15,20 +15,15 @@ struct SharedFoldersSettingsView: View {
     @StateObject private var model = SharedFoldersViewModel()
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("Shared folders", systemImage: "info.circle")
-                        .font(.subheadline.weight(.semibold))
-                    Text("These directories appear in iOS Files under On My iPhone → Cody. Tap a row to see details, browse, or toggle visibility.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            Section(AppLocalized("Folders")) {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection(
+                "Folders",
+                footer: "These directories appear in iOS Files under On My iPhone → Cody. Tap a row to see details, browse, or toggle visibility."
+            ) {
                 ForEach(model.entries) { entry in
+                    if entry.id != model.entries.first?.id {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                    }
                     NavigationLink {
                         MountDetailView(
                             context: detailContext(for: entry),
@@ -39,7 +34,9 @@ struct SharedFoldersSettingsView: View {
                             entry: entry,
                             isVisible: model.isVisible(entry.name)
                         )
+                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                 }
             }
         }
@@ -53,8 +50,6 @@ struct SharedFoldersSettingsView: View {
             linuxPath: entry.linuxPath,
             sourceDisplayName: nil,
             hostURL: entry.hostURL,
-            iconName: entry.iconName,
-            iconColor: entry.iconColor,
             subtitle: nil,
             initialName: entry.displayName,
             canRename: false,
@@ -76,16 +71,10 @@ private struct SharedFolderRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: entry.iconName)
-                .font(.system(size: 9))
-                .foregroundStyle(.white)
-                .frame(width: 21, height: 21)
-                .background(entry.iconColor, in: Circle())
-
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.displayName)
-                        .font(.body)
+                        .font(CodyTypography.titleMedium)
                     accessBadge
                     if !isVisible {
                         Text("Hidden")
@@ -94,7 +83,7 @@ private struct SharedFolderRow: View {
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(
-                                Capsule().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+                                Capsule().strokeBorder(CodyColors.borderHeavy, lineWidth: CodySpacing.px)
                             )
                     }
                 }
@@ -104,6 +93,8 @@ private struct SharedFolderRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            Spacer(minLength: CodySpacing.sm)
+            SettingsNovaDisclosure()
         }
         .padding(.vertical, 2)
     }
@@ -114,20 +105,20 @@ private struct SharedFolderRow: View {
         if entry.isWritableFromFiles {
             Text("R/W")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.green)
+                .foregroundStyle(CodyColors.statusSuccessText)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(
-                    Capsule().strokeBorder(Color.green.opacity(0.5), lineWidth: 1)
+                    CodyColors.statusSuccessBg, in: Capsule()
                 )
         } else {
             Text("Read-only")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(CodyColors.statusWarningText)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(
-                    Capsule().strokeBorder(Color.orange.opacity(0.5), lineWidth: 1)
+                    CodyColors.statusWarningBg, in: Capsule()
                 )
         }
     }
@@ -143,8 +134,6 @@ struct SharedFolderEntry: Identifiable, Hashable {
     let linuxPath: String
     /// Host filesystem URL (App Group container) for FileBrowserView.
     let hostURL: URL
-    let iconName: String
-    let iconColor: Color
     /// Whether the Files app (via FileProvider extension) can write to this
     /// folder. `memory` and `skills` are read-only from Files; `shared` is r/w.
     /// Note: the CodyApp itself always reads/writes all three — this flag only
@@ -152,6 +141,7 @@ struct SharedFolderEntry: Identifiable, Hashable {
     let isWritableFromFiles: Bool
 
     var id: String { name }
+
 }
 
 @MainActor
@@ -198,8 +188,6 @@ final class SharedFoldersViewModel: ObservableObject {
                 displayName: AppLocalized("Shared"),
                 linuxPath: "/var/cody/shared",
                 hostURL: root.appendingPathComponent("shared", isDirectory: true),
-                iconName: "folder.fill",
-                iconColor: .blue,
                 isWritableFromFiles: true
             ),
             SharedFolderEntry(
@@ -207,8 +195,6 @@ final class SharedFoldersViewModel: ObservableObject {
                 displayName: AppLocalized("Skills"),
                 linuxPath: "/var/cody/skills",
                 hostURL: root.appendingPathComponent("skills", isDirectory: true),
-                iconName: "sparkles",
-                iconColor: .purple,
                 isWritableFromFiles: false
             ),
             SharedFolderEntry(
@@ -216,8 +202,6 @@ final class SharedFoldersViewModel: ObservableObject {
                 displayName: AppLocalized("Memory"),
                 linuxPath: "/var/cody/memory",
                 hostURL: root.appendingPathComponent("memory", isDirectory: true),
-                iconName: "brain.head.profile",
-                iconColor: .pink,
                 isWritableFromFiles: false
             ),
         ]

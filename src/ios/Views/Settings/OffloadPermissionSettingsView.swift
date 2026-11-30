@@ -8,44 +8,54 @@ struct OffloadPermissionSettingsView: View {
     @State private var correctionDataCleared = false
 
     var body: some View {
-        List {
-            Section("Background") {
-                NavigationLink {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection("App & Sessions") {
+                CodySettingsNovaNavRow("Background", systemImage: nil) {
                     EnhancedBackgroundSettingsView()
-                } label: {
-                    Label("Background", systemImage: "location.circle.fill")
+                }
+                if BiometricAuth.isAvailable {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    CodySettingsNovaNavRow(
+                        "\(BiometricAuth.biometryDisplayName) Protection",
+                        systemImage: nil
+                    ) {
+                        FaceIDProtectionSettingsView()
+                    }
                 }
             }
 
-            Section {
+            CodySettingsNovaSection(
+                "Configuration Tool",
+                footer: "When disabled, the agent cannot read or modify any settings via cody-config. The change history at Logs → Config Changes remains accessible. The agent will receive a permission_denied error and can guide you via deep links instead."
+            ) {
                 Toggle("Allow cody-config", isOn: $configGate.enabled)
-            } header: {
-                Text("Configuration Tool")
-            } footer: {
-                Text("When disabled, the agent cannot read or modify any settings via cody-config. The change history at Logs → Config Changes remains accessible. The agent will receive a permission_denied error and can guide you via deep links instead.")
+                    .tint(.green)
+                    .settingsNovaControlRow()
             }
 
-            Section("Privacy") {
+            CodySettingsNovaSection("Privacy") {
                 ForEach(settingsCommands, id: \.name) { cmd in
+                    if cmd.name != settingsCommands.first?.name {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                    }
                     CommandPermissionRow(command: cmd)
+                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                 }
             }
 
-            Section {
+            CodySettingsNovaSection(
+                "Voice Correction Learning",
+                footer: "When enabled, your manual fixes to voice transcripts (original → corrected pairs), accepted/rejected AI corrections, and frequently typed terms are stored in a local on-device database to make future voice corrections smarter. Nothing is uploaded. Default is off; existing data stays until you clear it."
+            ) {
                 Toggle(AppLocalized("Collect voice correction data",
                               comment: "Permissions: toggle for voice-correction learning data collection"),
                        isOn: $correctionConsent.isEnabled)
-                Button(role: .destructive) {
+                    .tint(.green)
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
+                CodySettingsNovaActionRow("Clear Collected Data", systemImage: nil, isDestructive: true) {
                     showClearCorrectionConfirm = true
-                } label: {
-                    Label(AppLocalized("Clear Collected Data",
-                                 comment: "Permissions: wipe voice-correction learning data"),
-                          systemImage: "trash")
                 }
-            } header: {
-                Text("Voice Correction Learning")
-            } footer: {
-                Text("When enabled, your manual fixes to voice transcripts (original → corrected pairs), accepted/rejected AI corrections, and frequently typed terms are stored in a local on-device database to make future voice corrections smarter. Nothing is uploaded. Default is off; existing data stays until you clear it.")
             }
             .confirmationDialog(
                 AppLocalized("Clear all collected voice correction data?",
@@ -120,7 +130,10 @@ private struct CommandPermissionRow: View {
                     Text(lvl.displayName).tag(lvl)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
+            .tint(CodyColors.textSecondary)
+            .accessibilityLabel(Text(command.displayLabel))
             .onChange(of: level) { newValue in
                 manager.setPermissionLevel(newValue, for: command.name)
             }

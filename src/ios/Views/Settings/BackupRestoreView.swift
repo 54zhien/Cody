@@ -45,13 +45,14 @@ struct BackupRestoreView: View {
     @State private var inspectTask: Task<Void, Never>?
     @State private var isWorking = false
     @State private var statusText = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var passphraseFocused: Bool
     @State private var errorText: String?
     @State private var report: BackupImporter.Report?
     @State private var showConfirm = false
 
     var body: some View {
-        Form {
+        CodySettingsScrollPage {
             if report == nil {
                 // Chosen package FIRST. Everything below is about finding one;
                 // once found, what it is and the button that acts on it are
@@ -83,13 +84,15 @@ struct BackupRestoreView: View {
             }
 
             if let errorText {
-                Section {
+                CodySettingsNovaSection {
                     Text(errorText)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
+                        .font(CodyTypography.sectionHeader)
+                        .foregroundStyle(CodyColors.statusErrorText)
+                        .settingsNovaControlRow()
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .modifier(StandaloneTitle(title: AppLocalized("Restore"),
                                  active: !embedded))
         .fileImporter(isPresented: $showPicker,
@@ -151,51 +154,52 @@ struct BackupRestoreView: View {
     private var destinationsSection: some View {
         let folders = BackupDestinations.selectedFolders
         if !folders.isEmpty || !remotes.isEmpty {
-            Section {
+            CodySettingsNovaSection("Backup Destinations", footer: "Tap a destination to browse its folders and pick a backup.") {
                 ForEach(folders) { folder in
+                    if folder.id != folders.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
                     NavigationLink {
                         FolderPackageListView(folder: folder, onPicked: load)
                     } label: {
                         destinationRow(
                             name: folder.name,
-                            subtitle: AppLocalized("Shared Folder"),
-                            systemName: "externaldrive.connected.to.line.below.fill",
-                            tint: .teal)
+                            subtitle: AppLocalized("Shared Folder")
+                        )
+                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                     .disabled(isWorking)
                 }
                 ForEach(remotes) { r in
+                    if !folders.isEmpty || r.id != remotes.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
                     NavigationLink {
                         ServerPackageListView(remote: r, onPicked: load)
                     } label: {
                         destinationRow(
                             name: r.name,
-                            subtitle: "\(r.backend.uppercased()) · /\(r.path)",
-                            systemName: "network",
-                            tint: .indigo)
+                            subtitle: "\(r.backend.uppercased()) · /\(r.path)"
+                        )
+                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                     .disabled(isWorking)
                 }
-            } header: {
-                Text("Backup Destinations")
-            } footer: {
-                Text("Tap a destination to browse its folders and pick a backup.")
             }
         }
     }
 
-    private func destinationRow(name: String, subtitle: String,
-                                systemName: String, tint: Color) -> some View {
-        HStack(spacing: 12) {
-            BackupActionIcon(systemName: systemName, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    private func destinationRow(name: String, subtitle: String) -> some View {
+        HStack(spacing: CodySpacing.md) {
+            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                Text(verbatim: name)
+                    .foregroundStyle(CodyColors.textPrimary)
+                Text(verbatim: subtitle)
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            Spacer(minLength: CodySpacing.sm)
+            SettingsNovaDisclosure()
         }
     }
 
@@ -209,32 +213,17 @@ struct BackupRestoreView: View {
     /// Servers…" leads to a sheet that can add one, and anything added there
     /// becomes a destination and moves up into the list above.
     private var otherSourcesSection: some View {
-        Section {
-            Button {
+        CodySettingsNovaSection("Other Sources", footer: "Pick a .codybak file from Files, iCloud Drive, or any connected storage — or add a server your backups were saved to.") {
+            CodySettingsNovaActionRow("Choose from Files…", systemImage: nil) {
                 showPicker = true
-            } label: {
-                Label {
-                    Text("Choose from Files…")
-                } icon: {
-                    BackupActionIcon(systemName: "folder.fill", tint: .blue)
-                }
             }
             .disabled(isWorking)
 
-            Button {
+            CodySettingsNovaDivider(leadingInset: 18)
+            CodySettingsNovaActionRow("Browse Other Servers…", systemImage: nil) {
                 showServerPicker = true
-            } label: {
-                Label {
-                    Text("Browse Other Servers…")
-                } icon: {
-                    BackupActionIcon(systemName: "globe", tint: .purple)
-                }
             }
             .disabled(isWorking)
-        } header: {
-            Text("Other Sources")
-        } footer: {
-            Text("Pick a .codybak file from Files, iCloud Drive, or any connected storage — or add a server your backups were saved to.")
         }
     }
 
@@ -254,7 +243,7 @@ struct BackupRestoreView: View {
     ///  - a Cancel, because until now the only way out of a slow open was to
     ///    kill the app, and doing that leaves the scratch copy behind.
     private var inspectingSection: some View {
-        Section {
+        CodySettingsNovaSection {
             HStack(spacing: 12) {
                 ProgressView()
                 VStack(alignment: .leading, spacing: 2) {
@@ -270,7 +259,7 @@ struct BackupRestoreView: View {
                         // The stage text changes underneath a fixed layout, so
                         // the row must not resize as the wording changes.
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .animation(.easeInOut(duration: 0.2), value: inspectStage)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: inspectStage)
                 }
                 Spacer(minLength: 8)
                 Button {
@@ -282,6 +271,7 @@ struct BackupRestoreView: View {
                 .controlSize(.small)
                 .layoutPriority(1)
             }
+            .settingsNovaControlRow()
         }
     }
 
@@ -293,10 +283,9 @@ struct BackupRestoreView: View {
     /// immediately after picking one — especially when several packages in a
     /// folder differ only by date.
     private func selectedPackageSection(_ m: BackupManifest) -> some View {
-        Section {
+        CodySettingsNovaSection("Selected Backup") {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
-                    BackupActionIcon(systemName: "doc.zipper", tint: .green)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(packageURL?.lastPathComponent ?? AppLocalized("Backup"))
                             .font(.callout.weight(.medium))
@@ -308,50 +297,56 @@ struct BackupRestoreView: View {
                     }
                 }
             }
+            .settingsNovaControlRow()
 
+            CodySettingsNovaDivider(leadingInset: 18)
             LabeledContent("Created",
                            value: m.createdAt.formatted(date: .abbreviated, time: .shortened))
+                .settingsNovaControlRow()
             // The data cut-off, when the package records one. Distinct from
             // "Created": anything changed after this instant is deliberately
             // not in the package, and the user should see that before
             // deciding this is the backup they want.
             if let snapshotAt = m.snapshotAt, snapshotAt != m.createdAt {
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Data as of",
                                value: snapshotAt.formatted(date: .abbreviated, time: .shortened))
+                    .settingsNovaControlRow()
             }
+            CodySettingsNovaDivider(leadingInset: 18)
             LabeledContent("From", value: "\(m.deviceName) · \(m.app.platform) \(m.app.version)")
+                .settingsNovaControlRow()
             if m.encryption != nil {
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Encrypted", value: AppLocalized("Yes"))
+                    .settingsNovaControlRow()
             }
             if let limits = m.limits.maxFileBytes, limits == 0 {
                 // The package was made with file contents switched off, so it
                 // can restore conversations but none of their attachments.
                 // Saying "size limit" here would be misleading — nothing was
                 // too big, the user chose to leave files out.
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("File contents",
                                value: "Not included (\(m.limits.skippedFiles) file(s) listed)")
+                    .settingsNovaControlRow()
             } else if let limits = m.limits.maxFileBytes, limits > 0 {
                 // §3.4 — the package is known-incomplete, and the user should
                 // learn that here rather than after restoring.
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Excluded (size limit)",
                                value: "\(m.limits.skippedFiles) file(s)")
+                    .settingsNovaControlRow()
             }
 
             // Escape hatch, kept with the thing it replaces rather than in the
             // pickers below: having chosen the wrong package, "choose another"
             // is the next action, and it should be where the user is looking.
-            Button {
+            CodySettingsNovaDivider(leadingInset: 18)
+            CodySettingsNovaActionRow("Choose a Different Backup", systemImage: nil) {
                 clearSelection()
-            } label: {
-                Label {
-                    Text("Choose a Different Backup")
-                } icon: {
-                    BackupActionIcon(systemName: "arrow.triangle.2.circlepath", tint: .gray)
-                }
             }
             .disabled(isWorking)
-        } header: {
-            Text("Selected Backup")
         }
     }
 
@@ -440,76 +435,67 @@ struct BackupRestoreView: View {
     }
 
     private func categorySection(_ m: BackupManifest) -> some View {
-        Section {
-            ForEach(availableCategories(m), id: \.self) { category in
+        CodySettingsNovaSection("Restore", footer: "Merge: items are matched by id. Existing items are only replaced when the backup's copy is newer. Nothing is deleted.") {
+            let categories = availableCategories(m)
+            ForEach(categories, id: \.self) { category in
+                if category != categories.first { CodySettingsNovaDivider(leadingInset: 18) }
                 Toggle(isOn: binding(for: category)) {
-                    // Same badge as the Backup tab, so a category is
-                    // recognisable across both screens rather than only by
-                    // its wording.
-                    HStack(spacing: 12) {
-                        BackupCategoryIcon(category: category)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(displayName(category))
-                            if let stat = m.categories[category.rawValue] {
-                                Text(detailText(category, stat))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        Text(displayName(category))
+                        if let stat = m.categories[category.rawValue] {
+                            Text(detailText(category, stat))
+                                .font(CodyTypography.bodySmall)
+                                .foregroundStyle(CodyColors.textSecondary)
                         }
                     }
                 }
+                .tint(.green)
+                .settingsNovaControlRow()
             }
-        } header: {
-            Text("Restore")
-        } footer: {
-            Text("Merge: items are matched by id. Existing items are only replaced when the backup's copy is newer. Nothing is deleted.")
         }
     }
 
     private var passphraseSection: some View {
-        Section {
-            // [T-restore-lock-passphrase] Locked while the restore runs: the
-            // passphrase is already in use, and a focused field kept raising
-            // the keyboard over the progress line.
+        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            // [T-restore-lock-passphrase] A focused field raised the keyboard
+            // over the progress line while the passphrase was in use.
             SecureField("Passphrase", text: $passphrase)
                 .textContentType(.password)
                 .focused($passphraseFocused)
                 .disabled(isWorking)
-        } header: {
-            Text("Encryption")
-        } footer: {
+                .settingsNovaField("Passphrase")
             Text("This backup is encrypted. Without its passphrase it cannot be opened.")
+                .settingsNovaFooter()
         }
     }
 
     private var actionSection: some View {
-        Section {
+        CodySettingsNovaSection {
             Button {
                 // [T-restore-lock-passphrase] Put the keyboard away before the
                 // confirmation, so it is not left up for the whole restore.
                 passphraseFocused = false
                 showConfirm = true
             } label: {
-                // [T-restore-primary-action] Centred icon + label, matching
-                // Start Backup on the other tab. This is the screen's primary
-                // action and was a left-aligned "Restore" that read like one
-                // more row in the list rather than the thing to press.
-                HStack(spacing: 10) {
-                    Spacer(minLength: 0)
+                HStack(spacing: CodySpacing.sm) {
                     if isWorking {
                         ProgressView()
-                            .frame(width: 28, height: 28)
+                            .tint(CodyColors.interactivePrimaryLabel)
+                            .accessibilityHidden(true)
                         Text(statusText.isEmpty ? AppLocalized("Working…") : statusText)
-                            .foregroundStyle(.secondary)
                     } else {
-                        BackupActionIcon(systemName: "arrow.down.doc.fill", tint: .indigo)
+                        Image(systemName: "arrow.down.doc.fill")
+                            .accessibilityHidden(true)
                         Text("Start Restore")
-                            .fontWeight(.semibold)
                     }
-                    Spacer(minLength: 0)
                 }
+                .font(CodyTypography.titleMedium)
+                .frame(maxWidth: .infinity)
             }
+            .buttonStyle(CodyPrimaryCapsuleButtonStyle())
             .disabled(isWorking || selected.isEmpty || !passphraseReady)
+            .padding(.vertical, CodySpacing.xs)
+            .settingsNovaControlRow()
         }
     }
 
@@ -521,104 +507,126 @@ struct BackupRestoreView: View {
     /// back to English. Taking a `Text` (not a `String`) keeps the call site's
     /// literal a `LocalizedStringKey`.
     private func restoreNotice(_ text: Text) -> some View {
-        Label {
-            text
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
+        VStack(spacing: 0) {
+            CodySettingsNovaDivider(leadingInset: 18)
+            Label {
+                text
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .accessibilityHidden(true)
+            }
+            .font(CodyTypography.bodySmall)
+            .foregroundStyle(.orange)
+            .settingsNovaControlRow()
         }
-        .font(.caption)
-        .foregroundStyle(.orange)
     }
 
     private func reportSection(_ r: BackupImporter.Report) -> some View {
-        Section {
-            LabeledContent("Restored", value: "\(r.totalImported)")
-            if r.totalUpdated > 0 { LabeledContent("Updated", value: "\(r.totalUpdated)") }
-            // "Skipped" is the expected outcome for anything already present,
-            // so it is labelled as such rather than looking like a failure.
-            LabeledContent("Already up to date", value: "\(r.totalSkipped)")
-            if r.totalUnreadable > 0 {
-                LabeledContent("Unreadable", value: "\(r.totalUnreadable)")
-            }
-            let credsRestored = r.categories.reduce(0) { $0 + $1.credentialsRestored }
-            if credsRestored > 0 {
-                LabeledContent("API keys restored", value: "\(credsRestored)")
-            }
-            // [T-restore-result-severity] Two tiers, told apart by colour AND
-            // icon so the difference survives for colour-blind users:
-            //   • red, no icon  — the category's restore actually FAILED;
-            //   • orange + ⚠️   — the restore succeeded, but some files were
-            //     not in the package to begin with.
-            // Every "not in the package" line used to be red or grey, and red
-            // read as a crash or corruption to users whose restore had in fact
-            // gone fine.
-            ForEach(r.categories, id: \.category) { c in
-                if let failed = c.failed {
-                    Text("\(displayNameRaw(c.category)): \(failed)")
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                } else {
-                    // Was `.secondary`, which made a real gap look like fine print.
-                    if c.sizeSkippedInPackage > 0 {
-                        restoreNotice(Text("\(displayNameRaw(c.category)): \(c.sizeSkippedInPackage) file(s) weren't in the backup (size limit)"))
-                    }
-                    // [review S9] Different remedy from the size cap, so it gets
-                    // its own line rather than being folded into "skipped":
-                    // these files exist, they just weren't on the device that
-                    // made the backup.
-                    if c.notDownloadedInPackage > 0 {
-                        restoreNotice(Text("\(displayNameRaw(c.category)): \(c.notDownloadedInPackage) file(s) weren't in the backup (not downloaded from iCloud on the source device)"))
-                    }
-                    // [review S7] The package's own index referenced content it
-                    // did not contain (the export is not a snapshot, so a file
-                    // written between the index pass and the blob copy can be
-                    // listed but not stored). Still always surfaced — that is
-                    // what S7 fixed, since it used to be swallowed as a clean
-                    // success — but as a warning, not a failure, per product
-                    // decision: the restore itself worked, and the old
-                    // "— the backup is incomplete" wording in red read as
-                    // corruption. Note this is a genuine gap in THAT backup,
-                    // not a policy skip: tombstones (size cap, not downloaded,
-                    // unreadable) are filtered out before this is counted.
-                    if c.missingBlobs > 0 {
-                        restoreNotice(Text("\(displayNameRaw(c.category)): \(c.missingBlobs) file(s) were listed in the backup but missing from it"))
+        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            CodySettingsNovaSection {
+                LabeledContent("Restored", value: "\(r.totalImported)")
+                    .settingsNovaControlRow()
+                if r.totalUpdated > 0 {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    LabeledContent("Updated", value: "\(r.totalUpdated)")
+                        .settingsNovaControlRow()
+                }
+                // "Skipped" is the expected outcome for anything already present,
+                // so it is labelled as such rather than looking like a failure.
+                CodySettingsNovaDivider(leadingInset: 18)
+                LabeledContent("Already up to date", value: "\(r.totalSkipped)")
+                    .settingsNovaControlRow()
+                if r.totalUnreadable > 0 {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    LabeledContent("Unreadable", value: "\(r.totalUnreadable)")
+                        .settingsNovaControlRow()
+                }
+                let credsRestored = r.categories.reduce(0) { $0 + $1.credentialsRestored }
+                if credsRestored > 0 {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    LabeledContent("API keys restored", value: "\(credsRestored)")
+                        .settingsNovaControlRow()
+                }
+                // [T-restore-result-severity] Two tiers, told apart by colour AND
+                // icon so the difference survives for colour-blind users:
+                //   • red, no icon  — the category's restore actually FAILED;
+                //   • orange + ⚠️   — the restore succeeded, but some files were
+                //     not in the package to begin with.
+                // Every "not in the package" line used to be red or grey, and red
+                // read as a crash or corruption to users whose restore had in fact
+                // gone fine.
+                ForEach(r.categories, id: \.category) { c in
+                    if let failed = c.failed {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                        Text("\(displayNameRaw(c.category)): \(failed)")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .settingsNovaControlRow()
+                    } else {
+                        // Was `.secondary`, which made a real gap look like fine print.
+                        if c.sizeSkippedInPackage > 0 {
+                            restoreNotice(Text("\(displayNameRaw(c.category)): \(c.sizeSkippedInPackage) file(s) weren't in the backup (size limit)"))
+                        }
+                        // [review S9] Different remedy from the size cap, so it gets
+                        // its own line rather than being folded into "skipped":
+                        // these files exist, they just weren't on the device that
+                        // made the backup.
+                        if c.notDownloadedInPackage > 0 {
+                            restoreNotice(Text("\(displayNameRaw(c.category)): \(c.notDownloadedInPackage) file(s) weren't in the backup (not downloaded from iCloud on the source device)"))
+                        }
+                        // [review S7] The package's own index referenced content it
+                        // did not contain (the export is not a snapshot, so a file
+                        // written between the index pass and the blob copy can be
+                        // listed but not stored). Still always surfaced — that is
+                        // what S7 fixed, since it used to be swallowed as a clean
+                        // success — but as a warning, not a failure, per product
+                        // decision: the restore itself worked, and the old
+                        // "— the backup is incomplete" wording in red read as
+                        // corruption. Note this is a genuine gap in THAT backup,
+                        // not a policy skip: tombstones (size cap, not downloaded,
+                        // unreadable) are filtered out before this is counted.
+                        if c.missingBlobs > 0 {
+                            restoreNotice(Text("\(displayNameRaw(c.category)): \(c.missingBlobs) file(s) were listed in the backup but missing from it"))
+                        }
                     }
                 }
+                if !r.rolledBack.isEmpty {
+                    restoreNotice(Text("Rolled back: \(r.rolledBack.joined(separator: ", "))"))
+                }
+            } header: {
+                "Restore Complete"
             }
-            if !r.rolledBack.isEmpty {
-                restoreNotice(Text("Rolled back: \(r.rolledBack.joined(separator: ", "))"))
-            }
-        } header: {
-            Text("Restore Complete")
-        } footer: {
             if let prov = r.categories.first(where: { $0.category == BackupCategory.providers.rawValue }) {
-                if prov.credentialsRestored > 0 {
-                    // Credentials now always travel with Providers, so this is
-                    // the normal outcome rather than a bonus.
-                    Text("API keys were restored for \(prov.credentialsRestored) provider(s) along with their settings. Existing keys on this device were kept. OAuth logins may still need to be renewed if their tokens have expired.")
-                } else if prov.credentialsKept > 0 {
-                    // [T-backup-credentials-message-inverted] Nothing was
-                    // WRITTEN, but only because every key in the package is
-                    // already on this device — `credentialsRestored` counts
-                    // keys actually written (BackupSecretsImporter increments
-                    // it only `if wrote`), while an existing key increments
-                    // `providersSkippedExisting` instead.
-                    //
-                    // This is the normal outcome when restoring onto the device
-                    // that made the backup, and it used to fall into the branch
-                    // below — telling the user "this backup was created without
-                    // API keys… enter each API key again" on a fully
-                    // credentialed device, which is exactly backwards.
-                    // `credentialsKept` was already being computed for this and
-                    // simply never read by any view.
-                    Text("Your existing API keys were kept — the backup's keys matched credentials already on this device, so nothing needed to be overwritten.")
-                } else {
-                    // Reachable for OLDER packages: exports used to offer a
-                    // credential-free "share copy", and those must keep
-                    // restoring. Says why nothing arrived instead of implying
-                    // the restore misbehaved.
-                    Text("This backup was created without API keys, so restored providers have no credentials — enter each API key or sign in again before use.")
+                Group {
+                    if prov.credentialsRestored > 0 {
+                        // Credentials now always travel with Providers, so this is
+                        // the normal outcome rather than a bonus.
+                        Text("API keys were restored for \(prov.credentialsRestored) provider(s) along with their settings. Existing keys on this device were kept. OAuth logins may still need to be renewed if their tokens have expired.")
+                    } else if prov.credentialsKept > 0 {
+                        // [T-backup-credentials-message-inverted] Nothing was
+                        // WRITTEN, but only because every key in the package is
+                        // already on this device — `credentialsRestored` counts
+                        // keys actually written (BackupSecretsImporter increments
+                        // it only `if wrote`), while an existing key increments
+                        // `providersSkippedExisting` instead.
+                        //
+                        // This is the normal outcome when restoring onto the device
+                        // that made the backup, and it used to fall into the branch
+                        // below — telling the user "this backup was created without
+                        // API keys… enter each API key again" on a fully
+                        // credentialed device, which is exactly backwards.
+                        // `credentialsKept` was already being computed for this and
+                        // simply never read by any view.
+                        Text("Your existing API keys were kept — the backup's keys matched credentials already on this device, so nothing needed to be overwritten.")
+                    } else {
+                        // Reachable for OLDER packages: exports used to offer a
+                        // credential-free "share copy", and those must keep
+                        // restoring. Says why nothing arrived instead of implying
+                        // the restore misbehaved.
+                        Text("This backup was created without API keys, so restored providers have no credentials — enter each API key or sign in again before use.")
+                    }
                 }
+                .settingsNovaFooter()
             }
         }
     }
@@ -881,6 +889,7 @@ struct FolderPackageListView: View {
                     ProgressView()
                     Text("Looking for backups…").foregroundStyle(.secondary)
                 }
+                    .settingsNovaListCardRow()
             } else if packages.isEmpty {
                 // Distinguishes "nothing there" from "couldn't reach it" — an
                 // offline share contributes no rows, and the user needs to
@@ -900,6 +909,7 @@ struct FolderPackageListView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 32)
+                .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
 
@@ -931,19 +941,24 @@ struct FolderPackageListView: View {
                         Label(AppLocalized("Delete"), systemImage: "trash")
                     }
                 }
+                    .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
             }
 
             if let errorText {
                 Text(errorText)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .font(CodyTypography.sectionHeader)
+                    .foregroundStyle(CodyColors.statusErrorText)
+                    .settingsNovaListCardRow()
             }
             } footer: {
                 if !packages.isEmpty {
                     Text("Showing .codybak files in this folder.")
+                        .settingsSectionFooter()
                 }
             }
         }
+        .listStyle(.plain)
+        .settingsGroupedCanvas()
         .refreshable { await reload() }
         .navigationTitle(folder.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -1016,34 +1031,39 @@ struct ServerRestorePickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CodySettingsScrollPage {
                 if !remotes.isEmpty {
-                    Section {
+                    CodySettingsNovaSection("Servers") {
                         ForEach(remotes) { r in
+                            if r.id != remotes.first?.id {
+                                CodySettingsNovaDivider(leadingInset: 18)
+                            }
                             NavigationLink {
                                 ServerPackageListView(remote: r, onPicked: onPicked)
                             } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.name)
-                                    Text("\(r.backend.uppercased()) · /\(r.path)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                HStack(spacing: CodySpacing.md) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: r.name)
+                                            .font(CodyTypography.bodyLarge)
+                                            .foregroundStyle(CodyColors.textPrimary)
+                                        Text(verbatim: "\(r.backend.uppercased()) · /\(r.path)")
+                                            .font(CodyTypography.bodySmall)
+                                            .foregroundStyle(CodyColors.textSecondary)
+                                    }
+                                    Spacer(minLength: CodySpacing.sm)
+                                    SettingsNovaDisclosure()
                                 }
+                                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                             }
+                            .buttonStyle(CodyPressableButtonStyle())
                         }
-                    } header: {
-                        Text("Servers")
                     }
                 }
 
-                Section {
-                    Button {
+                CodySettingsNovaSection(footer: "Add the server your backups were saved to. Servers added here are also available as backup destinations.") {
+                    CodySettingsNovaActionRow("Add Server…", systemImage: nil) {
                         showAddServer = true
-                    } label: {
-                        Label("Add Server…", systemImage: "plus")
                     }
-                } footer: {
-                    Text("Add the server your backups were saved to. Servers added here are also available as backup destinations.")
                 }
             }
             .navigationTitle("Restore from Server")
@@ -1181,15 +1201,20 @@ struct ServerPackageListView: View {
                             ProgressView()
                             Text("Contacting server…").foregroundStyle(.secondary)
                         }
+                            .settingsNovaListCardRow()
                     } else if entries.isEmpty, errorText == nil {
                         Text("Nothing here.").foregroundStyle(.secondary)
+                            .settingsNovaListCardRow()
                     }
 
                     entryRows
                 } footer: {
                     Text("Open folders to browse. Only .codybak files are shown.")
+                        .settingsSectionFooter()
                 }
             }
+            .listStyle(.plain)
+            .settingsGroupedCanvas()
             .refreshable { await reload() }
         }
         .navigationTitle(remote.name)
@@ -1291,7 +1316,7 @@ struct ServerPackageListView: View {
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CodyPressableButtonStyle())
                 .disabled(path.isEmpty || loading)
                 .foregroundStyle(path.isEmpty || loading ? AnyShapeStyle(.tertiary)
                                                          : AnyShapeStyle(.tint))
@@ -1327,11 +1352,11 @@ struct ServerPackageListView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // A bar, not a card: full-bleed background with a hairline under
-            // it, which is what a pinned location bar looks like on iOS.
-            .background(.bar)
+            .background(CodyColors.bgCanvas)
 
-            Divider()
+            Rectangle()
+                .fill(CodySettingsHairline.dividerColor)
+                .frame(height: 0.5)
         }
     }
 
@@ -1354,7 +1379,7 @@ struct ServerPackageListView: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CodyPressableButtonStyle())
             .foregroundStyle(.tint)
             .disabled(loading)
         }
@@ -1390,24 +1415,23 @@ struct ServerPackageListView: View {
                     Button {
                         descend(into: e)
                     } label: {
-                        HStack {
-                            Label {
-                                Text(e.name).lineLimit(1).truncationMode(.middle)
-                                    .foregroundStyle(.primary)
-                            } icon: {
-                                Image(systemName: "folder.fill")
-                                    .foregroundStyle(.tint)
-                            }
+                        HStack(spacing: 14) {
+                            Image(systemName: "folder")
+                                .font(.system(size: 19, weight: .regular))
+                                .foregroundStyle(CodyColors.iconPrimary)
+                                .frame(width: 24, height: 24, alignment: .center)
+                                .accessibilityHidden(true)
+                            Text(verbatim: e.name)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .foregroundStyle(CodyColors.textPrimary)
                             Spacer(minLength: 8)
-                            // Kept so a folder still reads as "opens
-                            // something" now that it is a Button rather than
-                            // a NavigationLink drawing this for us.
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                            SettingsNovaDisclosure()
                         }
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                     .disabled(downloadingKey != nil || loading)
+                        .settingsNovaListCardRow()
                 } else {
                     Button {
                         // [T-restore-download-confirm] Confirm before pulling
@@ -1421,12 +1445,13 @@ struct ServerPackageListView: View {
                             Text(e.name)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(CodyColors.textPrimary)
                             Text(subtitle(e.asPackage))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(CodyTypography.bodySmall)
+                                .foregroundStyle(CodyColors.textSecondary)
                         }
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                     .disabled(downloadingKey != nil)
                     // [T-restore-list-swipe-delete] Swipe to delete the file
                     // on the server, as in the destination detail screen:
@@ -1440,13 +1465,15 @@ struct ServerPackageListView: View {
                         }
                         .disabled(downloadingKey != nil || loading)
                     }
+                        .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                 }
             }
 
             if let errorText {
                 Text(errorText)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                    .font(CodyTypography.sectionHeader)
+                    .foregroundStyle(CodyColors.statusErrorText)
+                    .settingsNovaListCardRow()
             }
         }
     }
@@ -1463,8 +1490,7 @@ struct ServerPackageListView: View {
 
             // Determinate where possible: the package size is known up front,
             // so a bar beats a spinner at answering "how much longer".
-            ProgressView(value: downloadFraction)
-                .progressViewStyle(.linear)
+            CodyProgressBar(progress: downloadFraction)
             Text(progressText)
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -1692,5 +1718,12 @@ struct ServerPackageListView: View {
     /// from then on.
     private static func discardScratch(_ fileURL: URL) {
         try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent())
+    }
+}
+
+// Keep the restore result's header separate from the status rows.
+private extension CodySettingsNovaSection {
+    init(@ViewBuilder content: @escaping () -> Content, header: () -> LocalizedStringKey) {
+        self.init(header(), content: content)
     }
 }

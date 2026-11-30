@@ -32,17 +32,15 @@ struct MountedFoldersSettingsView: View {
     @State private var errorText: String?
 
     var body: some View {
-        List {
-            Section {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection {
                 InfoBanner()
+                    .settingsNovaControlRow()
             }
 
             if model.entries.isEmpty {
-                Section {
-                    VStack(spacing: 10) {
-                        Image(systemName: "externaldrive.badge.plus")
-                            .font(.system(size: 40))
-                            .foregroundStyle(.secondary)
+                CodySettingsNovaSection {
+                    VStack(spacing: CodySpacing.smPlus) {
                         Text("No mounted folders")
                             .font(.headline)
                         Text("Tap + to pick a folder from Files (e.g. an Obsidian vault in iCloud Drive).")
@@ -51,45 +49,11 @@ struct MountedFoldersSettingsView: View {
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
+                    .padding(.vertical, CodySpacing.lg)
+                    .settingsNovaControlRow()
                 }
             } else {
-                Section {
-                    ForEach(model.entries) { entry in
-                        NavigationLink {
-                            MountDetailView(
-                                context: detailContext(for: entry),
-                                onDismiss: { model.refresh() }
-                            )
-                        } label: {
-                            MountedFolderRow(
-                                entry: entry,
-                                state: model.state(for: entry.id),
-                                sourceURL: model.resolvedURL(for: entry.id)
-                            )
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                model.remove(id: entry.id)
-                            } label: {
-                                Label("Remove", systemImage: "trash")
-                            }
-                        }
-                    }
-                } header: {
-                    HStack {
-                        Text("Mounted Folders")
-                        Spacer()
-                        Text("\(model.entries.count) / \(MountedFoldersManager.maxMountCount)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(model.isAtCapacity ? .orange : .secondary)
-                    }
-                } footer: {
-                    if model.isAtCapacity {
-                        Text("Mount limit reached. Remove an existing mount before adding a new one.")
-                            .foregroundStyle(.orange)
-                    }
-                }
+                mountList
             }
         }
         .navigationTitle("Mount External Folders")
@@ -99,7 +63,9 @@ struct MountedFoldersSettingsView: View {
                 Button {
                     showingPicker = true
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(.plus, size: 24)
+                        .foregroundStyle(CodyColors.iconPrimary)
+                        .accessibilityLabel(Text("Mount External Folders"))
                 }
                 .disabled(model.isAtCapacity)
             }
@@ -169,6 +135,52 @@ struct MountedFoldersSettingsView: View {
     }
 
     /// Build the MountDetailView context for an external-mount entry.
+    private var mountList: some View {
+        CodySettingsNovaSection(
+            "Mounted Folders",
+            footer: model.isAtCapacity
+                ? "Mount limit reached. Remove an existing mount before adding a new one."
+                : nil
+        ) {
+            ForEach(model.entries) { entry in
+                if entry.id != model.entries.first?.id {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                }
+                HStack(spacing: 0) {
+                    NavigationLink {
+                        MountDetailView(
+                            context: detailContext(for: entry),
+                            onDismiss: { model.refresh() }
+                        )
+                    } label: {
+                        MountedFolderRow(
+                            entry: entry,
+                            state: model.state(for: entry.id),
+                            sourceURL: model.resolvedURL(for: entry.id)
+                        )
+                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                    }
+                    .buttonStyle(CodyPressableButtonStyle())
+                    SettingsNovaRowMenu(title: "Actions for \(entry.name)") {
+                        Button(role: .destructive) {
+                            model.remove(id: entry.id)
+                        } label: {
+                            Label("Remove", systemImage: "trash")
+                        }
+                    }
+                    .padding(.trailing, CodySpacing.sm)
+                }
+            }
+            CodySettingsNovaDivider(leadingInset: 18)
+            LabeledContent("Mounted Folders") {
+                Text("\(model.entries.count) / \(MountedFoldersManager.maxMountCount)")
+                    .monospacedDigit()
+                    .foregroundStyle(model.isAtCapacity ? CodyColors.statusWarningText : CodyColors.textSecondary)
+            }
+            .settingsNovaControlRow()
+        }
+    }
+
     private func detailContext(for entry: MountedFolderEntry) -> MountDetailContext {
         // Host URL for Browse Files goes through the fakefs symlink so the
         // breadcrumb shows /var/cody/mounts/<name>.
@@ -180,8 +192,6 @@ struct MountedFoldersSettingsView: View {
             linuxPath: "/var/cody/mounts/\(entry.name)",
             sourceDisplayName: entry.sourceDisplayName,
             hostURL: mountPath,
-            iconName: "externaldrive.fill",
-            iconColor: .orange,
             subtitle: nil,
             initialName: entry.name,
             canRename: true,
@@ -255,7 +265,7 @@ struct MountedFoldersSettingsView: View {
 private struct InfoBanner: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("Mount external folders", systemImage: "info.circle")
+            Text("Mount external folders")
                 .font(.subheadline.weight(.semibold))
             Text("Picked folders are bind-mounted at /var/cody/mounts/<name>. You can browse them in Browse Files and read/write them directly from the iSH shell, just like /var/cody/shared. Up to 10 folders can be mounted at a time.")
                 .font(.caption)
@@ -273,25 +283,26 @@ private struct MountedFolderRow: View {
     let sourceURL: URL?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: "folder.fill")
-                    .foregroundStyle(.blue)
-                Text(entry.name)
-                    .font(.body.weight(.medium))
-                accessBadge
-                Spacer()
+        HStack(spacing: CodySpacing.md) {
+            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                HStack(spacing: CodySpacing.sm) {
+                    Text(entry.name)
+                        .font(CodyTypography.titleMedium)
+                    accessBadge
+                }
+                Text("/var/cody/mounts/\(entry.name)")
+                    .font(CodyTypography.code)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: "← \(sourceURL?.path ?? entry.sourceDisplayName)")
+                    .font(CodyTypography.labelSmall)
+                    .foregroundStyle(CodyColors.textTertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            Text("/var/cody/mounts/\(entry.name)")
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Text(verbatim: "← \(sourceURL?.path ?? entry.sourceDisplayName)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            Spacer(minLength: CodySpacing.sm)
+            SettingsNovaDisclosure()
         }
         .padding(.vertical, 2)
     }
@@ -303,23 +314,33 @@ private struct MountedFolderRow: View {
     @ViewBuilder
     private var accessBadge: some View {
         if !entry.isWritable {
-            badgePill(text: AppLocalized("Read-only"), color: .orange)
+            badgePill(
+                text: AppLocalized("Read-only"),
+                foreground: CodyColors.statusWarningText,
+                background: CodyColors.statusWarningBg
+            )
         } else if !entry.userAllowWrite {
-            badgePill(text: AppLocalized("Locked"), color: .purple)
+            badgePill(
+                text: AppLocalized("Locked"),
+                foreground: CodyCategoryTint.purple.color,
+                background: CodyColors.interactiveSecondaryBg
+            )
         } else {
-            badgePill(text: AppLocalized("R/W"), color: .green)
+            badgePill(
+                text: AppLocalized("R/W"),
+                foreground: CodyColors.statusSuccessText,
+                background: CodyColors.statusSuccessBg
+            )
         }
     }
 
-    private func badgePill(text: String, color: Color) -> some View {
+    private func badgePill(text: String, foreground: Color, background: Color) -> some View {
         Text(text)
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(color)
+            .foregroundStyle(foreground)
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
-            .background(
-                Capsule().strokeBorder(color.opacity(0.5), lineWidth: 1)
-            )
+            .background(background, in: Capsule())
     }
 }
 
@@ -334,64 +355,61 @@ private struct AddMountSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CodySettingsScrollPage {
                 if let url = sourceURL {
-                    Section {
-                        VStack(alignment: .leading, spacing: 6) {
+                    CodySettingsNovaSection(
+                        footer: "The path above is how iOS exposes the folder you picked. Use it to confirm which app this data belongs to."
+                    ) {
+                        VStack(alignment: .leading, spacing: CodySpacing.xs) {
                             Text("Source path")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .font(.footnote)
+                                .foregroundStyle(CodyColors.textSecondary)
                             Text(url.path)
-                                .font(.caption2.monospaced())
-                                .foregroundStyle(.primary)
+                                .font(CodyTypography.code)
+                                .foregroundStyle(CodyColors.textPrimary)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(.vertical, 2)
-                    } footer: {
-                        Text("The path above is how iOS exposes the folder you picked. Use it to confirm which app this data belongs to.")
-                            .font(.caption2)
+                        .settingsNovaControlRow()
                     }
                 }
 
-                Section(header: Text("Mount name")) {
+                VStack(alignment: .leading, spacing: CodySpacing.xs) {
                     TextField("name", text: $name)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .settingsNovaField("Mount name")
                     Text("This will be the folder name under /var/cody/mounts/")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .settingsNovaFooter()
                 }
 
-                Section {
+                CodySettingsNovaSection(
+                    "Permissions",
+                    footer: "You can change the write permission later from the mount details page."
+                ) {
                     Toggle(isOn: $allowWrite) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Allow writes")
                             Text(allowWrite
                                 ? AppLocalized("AI, shell, and Files browser can modify files in this mount.")
                                 : AppLocalized("This mount will be exposed as read-only. Useful for reference vaults you don't want the AI to touch."))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(CodyTypography.bodySmall)
+                                .foregroundStyle(CodyColors.textSecondary)
                         }
                     }
-                } header: {
-                    Text("Permissions")
-                } footer: {
-                    Text("You can change the write permission later from the mount details page.")
-                        .font(.caption)
+                    .tint(.green)
+                    .settingsNovaControlRow()
                 }
+
+                SettingsNovaEditorActions(
+                    title: "Mount",
+                    isSaveDisabled: name.trimmingCharacters(in: .whitespaces).isEmpty,
+                    save: onConfirm,
+                    cancel: onCancel
+                )
             }
             .navigationTitle("New Mount")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(AppLocalized("Cancel"), action: onCancel)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(AppLocalized("Mount"), action: onConfirm)
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
         }
     }
 }

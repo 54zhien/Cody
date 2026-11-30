@@ -28,10 +28,12 @@ extension ContentView {
         // shortcut without affecting layout; it lives in the list's view tree so
         // the command only fires when the list is visible, not inside a chat.
         .background {
-            Button(action: focusSearch) { EmptyView() }
-                .keyboardShortcut("f", modifiers: .command)
-                .opacity(0)
-                .accessibilityHidden(true)
+            if !useNavigationLinks || isNovaDrawerOpen {
+                Button(action: focusSearch) { EmptyView() }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
         }
         // [T-ios-migration-timer-toolbar-uaf-crash / T-ios-migration-timer-sessionlist-uaf-crash]
         // Own the migration-subtitle refresh driver here, on the stable sidebar list
@@ -65,7 +67,7 @@ extension ContentView {
         }
     }
 
-    /// Plain List with NavigationLink for stack (iPhone) layout.
+    /// Transparent List for the compact drawer.
     /// ScrollViewReader feeds the mini-bar's "back to header" jump; wrapping
     /// the List is inert otherwise (no layout/behavior change).
     // [T-ios-stacklist-metadata-explosion] Split points for the generic type.
@@ -93,11 +95,6 @@ extension ContentView {
 
     /// One session row with its full modifier stack, erased.
     ///
-    /// This is the deepest sub-chain in the list (equatable → draggable →
-    /// overlay → background → listRowInsets → listRowSeparator →
-    /// listRowBackground → contextMenu). Erasing here removes the largest
-    /// single contributor to the mangled name, and it is also the chain that
-    /// gets instantiated once per visible row.
     /// [T-home-list-lazy-rows] The iPhone row for one id, as a concrete
     /// `SessionStackRow` (one view, fixed type). Runs only for rows the List
     /// actually builds, so the lookups below are per visible row, not per
@@ -112,8 +109,8 @@ extension ContentView {
             matchSnippet: isSearching ? searchMatchSnippets[sessionId] : nil,
             isRegeneratingTitle: regeneratingTitleSessionId == sessionId,
             inFolder: group.folderId != nil,
-            isLastInFolder: group.isLastMemberRow(sessionId),
-            menuActions: menuActions
+            menuActions: menuActions,
+            isHighlighted: novaDestination == .home && isSessionHighlighted(sessionId)
         )
     }
 
@@ -126,7 +123,7 @@ extension ContentView {
         let menuSid = Self.isNewSessionId(session.id) ? newSessionRealId : session.id
         return SessionSplitRow(
             session: session,
-            isHighlighted: isSessionHighlighted(session.id),
+            isHighlighted: novaDestination == .home && isSessionHighlighted(session.id),
             isActive: sessionIsRunning(session.id),
             isSuspended: sidebarConcurrencyManager.isSuspended(session.id),
             highlightQuery: isSearching ? searchQuery : nil,
@@ -142,30 +139,37 @@ extension ContentView {
     /// [T-search-folder-pages] "Show N more" at the foot of a search-expanded
     /// folder whose matches exceed the pages shown. It is the card's bottom
     /// segment, styled like a member row's subtitle line; each tap adds a page.
+    @ViewBuilder
     private func searchFolderShowMoreRow(_ group: SidebarGroup) -> some View {
-        Button {
+        let row = Button {
             guard let fid = group.folderId else { return }
             withAnimation(.easeInOut(duration: 0.2)) {
                 searchFolderPages[fid, default: 1] += 1
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
+                    .accessibilityHidden(true)
                 Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(CodyTypography.bodyMedium.weight(.medium))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Color.accentColor)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .foregroundStyle(CodyColors.textAccent)
+            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+            .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
-        .listRowBackground(FolderMemberRowBackground(isLast: true))
         .modifier(SelectionDisabledIfAvailable())
+
+        if isWideLayout {
+            row.listRowBackground(FolderMemberRowBackground(isLast: true))
+        } else {
+            row.listRowBackground(Color.clear)
+        }
     }
 
     static let searchFolderPageSize = 20
@@ -188,7 +192,7 @@ extension ContentView {
     private func erasedFolderSectionHeader(_ group: SidebarGroup,
                                            scrollProxy: ScrollViewProxy?) -> AnyView {
         AnyView(
-            folderSectionHeader(group, scrollProxy: scrollProxy)
+            folderSectionHeader(group, scrollProxy: scrollProxy, frameless: true)
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -202,13 +206,87 @@ extension ContentView {
     }
     }
 
-    /// The list itself. Split from `stackList` so the outer chrome chain
-    /// (`safeAreaInset` → `ignoresSafeArea` → `navigationBarTitleDisplayMode` →
-    /// `toolbar`) is instantiated separately from the list's own generic tree
-    /// rather than wrapping it.
+    private func novaHistoryHeader(_ title: LocalizedStringKey, topPadding: CGFloat = 0) -> some View {
+        Text(title)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(CodyColors.textSecondary)
+            .padding(.top, topPadding)
+            .padding(.bottom, 6)
+            .frame(maxWidth: .infinity, minHeight: 36 + topPadding, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .modifier(SelectionDisabledIfAvailable())
+    }
+
+    @ViewBuilder
+    private func novaPinnedSections(_ groups: [SidebarGroup], scrollProxy: ScrollViewProxy) -> some View {
+        let pinnedFolders = groups.filter(\.isFolderPinned)
+        let pinnedFolderIds = Set(pinnedFolders.compactMap(\.folderId))
+        let pinnedChats = sessions.filter { session in
+            guard session.isPinned else { return false }
+            if let folderId = session.folderId, pinnedFolderIds.contains(folderId) {
+                return false
+            }
+            return true
+        }.sorted {
+            if $0.updatedAt != $1.updatedAt { return $0.updatedAt > $1.updatedAt }
+            return ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast)
+        }
+        let pinCount = pinnedFolders.count + pinnedChats.count
+        if pinCount > 0 {
+            let limit = showsAllNovaPins ? pinCount : 3
+            let pinnedGroup = SidebarGroup(
+                label: "Pinned",
+                ids: pinnedChats.prefix(max(0, limit - pinnedFolders.count)).map(\.id)
+            )
+            novaHistoryHeader("Pinned", topPadding: 26)
+            ForEach(pinnedFolders.prefix(limit)) { group in
+                Section {
+                    erasedFolderSectionHeader(group, scrollProxy: scrollProxy)
+                    ForEach(group.ids, id: \.self) { sessionId in
+                        stackRow(sessionId, group: group)
+                    }
+                }
+            }
+            ForEach(pinnedGroup.ids, id: \.self) { sessionId in
+                stackRow(sessionId, group: pinnedGroup)
+            }
+            if pinCount > 3 {
+                Button {
+                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+                        showsAllNovaPins.toggle()
+                        offscreenFolderHeaderIds.removeAll()
+                    }
+                } label: {
+                    HStack(spacing: 14) {
+                        CodyIconView(showsAllNovaPins ? .chevronUp : .chevronDown, size: 15)
+                            .accessibilityHidden(true)
+                        if showsAllNovaPins {
+                            Text("Show less")
+                        } else {
+                            Text("Show all")
+                        }
+                    }
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    /// The erased boundary keeps the list's generic type out of the drawer.
     private func stackListBody(scrollProxy: ScrollViewProxy) -> AnyView {
         AnyView(
         List {
+            novaDrawerPrimaryNavRows
             // [T-ios-session-list-equatable-jank] id-list projection — see splitList.
             // [T-home-list-perf-diag] Times the grouping and opens a pass
             // for the row lookups that follow; see HomeListPerf.
@@ -224,17 +302,20 @@ extension ContentView {
             #if DEBUG
             let _ = SidebarIdentityTracer.note(groups, site: "sidebar")
             #endif
-            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+            let showPinnedSection = !isSelecting && !isSearching
+            if showPinnedSection { novaPinnedSections(groups, scrollProxy: scrollProxy) }
+            let chatGroups = showPinnedSection ? groups.filter { group in
+                !group.isFolderPinned && (group.folderId != nil || group.label != "Pinned")
+            } : groups
+            if !isSelecting {
+                if isSearching {
+                    novaHistoryHeader("Search Results")
+                } else if !chatGroups.isEmpty || !remoteDeviceSessions.isEmpty {
+                    novaHistoryHeader("Chats", topPadding: 26)
+                }
+            }
+            ForEach(Array(chatGroups.enumerated()), id: \.element.id) { index, group in
                 Section {
-                    // Folder card as the section's FIRST ROW, not its header:
-                    // plain-List headers carry platform-specific chrome
-                    // (spacing/padding differ between iPhone, iPad sidebar and
-                    // Catalyst), which visibly detached the card from its
-                    // member rows on iPad/macOS. Row-to-row adjacency is a
-                    // guaranteed 0pt on every platform, so the container
-                    // segments actually weld. (Cost: the card no longer pins
-                    // while its members scroll — acceptable, accordion keeps
-                    // sections short.)
                     if group.folderId != nil, !isSelecting {
                         erasedFolderSectionHeader(group, scrollProxy: scrollProxy)
                     }
@@ -250,6 +331,8 @@ extension ContentView {
                             selectableRow(sessionForRow(sessionId) ?? .missingRowPlaceholder(sessionId))
                                 .id("select-\(sessionId)")
                                 .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
                         }
                     } else {
                         ForEach(group.ids, id: \.self) { sessionId in
@@ -264,19 +347,17 @@ extension ContentView {
                     // ROW (above); the header slot serves the date buckets,
                     // the select-mode select-all, and — on the first folder
                     // group only — the "Groups" divider label.
-                    if group.folderId == nil || isSelecting {
+                    if isSelecting {
                         sectionHeader(index: index, group: group)
-                    } else if group.showsGroupsHeader {
-                        Text("Groups")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(UIColor.secondaryLabel))
-                            .textCase(nil)
                     }
                 }
             }
-
+            if !isSelecting { remoteDeviceSessionSections }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .environment(\.defaultMinListRowHeight, 0)
         #if DEBUG
         // TEMPORARY scroll-phase markers to bracket the jitter window in the
         // log. Pair with the [ROWH] probe: a [ROWH] line appearing during
@@ -284,23 +365,25 @@ extension ContentView {
         // the visible jump. Remove with the probe. (iOS 18+ only.)
         .modifier(ScrollPhaseProbe())
         #endif
-        .opacity(didInitialLoad ? 1 : 0)
-        .overlay { if didInitialLoad, filteredSessions.isEmpty, !isSearching { emptyState } }
+        .overlay {
+            if didInitialLoad, isSearching, filteredSessions.isEmpty, searchMatchedFolderIds.isEmpty,
+               searchMatchedIds != nil, !hasMatchingRemoteSessions {
+                Text("No matching chats")
+                    .font(CodyTypography.bodyMedium)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
-            else if !hidesFABForOnboarding(listIsEmpty: filteredSessions.isEmpty) { fabRow }
         }
-        // [T-home-fab-keyboard-inset] Mirror of the voice panel's structural
-        // immunity (604a9947 / T-voice-bg-fg-gap): with the inline search bar
-        // closed, nothing down here accepts text — any keyboard inset reaching
-        // this list is a stale/zombie one (stranded responder, interrupted
-        // bg-snapshot dismiss) and must not push the New/Search FABs up. With
-        // the search bar open its TextField legitimately rises with the
-        // keyboard, so normal avoidance is restored.
-        .ignoresSafeArea(.keyboard, edges: showSearchBar ? [] : .bottom)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { sidebarToolbarContent }
+        .onChange(of: scrollToId) { id in
+            if let id {
+                scrollProxy.scrollTo("select-\(id)", anchor: .center)
+                scrollToId = nil
+            }
+        }
         )
     }
 
@@ -308,7 +391,7 @@ extension ContentView {
     /// ScrollViewReader: same mini-bar jump wiring as stackList.
     private var splitList: some View {
         ScrollViewReader { scrollProxy in
-        List(selection: $selectedSessionId) {
+        List(selection: splitSessionSelection) {
             // [T-ios-session-list-equatable-jank] Diff a (label, ids) projection
             // so SwiftUI compares a [String] id list, not a [ChatSession] value
             // array. Rows resolve the model via displaySessionsById.
@@ -362,26 +445,27 @@ extension ContentView {
                         sectionHeader(index: index, group: group)
                     } else if group.showsGroupsHeader {
                         Text("Groups")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(UIColor.secondaryLabel))
-                            .textCase(nil)
+                            .modifier(SidebarSectionHeaderStyle())
                     }
                 }
             }
+            if !isSelecting { remoteDeviceSessionSections }
 
         }
-        .listStyle(.plain)
+        .modifier(SidebarListCanvas())
         .navigationSplitViewColumnWidth(min: 340, ideal: 380, max: 500)
         // [T-macos27-liquid-glass-navbar] See MacOS27GlassWorkaround. Applied to
         // the Mac sidebar List only; the iPhone compact list (the other branch
         // of sessionList) is unaffected and does not get it.
         .modifier(MacOS27OpaqueNavigationBar(background: Material.bar))
         .opacity(didInitialLoad ? 1 : 0)
-        .overlay { if didInitialLoad, displaySessions.isEmpty, !isSearching { emptyState } }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !isSelecting { novaSplitDestinations }
+        }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
-            else if !hidesFABForOnboarding(listIsEmpty: displaySessions.isEmpty) { fabRow }
+            else { sidebarFABInset }
         }
         // [T-home-fab-keyboard-inset] Same structural immunity as the compact
         // list above — see that call site for the full rationale. On iPad the

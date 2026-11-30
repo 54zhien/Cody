@@ -194,6 +194,11 @@ struct ChatFolder: Identifiable, Codable, Hashable {
     }
 }
 
+struct SessionMenuExcerpt: Sendable {
+    let isUser: Bool
+    let text: String
+}
+
 /// Role for a raw message turn.
 enum MessageRole: String, Codable {
     case user

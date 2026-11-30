@@ -24,8 +24,10 @@ struct BridgedAssistantFooterV3: View {
     var maxWidth: CGFloat
     /// [T-retry-log-sheet] Which conversation's retry log the marker reads.
     var retryLogKey: String
+    var onBranch: (@MainActor () async -> Void)?
     @ObservedObject private var retryLog = RetryLogStore.shared
     @State private var showRetryLog = false
+    @State private var isBranching = false
     /// [T-in-chat-search] Highlights for the error line; "Search in Chat".
     @Environment(\.chatSearchHighlights) private var searchHighlights
 
@@ -46,11 +48,13 @@ struct BridgedAssistantFooterV3: View {
         let showError = message.error != nil
         let showResume = bridge.canResume && message.error == nil
         let showUsageRow = bridge.showUsage
-        return showTyping || showError || showResume || showUsageRow
+        return showTyping || showError || showResume || showUsageRow || bridge.showsReplyActions
     }
 
+    nonisolated static let replyActionsHeight = CodyControlHeight.standard + 2 * CodySpacing.xxs
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: CodySpacing.sm) {
             // Typing indicator — "request out, nothing back yet", evaluated per
             // ROUND. See `ChatMessage.shouldShowTypingIndicator`.
             if showsTypingIndicator {
@@ -76,12 +80,17 @@ struct BridgedAssistantFooterV3: View {
                 resumeBanner
             }
 
+            if bridge.showsReplyActions {
+                replyActions
+            }
+
             // Token usage
             if bridge.showUsage {
                 HStack(spacing: 6) {
                     if let usage = message.usage {
                         usageCapsule(usage)
                             .opacity(bridge.usageContentVisible ? 1 : 0)
+                            .accessibilityHidden(!bridge.usageContentVisible)
                     }
                     Spacer()
                     // [T-usage-capsule-time] The completion clock sits at the
@@ -98,8 +107,9 @@ struct BridgedAssistantFooterV3: View {
                     if bridge.showUsage, let completedAt = message.completedAt {
                         Text(Self.completedAtFormatter.string(from: completedAt))
                             .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(ChatColors.tertiaryText)
+                            .foregroundStyle(CodyColors.textSecondary)
                             .opacity(bridge.usageContentVisible ? 1 : 0)
+                            .accessibilityHidden(!bridge.usageContentVisible)
                     }
                 }
             }
@@ -107,8 +117,8 @@ struct BridgedAssistantFooterV3: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxWidth: maxWidth > 0 ? maxWidth : nil, alignment: .leading)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, hasFooterContent ? 16 : 0)
-        .padding(.vertical, hasFooterContent ? 2 : 0)
+        .padding(.horizontal, hasFooterContent ? CodyMetrics.Conversation.rowPaddingH : 0)
+        .padding(.vertical, hasFooterContent ? CodySpacing.xxs : 0)
         .environment(\.chatSearchDimmed, message.isCompactedHistory)
         .opacity(message.isCompactedHistory ? 0.5 : 1.0)
         .accessibilityIdentifier("assistantFooter")
@@ -122,27 +132,17 @@ struct BridgedAssistantFooterV3: View {
                     RetryLogSheet(key: retryLogKey)
                 }
                 .contextMenu {
-                    Button {
-                        let text = message.blocks
-                            .filter { if case .text = $0.kind { return true }; return false }
-                            .map(\.content).joined(separator: "\n\n")
-                        UIPasteboard.general.string = text
-                    } label: {
+                    Button(action: copyReply) {
                         Label(AppLocalized("Copy All"), systemImage: "doc.on.doc")
                     }
-                    Button {
-                        let text = message.blocks
-                            .filter { if case .text = $0.kind { return true }; return false }
-                            .map(\.content).joined(separator: "\n\n")
-                        UIPasteboard.general.string = text
-                    } label: {
+                    Button(action: copyReply) {
                         Label(AppLocalized("Copy as Markdown"), systemImage: "text.quote")
                     }
                     if let onReadAloud = bridge.onReadAloud {
                         Button {
                             onReadAloud()
                         } label: {
-                            Label(AppLocalized("Read from Start"), systemImage: "play.circle")
+                            Label(AppLocalized("Read from Start"), image: CodyIcon.playCircle.rawValue)
                         }
                         // Greyed out while streaming so it can't clash with the
                         // live streaming TTS of the same reply.
@@ -168,7 +168,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onForceSync()
                         } label: {
-                            Label(AppLocalized("Force Sync"), systemImage: "arrow.triangle.2.circlepath.icloud")
+                            Label(AppLocalized("Force Sync"), image: CodyIcon.cloudSync.rawValue)
                         }
                     }
                     if let onCompact = bridge.onCompact {
@@ -187,6 +187,45 @@ struct BridgedAssistantFooterV3: View {
                         .map(\.content).joined(separator: "\n\n"))
                 }
         }
+    }
+
+    private var replyActions: some View {
+        HStack(spacing: 0) {
+            replyAction("Copy reply", icon: "doc.on.doc", action: copyReply)
+            if let onRetry = bridge.onRetry {
+                replyAction("Regenerate reply", icon: "arrow.clockwise", action: onRetry)
+            }
+            if let onReadAloud = bridge.onReadAloud {
+                replyAction("Read aloud", icon: "speaker.wave.2", action: onReadAloud)
+            }
+            if let onBranch, bridge.onRetry != nil, !bridge.canResume {
+                replyAction("Branch Chat", icon: "arrow.branch") {
+                    isBranching = true
+                    Task {
+                        await onBranch()
+                        isBranching = false
+                    }
+                }
+                .disabled(isBranching)
+            }
+        }
+    }
+
+    private func copyReply() {
+        UIPasteboard.general.string = message.blocks
+            .filter { if case .text = $0.kind { return true }; return false }
+            .map(\.content).joined(separator: "\n\n")
+    }
+
+    private func replyAction(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            CodyIconView(systemName: icon, size: 21, fallbackWeight: .medium)
+                .foregroundStyle(CodyColors.iconSecondary)
+                .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(CodyPressableButtonStyle())
+        .accessibilityLabel(Text(title))
     }
 
     // MARK: - Footer sub-views
@@ -269,12 +308,12 @@ struct BridgedAssistantFooterV3: View {
     @ViewBuilder
     private func usageCapsule(_ usage: TokenUsage) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "speedometer").font(.system(size: 9))
+            CodyIconView(.speedometer, size: 10)
             Text(usageSummary(usage)).font(.system(size: 10, design: .monospaced))
         }
-        .foregroundStyle(ChatColors.tertiaryText)
+        .foregroundStyle(CodyColors.textSecondary)
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(ChatColors.userBubble.opacity(0.6)).clipShape(Capsule())
+        .background(CodyColors.bgUserBubble).clipShape(Capsule())
         .transition(.opacity.combined(with: .scale(scale: 0.8)))
     }
 

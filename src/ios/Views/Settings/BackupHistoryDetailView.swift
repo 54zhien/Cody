@@ -91,7 +91,7 @@ struct BackupHistoryDetailView: View {
             Button(role: .destructive) {
                 BackupRunController.shared.stop()
             } label: {
-                Label("Stop Backup", systemImage: "stop.circle")
+                Label("Stop Backup", image: CodyIcon.stopCircle.rawValue)
             }
 
             // Opt-in, default OFF, and per-run rather than a stored setting —

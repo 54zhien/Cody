@@ -62,6 +62,11 @@ final class CodeBlockAttachment: NSTextAttachment {
     static let topMargin: CGFloat = 6
     static let bottomMargin: CGFloat = 4
 
+    private static let headerHeight = CodyMetrics.Conversation.codeHeaderMinHeight
+    private static let bottomPadding = CodySpacing.sm
+    private static let maxCodeHeight = 400 - headerHeight - bottomPadding
+    private var languageTitle: String { language?.lowercased() ?? "text" }
+
     /// Associated-object key retaining the copy-tap gesture target
     /// for the button's lifetime (see makeView).
     static var copyTapHandlerKey: UInt8 = 0
@@ -109,12 +114,8 @@ final class CodeBlockAttachment: NSTextAttachment {
 
     override func attachmentBounds(for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint, characterIndex charIndex: Int) -> CGRect {
         let width = lineFrag.width
-        let topOffset: CGFloat = (language != nil && !language!.isEmpty) ? 28 : 12
-        let contentHeight = measureCodeHeight()
-        let bottomPadding: CGFloat = 12
-        let maxCodeHeight: CGFloat = 400 - topOffset - bottomPadding
-        let scrollHeight = min(contentHeight, maxCodeHeight)
-        let totalHeight = topOffset + scrollHeight + bottomPadding
+        let scrollHeight = min(measureCodeHeight(), Self.maxCodeHeight)
+        let totalHeight = Self.headerHeight + scrollHeight + Self.bottomPadding
         let height = totalHeight + Self.topMargin + Self.bottomMargin
         return CGRect(x: 0, y: 0, width: width, height: height)
     }
@@ -175,23 +176,27 @@ final class CodeBlockAttachment: NSTextAttachment {
         let inset = leftInset
         let contentWidth = width - inset
 
-        let container = UIView()
+        let container = CodeBlockSurface(frame: .zero)
         container.backgroundColor = theme.codeBlockBackground
         container.layer.cornerRadius = theme.codeBlockCornerRadius
+        container.layer.cornerCurve = .continuous
         container.clipsToBounds = true
 
-        var topOffset: CGFloat = 12
+        let copyWidth = CodyControlHeight.standard
+        let langLabel = UILabel()
+        langLabel.text = languageTitle
+        langLabel.font = .systemFont(ofSize: CodySpacing.md, weight: .medium)
+        langLabel.textColor = CodyUIColors.textSecondary
+        langLabel.frame = CGRect(x: CodySpacing.md, y: 0,
+                                 width: max(0, contentWidth - copyWidth - CodySpacing.md),
+                                 height: Self.headerHeight)
+        container.addSubview(langLabel)
 
-        // Language label
-        if let language, !language.isEmpty {
-            let langLabel = UILabel()
-            langLabel.text = language.lowercased()
-            langLabel.font = .systemFont(ofSize: 11, weight: .medium)
-            langLabel.textColor = .white.withAlphaComponent(0.4)
-            langLabel.frame = CGRect(x: 12, y: 8, width: contentWidth - 60, height: 16)
-            container.addSubview(langLabel)
-            topOffset = 28
-        }
+        let divider = UIView(frame: CGRect(x: 0, y: Self.headerHeight - CodySpacing.px,
+                                           width: contentWidth, height: CodySpacing.px))
+        divider.backgroundColor = CodyUIColors.borderLight
+        divider.isUserInteractionEnabled = false
+        container.addSubview(divider)
 
         // Scrollable code area (own the pan gesture here for reliable horizontal scroll)
         let scrollView = UIScrollView()
@@ -229,11 +234,12 @@ final class CodeBlockAttachment: NSTextAttachment {
         let codeStyle = NSMutableParagraphStyle()
         codeStyle.lineSpacing = 4
         codeStyle.lineBreakMode = .byClipping
-        let codeAttr = NSAttributedString(string: code, attributes: [
-            .font: theme.codeBlockFont,
-            .foregroundColor: theme.codeBlockTextColor,
-            .paragraphStyle: codeStyle,
-        ])
+        let codeAttr = CodySyntaxHighlighter.highlight(
+            code: code,
+            language: language,
+            font: theme.codeBlockFont,
+            paragraphStyle: codeStyle
+        )
         codeTextView.attributedText = codeAttr
 
         // Measure content size (unconstrained width)
@@ -242,11 +248,9 @@ final class CodeBlockAttachment: NSTextAttachment {
         let fittingWidth = fitting.width
         codeTextView.frame = CGRect(x: 0, y: 0, width: fittingWidth, height: contentHeight)
 
-        let maxCodeHeight: CGFloat = 400 - topOffset - 12
-        let scrollHeight = min(contentHeight, maxCodeHeight)
-        let bottomPadding: CGFloat = 12
-        scrollView.frame = CGRect(x: 0, y: topOffset, width: contentWidth, height: scrollHeight + bottomPadding)
-        scrollView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: bottomPadding, right: 0)
+        let scrollHeight = min(contentHeight, Self.maxCodeHeight)
+        scrollView.frame = CGRect(x: 0, y: Self.headerHeight, width: contentWidth, height: scrollHeight + Self.bottomPadding)
+        scrollView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: Self.bottomPadding, right: 0)
         scrollView.scrollIndicatorInsets = .zero
         scrollView.addSubview(codeTextView)
         scrollView.contentSize = CGSize(width: fittingWidth, height: contentHeight)
@@ -263,15 +267,25 @@ final class CodeBlockAttachment: NSTextAttachment {
 
         container.addSubview(scrollView)
 
-        let totalHeight = topOffset + scrollHeight + bottomPadding
+        let totalHeight = Self.headerHeight + scrollHeight + Self.bottomPadding
         container.frame = CGRect(x: inset, y: 0, width: contentWidth, height: totalHeight)
 
         // Copy button — 44x44 hit area per Apple HIG, icon stays small visually
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 9, weight: .medium)
+        let iconConfig = UIImage.SymbolConfiguration(pointSize: CodySpacing.mdPlus, weight: .medium)
         let copyButton = UIButton(type: .system)
         copyButton.setImage(UIImage(systemName: "doc.on.doc", withConfiguration: iconConfig), for: .normal)
-        copyButton.tintColor = .white.withAlphaComponent(0.5)
-        copyButton.frame = CGRect(x: contentWidth - 44, y: 0, width: 44, height: 44)
+        copyButton.tintColor = CodyUIColors.iconSecondary
+        copyButton.frame = CGRect(x: contentWidth - copyWidth, y: 0, width: copyWidth, height: copyWidth)
+        copyButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: copyWidth - Self.headerHeight, right: 0)
+        copyButton.accessibilityLabel = AppLocalized("Copy")
+        let pillSize = CGSize(width: CodySpacing.xxxl, height: CodySpacing.xxl)
+        let pill = UIView(frame: CGRect(x: (copyWidth - pillSize.width) / 2,
+                                        y: (Self.headerHeight - pillSize.height) / 2,
+                                        width: pillSize.width, height: pillSize.height))
+        pill.backgroundColor = CodyUIColors.interactiveSecondaryBg
+        pill.layer.cornerRadius = pillSize.height / 2
+        pill.isUserInteractionEnabled = false
+        copyButton.insertSubview(pill, at: 0)
         let debounce = CopyDebounce()
         let performCopy: () -> Void = { [weak codeTextView, weak copyButton] in
             // [T-ios17-codeblock-copy-dead] Double-fire guard: on versions
@@ -285,10 +299,10 @@ final class CodeBlockAttachment: NSTextAttachment {
             // content, even after updateExistingView replaced the attributed text.
             UIPasteboard.general.string = codeTextView?.text
             copyButton?.setImage(UIImage(systemName: "checkmark", withConfiguration: iconConfig), for: .normal)
-            copyButton?.tintColor = .systemGreen
+            copyButton?.tintColor = CodyCategoryTint.green.uiColor
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 copyButton?.setImage(UIImage(systemName: "doc.on.doc", withConfiguration: iconConfig), for: .normal)
-                copyButton?.tintColor = .white.withAlphaComponent(0.5)
+                copyButton?.tintColor = CodyUIColors.iconSecondary
             }
         }
         copyButton.addAction(UIAction { _ in performCopy() }, for: .touchUpInside)
@@ -330,15 +344,17 @@ final class CodeBlockAttachment: NSTextAttachment {
         guard let container = wrapper.subviews.first else { return }
         guard let scrollView = container.subviews.first(where: { $0 is UIScrollView }) as? UIScrollView else { return }
         guard let codeTextView = scrollView.subviews.first(where: { $0 is UITextView }) as? UITextView else { return }
+        (container.subviews.first as? UILabel)?.text = languageTitle
 
         let codeStyle = NSMutableParagraphStyle()
         codeStyle.lineSpacing = 4
         codeStyle.lineBreakMode = .byClipping
-        let codeAttr = NSAttributedString(string: code, attributes: [
-            .font: theme.codeBlockFont,
-            .foregroundColor: theme.codeBlockTextColor,
-            .paragraphStyle: codeStyle,
-        ])
+        let codeAttr = CodySyntaxHighlighter.highlight(
+            code: code,
+            language: language,
+            font: theme.codeBlockFont,
+            paragraphStyle: codeStyle
+        )
         codeTextView.attributedText = codeAttr
 
         let fitting = codeTextView.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
@@ -346,12 +362,10 @@ final class CodeBlockAttachment: NSTextAttachment {
         scrollView.contentSize = fitting
 
         // Recalculate heights to match attachmentBounds logic
-        let topOffset: CGFloat = (language != nil && !language!.isEmpty) ? 28 : 12
-        let maxCodeHeight: CGFloat = 400 - topOffset - 12
-        let scrollHeight = min(fitting.height, maxCodeHeight)
-        let bottomPadding: CGFloat = 12
-        let newScrollFrame = CGRect(x: 0, y: topOffset, width: container.frame.width, height: scrollHeight + bottomPadding)
-        let totalHeight = topOffset + scrollHeight + bottomPadding
+        let scrollHeight = min(fitting.height, Self.maxCodeHeight)
+        let newScrollFrame = CGRect(x: 0, y: Self.headerHeight, width: container.frame.width,
+                                    height: scrollHeight + Self.bottomPadding)
+        let totalHeight = Self.headerHeight + scrollHeight + Self.bottomPadding
 
         // [CodeBlockGrow] Animate the visible code-frame growing taller as more
         // lines stream in, instead of snapping. The wrapper's LOGICAL height is
@@ -375,7 +389,7 @@ final class CodeBlockAttachment: NSTextAttachment {
             scrollView.frame = newScrollFrame
             container.frame.size.height = totalHeight
         }
-        if heightGrew {
+        if heightGrew && !UIAccessibility.isReduceMotionEnabled {
             UIView.animate(withDuration: 0.20,
                            delay: 0,
                            options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState],
@@ -388,6 +402,174 @@ final class CodeBlockAttachment: NSTextAttachment {
         let bottomY = scrollView.contentSize.height - scrollView.bounds.height
         if bottomY > 0 {
             scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x, y: bottomY)
+        }
+    }
+}
+
+private final class CodeBlockSurface: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        layer.borderWidth = CodySpacing.px
+        if #available(iOS 17.0, *) {
+            registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) {
+                (view: CodeBlockSurface, _: UITraitCollection) in view.updateBorderColor()
+            }
+        }
+        updateBorderColor()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateBorderColor()
+    }
+
+    @available(iOS, introduced: 8.0, deprecated: 17.0)
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #unavailable(iOS 17.0), traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updateBorderColor()
+        }
+    }
+
+    private func updateBorderColor() {
+        layer.borderColor = CodyUIColors.borderLight.resolvedColor(with: traitCollection).cgColor
+    }
+}
+
+// MARK: - Lightweight Syntax Highlighter (GitHub Light / One Dark palette)
+
+/// Fast, bounded token highlighter using `CodySyntaxColors` (dynamic Light/Dark UIColors)
+/// so fenced code blocks render full syntax coloring with zero layout overhead and instant theme updates.
+private enum CodySyntaxHighlighter {
+    private static let maxHighlightUTF16Length = 40_000
+
+    private static let cache: NSCache<NSString, NSAttributedString> = {
+        let c = NSCache<NSString, NSAttributedString>()
+        c.countLimit = 64
+        return c
+    }()
+
+    private static let numberRegex = try! NSRegularExpression(
+        pattern: #"\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?\d+)?)\b"#
+    )
+    private static let typeRegex = try! NSRegularExpression(
+        pattern: #"\b[A-Z][A-Za-z0-9_]*\b"#
+    )
+    private static let functionRegex = try! NSRegularExpression(
+        pattern: #"\b([a-z_][A-Za-z0-9_]*)\s*(?=\()"#
+    )
+    private static let metaRegex = try! NSRegularExpression(
+        pattern: #"(?:@[A-Za-z_][A-Za-z0-9_]*|^\s*#[A-Za-z_][A-Za-z0-9_]*)"#,
+        options: [.anchorsMatchLines]
+    )
+    private static let keywordRegex = try! NSRegularExpression(
+        pattern: #"\b(?:func|let|var|struct|class|enum|protocol|extension|import|return|if|else|guard|switch|case|default|for|while|repeat|break|continue|in|where|try|catch|throw|throws|async|await|actor|public|private|fileprivate|internal|open|static|final|override|mutating|weak|unowned|lazy|init|deinit|self|Self|super|nil|true|false|as|is|some|any|def|lambda|yield|pass|None|True|False|and|or|not|with|raise|except|finally|elif|from|global|nonlocal|const|function|export|new|this|typeof|instanceof|void|null|undefined|interface|type|readonly|implements|extends|package|fn|pub|mut|impl|trait|match|loop|mod|use|crate|ref|move|go|defer|chan|select|range|map|int|float|double|bool|char|auto|template|typename|namespace|using|nullptr|virtual|inline|extern|sizeof|SELECT|FROM|WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|ON|GROUP|BY|ORDER|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|ALTER|DROP|AS|AND|OR|NOT|NULL|DISTINCT|CASE|WHEN|THEN|ELSE|END|fi|then|elif|done|esac|local|echo)\b"#
+    )
+    private static let stringRegex = try! NSRegularExpression(
+        pattern: #"(?:\"\"\"[\s\S]*?\"\"\"|'''[\s\S]*?'''|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)"#
+    )
+    private static let slashCommentRegex = try! NSRegularExpression(
+        pattern: #"(?://[^\n]*|/\*[\s\S]*?\*/)"#
+    )
+    private static let hashCommentRegex = try! NSRegularExpression(
+        pattern: #"#[^\n]*"#
+    )
+    private static let dashCommentRegex = try! NSRegularExpression(
+        pattern: #"--[^\n]*"#
+    )
+    private static let jsonKeyRegex = try! NSRegularExpression(
+        pattern: #"\"(?:\\.|[^\"\\\n])*\"(?=\s*:)"#
+    )
+    private static let diffAddRegex = try! NSRegularExpression(
+        pattern: #"^\+[^\n]*"#,
+        options: [.anchorsMatchLines]
+    )
+    private static let diffDelRegex = try! NSRegularExpression(
+        pattern: #"^-[^\n]*"#,
+        options: [.anchorsMatchLines]
+    )
+    private static let diffHunkRegex = try! NSRegularExpression(
+        pattern: #"^@@[^\n]*"#,
+        options: [.anchorsMatchLines]
+    )
+
+    static func highlight(
+        code: String,
+        language: String?,
+        font: UIFont,
+        paragraphStyle: NSParagraphStyle
+    ) -> NSAttributedString {
+        let lang = (language ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let baseAttrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: CodySyntaxColors.defaultText,
+            .paragraphStyle: paragraphStyle,
+        ]
+        let utf16Len = code.utf16.count
+        guard utf16Len > 0, utf16Len <= maxHighlightUTF16Length,
+              lang != "text", lang != "txt", lang != "plain", lang != "plaintext" else {
+            return NSAttributedString(string: code, attributes: baseAttrs)
+        }
+
+        let key = "\(code.hashValue):\(utf16Len):\(lang):\(Int((font.pointSize * 10).rounded()))" as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+
+        let result = NSMutableAttributedString(string: code, attributes: baseAttrs)
+        let fullRange = NSRange(location: 0, length: utf16Len)
+
+        if lang == "diff" || lang == "patch" {
+            paint(diffAddRegex, color: CodySyntaxColors.addition, in: code, range: fullRange, target: result)
+            paint(diffDelRegex, color: CodySyntaxColors.deletion, in: code, range: fullRange, target: result)
+            paint(diffHunkRegex, color: CodySyntaxColors.meta, in: code, range: fullRange, target: result)
+        } else if lang == "json" || lang == "jsonc" {
+            paint(numberRegex, color: CodySyntaxColors.number, in: code, range: fullRange, target: result)
+            paint(keywordRegex, color: CodySyntaxColors.keyword, in: code, range: fullRange, target: result)
+            paint(stringRegex, color: CodySyntaxColors.string, in: code, range: fullRange, target: result)
+            paint(jsonKeyRegex, color: CodySyntaxColors.attribute, in: code, range: fullRange, target: result)
+            paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+        } else {
+            paint(typeRegex, color: CodySyntaxColors.type, in: code, range: fullRange, target: result)
+            paint(functionRegex, group: 1, color: CodySyntaxColors.function, in: code, range: fullRange, target: result)
+            paint(numberRegex, color: CodySyntaxColors.number, in: code, range: fullRange, target: result)
+            paint(metaRegex, color: CodySyntaxColors.meta, in: code, range: fullRange, target: result)
+            paint(keywordRegex, color: CodySyntaxColors.keyword, in: code, range: fullRange, target: result)
+            paint(stringRegex, color: CodySyntaxColors.string, in: code, range: fullRange, target: result)
+
+            let usesHashComments = ["py", "python", "sh", "bash", "zsh", "shell", "yaml", "yml", "toml", "rb", "ruby", "r", "dockerfile", "makefile", "perl"].contains(lang)
+            let usesDashComments = ["sql", "lua", "haskell", "hs"].contains(lang)
+            if usesHashComments {
+                paint(hashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+            } else if usesDashComments {
+                paint(dashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+                paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+            } else {
+                paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+            }
+        }
+
+        let frozen = NSAttributedString(attributedString: result)
+        cache.setObject(frozen, forKey: key)
+        return frozen
+    }
+
+    private static func paint(
+        _ regex: NSRegularExpression,
+        group: Int = 0,
+        color: UIColor,
+        in source: String,
+        range: NSRange,
+        target: NSMutableAttributedString
+    ) {
+        regex.enumerateMatches(in: source, options: [], range: range) { match, _, _ in
+            guard let match, group < match.numberOfRanges else { return }
+            let r = match.range(at: group)
+            guard r.location != NSNotFound, r.length > 0 else { return }
+            target.addAttribute(.foregroundColor, value: color, range: r)
         }
     }
 }

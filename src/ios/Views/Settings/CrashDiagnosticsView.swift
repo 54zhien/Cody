@@ -139,20 +139,26 @@ struct CrashDiagnosticsView: View {
     @State private var exportError: String?
 
     var body: some View {
-        List {
-            Section {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection(footer: "A zip of the breadcrumbs, crash contexts, MetricKit reports and the last 2 MB of the log. Keys, tokens, URL parameters, e-mail addresses and request bodies are removed first.") {
                 Button {
                     export()
                 } label: {
-                    HStack {
+                    HStack(spacing: CodySpacing.sm) {
                         Label("Export Diagnostics", systemImage: "square.and.arrow.up")
-                        Spacer()
-                        if exporting { ProgressView() }
+                            .font(CodyTypography.titleMedium)
+                        if exporting {
+                            ProgressView()
+                                .tint(CodyColors.interactivePrimaryLabel)
+                                .accessibilityHidden(true)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
                 .disabled(exporting)
-            } footer: {
-                Text("A zip of the breadcrumbs, crash contexts, MetricKit reports and the last 2 MB of the log. Keys, tokens, URL parameters, e-mail addresses and request bodies are removed first.")
+                .padding(.vertical, CodySpacing.xs)
+                .settingsNovaControlRow()
             }
             section("Earlier Runs", kinds: [.breadcrumbs])
             section("Crash Contexts", kinds: [.context])
@@ -175,21 +181,33 @@ struct CrashDiagnosticsView: View {
     @ViewBuilder
     private func section(_ title: LocalizedStringKey, kinds: Set<CrashDiagnostics.Item.Kind>) -> some View {
         let rows = items.filter { kinds.contains($0.kind) }
-        Section(title) {
+        CodySettingsNovaSection(title) {
             if rows.isEmpty {
-                Text("None").foregroundStyle(.secondary)
+                Text("None")
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .settingsNovaControlRow()
             } else {
                 ForEach(rows) { item in
+                    if item.id != rows.first?.id {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                    }
                     NavigationLink {
                         CrashDiagnosticTextView(id: item.id, title: item.title)
                     } label: {
-                        HStack {
-                            Text(item.title).lineLimit(1)
-                            Spacer()
+                        HStack(spacing: CodySpacing.sm) {
+                            Text(verbatim: item.title)
+                                .font(CodyTypography.bodyLarge)
+                                .foregroundStyle(CodyColors.textPrimary)
+                                .lineLimit(1)
+                            Spacer(minLength: CodySpacing.sm)
                             Text(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))
-                                .foregroundStyle(.secondary)
+                                .font(CodyTypography.bodySmall.monospacedDigit())
+                                .foregroundStyle(CodyColors.textSecondary)
+                            SettingsNovaDisclosure()
                         }
+                        .settingsNovaControlRow()
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
                 }
             }
         }
@@ -222,12 +240,17 @@ private struct CrashDiagnosticTextView: View {
 
     var body: some View {
         ScrollView {
-            Text(text)
-                .font(.system(.caption, design: .monospaced))
+            Text(verbatim: text)
+                .font(CodyTypography.code)
+                .foregroundStyle(CodyColors.textPrimary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(CodySpacing.lg)
+                .codySettingsCapsulePill()
+                .padding(.horizontal, CodySpacing.lg)
+                .padding(.vertical, CodySpacing.md)
         }
+        .background(CodyColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task {

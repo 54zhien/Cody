@@ -1,126 +1,250 @@
-//
-//  ContentView+Layout.swift
-//  Cody - home screen (session list, navigation, settings entry)
-//
-//  ContentView, layout: `splitLayout` (NavigationSplitView for iPad / wide
-//  windows), `stackLayout` (NavigationStack for iPhone / narrow windows) and
-//  the split view's `detailView`. `body` picks one by width.
-//
-//  Map of the ContentView files: ContentView/ContentView.swift.
-//
-
 import SwiftUI
 
 private let shareLog = AppLogger(category: "Share")
 private let draftLog = AppLogger(category: "DraftSession")
 
 extension ContentView {
-    // MARK: - Split Layout (iPad / wide window)
-
+    // Apply app font scaling inside each column's hosting boundary.
     var splitLayout: some View {
-        // [T-ios-gh29-font-scale-split-column] App-base font scale for the iPad
-        // split view. `appFontScale()` is environment-based (`.dynamicTypeSize`),
-        // and SwiftUI environment does NOT bridge across NavigationSplitView's
-        // per-column UIHostingController boundaries — applying it on the
-        // container (the previous GH#29 fix) left the column contents unscaled,
-        // which is why the font slider still didn't take effect on iPad/Mac.
-        // Apply it INSIDE each column instead so the modifier lands on the
-        // hosting boundary's inner side and reaches the content. The earlier
-        // session-switch / tap lag is a separate issue (ChatSession Array `==`
-        // in SwiftUI's transaction flush; an A/B test confirmed the font
-        // injection is not its cause), so per-column injection is safe here.
         NavigationSplitView(columnVisibility: $columnVisibility) {
             sessionList(useNavigationLinks: false)
                 .appFontScale()
         } detail: {
-            detailView
-                .appFontScale()
+            novaPageHost { destination in
+                switch destination {
+                case .home: detailView
+                case .more: novaExploreNavigation(isWide: true)
+                case .tool(let tool): novaTool(tool, isWide: true)
+                }
+            }
+            .appFontScale()
         }
     }
 
-    // MARK: - Stack Layout (iPhone / narrow window)
+    private var novaToolScrollEdgeClearance: CGFloat {
+        // Preserve the existing tool-page scroll-edge layout independently of chat.
+        !novaKeyboard.isVisible && !isSelecting && navigationPath.isEmpty
+            ? CodyNovaTabBar.totalClearance : 0
+    }
+
+    private var novaSidebarHasUnread: Bool {
+        let visibleRoute = isWideLayout ? selectedSessionId : currentStackSessionId
+        let activeId = novaDestination == .home ? visibleRoute.flatMap { persistedSessionId(for: $0) } : nil
+        return sidebarBadgeStore.unreadSessionIds.contains { $0 != activeId }
+    }
 
     var stackLayout: some View {
-        NavigationStack(path: $navigationPath) {
-            sessionList(useNavigationLinks: true)
-                .navigationDestination(for: String.self) { id in
-                    // `.id(id)` mirrors detailView (iPad): navigationDestination
-                    // views are identified by stack depth, not path value, so
-                    // replacing the top element in place (menu "New Chat" swaps
-                    // [current] → [draft]) would otherwise reuse the old view's
-                    // @StateObject vm and nothing visibly changes.
-                    if id.hasPrefix("remote:") {
-                        let parts = id.split(separator: ":", maxSplits: 2)
-                        if parts.count == 3 {
-                            AIChatView(sessionId: String(parts[2]), remoteDeviceId: String(parts[1]))
-                                .id(id)
-                        }
-                    } else {
-                        AIChatView(sessionId: Self.isNewSessionId(id) ? nil : id, draftId: Self.isNewSessionId(id) ? id : nil, initialGroupId: Self.extractGroupId(from: id))
-                            .id(id)
-                            .onAppear {
-                                if currentStackSessionId != id {
-                                    currentStackSessionId = id
-                                    // [T-ios-stacknav-transition-attributegraph-race]
-                                    // Keep the outgoing-id tracker in lockstep.
-                                    // This branch fires exactly when the two
-                                    // have DIVERGED — the "swallowed push left
-                                    // currentStackSessionId set to a target
-                                    // that never appeared" case documented on
-                                    // the .moveInputToSession handler — and it
-                                    // mounts a chat WITHOUT a navigationPath
-                                    // change, so the observer that normally
-                                    // maintains previousStackSessionId does not
-                                    // run. Left unsynced, the next real
-                                    // transition would suspend whichever id the
-                                    // last observer pass recorded instead of
-                                    // the vm actually on screen: the wrong vm
-                                    // stalls and the real outgoing one keeps
-                                    // publishing into its teardown.
-                                    previousStackSessionId = id
-                                }
-                                SessionBadgeStore.shared.remove(.unread, for: id)
-                                shareLog.info("🔄SESSION stackNav APPEAR id=\(id)")
-                                HangDetector.mark("chat appear")  // [T-main-stall-marks]
-                            }
-                            .onDisappear {
-                                shareLog.info("🔄SESSION stackNav DISAPPEAR id=\(id)")
-                                HangDetector.mark("chat disappear")  // [T-main-stall-marks]
-                            }
-                    }
-                }
+        CodySidebarDrawer(
+            isOpen: $isNovaDrawerOpen,
+            edgeDragEnabled: !isSelecting && navigationPath.isEmpty
+                && (novaDestination != .more || novaExplorePath.isEmpty),
+            canStartEdgeDrag: { true }
+        ) {
+            novaPageHost { destination in
+                novaDestinationContent(destination)
+                    .accessibilityHidden(isNovaDrawerOpen)
+            }
+        } drawer: {
+            novaDrawer
         }
     }
 
-    // MARK: - Detail View
+    private func novaPageHost<Content: View>(
+        @ViewBuilder content: @escaping (CodyNovaDestination) -> Content
+    ) -> some View {
+        CodyNovaRouteHost(destination: $novaDestination) { destination in
+            content(destination)
+                .environment(\.novaSidebarHasUnread, novaSidebarHasUnread)
+        }
+    }
+
+    @ViewBuilder
+    private func novaDestinationContent(_ destination: CodyNovaDestination) -> some View {
+        switch destination {
+        case .home:
+            NavigationStack(path: $navigationPath) {
+                novaHostedChat(novaActiveSessionId)
+                    .id(novaActiveSessionId)
+                    .navigationDestination(for: String.self) { id in
+                        novaHostedChat(id, isPushed: true)
+                            .id(id)
+                    }
+            }
+        case .more:
+            novaExploreNavigation(isWide: false)
+        case .tool(let tool):
+            NavigationStack { novaTool(tool, isWide: false) }
+        }
+    }
+
+    private func novaHostedChat(_ id: String, isPushed: Bool = false) -> some View {
+        sessionChat(id)
+            .environment(\.isNovaHostedChat, !isPushed)
+            .environment(\.openNovaDrawer, isPushed ? nil : { openNovaDrawer() })
+            .environment(\.novaNewChatAction, { startNewNovaChat() })
+            .onAppear {
+                novaChatAppeared(id, isPushed: isPushed)
+                shareLog.info("🔄SESSION stackNav APPEAR id=\(id)")
+                HangDetector.mark("chat appear")
+            }
+            .onDisappear {
+                shareLog.info("🔄SESSION stackNav DISAPPEAR id=\(id)")
+                HangDetector.mark("chat disappear")
+            }
+    }
+
+    private func novaExploreNavigation(isWide: Bool) -> some View {
+        NavigationStack(path: $novaExplorePath) {
+            NovaExploreView(
+                tabStore: novaTabStore,
+                bottomClearance: novaToolScrollEdgeClearance,
+                isWide: isWide,
+                transitionNamespace: novaExploreTransition,
+                onOpenDrawer: isWide ? { columnVisibility = .all } : openNovaDrawer,
+                onSelectTool: openExploreTool,
+                onOpenSettings: { activeToolSheet = .settings }
+            )
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: CodyNovaPinnedTool.self) { tool in
+                if #available(iOS 18.0, *), !reduceMotion {
+                    novaTool(tool, isWide: isWide)
+                        .navigationTransition(.zoom(sourceID: tool.rawValue, in: novaExploreTransition))
+                } else {
+                    novaTool(tool, isWide: isWide)
+                }
+            }
+        }
+    }
+
+    private func openExploreTool(_ tool: CodyNovaPinnedTool) {
+        switch tool {
+        case .terminal, .browser:
+            selectNovaDestination(.tool(tool))
+        case .alarms where alarmkit_is_usable():
+            selectNovaDestination(.tool(tool))
+        default:
+            novaExplorePath.append(tool)
+        }
+    }
+
+    private func novaTool(_ tool: CodyNovaPinnedTool, isWide: Bool) -> some View {
+        let clearance = novaToolScrollEdgeClearance
+        return Group {
+            if tool == .files {
+                NovaFilesTabView(bottomClearance: clearance)
+            } else {
+                novaToolContent(tool)
+                    .modifier(NovaBottomScrollEdgeHost(clearance: clearance))
+            }
+        }
+        .modifier(NovaDestinationToolbar(onOpenDrawer: isWide ? nil : openNovaDrawer))
+    }
+
+    @ViewBuilder
+    private func novaToolContent(_ tool: CodyNovaPinnedTool) -> some View {
+        switch tool {
+        case .skills: SkillsManagementView()
+        case .mcp: MCPIntegrationsView()
+        case .agentTools: ToolsSettingsView()
+        case .subAgents: HelperSettingsView(showsRunActivity: true)
+        case .soul: SoulSettingsView()
+        case .memory: MemoryManagementView()
+        case .providers: ProviderInstancesView()
+        case .usage: UsageStatsView()
+        case .alarms:
+            Text("Alarms are unavailable on this device.")
+                .font(CodyTypography.bodyMedium)
+                .foregroundStyle(CodyColors.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(CodySpacing.lg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(CodyColors.bgCanvas)
+                .navigationTitle(tool.title)
+        case .files, .terminal, .browser:
+            EmptyView()
+        }
+    }
 
     @ViewBuilder
     private var detailView: some View {
         if let id = selectedSessionId {
-            // Draft sessions always pass nil — the VM creates a real session internally
-            // on first send. The .id() ensures each draft gets its own View lifecycle.
-            let isDraft = Self.isNewSessionId(id)
-            let effectiveId: String? = isDraft ? nil : id
-            AIChatView(sessionId: effectiveId, draftId: isDraft ? id : nil, initialGroupId: Self.extractGroupId(from: id))
+            sessionChat(id)
                 .id(id)
                 .onAppear {
-                    draftLog.info("🔑DRAFT detailView APPEAR id=\(id) effectiveId=\(effectiveId ?? "nil") isDraft=\(isDraft)")
+                    let localId = Self.remoteSessionRoute(id) == nil ? persistedSessionId(for: id) : nil
+                    AIChatViewModel.activeSessionId = localId
+                    if let localId { SessionBadgeStore.shared.remove(.unread, for: localId) }
+                    AlwaysOnController.shared.chatSelectionChanged(to: id)
+                    draftLog.info("🔑DRAFT detailView APPEAR id=\(id) effectiveId=\(localId ?? "nil") isDraft=\(Self.isNewSessionId(id))")
                 }
                 .onDisappear {
                     draftLog.info("🔑DRAFT detailView DISAPPEAR id=\(id)")
                 }
         } else {
-            VStack(spacing: 12) {
-                Image(systemName: "bubble.left.and.bubble.right")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.secondary)
+            VStack(spacing: CodySpacing.md) {
+                CodyListIconBadge(systemImage: "bubble.left.and.bubble.right", tint: .neutral)
                 Text("No Conversation Selected")
-                    .font(.title3.bold())
+                    .font(CodyTypography.titleLarge)
+                    .foregroundStyle(CodyColors.textPrimary)
                 Text("Select a conversation or start a new one")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(CodyTypography.bodyMedium)
+                    .foregroundStyle(CodyColors.textSecondary)
             }
+            .multilineTextAlignment(.center)
+            .padding(CodySpacing.xxl)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(CodyColors.bgCanvas)
         }
+    }
+
+    @ViewBuilder
+    private func sessionChat(_ id: String) -> some View {
+        if let remote = Self.remoteSessionRoute(id) {
+            AIChatView(sessionId: remote.sessionId, remoteDeviceId: remote.deviceId)
+        } else {
+            // The host's .id remains the draft route after persistence, so
+            // the existing StateObject stays mounted. Pass the real ID so a
+            // later appearance can recover the same VM from the cache.
+            AIChatView(sessionId: persistedSessionId(for: id),
+                       draftId: Self.isNewSessionId(id) ? id : nil,
+                       initialGroupId: Self.extractGroupId(from: id))
+        }
+    }
+}
+
+private struct CodyNovaRouteHost<Page: View>: View {
+    @Binding var destination: CodyNovaDestination
+    @ViewBuilder let page: (CodyNovaDestination) -> Page
+
+    var body: some View {
+        page(destination).id(destination)
+    }
+}
+
+private struct NovaDestinationToolbar: ViewModifier {
+    let onOpenDrawer: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let onOpenDrawer {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(action: onOpenDrawer) {
+                        CodyDrawerGlyph(size: 23)
+                    }
+                    .modifier(CodyDrawerAccessibility())
+                }
+            }
+        }
+    }
+}
+
+/// Adds top and bottom scroll-edge effects to Nova tool destinations.
+struct NovaBottomScrollEdgeHost: ViewModifier {
+    let clearance: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodyMetrics.Conversation.topFadeExtraHeight))
+            .modifier(CodyBottomScrollEdgeHost(clearance: clearance))
     }
 }

@@ -15,7 +15,6 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -35,7 +34,10 @@ private let codyLogger = AppLogger(category: "CodyURL")
 /// idle composer there tells the user it is finished when it is not, and takes
 /// away the control that stops it.
 struct ChatSendButton: View {
+    nonisolated static let visualSize: CGFloat = 34
+
     @ObservedObject var vm: AIChatViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let canSend: Bool
     let canEnqueue: Bool
     /// [T-voice-send-lock] Send was tapped while voice input still owed text:
@@ -111,23 +113,22 @@ struct ChatSendButton: View {
             // waits for recognition the button would otherwise still look like
             // Send (or Queue) and take taps for seconds with nothing visible
             // happening, which reads as "the tap did not register". Not a control:
-            // nothing to press, so nothing to press twice. Same 34 pt footprint as
+            // nothing to press, so nothing to press twice. Same footprint as
             // the glyphs below, so the row does not move.
             if isWaitingToSendVoice {
                 ZStack {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(ChatColors.sendButtonDisabled)
+                    Circle()
+                        .fill(CodyColors.interactiveControlDefault)
+                        .frame(width: Self.visualSize, height: Self.visualSize)
                     ProgressView()
                         .controlSize(.small)
+                        .tint(CodyColors.iconPrimary)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Transcribing, then sending…", comment: "Voice input: status while a tapped Send waits for speech recognition to finish"))
             } else if vm.isProcessing && canEnqueue {
                 returnModeMenu(primaryAction: onEnqueue) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(ChatColors.sendButton)
+                    actionGlyph("arrow.up")
                 }
                 .accessibilityLabel(Text("Add to queue", comment: "VoiceOver label for the send button while a reply is generating"))
                 .accessibilityHint(Text("Queues this message to send after the current reply finishes", comment: "VoiceOver hint for the queue button"))
@@ -159,9 +160,7 @@ struct ChatSendButton: View {
                         vm.stopByUser()
                     }
                 }) {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(.red)
+                    actionGlyph("stop.fill")
                 }
                 // Hosted here rather than on the chat root: this button owns the
                 // decision, and the existing "Task Running" alert up there belongs
@@ -197,19 +196,14 @@ struct ChatSendButton: View {
                         ? Text("Stop sub agents", comment: "VoiceOver label for the stop button while only background sub agents are running")
                         : Text("Stop scheduled tasks", comment: "VoiceOver label for the stop button while the conversation only waits on its scheduled tasks"))
                 .accessibilityHint(Text("Stops the reply that is being generated", comment: "VoiceOver hint for the stop button"))
-            } else {
+            } else if canSend {
                 // Typing while a sub agent runs must still be sendable: the user
                 // may want to redirect it, and the parent loop is free to answer.
-                // [T-send-longpress-return-mode] Not `.disabled(!canSend)`: a
-                // disabled control also ignores the long-press, and the menu must
-                // open from the grey button too (switching Return mode before
-                // typing is the common case). The tap is gated instead.
                 returnModeMenu(primaryAction: { if canSend { onSend() } }) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(canSend ? ChatColors.sendButton : ChatColors.sendButtonDisabled)
+                    actionGlyph("arrow.up", enabled: canSend)
                 }
                 .accessibilityLabel(Text("Send", comment: "VoiceOver label for the send button"))
+                .transition(.scale(scale: 0.72).combined(with: .opacity))
             }
         }
         // [T-stop-confirm] Close the confirmation when what it would stop
@@ -219,6 +213,11 @@ struct ChatSendButton: View {
         // must never stop the next turn. Also clears the flags, which live
         // on this struct and would otherwise re-present the alert the next
         // time the stop button appears.
+        .buttonStyle(ComposerSendPressStyle())
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: canSend)
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: canEnqueue)
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isBusy)
+        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isWaitingToSendVoice)
         .onReceive(vm.$isProcessing) { processing in
             guard !processing else { return }
             processingEndCount &+= 1
@@ -244,6 +243,24 @@ struct ChatSendButton: View {
     /// uses a Button + context menu instead, because the Menu's tap is broken
     /// there (see below). ⌘Return keeps sending: through a hidden button on
     /// iOS 26, since a keyboard shortcut on a Menu would open the menu.
+    private func actionGlyph(_ systemImage: String, enabled: Bool = true) -> some View {
+        CodyIconView(systemName: systemImage, size: systemImage == "stop.fill" ? 15 : 20, fallbackWeight: .semibold)
+            .foregroundStyle(enabled ? CodyColors.interactivePrimaryLabel : CodyColors.iconSecondary)
+            .frame(width: Self.visualSize, height: Self.visualSize)
+            .background(Circle().fill(enabled ? CodyColors.interactivePrimaryBg : CodyColors.interactiveControlDefault))
+            .contentShape(ComposerControlHitShape())
+    }
+
+    private struct ComposerSendPressStyle: ButtonStyle {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .opacity(configuration.isPressed ? CodyMotion.pressedOpacity : 1)
+                .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: configuration.isPressed)
+        }
+    }
+
     @ViewBuilder
     private func returnModeMenu<Label: View>(primaryAction: @escaping () -> Void,
                                              @ViewBuilder label: () -> Label) -> some View {

@@ -106,19 +106,6 @@ struct BackupSettingsView: View {
     @State private var didPresentFinishedTransfer = false
     /// Configured rclone remotes, mirrored for redraw.
     @State private var remotes: [RcloneRemoteStore.Remote] = []
-    /// Server destination whose detail screen should be pushed. Drives an
-    /// explicit navigationDestination so the row can be tappable without a
-    /// NavigationLink drawing a chevron next to the row's switch.
-    ///
-    /// Holds the remote's NAME rather than the struct: navigationDestination
-    /// wants Hashable, and making a shared model type conform just to satisfy
-    /// a navigation detail is the wrong direction. Re-looking the remote up on
-    /// push also means the pushed screen sees current data rather than a copy
-    /// captured when the row was tapped.
-    @State private var openedRemoteName: String?
-    /// Folder destination whose detail screen should be pushed — see above.
-    @State private var openedFolderId: UUID?
-
     /// [T-backup-device-name-setting] Working copy of the user's device name.
     ///
     /// Held in @State and committed on change rather than bound straight to
@@ -127,350 +114,29 @@ struct BackupSettingsView: View {
     /// string through immediately would clear the override and make the
     /// placeholder jump to the automatic name mid-keystroke.
     @State private var deviceNameDraft = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Form {
+        CodySettingsScrollPage {
             deviceNameSection
-            Section {
-                // Row styling mirrors the iCloud Sync category list
-                // (CloudSyncSettingsV2View): a 28pt rounded-square badge with a
-                // white glyph. Same kind of choice, so it should look the same
-                // rather than inventing a second visual language for it.
-                ForEach(BackupCategory.backupable, id: \.self) { category in
-                    Toggle(isOn: binding(for: category)) {
-                        HStack(spacing: 12) {
-                            BackupCategoryIcon(category: category)
-                            Text(displayName(category))
-                        }
-                    }
-                }
-
-                // §3.4's cap, surfaced. Only meaningful when a category that
-                // actually carries files is selected — with only DB-backed
-                // categories on, nothing would ever hit it.
-                if selected.contains(where: \.carriesFileTree) {
-                    // Ordered smallest to largest, with "no files at all" at
-                    // the top as the extreme of the same axis.
-                    Picker(selection: $maxFileSizeMB) {
-                        Text("Don't back up files").tag(BackupSettingsView.noFilesTag)
-                        Text("1 MB").tag(1)
-                        Text("2 MB").tag(2)
-                        Text("5 MB").tag(5)
-                        Text("10 MB").tag(10)
-                        Text("50 MB").tag(50)
-                        Text("100 MB").tag(100)
-                        Text("500 MB").tag(500)
-                        Text("Unlimited").tag(BackupSettingsView.unlimitedTag)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "doc.zipper")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.gray, in: Circle())
-                            Text("Max Per-File Size")
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-            } header: {
-                Text("Include")
-            } footer: {
-                // The cap's consequence is stated, because §3.4's whole point is
-                // that a skipped file leaves a tombstone rather than silently
-                // vanishing — the user should know that before it happens, not
-                // discover it at restore time.
-                if selected.contains(where: \.carriesFileTree),
-                   maxFileSizeMB == Self.noFilesTag {
-                    // Worth stating plainly: this is the one setting that makes
-                    // the backup unable to restore a conversation's files at
-                    // all, so it should not read like just another size.
-                    Text("Chats includes every file in each conversation, not just the messages. File contents are not being backed up — the backup lists which files existed, but restoring won't bring them back.")
-                } else if selected.contains(where: \.carriesFileTree),
-                          maxFileSizeMB != Self.unlimitedTag {
-                    Text("Chats includes every file in each conversation, not just the messages. Files larger than \(maxFileSizeMB) MB are listed in the backup but not included.")
-                } else {
-                    Text("Chats includes every file in each conversation, not just the messages.")
-                }
-            }
-
-            // Encryption is a CHOICE; the passphrase only appears once it's on.
-            //
-            // The constraint that actually exists is narrower than "always
-            // encrypt": credentials must never ship in the clear, because
-            // secrets.json is base64 — an encoding, not protection. So
-            // encryption is optional, and turning it OFF drops credentials from
-            // the package rather than exposing them. The exporter enforces the
-            // same rule independently (it refuses credentials without a
-            // passphrase), so this is the UI expressing a real invariant, not
-            // inventing one.
-            Section {
-                Toggle(isOn: $encryptBackup.animation()) {
-                    HStack(spacing: 12) {
-                        Image(systemName: encryptBackup ? "lock.fill" : "lock.open.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(encryptBackup ? Color.green : Color.gray,
-                                        in: Circle())
-                        Text("Encrypt Backup")
-                    }
-                }
-                if encryptBackup {
-                    SecureField("Passphrase", text: $passphrase)
-                        .textContentType(.newPassword)
-                    if !passphrase.isEmpty {
-                        SecureField("Confirm passphrase", text: $confirmPassphrase)
-                            .textContentType(.newPassword)
-                        if passphrase != confirmPassphrase {
-                            Text("Passphrases don't match.")
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                        }
-                    }
-                }
-            } header: {
-                Text("Encryption")
-            } footer: {
-                if encryptBackup {
-                    // Both halves are load-bearing: what the passphrase covers,
-                    // and that losing it is final. A user who doesn't
-                    // understand the second can lose everything.
-                    Text("This passphrase encrypts the entire backup, including chats, files, and credentials. There is no way to recover a forgotten passphrase — the backup cannot be opened without it.")
-                } else if selected.contains(where: Self.credentialCarryingCategories.contains) {
-                    // [T-backup-credentials-without-encryption] This used to
-                    // read "API keys are left out", which was the old
-                    // behaviour. Now they are IN, so the footer has to say the
-                    // opposite — and say it as a warning, because the risk has
-                    // moved from "my backup is useless" to "my keys are
-                    // readable by anyone holding this file".
-                    Label("This backup contains your API keys, OAuth tokens and environment variable values, and it is NOT encrypted — anyone with the file can read them. Turn on encryption to protect it.",
-                          systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                } else {
-                    Text("Without encryption the backup is not protected — anyone with the file can read its contents.")
-                }
-            }
-
+            includeSection
+            encryptionSection
             destinationSection
 
             if !embedded {
-                Section {
-                    NavigationLink {
+                CodySettingsNovaSection(footer: "Restoring merges a backup into your existing data. Nothing is deleted.") {
+                    CodySettingsNovaNavRow("Restore from Backup…", systemImage: nil) {
                         BackupRestoreView()
-                    } label: {
-                        Label {
-                            Text("Restore from Backup…")
-                        } icon: {
-                            Image(systemName: "arrow.down.doc")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
                     }
-                } footer: {
-                    Text("Restoring merges a backup into your existing data. Nothing is deleted.")
                 }
             }
 
-            Section {
-                // ONE button that toggles. While a backup runs it says "Stop
-                // Backup" and stops it — nothing else about this row changes.
-                //
-                // It used to do three things at once: the button turned into a
-                // disabled spinner captioned with the live status, and a
-                // SECOND Stop button appeared under it. That put the progress
-                // report inside the control, so the row a user reaches for
-                // moved and greyed out at the moment they wanted to act, and
-                // the section grew a row every time a run started. Progress
-                // belongs in the run's own entry in Backup History below,
-                // which already shows the status text and the full log; the
-                // control stays a control.
-                Button(role: runController.isRunning ? .destructive : nil) {
-                    if runController.isRunning {
-                        BackupRunController.shared.stop()
-                        return
-                    }
-                    // The Task is handed to the controller so Stop (here or
-                    // in the run's detail view) can cancel it — a view can be
-                    // dismissed mid-backup, and a running task nobody holds is
-                    // one nobody can stop.
-                    let t = Task { await runExport() }
-                    BackupRunController.shared.started(task: t)
-                } label: {
-                    // [T-restore-primary-action] Badged like every other
-                    // action row in the backup screens, and matching Start
-                    // Restore on the other tab — a bare glyph here was the odd
-                    // one out. Red while running, so Stop reads as the
-                    // destructive action it is.
-                    HStack(spacing: 10) {
-                        BackupActionIcon(
-                            systemName: runController.isRunning
-                                ? "stop.fill" : "externaldrive.badge.timemachine",
-                            tint: runController.isRunning ? .red : .blue)
-                        Text(runController.isRunning ? "Stop Backup" : "Start Backup")
-                    }
-                    // Without maxWidth the row sizes to its content and sits
-                    // left; this is what centres it in the Form row.
-                    .frame(maxWidth: .infinity)
-                    .fontWeight(.medium)
-                }
-                // The start-time requirements gate STARTING only. Applying
-                // them while running would disable the button mid-run and
-                // leave no way to stop the backup from this screen.
-                // A destination is now a REQUIREMENT, not a nice-to-have. With
-                // none configured the package would only ever reach the app's
-                // own sandbox, where it dies with the app it exists to
-                // protect — that is not a backup, so the button says so
-                // instead of producing one.
-                .disabled(!runController.isRunning
-                          && (selected.isEmpty || !passphraseValid || !hasDestination))
-                // List aligns a row's separator to its first Text's leading
-                // edge. These rows centre their content, so the text starts
-                // mid-row and the separator under "Exporting sessions…" only
-                // spanned the middle of the card (user report: the divider
-                // above Stop Backup looked broken). Pin it to the row's
-                // leading edge so it runs the full card width.
-                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-
-                // A disabled button with no explanation is a dead end — say
-                // which requirement is unmet rather than leaving the user to
-                // guess why nothing happens when they tap.
-                if !isExporting {
-                    // Same centred-row separator fix as the buttons above:
-                    // without the guide these hint rows inherit a mid-card
-                    // separator start.
-                    if !hasDestination {
-                        // First, because it is the requirement a new user is
-                        // most likely to be missing — the categories arrive
-                        // already selected.
-                        Text("Add a storage destination to continue.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    } else if selected.isEmpty {
-                        Text("Choose at least one thing to include.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    } else if encryptBackup && passphrase.isEmpty {
-                        Text("Set a passphrase to encrypt this backup.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    } else if encryptBackup && passphrase != confirmPassphrase {
-                        Text("Confirm the passphrase to continue.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                            .multilineTextAlignment(.center)
-                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    }
-                }
-
-                transferRows
-
-                if let errorText {
-                    Text(errorText)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                }
-            }
-
+            actionSection
             historySection
 
-            if let result {
-                Section {
-                    LabeledContent("Size", value: byteText(result.totalBytes))
-                    if result.skippedFiles > 0 {
-                        // §3.4: a size-capped export has gaps, and the user is
-                        // told here rather than discovering it at restore time.
-                        // "too large" would be wrong when files were left out
-                        // on purpose — nothing exceeded anything.
-                        LabeledContent(maxFileSizeMB == Self.noFilesTag
-                                       ? "Files not included"
-                                       : "Excluded (too large)",
-                                       value: "\(result.skippedFiles) file(s)")
-                    }
-                    // [T-backup-share-when-undelivered] Offer Share / Save only
-                    // when the user still has to move the package themselves.
-                    //
-                    // Two conditions, and both matter:
-                    //
-                    //  * `shareURL != nil` — the local file must still exist.
-                    //    It is deleted once every destination reports a
-                    //    VERIFIED copy, and a button that opens a share sheet
-                    //    on a missing file is worse than no button.
-                    //
-                    //  * `deliveryResults.isEmpty` — nothing carried it away.
-                    //    This is the half that was missing. A run WITH
-                    //    destinations that partially failed keeps its local
-                    //    copy, so the old `shareURL != nil` test showed both
-                    //    buttons — exactly the "已经选了备份位置，这两个按钮
-                    //    不该出现" the report describes. Reading the results
-                    //    rather than `hasDestination` is deliberate: what
-                    //    matters is whether THIS run had somewhere to go, not
-                    //    whether a destination happens to be configured now.
-                    //
-                    // A failed delivery is not left without an exit: the
-                    // per-destination rows below name what went wrong, and the
-                    // footer states the local copy was kept, so the package is
-                    // still reachable from Files (Cody ▸ Backups).
-                    if shareURL != nil, deliveryResults.isEmpty {
-                        Button {
-                            showShare = true
-                        } label: {
-                            Label("Share…", systemImage: "square.and.arrow.up")
-                        }
-                        Button {
-                            showSaveToFiles = true
-                        } label: {
-                            Label("Save to Files…", systemImage: "folder")
-                        }
-                    }
-
-                    // Per-destination outcome. Reported individually rather
-                    // than as one combined status: "2 of 3 saved" is only
-                    // actionable if the user can see WHICH one failed.
-                    ForEach(deliveryResults) { r in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Image(systemName: r.succeeded
-                                  ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(r.succeeded ? .green : .orange)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(r.folderName)
-                                if let error = r.error {
-                                    Text(error)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .font(.footnote)
-                    }
-                } header: {
-                    Text("Backup Ready")
-                } footer: {
-                    if localCopyRemoved {
-                        Text("Delivered to all \(deliveryResults.count) destination(s) and verified. The copy on this iPhone was removed to save space.")
-                    } else if deliveryResults.isEmpty {
-                        Text("Saved in Cody ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
-                    } else {
-                        let ok = deliveryResults.filter(\.succeeded).count
-                        // The local copy is stated explicitly so a user whose
-                        // NAS was offline can see the backup still exists.
-                        Text("Saved in Cody ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
-                    }
-                }
-            }
+            if let result { resultSection(result) }
         }
+        .scrollDismissesKeyboard(.interactively)
         .modifier(StandaloneTitle(title: AppLocalized("Backup"),
                                  active: !embedded))
         .onAppear {
@@ -486,7 +152,7 @@ struct BackupSettingsView: View {
             // they sit on it), and simply is not there next time they come
             // back. The same facts remain in Backup History.
             //
-            // Why not `onDisappear`: this screen is a Form inside a
+            // Why not `onDisappear`: this screen is inside a
             // UIKit-backed NavigationView, so pushing a history record or a
             // destination detail fires `onDisappear` on it too — clearing
             // there would yank the card out from under a user who just tapped
@@ -516,42 +182,6 @@ struct BackupSettingsView: View {
             // time this screen appears (and after a relaunch).
             RcloneRemoteStore.syncToRclone()
         }
-        // Destination rows push their details through these hidden links
-        // rather than wrapping the row in a visible NavigationLink, which would
-        // draw a disclosure chevron immediately left of the row's toggle.
-        //
-        // NavigationLink(isActive:) rather than navigationDestination(item:):
-        // the app target is iOS 16 and that modifier is 17+.
-        .background {
-            NavigationLink(isActive: Binding(
-                get: { openedRemoteName != nil },
-                set: { if !$0 { openedRemoteName = nil } }
-            )) {
-                // Resolved on push. If the remote vanished (removed by a swipe
-                // while this was open) show nothing rather than a stale
-                // snapshot of a destination that no longer exists.
-                if let name = openedRemoteName,
-                   let r = RcloneRemoteStore.remotes.first(where: { $0.name == name }) {
-                    BackupDestinationDetailView(target: .remote(r)) {
-                        remotes = RcloneRemoteStore.remotes
-                    }
-                }
-            } label: { EmptyView() }
-                .opacity(0)
-
-            NavigationLink(isActive: Binding(
-                get: { openedFolderId != nil },
-                set: { if !$0 { openedFolderId = nil } }
-            )) {
-                if let id = openedFolderId,
-                   let folder = BackupDestinations.eligibleFolders.first(where: { $0.id == id }) {
-                    BackupDestinationDetailView(target: .folder(folder)) {
-                        destinationIds = BackupDestinations.selectedIds
-                    }
-                }
-            } label: { EmptyView() }
-                .opacity(0)
-        }
         .sheet(isPresented: $showAddDestination) {
             BackupDestinationPicker {
                 destinationIds = BackupDestinations.selectedIds
@@ -574,6 +204,275 @@ struct BackupSettingsView: View {
         // .codybak from Files works from ANY screen — this view is the one
         // place the user is least likely to already be standing when they
         // migrate to a new device.
+    }
+
+    private var includeSection: some View {
+        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            CodySettingsNovaSection("Include") {
+                ForEach(BackupCategory.backupable, id: \.self) { category in
+                    if category != BackupCategory.backupable.first { CodySettingsNovaDivider(leadingInset: 18) }
+                    Toggle(isOn: binding(for: category)) {
+                        Text(displayName(category))
+                    }
+                    .tint(.green)
+                    .settingsNovaControlRow()
+                }
+
+                // §3.4's cap, surfaced. Only meaningful when a category that
+                // actually carries files is selected — with only DB-backed
+                // categories on, nothing would ever hit it.
+                if selected.contains(where: \.carriesFileTree) {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    // Ordered smallest to largest, with "no files at all" at
+                    // the top as the extreme of the same axis.
+                    Menu {
+                        Picker("Max Per-File Size", selection: $maxFileSizeMB) {
+                            Text("Don't back up files").tag(BackupSettingsView.noFilesTag)
+                            Text("1 MB").tag(1)
+                            Text("2 MB").tag(2)
+                            Text("5 MB").tag(5)
+                            Text("10 MB").tag(10)
+                            Text("50 MB").tag(50)
+                            Text("100 MB").tag(100)
+                            Text("500 MB").tag(500)
+                            Text("Unlimited").tag(BackupSettingsView.unlimitedTag)
+                        }
+                    } label: {
+                        SettingsNovaPickerLabel(title: "Max Per-File Size", value: Text(fileSizeLabel))
+                    }
+                    .buttonStyle(CodyPressableButtonStyle())
+                }
+            }
+            // The cap's consequence is stated, because §3.4's whole point is
+            // that a skipped file leaves a tombstone rather than silently
+            // vanishing — the user should know that before it happens, not
+            // discover it at restore time.
+            Group {
+                if selected.contains(where: \.carriesFileTree),
+                   maxFileSizeMB == Self.noFilesTag {
+                    // Worth stating plainly: this is the one setting that makes
+                    // the backup unable to restore a conversation's files at
+                    // all, so it should not read like just another size.
+                    Text("Chats includes every file in each conversation, not just the messages. File contents are not being backed up — the backup lists which files existed, but restoring won't bring them back.")
+                } else if selected.contains(where: \.carriesFileTree),
+                          maxFileSizeMB != Self.unlimitedTag {
+                    Text("Chats includes every file in each conversation, not just the messages. Files larger than \(maxFileSizeMB) MB are listed in the backup but not included.")
+                } else {
+                    Text("Chats includes every file in each conversation, not just the messages.")
+                }
+            }
+            .settingsNovaFooter()
+        }
+    }
+
+    private var fileSizeLabel: LocalizedStringKey {
+        switch maxFileSizeMB {
+        case Self.noFilesTag: "Don't back up files"
+        case Self.unlimitedTag: "Unlimited"
+        default: "\(maxFileSizeMB) MB"
+        }
+    }
+
+    private var encryptionSection: some View {
+        // Encryption is a CHOICE; the passphrase only appears once it's on.
+        //
+        // The constraint that actually exists is narrower than "always
+        // encrypt": credentials must never ship in the clear, because
+        // secrets.json is base64 — an encoding, not protection. So
+        // encryption is optional, and turning it OFF drops credentials from
+        // the package rather than exposing them. The exporter enforces the
+        // same rule independently (it refuses credentials without a
+        // passphrase), so this is the UI expressing a real invariant, not
+        // inventing one.
+        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            CodySettingsNovaSection("Encryption") {
+                Toggle("Encrypt Backup", isOn: $encryptBackup.animation(reduceMotion ? nil : .default))
+                    .tint(.green)
+                    .settingsNovaControlRow()
+            }
+            if encryptBackup {
+                SecureField("Passphrase", text: $passphrase)
+                    .textContentType(.newPassword)
+                    .settingsNovaField("Passphrase")
+                if !passphrase.isEmpty {
+                    SecureField("Confirm passphrase", text: $confirmPassphrase)
+                        .textContentType(.newPassword)
+                        .settingsNovaField("Confirm passphrase")
+                    if passphrase != confirmPassphrase {
+                        Text("Passphrases don't match.")
+                            .foregroundStyle(CodyColors.statusErrorText)
+                            .settingsNovaFooter()
+                    }
+                }
+            }
+            Group {
+                if encryptBackup {
+                    // Both halves are load-bearing: what the passphrase covers,
+                    // and that losing it is final. A user who doesn't
+                    // understand the second can lose everything.
+                    Text("This passphrase encrypts the entire backup, including chats, files, and credentials. There is no way to recover a forgotten passphrase — the backup cannot be opened without it.")
+                } else if selected.contains(where: Self.credentialCarryingCategories.contains) {
+                    // [T-backup-credentials-without-encryption] This used to
+                    // read "API keys are left out", which was the old
+                    // behaviour. Now they are IN, so the footer has to say the
+                    // opposite — and say it as a warning, because the risk has
+                    // moved from "my backup is useless" to "my keys are
+                    // readable by anyone holding this file".
+                    Label("This backup contains your API keys, OAuth tokens and environment variable values, and it is NOT encrypted — anyone with the file can read them. Turn on encryption to protect it.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(CodyColors.statusWarningText)
+                } else {
+                    Text("Without encryption the backup is not protected — anyone with the file can read its contents.")
+                }
+            }
+            .settingsNovaFooter()
+        }
+    }
+
+    private var actionSection: some View {
+        CodySettingsNovaSection {
+            backupActionRow
+                .settingsNovaControlRow()
+
+            // A disabled button with no explanation is a dead end — say
+            // which requirement is unmet rather than leaving the user to
+            // guess why nothing happens when they tap.
+            if !isExporting {
+                if !hasDestination {
+                    // First, because it is the requirement a new user is
+                    // most likely to be missing — the categories arrive
+                    // already selected.
+                    Text("Add a storage destination to continue.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .settingsNovaControlRow()
+                } else if selected.isEmpty {
+                    Text("Choose at least one thing to include.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .settingsNovaControlRow()
+                } else if encryptBackup && passphrase.isEmpty {
+                    Text("Set a passphrase to encrypt this backup.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .settingsNovaControlRow()
+                } else if encryptBackup && passphrase != confirmPassphrase {
+                    Text("Confirm the passphrase to continue.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .multilineTextAlignment(.center)
+                        .settingsNovaControlRow()
+                }
+            }
+
+            transferRows
+
+            if let errorText {
+                CodySettingsNovaDivider(leadingInset: 18)
+                Text(errorText)
+                    .font(CodyTypography.sectionHeader)
+                    .foregroundStyle(CodyColors.statusErrorText)
+                    .settingsNovaControlRow()
+            }
+        }
+    }
+
+    private func resultSection(_ result: BackupExporter.Summary) -> some View {
+        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            CodySettingsNovaSection("Backup Ready") {
+                LabeledContent("Size", value: byteText(result.totalBytes))
+                    .settingsNovaControlRow()
+                if result.skippedFiles > 0 {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    // §3.4: a size-capped export has gaps, and the user is
+                    // told here rather than discovering it at restore time.
+                    // "too large" would be wrong when files were left out
+                    // on purpose — nothing exceeded anything.
+                    LabeledContent(maxFileSizeMB == Self.noFilesTag
+                                   ? "Files not included"
+                                   : "Excluded (too large)",
+                                   value: "\(result.skippedFiles) file(s)")
+                        .settingsNovaControlRow()
+                }
+                // [T-backup-share-when-undelivered] Offer Share / Save only
+                // when the user still has to move the package themselves.
+                //
+                // Two conditions, and both matter:
+                //
+                //  * `shareURL != nil` — the local file must still exist.
+                //    It is deleted once every destination reports a
+                //    VERIFIED copy, and a button that opens a share sheet
+                //    on a missing file is worse than no button.
+                //
+                //  * `deliveryResults.isEmpty` — nothing carried it away.
+                //    This is the half that was missing. A run WITH
+                //    destinations that partially failed keeps its local
+                //    copy, so the old `shareURL != nil` test showed both
+                //    buttons — exactly the "已经选了备份位置，这两个按钮
+                //    不该出现" the report describes. Reading the results
+                //    rather than `hasDestination` is deliberate: what
+                //    matters is whether THIS run had somewhere to go, not
+                //    whether a destination happens to be configured now.
+                //
+                // A failed delivery is not left without an exit: the
+                // per-destination rows below name what went wrong, and the
+                // footer states the local copy was kept, so the package is
+                // still reachable from Files (Cody ▸ Backups).
+                if shareURL != nil, deliveryResults.isEmpty {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    CodySettingsNovaActionRow("Share…", systemImage: nil) {
+                        showShare = true
+                    }
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    CodySettingsNovaActionRow("Save to Files…", systemImage: nil) {
+                        showSaveToFiles = true
+                    }
+                }
+
+                // Per-destination outcome. Reported individually rather
+                // than as one combined status: "2 of 3 saved" is only
+                // actionable if the user can see WHICH one failed.
+                ForEach(deliveryResults) { r in
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: r.succeeded
+                              ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(r.succeeded ? CodyColors.statusSuccessText : CodyColors.statusWarningText)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.folderName)
+                            if let error = r.error {
+                                Text(error)
+                                    .font(CodyTypography.bodySmall)
+                                    .foregroundStyle(CodyColors.textSecondary)
+                            }
+                        }
+                    }
+                    .font(CodyTypography.sectionHeader)
+                        .settingsNovaControlRow()
+                }
+            }
+            Group {
+                if localCopyRemoved {
+                    Text("Delivered to all \(deliveryResults.count) destination(s) and verified. The copy on this iPhone was removed to save space.")
+                } else if deliveryResults.isEmpty {
+                    Text("Saved in Cody ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
+                } else {
+                    let ok = deliveryResults.filter(\.succeeded).count
+                    // The local copy is stated explicitly so a user whose
+                    // NAS was offline can see the backup still exists.
+                    Text("Saved in Cody ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
+                }
+            }
+            .settingsNovaFooter()
+        }
     }
 
     // MARK: - Validation
@@ -645,42 +544,48 @@ struct BackupSettingsView: View {
         // otherwise only move when the byte counter did.
         let _ = transfer.tick
         ForEach(transfer.destinations) { d in
+            CodySettingsNovaDivider(leadingInset: 18)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Image(systemName: d.error != nil ? "exclamationmark.triangle.fill"
                           : d.finishedAt != nil ? "checkmark.circle.fill"
                           : "arrow.up.circle")
-                        .foregroundStyle(d.error != nil ? .orange
-                                         : d.finishedAt != nil ? .green : .blue)
+                        .foregroundStyle(d.error != nil ? CodyColors.statusWarningText
+                                         : d.finishedAt != nil ? CodyColors.statusSuccessText : CodyColors.iconAccent)
+                        .accessibilityHidden(true)
                     Text(d.name).font(.callout)
                     Spacer()
                     Text("\(Int(d.fraction * 100))%")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(CodyColors.textSecondary)
                 }
                 if d.error == nil {
-                    ProgressView(value: d.fraction)
+                    CodyProgressBar(progress: d.fraction)
                 }
                 // Bytes / rate / elapsed / remaining — the four numbers that
                 // together answer "is this working, and how long more?".
                 if let error = d.error {
-                    Text(error).font(.caption).foregroundStyle(.orange)
+                    Text(error).font(CodyTypography.bodySmall).foregroundStyle(CodyColors.statusWarningText)
                 } else {
                     Text(transferDetail(d))
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(CodyColors.textSecondary)
                 }
             }
             .padding(.vertical, 2)
+                .settingsNovaControlRow()
         }
 
         if let note = transfer.cleanupNote {
+            CodySettingsNovaDivider(leadingInset: 18)
             Label {
-                Text(note).font(.caption)
+                Text(note).font(CodyTypography.bodySmall)
             } icon: {
-                Image(systemName: "sparkles").foregroundStyle(.green)
+                Image(systemName: "sparkles").foregroundStyle(CodyColors.statusSuccessText)
+                    .accessibilityHidden(true)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(CodyColors.textSecondary)
+                .settingsNovaControlRow()
         }
 
     }
@@ -729,42 +634,53 @@ struct BackupSettingsView: View {
     /// same device token and remain indistinguishable — exactly the problem
     /// putting the device in the filename was meant to solve. Typing a name
     /// solves it without an entitlement.
-    private var deviceNameSection: some View {
-        Section {
-            HStack(spacing: 12) {
-                Image(systemName: "iphone")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(Color.blue, in: Circle())
-                // The placeholder is the automatic name, so an untouched field
-                // shows the user what will be used rather than sitting blank.
-                TextField(DeviceIdentity.automaticName, text: $deviceNameDraft)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.words)
-                    .submitLabel(.done)
-                    .onSubmit { commitDeviceName() }
-                    // Committed on every change, not only on submit: this
-                    // screen is usually left by swiping back or by tapping
-                    // Create Backup, neither of which fires onSubmit — and a
-                    // name that silently failed to save would be worse than
-                    // no field at all.
-                    //
-                    // Single-parameter `onChange`, because the deployment
-                    // target is iOS 16 and the two-parameter overload is 17+.
-                    .onChange(of: deviceNameDraft) { _ in commitDeviceName() }
-            }
-        } header: {
-            Text("Device Name")
-        } footer: {
-            // Says what the name is FOR — the whole point is the filename —
-            // and how to get back to the default, which an empty field does
-            // not otherwise advertise.
-            Text("Used to identify this device in backup filenames and in the iCloud sync device list. Leave empty to use “\(DeviceIdentity.automaticName)”.")
+    @ViewBuilder
+    private var backupActionRow: some View {
+        if runController.isRunning {
+            backupAction.buttonStyle(CodyPressableButtonStyle())
+        } else {
+            backupAction.buttonStyle(CodyPrimaryCapsuleButtonStyle())
         }
-        // Seeded in onAppear rather than defaulted, so reopening the screen
-        // shows what is actually stored instead of an empty field over a set
-        // name.
+    }
+
+    private var backupAction: some View {
+        Button(role: runController.isRunning ? .destructive : nil) {
+            if runController.isRunning {
+                BackupRunController.shared.stop()
+                return
+            }
+            let t = Task { await runExport() }
+            BackupRunController.shared.started(task: t)
+        } label: {
+            HStack(spacing: CodySpacing.sm) {
+                Image(systemName: runController.isRunning ? "stop.fill" : "externaldrive.badge.timemachine")
+                    .accessibilityHidden(true)
+                Text(runController.isRunning ? "Stop Backup" : "Start Backup")
+            }
+            .font(CodyTypography.titleMedium)
+            .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard - 2 * CodySpacing.smPlus)
+            .foregroundStyle(runController.isRunning ? CodyColors.statusErrorText : CodyColors.interactivePrimaryLabel)
+            .contentShape(Rectangle())
+        }
+        // Stop stays available even when a requirement for starting is no longer met.
+        .disabled(!runController.isRunning && (selected.isEmpty || !passphraseValid || !hasDestination))
+        .padding(.vertical, CodySpacing.xs)
+    }
+
+    private var deviceNameSection: some View {
+        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            // A placeholder shows the automatic name while the override is empty.
+            TextField(DeviceIdentity.automaticName, text: $deviceNameDraft)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .onSubmit { commitDeviceName() }
+                // Persist edits even when the user leaves without submitting.
+                .onChange(of: deviceNameDraft) { _ in commitDeviceName() }
+                .settingsNovaField("Device Name")
+            Text("Used to identify this device in backup filenames and in the iCloud sync device list. Leave empty to use “\(DeviceIdentity.automaticName)”.")
+                .settingsNovaFooter()
+        }
         .onAppear { deviceNameDraft = DeviceIdentity.customName ?? "" }
     }
 
@@ -778,198 +694,133 @@ struct BackupSettingsView: View {
     @ViewBuilder
     private var historySection: some View {
         if !history.records.isEmpty {
-            Section {
-                ForEach(history.records) { r in
-                    NavigationLink {
-                        BackupHistoryDetailView(record: r)
-                    } label: {
-                        BackupHistoryRow(record: r)
-                    }
-                    .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            BackupHistory.shared.remove(r.id)
+            CodySettingsNovaSection("Backup History", footer: "Records from the past month. Older ones are removed automatically.") {
+                ForEach(history.records) { record in
+                    if record.id != history.records.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
+                    HStack(spacing: 0) {
+                        NavigationLink {
+                            BackupHistoryDetailView(record: record)
                         } label: {
-                            Label("Remove", systemImage: "trash")
+                            BackupHistoryRow(record: record)
+                                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
                         }
-                        // Continuing an interrupted run is now an explicit act
-                        // on the run itself, so the user can see WHICH backup
-                        // they are continuing. Start Backup no longer adopts it
-                        // silently — that produced a package pinned to the old
-                        // run's snapshot, missing everything written since.
-                        if isResumable(r) {
-                            Button {
-                                let t = Task { await runExport(resuming: true) }
-                                BackupRunController.shared.started(task: t)
+                        .buttonStyle(CodyPressableButtonStyle())
+                        SettingsNovaRowMenu(title: "Backup history actions") {
+                            Button(role: .destructive) {
+                                BackupHistory.shared.remove(record.id)
                             } label: {
-                                Label("Resume", systemImage: "play.circle")
+                                Label("Remove", systemImage: "trash")
                             }
-                            .tint(.blue)
+                            if isResumable(record) {
+                                Button {
+                                    let task = Task { await runExport(resuming: true) }
+                                    BackupRunController.shared.started(task: task)
+                                } label: {
+                                    Label("Resume", systemImage: "play.circle")
+                                }
+                            }
                         }
+                        .padding(.trailing, CodySpacing.sm)
                     }
                 }
-            } header: {
-                Text("Backup History")
-            } footer: {
-                Text("Records from the past month. Older ones are removed automatically.")
             }
         }
     }
 
-    // MARK: - Destinations (§6.2 path 2)
-
-    /// Lets the user send every backup to one or more mounted folders.
-    ///
-    /// No networking lives behind this: an SMB / AFP / WebDAV / cloud folder
-    /// mounted in Files and authorised in Cody is just a directory, and
-    /// iOS's FileProvider does the protocol work. That is why the same list
-    /// covers a NAS and iCloud Drive without either being special-cased.
-    @ViewBuilder
     private var destinationSection: some View {
         let eligible = BackupDestinations.eligibleFolders
-        Section {
-            // Network drives added in-app (SMB / WebDAV / SFTP / S3 / FTP).
-            // Listed first: a user who went to the trouble of typing in a
-            // server address is more invested in it than in a folder they
-            // happened to pick from Files.
-            ForEach(remotes) { r in
-                // Toggle enables/disables delivery; the row itself opens the
-                // details. Disabling keeps the server and its credential, so
-                // skipping one destination for a while costs nothing to undo.
-                // A NavigationLink used to sit INSIDE the Toggle's label, which
-                // drew the link's disclosure chevron wedged between the text
-                // and the switch. Pinched there it read as a stray glyph rather
-                // than "there is more behind this row" — the position a
-                // chevron needs to mean that is the trailing edge, and the
-                // switch already owns it.
-                //
-                // The row is still tappable: navigation moves to an explicit
-                // hidden link driven by state, so the label area pushes the
-                // detail view and the switch keeps its own hit area.
-                HStack(spacing: 12) {
-                    Image(systemName: RcloneBackendCatalog.backend(for: r.backend)?.icon
-                          ?? "externaldrive.connected.to.line.below")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.blue, in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(r.name)
-                        Text("\(r.backend.uppercased()) · /\(r.path)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    // Claims the gap between the text and the switch, so the
-                    // whole left side of the row opens the details.
-                    Spacer(minLength: 8)
-                        .contentShape(Rectangle())
-                    Toggle("", isOn: Binding(
-                        get: { r.enabled },
-                        set: { on in
-                            RcloneRemoteStore.setEnabled(r.name, on)
-                            remotes = RcloneRemoteStore.remotes
-                        }
-                    ))
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { openedRemoteName = r.name }
-                .swipeActions(edge: .trailing) {
-                    Button(role: .destructive) {
-                        RcloneRemoteStore.remove(name: r.name)
-                        remotes = RcloneRemoteStore.remotes
-                    } label: {
-                        Label("Remove", systemImage: "trash")
-                    }
-                }
+        return CodySettingsNovaSection(
+            "Backup Destinations",
+            footer: eligible.isEmpty
+                ? "Add a folder to also copy each backup there — including a server connected in the Files app (SMB, WebDAV) or a cloud provider."
+                : "Each new backup is also copied to the selected folders — including servers connected in the Files app (SMB, WebDAV) and cloud providers. A folder that is offline is reported and skipped; the local copy is always kept."
+        ) {
+            ForEach(remotes) { remote in
+                remoteDestinationRow(remote)
+                CodySettingsNovaDivider(leadingInset: 18)
             }
-
+            ForEach(eligible) { folder in
+                folderDestinationRow(folder)
+                CodySettingsNovaDivider(leadingInset: 18)
+            }
             if eligible.isEmpty && remotes.isEmpty {
-                // Empty is the NORMAL starting state, so this reads as the
-                // next step rather than a problem to fix.
-                //
-                // It used to say the backup "is saved on this device", which
-                // offered the one outcome a backup must never have: the
-                // package lands in the app's own sandbox, so it dies with the
-                // app it is meant to protect — uninstall, a wiped device or a
-                // lost phone takes the backup with it. Presenting that as a
-                // working fallback invited the user to consider themselves
-                // backed up when nothing had left the device.
                 Text("No destinations yet — add one to back up.")
-                    .foregroundStyle(.secondary)
-            } else if !eligible.isEmpty {
-                // Same badge treatment as the category rows above, so the two
-                // lists read as one screen rather than two styles.
-                ForEach(eligible) { folder in
-                    // Same shape as the server rows above — no NavigationLink
-                    // inside the Toggle, so no chevron pinched against the
-                    // switch.
-                    HStack(spacing: 12) {
-                        Image(systemName: "folder.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.indigo, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(folder.name)
-                            Text(folder.sourceDisplayName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 8)
-                            .contentShape(Rectangle())
-                        Toggle("", isOn: destinationBinding(for: folder))
-                            .labelsHidden()
-                            .fixedSize()
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { openedFolderId = folder.id }
-                    .swipeActions(edge: .trailing) {
-                        // Removes it from THIS list only. The underlying mount
-                        // survives, because the user may also have added it for
-                        // the agent and deleting that from here would be a
-                        // surprise.
-                        Button(role: .destructive) {
-                            BackupDestinations.forget(folder.id)
-                            destinationIds = BackupDestinations.selectedIds
-                        } label: {
-                            Label("Remove", systemImage: "trash")
-                        }
-                    }
-                }
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
             }
-            // ONE entry point. Two buttons ("Add Folder" / "Add Server")
-            // asked the user to know which mechanism they wanted before they
-            // knew what was on offer — and a server they had already set up
-            // was invisible until they guessed correctly. The picker shows
-            // saved servers first and offers both ways to add a new one.
-            Button {
+            CodySettingsNovaActionRow("Add Backup Destination…", systemImage: nil) {
                 showAddDestination = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.green, in: Circle())
-                    Text("Add Backup Destination…")
-                }
             }
-
             if let destinationWarning {
+                CodySettingsNovaDivider(leadingInset: 18)
                 Text(destinationWarning)
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
-        } header: {
-            Text("Backup Destinations")
-        } footer: {
-            if eligible.isEmpty {
-                Text("Add a folder to also copy each backup there — including a server connected in the Files app (SMB, WebDAV) or a cloud provider.")
-            } else {
-                Text("Each new backup is also copied to the selected folders — including servers connected in the Files app (SMB, WebDAV) and cloud providers. A folder that is offline is reported and skipped; the local copy is always kept.")
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.statusWarningText)
+                    .settingsNovaControlRow()
             }
         }
+    }
+
+    private func remoteDestinationRow(_ remote: RcloneRemoteStore.Remote) -> some View {
+        destinationRow(
+            remote.name,
+            subtitle: "\(remote.backend.uppercased()) · /\(remote.path)",
+            enabled: Binding(
+                get: { remote.enabled },
+                set: { on in
+                    RcloneRemoteStore.setEnabled(remote.name, on)
+                    remotes = RcloneRemoteStore.remotes
+                }
+            ),
+            remove: {
+                RcloneRemoteStore.remove(name: remote.name)
+                remotes = RcloneRemoteStore.remotes
+            }
+        ) {
+            BackupDestinationDetailView(target: .remote(remote)) {
+                remotes = RcloneRemoteStore.remotes
+            }
+        }
+    }
+
+    private func folderDestinationRow(_ folder: MountedFolderEntry) -> some View {
+        destinationRow(
+            folder.name,
+            subtitle: folder.sourceDisplayName,
+            enabled: destinationBinding(for: folder),
+            remove: {
+                BackupDestinations.forget(folder.id)
+                destinationIds = BackupDestinations.selectedIds
+            }
+        ) {
+            BackupDestinationDetailView(target: .folder(folder)) {
+                destinationIds = BackupDestinations.selectedIds
+            }
+        }
+    }
+
+    private func destinationRow<Destination: View>(
+        _ name: String,
+        subtitle: String,
+        enabled: Binding<Bool>,
+        remove: @escaping () -> Void,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) -> some View {
+        HStack(spacing: CodySpacing.xs) {
+            CodySettingsNovaNavRow("\(name)", subtitle: "\(subtitle)", systemImage: nil, destination: destination)
+            Toggle(name, isOn: enabled)
+                .tint(.green)
+                .labelsHidden()
+                .accessibilityLabel(Text(name))
+                .fixedSize()
+            SettingsNovaRowMenu(title: "Actions for \(name)") {
+                Button(role: .destructive, action: remove) {
+                    Label("Remove", systemImage: "trash")
+                }
+            }
+        }
+        .padding(.trailing, CodySpacing.sm)
     }
 
     private func destinationBinding(for folder: MountedFolderEntry) -> Binding<Bool> {
@@ -1193,10 +1044,6 @@ struct BackupSettingsView: View {
         case .environmentVariables: return AppLocalized("Environment Variables")
         }
     }
-
-    /// Glyph + colour per category, matching the iCloud Sync list's visual
-    /// language (and reusing its choices where the categories correspond).
-
 
     private func byteText(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)

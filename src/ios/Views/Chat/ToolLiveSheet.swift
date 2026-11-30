@@ -1323,8 +1323,7 @@ struct ToolLiveSheet: View {
                         let title = block.toolSummary ?? block.toolDescription
                         activeSheet = .agentTranscript(HelperSheetTarget(id: childId, title: title))
                     } label: {
-                        Image(systemName: "text.bubble")
-                            .font(.system(size: 14))
+                        CodyIconView(.textBubble, size: 15)
                             .foregroundStyle(ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -2827,12 +2826,10 @@ struct ToolLiveSheet: View {
                 .font(.system(size: 18))
                 .foregroundStyle(.green)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 18))
+            CodyIconView(.closeCircleFilled, size: 18)
                 .foregroundStyle(.red)
         case .cancelled:
-            Image(systemName: "stop.circle.fill")
-                .font(.system(size: 18))
+            CodyIconView(.stopCircleFilled, size: 18)
                 .foregroundStyle(.yellow)
         case nil:
             EmptyView()
@@ -3508,12 +3505,10 @@ private struct ToolStatusBar: View {
                 .font(.system(size: 15))
                 .foregroundStyle(.green)
         case .failed:
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 15))
+            CodyIconView(.closeCircleFilled, size: 15)
                 .foregroundStyle(.red)
         case .cancelled:
-            Image(systemName: "stop.circle.fill")
-                .font(.system(size: 15))
+            CodyIconView(.stopCircleFilled, size: 15)
                 .foregroundStyle(.yellow)
         case nil:
             EmptyView()

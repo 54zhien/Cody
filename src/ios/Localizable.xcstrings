@@ -21436,6 +21436,22 @@
         }
       }
     },
+    "Explore, position %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具页，第 %lld 项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具頁，第 %lld 項"
+          }
+        }
+      }
+    },
     "Export Failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32704,6 +32720,22 @@
         }
       }
     },
+    "Outside the tab bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已离开底栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已離開底欄"
+          }
+        }
+      }
+    },
     "Override Reasoning" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33216,6 +33248,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "固定的模型群組無法使用——已改用對話所用的模型執行"
+          }
+        }
+      }
+    },
+    "Pinned tabs, position %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定工具，第 %lld 项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定工具，第 %lld 項"
           }
         }
       }
@@ -36996,6 +37044,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已从分组移除"
+          }
+        }
+      }
+    },
+    "Replace %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代 %@"
           }
         }
       }
@@ -45217,6 +45281,38 @@
         }
       }
     },
+    "Tab bar is full" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底栏已满"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底欄已滿"
+          }
+        }
+      }
+    },
+    "Tab bar is full. Unpin a tool to make room." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底栏已满。请先取消固定一项工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底欄已滿。請先取消固定一項工具。"
+          }
+        }
+      }
+    },
     "Table: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -51445,6 +51541,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "非官方接入，預設關閉。啟用前請先閱讀風險提示。"
+          }
+        }
+      }
+    },
+    "Unpin a tool to make room." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先取消固定一项工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先取消固定一項工具。"
           }
         }
       }

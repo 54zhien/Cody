@@ -9,6 +9,7 @@ struct EnvironmentVariablesView: View {
     @State private var showingAddSheet = false
     @State private var editingEntry: EnvVarEntry?
     @State private var revealedKeys: Set<String> = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedId: String?
     @State private var prefillKey = ""
     @State private var prefillValue = ""
@@ -30,16 +31,19 @@ struct EnvironmentVariablesView: View {
         List {
             Section {
                 Toggle("Privacy Mode", isOn: $privacy.enabled)
+                    .tint(.green)
+                    .settingsNovaListCardRow()
             } footer: {
                 Text("When enabled, any environment variable value that appears in shell-execute output is replaced with a masked form (e.g. `sk-1********ajhks`) before reaching the model. Values shorter than 8 characters become all `*`. The user-visible output in chat is unchanged.")
+                    .settingsSectionFooter()
             }
 
             if store.entries.isEmpty {
                 Section {
                     VStack(spacing: 8) {
-                        Image(systemName: "terminal")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
+                        CodyIconView(.terminal, size: 28)
+                            .foregroundStyle(CodyColors.iconPrimary)
+                            .accessibilityHidden(true)
                         Text("No Environment Variables")
                             .font(.headline)
                         Text("Add variables like API keys or tokens that will be available in the shell environment.")
@@ -49,6 +53,7 @@ struct EnvironmentVariablesView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
+                    .settingsNovaListCardRow()
                 }
             } else {
                 ForEach(filteredEntries) { entry in
@@ -57,7 +62,8 @@ struct EnvironmentVariablesView: View {
                 .onDelete(perform: deleteEntries)
             }
         }
-        .listStyle(.insetGrouped)
+        .settingsGroupedCanvas()
+        .listStyle(.plain)
         .searchable(text: $searchText, prompt: "Filter by name")
         .navigationTitle("Environment Variables")
         .navigationBarTitleDisplayMode(.inline)
@@ -66,7 +72,9 @@ struct EnvironmentVariablesView: View {
                 Button {
                     showingAddSheet = true
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(.plus, size: 24)
+                        .foregroundStyle(CodyColors.iconPrimary)
+                        .accessibilityLabel(Text("Add Environment Variable"))
                 }
             }
         }
@@ -163,7 +171,7 @@ struct EnvironmentVariablesView: View {
 
             Spacer()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 0) {
                 Button {
                     if isRevealed {
                         revealedKeys.remove(entry.id)
@@ -171,29 +179,37 @@ struct EnvironmentVariablesView: View {
                         revealedKeys.insert(entry.id)
                     }
                 } label: {
-                    Image(systemName: isRevealed ? "eye.slash" : "eye")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.secondary)
+                    CodyIconView(isRevealed ? .eyeSlash : .eye, size: 20)
+                        .foregroundStyle(CodyColors.iconSecondary)
+                        .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CodyPressableButtonStyle())
+                .accessibilityLabel(isRevealed ? Text("Hide Value") : Text("Reveal Value"))
 
                 Button {
                     UIPasteboard.general.string = "\(entry.key)=\(currentValue)"
-                    withAnimation { copiedId = entry.id }
+                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { copiedId = entry.id }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation { if copiedId == entry.id { copiedId = nil } }
+                        withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { if copiedId == entry.id { copiedId = nil } }
                     }
                 } label: {
-                    Image(systemName: copiedId == entry.id ? "checkmark" : "doc.on.clipboard")
-                        .font(.system(size: 13))
-                        .foregroundStyle(copiedId == entry.id ? .green : .secondary)
+                    CodyIconView(copiedId == entry.id ? .check : .copy, size: 20)
+                        .foregroundStyle(copiedId == entry.id ? CodyColors.statusSuccessText : CodyColors.iconSecondary)
+                        .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CodyPressableButtonStyle())
+                .accessibilityLabel(Text("Copy"))
+                .accessibilityValue(copiedId == entry.id ? Text("Copied") : Text(verbatim: ""))
             }
         }
         .opacity(isEnabled ? 1 : 0.6)
-        .contentShape(Rectangle())
+        .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
         .onTapGesture {
+            editingEntry = entry
+        }
+        .accessibilityAction(named: Text("Edit")) {
             editingEntry = entry
         }
         // [T-envvar-disable] Swiping left shows Delete and, beside it,
@@ -257,8 +273,8 @@ private struct EnvVarFormSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            CodySettingsScrollPage {
+                VStack(alignment: .leading, spacing: CodySpacing.xs) {
                     TextField("NAME", text: Binding(
                         get: { key },
                         set: { key = $0.uppercased() }
@@ -269,92 +285,85 @@ private struct EnvVarFormSheet: View {
                     .focused($focusedField, equals: .key)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .value }
-                } header: {
-                    Text("Name")
-                } footer: {
+                    .settingsNovaField("Name")
+
                     if !key.isEmpty && !isValid {
                         Text("Must start with a letter and contain only letters, digits, and underscores.")
-                            .foregroundStyle(.red)
+                            .settingsNovaFooter()
+                            .foregroundStyle(CodyColors.statusErrorText)
                     }
                 }
 
-                Section("Value") {
-                    if EnvVarStore.isShortcutKey(key) {
-                        // [T-shortcut-envvar] Shortcut-stored text (an SMS, a
-                        // note) can span lines; a single-line field would
-                        // flatten it on save.
-                        TextField("Value", text: $value, axis: .vertical)
-                            .lineLimit(1...8)
-                            .font(.system(.body, design: .monospaced))
-                            .autocorrectionDisabled()
-                            .focused($focusedField, equals: .value)
-                    } else {
-                        TextField("Value", text: $value)
-                            .font(.system(.body, design: .monospaced))
-                            .autocorrectionDisabled()
-                            .focused($focusedField, equals: .value)
-                            .submitLabel(.next)
-                            .onSubmit { focusedField = .note }
-                    }
+                if EnvVarStore.isShortcutKey(key) {
+                    // [T-shortcut-envvar] Shortcut values can span lines.
+                    TextField("Value", text: $value, axis: .vertical)
+                        .lineLimit(1...8)
+                        .font(.system(.body, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .focused($focusedField, equals: .value)
+                        .settingsNovaField("Value")
+                } else {
+                    TextField("Value", text: $value)
+                        .font(.system(.body, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .focused($focusedField, equals: .value)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .note }
+                        .settingsNovaField("Value")
                 }
 
-                Section("Note") {
-                    ZStack(alignment: .topLeading) {
+                TextEditor(text: $note)
+                    .frame(minHeight: 80)
+                    .focused($focusedField, equals: .note)
+                    .scrollContentBackground(.hidden)
+                    .overlay(alignment: .topLeading) {
                         if note.isEmpty {
                             Text("Describe what this variable is for (optional)")
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 4)
+                                .foregroundStyle(CodyColors.textSecondary)
+                                .padding(.horizontal, 5)
                                 .padding(.vertical, 8)
                                 .allowsHitTesting(false)
+                                .accessibilityHidden(true)
                         }
-                        TextEditor(text: $note)
-                            .frame(minHeight: 80)
-                            .focused($focusedField, equals: .note)
-                            .scrollContentBackground(.hidden)
                     }
-                }
+                    .settingsNovaField("Note")
 
                 if mode == .edit, initialEnabled != nil {
-                    Section {
+                    CodySettingsNovaSection {
                         Toggle(AppLocalized("Enabled"), isOn: $enabled)
-                            .listRowBackground(highlightEnabled && !enabled
-                                               ? Color.orange.opacity(0.18) : nil)
+                            .tint(.green)
+                            .settingsNovaControlRow()
+                    }
+                    .overlay {
+                        if highlightEnabled && !enabled {
+                            RoundedRectangle(cornerRadius: CodySettingsHairline.capsuleRadius, style: .continuous)
+                                .strokeBorder(CodyColors.statusWarningText, lineWidth: CodySpacing.px)
+                                .allowsHitTesting(false)
+                        }
                     }
                 }
 
                 if mode == .edit, onDelete != nil {
-                    Section {
-                        Button(role: .destructive) {
+                    CodySettingsNovaSection {
+                        CodySettingsNovaActionRow("Delete Variable", systemImage: nil, isDestructive: true) {
                             showingDeleteConfirm = true
-                        } label: {
-                            Label {
-                                Text("Delete Variable")
-                            } icon: {
-                                Image(systemName: "trash.fill")
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 21, height: 21)
-                                    .background(.red, in: Circle())
-                            }
                         }
                     }
                 }
-            }
-            .navigationTitle(mode == .add ? "Add Variable" : "Edit Variable")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(mode == .add ? "Add" : "Save") {
+
+                SettingsNovaEditorActions(
+                    title: mode == .add ? "Add" : "Save",
+                    isSaveDisabled: !isValid,
+                    save: {
                         onSave(key, value, note.trimmingCharacters(in: .whitespacesAndNewlines),
                                initialEnabled == nil ? nil : enabled)
                         dismiss()
-                    }
-                    .disabled(!isValid)
-                }
+                    },
+                    cancel: { dismiss() }
+                )
             }
+            .navigationTitle(mode == .add ? "Add Variable" : "Edit Variable")
+            .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
         .alert(

@@ -83,6 +83,7 @@ extension ContentView {
 
     func wireMenuActions() {
         menuActions.handler = { [self] action in
+            sessionPreview.dismiss()
             switch action {
             case .open(let sid):
                 // [T-nav-row-push-animation] A row tap keeps the push animation
@@ -116,7 +117,7 @@ extension ContentView {
                 Task { @MainActor in
                     if let dup = await SessionForkManager.shared.duplicateSession(sessionId: sid) {
                         refreshSessionList()
-                        selectedSessionId = dup.id
+                        switchToSession(dup.id)
                     }
                 }
             case .forceSync(let sid):

@@ -18,7 +18,6 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -115,6 +114,8 @@ struct NavTitleKey: Equatable {
     /// gate too. Without this field the chat body unblurred on unlock while
     /// the navbar title stayed frozen at blur 8 (user report 2026-07-24).
     let titleLocked: Bool
+    let modelInstanceId: String?
+    let modelId: String?
 }
 
 /// [T-ios-navbar-toolbar-host] Combined display key for the WHOLE toolbar:
@@ -137,6 +138,8 @@ struct ChatToolbarKey: Equatable {
     /// Ultrafast submenu is offered for the active model.
     let speedTier: SpeedTier
     let showUltrafast: Bool
+    let showsNovaDrawer: Bool
+    let showsNovaNewChat: Bool
     /// [T-always-on] Without it here the toolbar host never rebuilds and the
     /// menu's checkmark goes stale.
     let keepAwakeEnabled: Bool
@@ -161,6 +164,7 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
     /// owns the "..." as a real UIBarButtonItem: the SwiftUI trailing item is
     /// then left out entirely, so the bridge has nothing of ours to push.
     var showsTrailing = true
+    let onNewChat: () -> Void
     @ViewBuilder let title: () -> Title
     @ViewBuilder let trailing: () -> Trailing
 
@@ -186,6 +190,7 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
                 if l.fallbackTrigger != r.fallbackTrigger { diffs.append("fallbackTrigger") }
                 if l.fallbackPulse != r.fallbackPulse { diffs.append("fallbackPulse") }
                 if l.titleLocked != r.titleLocked { diffs.append("titleLocked") }
+                if l.modelInstanceId != r.modelInstanceId || l.modelId != r.modelId { diffs.append("quotaModel") }
             }
             if lhs.key.messagesEmpty != rhs.key.messagesEmpty { diffs.append("messagesEmpty") }
             if lhs.key.hasSession != rhs.key.hasSession { diffs.append("hasSession") }
@@ -200,6 +205,8 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
             if lhs.key.showUltrafast != rhs.key.showUltrafast { diffs.append("showUltrafast") }
             if lhs.key.keepAwakeEnabled != rhs.key.keepAwakeEnabled { diffs.append("keepAwakeEnabled") }
             if lhs.key.screenSaverNowEnabled != rhs.key.screenSaverNowEnabled { diffs.append("screenSaverNowEnabled") }
+            if lhs.key.showsNovaDrawer != rhs.key.showsNovaDrawer { diffs.append("showsNovaDrawer") }
+            if lhs.key.showsNovaNewChat != rhs.key.showsNovaNewChat { diffs.append("showsNovaNewChat") }
             NavbarEvalStats.logger.info("[NavbarEval] host == FALSE diffs=[\(diffs.joined(separator: ","))]")
         }
         #endif
@@ -217,11 +224,55 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .toolbar {
+                if key.showsNovaDrawer {
+                    ToolbarItem(placement: .topBarLeading) { ChatNovaDrawerButton() }
+                }
                 ToolbarItem(placement: .principal) { title() }
+                if key.showsNovaNewChat {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ChatNovaNewChatButton(fallback: onNewChat)
+                    }
+                }
                 if showsTrailing {
                     ToolbarItem(placement: .topBarTrailing) { trailing() }
                 }
             }
+    }
+}
+
+// Keep action updates independent of the equatable toolbar's layout.
+private struct ChatNovaDrawerButton: View {
+    @Environment(\.openNovaDrawer) private var openNovaDrawer
+
+    var body: some View {
+        Button {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            openNovaDrawer?()
+        } label: {
+            // Bare glyph (no fixed 40pt frame) so iOS 26 wraps it in a perfect 1:1 circular Liquid Glass button.
+            CodyDrawerGlyph(size: 23)
+        }
+        .modifier(CodyDrawerAccessibility())
+    }
+}
+
+private struct ChatNovaNewChatButton: View {
+    @Environment(\.novaNewChatAction) private var novaNewChatAction
+    let fallback: () -> Void
+
+    var body: some View {
+        Button {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            if let novaNewChatAction {
+                novaNewChatAction()
+            } else {
+                fallback()
+            }
+        } label: {
+            CodyIconView(.compose, size: 23)
+                .foregroundStyle(CodyColors.iconPrimary)
+        }
+        .accessibilityLabel(Text("New Chat"))
     }
 }
 
@@ -477,10 +528,12 @@ private struct ChatTrailingMenu: View, Equatable {
             }
             #endif
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(ChatColors.primaryText)
+            CodyIconView(.ellipsis, size: 22)
+                .foregroundStyle(CodyColors.iconPrimary)
         }
+        .simultaneousGesture(TapGesture().onEnded {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        })
         // [T-ios-voiceover-labels] Matches the label the UIKit ellipsis button
         // elsewhere in this file already sets, so both read the same.
         .accessibilityLabel(Text("More options", comment: "VoiceOver label for the overflow menu button"))
@@ -606,8 +659,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIButton {
         let button = HitPaddedButton(type: .system)
-        let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-        button.setImage(UIImage(systemName: "ellipsis", withConfiguration: cfg), for: .normal)
+        let ellipsisImage = CodyIcon.ellipsis.uiImage(pointSize: 22)
+            ?? UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
+        button.setImage(ellipsisImage, for: .normal)
         button.tintColor = UIColor(ChatColors.primaryText)
         button.showsMenuAsPrimaryAction = true
         button.accessibilityLabel = AppLocalized("More options")
@@ -658,7 +712,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         // sync rows (user-requested layout).
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Compact Messages"),
-                     image: UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
+                     image: CodyIcon.collapse.uiImage(pointSize: 17) ?? UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onCompact() },
             UIAction(title: AppLocalized("Clear Chat"),
                      image: UIImage(systemName: "trash"),
@@ -671,10 +725,10 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let disabled: UIMenuElement.Attributes = (!key.hasSession || key.isForcePulling) ? [.disabled] : []
             groups.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: AppLocalized("Force iCloud Sync"),
-                         image: UIImage(systemName: "icloud.and.arrow.up"),
+                         image: CodyIcon.cloudUpload.uiImage(pointSize: 17) ?? UIImage(systemName: "icloud.and.arrow.up"),
                          attributes: disabled) { _ in coordinator.parent.onForceSync() },
                 UIAction(title: AppLocalized("Force Pull Messages"),
-                         image: UIImage(systemName: "icloud.and.arrow.down"),
+                         image: CodyIcon.cloudDownload.uiImage(pointSize: 17) ?? UIImage(systemName: "icloud.and.arrow.down"),
                          attributes: disabled) { _ in coordinator.parent.onForcePull() },
             ]))
         }
@@ -792,9 +846,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let n = LastAPIRequestBody.shared.getAll().count
             completion([
                 UIAction(title: "Copy Requests (\(n))",
-                         image: UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
+                         image: CodyIcon.docUpload.uiImage(pointSize: 17) ?? UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
                 UIAction(title: "Copy Session Data",
-                         image: UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
+                         image: CodyIcon.upload.uiImage(pointSize: 17) ?? UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
             ])
         })
         #endif
@@ -854,8 +908,9 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
 
         init(menu: ChatTrailingMenuButton) {
             inner = ChatTrailingMenuButton.Coordinator(parent: menu)
-            let cfg = UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-            item = UIBarButtonItem(image: UIImage(systemName: "ellipsis", withConfiguration: cfg), menu: nil)
+            let ellipsisImage = CodyIcon.ellipsis.uiImage(pointSize: 22)
+                ?? UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
+            item = UIBarButtonItem(image: ellipsisImage, menu: nil)
             // Same colour as ChatTrailingMenuButton. A bar item otherwise takes
             // the app tint; iOS 26's glass hides that, iOS 16-18 would show it.
             item.tintColor = UIColor(ChatColors.primaryText)

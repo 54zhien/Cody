@@ -57,13 +57,16 @@ struct LogManagementView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Tab", selection: $tab) {
-                Text("Logs").tag("logs")
-                Text("Config Changes").tag("config-audit")
+            CodySettingsNovaSection {
+                Picker("Tab", selection: $tab) {
+                    Text("Logs").tag("logs")
+                    Text("Config Changes").tag("config-audit")
+                }
+                .pickerStyle(.segmented)
+                .settingsNovaControlRow()
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.horizontal, CodySpacing.lg)
+            .padding(.top, CodySpacing.sm)
 
             if tab == "config-audit" {
                 ConfigAuditView()
@@ -71,7 +74,8 @@ struct LogManagementView: View {
                 logsBody
             }
         }
-        .navigationTitle("Logs")
+        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .navigationTitle("Diagnostic Logs")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             // "crashes" is no longer a tab — crash reports now live in a
@@ -83,123 +87,38 @@ struct LogManagementView: View {
 
     @ViewBuilder
     private var logsBody: some View {
-        List {
-            Section {
-                Toggle("Enable Logging", isOn: $loggingManager.isEnabled)
-                if loggingManager.isEnabled {
-                    // [T-ios-log-verbose-tier] Verbose turns on the
-                    // high-frequency traces (per-syscall filesystem, per-render
-                    // tool lifecycle, per-request context diagnostics). They are
-                    // off by default because they are enormous: two measured
-                    // days ran to 775 MB and 171 MB, of which 73% and 99% came
-                    // from a handful of such traces.
-                    Picker("Detail Level", selection: $loggingManager.level) {
-                        // Two fixed cases, so the localized keys are literals
-                        // (AppLocalized needs a literal, not a runtime String).
-                        Text("Info").tag(AppLogger.Level.info)
-                        Text("Verbose").tag(AppLogger.Level.verbose)
-                    }
-                }
-            } footer: {
-                if loggingManager.isEnabled && loggingManager.level == .verbose {
-                    Text("Verbose adds high-frequency traces (filesystem, rendering, context). Useful when reproducing a specific problem — logs grow very quickly, so switch back to Info afterwards.")
-                } else {
-                    Text("When enabled, all console output is captured to daily log files.")
-                }
-            }
-
-            Section("Log Files") {
-                if vm.runningFiles.isEmpty {
-                    Text("No log files")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(vm.runningFiles) { file in
-                        NavigationLink {
-                            LogDetailView(url: file.url, name: file.name)
-                        } label: {
-                            HStack {
-                                Text(file.name)
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(vm.format(file.size))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .onDelete { indexSet in
-                        let files = vm.runningFiles
-                        for index in indexSet {
-                            LoggingManager.shared.deleteLog(at: files[index].url)
-                        }
-                        vm.load()
-                    }
-                }
-            }
-
+        CodySettingsScrollPage {
+            loggingSection
+            fileSection("Log Files", files: vm.runningFiles)
             if !vm.crashFiles.isEmpty {
-                Section("Crash Reports") {
-                    ForEach(vm.crashFiles) { file in
-                        NavigationLink {
-                            LogDetailView(url: file.url, name: file.name)
-                        } label: {
-                            HStack {
-                                Text("⚠️ \(file.name)")
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(vm.format(file.size))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .onDelete { indexSet in
-                        let files = vm.crashFiles
-                        for index in indexSet {
-                            LoggingManager.shared.deleteLog(at: files[index].url)
-                        }
-                        vm.load()
-                    }
-                }
+                fileSection("Crash Reports", files: vm.crashFiles)
             }
 
-            // [T-crash-diag-export] Breadcrumbs, crash contexts and MetricKit
-            // reports, with a sanitised zip export.
-            Section {
-                NavigationLink {
+            CodySettingsNovaSection {
+                CodySettingsNovaNavRow("Crash Diagnostics", systemImage: nil) {
                     CrashDiagnosticsView()
-                } label: {
-                    Label("Crash Diagnostics", systemImage: "stethoscope")
                 }
-            }
-
-            if #available(iOS 17.0, *) {
-                Section {
-                    NavigationLink {
+                if #available(iOS 17.0, *) {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    CodySettingsNovaNavRow("iCloud Sync Logs", systemImage: nil) {
+                        Text(SyncLogStore.shared.entries.count, format: .number)
+                            .font(CodyTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(CodyColors.textSecondary)
+                    } destination: {
                         SyncLogView()
-                    } label: {
-                        HStack {
-                            Label("iCloud Sync Logs", systemImage: "icloud.fill")
-                            Spacer()
-                            Text("\(SyncLogStore.shared.entries.count)")
-                                .foregroundStyle(.secondary)
-                        }
                     }
                 }
             }
 
             if !vm.logFiles.isEmpty {
-                Section {
-                    Button(role: .destructive) {
+                CodySettingsNovaSection(footer: "Total log storage: \(vm.format(vm.totalSize))") {
+                    CodySettingsNovaActionRow("Delete All Logs", systemImage: nil, isDestructive: true, action: {
                         showDeleteAllConfirm = true
-                    } label: {
-                        HStack {
-                            Label("Delete All Logs", systemImage: "trash")
-                            Spacer()
-                            Text(vm.format(vm.totalSize))
-                                .foregroundStyle(.secondary)
-                        }
+                    }) {
+                        Text(vm.format(vm.totalSize))
+                            .font(CodyTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(CodyColors.textSecondary)
                     }
-                } footer: {
-                    Text("Total log storage: \(vm.format(vm.totalSize))")
                 }
             }
         }
@@ -209,7 +128,9 @@ struct LogManagementView: View {
                     Button {
                         showShareSheet = true
                     } label: {
-                        Image(systemName: "square.and.arrow.up")
+                        CodyIconView(.share, size: 22)
+                            .foregroundStyle(CodyColors.iconPrimary)
+                            .accessibilityLabel(Text("Share Logs"))
                     }
                 }
             }
@@ -227,6 +148,65 @@ struct LogManagementView: View {
             Text("This will delete \(vm.format(vm.totalSize)) of log files. This action cannot be undone.")
         }
     }
+
+    private var loggingSection: some View {
+        CodySettingsNovaSection(
+            footer: loggingManager.isEnabled && loggingManager.level == .verbose
+                ? "Verbose adds high-frequency traces (filesystem, rendering, context). Useful when reproducing a specific problem — logs grow very quickly, so switch back to Info afterwards."
+                : "When enabled, all console output is captured to daily log files."
+        ) {
+            Toggle("Enable Logging", isOn: $loggingManager.isEnabled)
+                .tint(.green)
+                .settingsNovaControlRow()
+            if loggingManager.isEnabled {
+                CodySettingsNovaDivider(leadingInset: 18)
+                Menu {
+                    Picker("Detail Level", selection: $loggingManager.level) {
+                        Text("Info").tag(AppLogger.Level.info)
+                        Text("Verbose").tag(AppLogger.Level.verbose)
+                    }
+                } label: {
+                    SettingsNovaPickerLabel(
+                        title: "Detail Level",
+                        value: Text(loggingManager.level == .verbose ? "Verbose" : "Info")
+                    )
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+            }
+        }
+    }
+
+    private func fileSection(_ title: LocalizedStringKey, files: [LogManagementViewModel.LogFile]) -> some View {
+        CodySettingsNovaSection(title) {
+            if files.isEmpty {
+                Text("No log files")
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .settingsNovaControlRow()
+            } else {
+                ForEach(files) { file in
+                    if file.id != files.first?.id {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                    }
+                    HStack(spacing: 0) {
+                        CodySettingsNovaNavRow(
+                            "\(file.name)",
+                            subtitle: "\(vm.format(file.size))",
+                            systemImage: nil
+                        ) {
+                            LogDetailView(url: file.url, name: file.name)
+                        }
+                        SettingsNovaRowMenu(title: "Actions for \(file.name)") {
+                            Button("Delete", role: .destructive) {
+                                LoggingManager.shared.deleteLog(at: file.url)
+                                vm.load()
+                            }
+                        }
+                        .padding(.trailing, CodySpacing.sm)
+                    }
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Log Detail View
@@ -238,13 +218,18 @@ struct LogDetailView: View {
     @State private var isLoading = true
 
     var body: some View {
-        Group {
+        CodySettingsNovaSection {
             if isLoading {
                 ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 LogTextView(text: content)
             }
         }
+        .padding(.horizontal, CodySpacing.lg)
+        .padding(.vertical, CodySpacing.md)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CodyColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -267,13 +252,14 @@ struct LogDetailView: View {
 
 private struct LogTextView: UIViewRepresentable {
     let text: String
+    @ScaledMetric(relativeTo: .caption) private var fontSize: CGFloat = 11
 
     func makeUIView(context: Context) -> UITextView {
         let textView = UITextView(usingTextLayoutManager: true)
         textView.isEditable = false
         textView.isSelectable = true
         textView.backgroundColor = .clear
-        textView.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
         textView.textColor = .label
         textView.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         textView.dataDetectorTypes = []
@@ -281,6 +267,9 @@ private struct LogTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ textView: UITextView, context: Context) {
+        if textView.font?.pointSize != fontSize {
+            textView.font = .monospacedSystemFont(ofSize: fontSize, weight: .regular)
+        }
         if textView.text != text {
             textView.text = text
         }

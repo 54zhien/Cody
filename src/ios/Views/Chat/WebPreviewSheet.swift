@@ -290,7 +290,7 @@ struct WebPreviewMoreMenu: View {
                 Button {
                     holder.stopLoading()
                 } label: {
-                    Label(AppLocalized("Stop"), systemImage: "xmark.circle")
+                    Label(AppLocalized("Stop"), image: CodyIcon.closeCircle.rawValue)
                 }
             } else {
                 Button {

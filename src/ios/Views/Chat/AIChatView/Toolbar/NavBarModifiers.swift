@@ -15,7 +15,6 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -37,12 +36,11 @@ struct NavTitleFrameModifier: ViewModifier {
             // frames along the 46pt box far more aggressively than the steady
             // state (users saw the title sliced to half a line during the
             // animation). The 46pt frame only *sizes* the item for band
-            // alignment — the 3-row stack's natural height already fits within
-            // it at steady state (spacing -2, ~44pt), so there is nothing to clip
-            // away, and letting transition frames render uncropped restores the
-            // standard system title transition.
+            // alignment. Let transition frames render uncropped so the
+            // system's title slide and fade can finish without being sliced.
             content
-                .frame(height: 46, alignment: .center)
+                .frame(height: 44, alignment: .center)
+                .offset(y: 2)
         } else {
             content
         }
@@ -73,24 +71,11 @@ struct NavBarStyleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            // iOS 26: extend content behind nav bar so liquid-glass has
-            // something to show through; the collection view's
-            // contentInsetAdjustmentBehavior = .automatic keeps messages
-            // starting below the bar.
+            // The transcript extends behind the bar so UIKit can soften the top
+            // edge. Automatic content insets keep the first row below the bar.
             content
                 .ignoresSafeArea(.container, edges: .top)
-                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-                // [T-macos27-liquid-glass-navbar] See MacOS27GlassWorkaround in
-                // ContentView. `toolbarBackgroundVisibility(.visible)` only
-                // declares "there should be a backdrop"; the material is still
-                // produced by glass sampling — which does not render in a
-                // foreground window on macOS 27, leaving the bar fully
-                // transparent. Pin an opaque colour here instead (the same one
-                // the iOS 16–18 branch below uses). The message list is a
-                // UIKit-hosted UICollectionView, so the modifier's
-                // scrollEdgeEffectHidden is a no-op for it; what does the work
-                // here is toolbarBackground. No change needed in
-                // MessageListViewController.
+                .scrollEdgeEffectStyle(.soft, for: .top)
                 .modifier(MacOS27OpaqueNavigationBar(background: ChatColors.background))
         } else {
             // iOS 16–18: opaque navbar background

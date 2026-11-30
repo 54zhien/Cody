@@ -21,63 +21,76 @@ struct ConfigAuditDetailView: View {
     }
 
     var body: some View {
-        List {
-            Section {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection {
                 LabeledContent("Status") { ConfigAuditStatusBadge(status: status) }
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Changed by") { Text(Self.actorLabel(entry.actor)) }
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Requested") {
                     Text(entry.at.formatted(date: .abbreviated, time: .standard))
                 }
+                .settingsNovaControlRow()
                 if let confirmed = entry.confirmedAt {
+                    CodySettingsNovaDivider(leadingInset: 18)
                     LabeledContent("Resolved") {
                         Text(confirmed.formatted(date: .abbreviated, time: .standard))
                     }
+                    .settingsNovaControlRow()
                 }
             }
 
             if let caption = entry.caption, !caption.isEmpty {
-                Section("Note from the assistant") {
+                CodySettingsNovaSection("Note from the assistant") {
                     Text(verbatim: caption)
                         .textSelection(.enabled)
+                        .settingsNovaControlRow()
                 }
             }
 
-            Section("What changed") {
+            CodySettingsNovaSection("What changed") {
                 if let readable = entry.readable {
                     Text(verbatim: readable.displayText)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                        .settingsNovaControlRow()
                 } else {
                     Label("This record predates readable descriptions, so only the raw change is shown.",
                           systemImage: "clock.arrow.circlepath")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(CodyColors.textSecondary)
+                        .settingsNovaControlRow()
                 }
             }
 
-            Section("Raw change") {
+            CodySettingsNovaSection("Raw change") {
                 rawBlock("Setting", entry.key)
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
                 rawBlock("Before", Self.prettyJSON(entry.oldValueJSON))
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
                 rawBlock("After", Self.prettyJSON(entry.newValueJSON))
+                    .settingsNovaControlRow()
             }
 
             if status == .applied {
-                Section {
-                    Button(role: .destructive) {
+                CodySettingsNovaSection {
+                    CodySettingsNovaActionRow("Revert This Change", systemImage: nil, isDestructive: true) {
                         confirmRevert = true
-                    } label: {
-                        Label("Revert This Change", systemImage: "arrow.uturn.backward")
                     }
                     .disabled(reverting)
                 }
             } else if status == .reverted {
-                Section {
+                CodySettingsNovaSection {
                     Label("Reverted", systemImage: "arrow.uturn.backward.circle.fill")
-                        .foregroundStyle(.purple)
+                        .foregroundStyle(CodyCategoryTint.purple.color)
+                        .settingsNovaControlRow()
                 }
             }
         }
-        .listStyle(.insetGrouped)
         .navigationTitle("Change Details")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Revert this change?", isPresented: $confirmRevert, titleVisibility: .visible) {

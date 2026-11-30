@@ -504,6 +504,37 @@ struct CodyApp: App {
 
     // MARK: - Lifecycle Logging
 
+    @MainActor
+    private static func migrateLegacyAppIcon() {
+        let application = UIApplication.shared
+        let defaults = UserDefaults.standard
+        let key = "appIconMode"
+        let replacement: (name: String, mode: Int)
+
+        switch application.alternateIconName {
+        case "AppIcon-LegacyLight"?:
+            replacement = ("AppIcon-Light", 1)
+        case "AppIcon-LegacyDark"?:
+            replacement = ("AppIcon-Dark", 2)
+        default:
+            // iOS may have already reset an alternate icon removed during an update.
+            if (3...4).contains(defaults.integer(forKey: key)) {
+                let modes = ["AppIcon-Light": 1, "AppIcon-Dark": 2]
+                defaults.set(application.alternateIconName.flatMap { modes[$0] } ?? 0, forKey: key)
+            }
+            return
+        }
+
+        guard application.supportsAlternateIcons else { return }
+        application.setAlternateIconName(replacement.name) { error in
+            if let error {
+                lifecycleLog.error("Failed to migrate app icon: \(error.localizedDescription)")
+                return
+            }
+            UserDefaults.standard.set(replacement.mode, forKey: key)
+        }
+    }
+
     private func handleScenePhaseChange(_ phase: ScenePhase) {
         switch phase {
         case .active:
@@ -545,6 +576,7 @@ struct CodyApp: App {
             Task { @MainActor in
                 await Task.yield()
 
+                Self.migrateLegacyAppIcon()
                 ViewModelCache.shared.resumeAllStreamingUI()
 
                 SessionLockStore.shared.evaluateAppLock()
@@ -791,7 +823,7 @@ struct CodyApp: App {
         guard previous != current else { return }
         UserDefaults.standard.set(current, forKey: key)
 
-        guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.cody.app") else { return }
+        guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.imzhien.cody") else { return }
         let dir = container.appendingPathComponent("CodyConfig", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("fp-sync-trace.log")
@@ -879,6 +911,11 @@ struct CodyApp: App {
         if fm.fileExists(atPath: staleDir.path) {
             try? fm.removeItem(at: staleDir)
             lifecycleLog.info("[FileProvider] cleaned up stale workingSet directory")
+        }
+
+        guard fm.containerURL(forSecurityApplicationGroupIdentifier: SharedContainerStore.appGroupID) != nil else {
+            lifecycleLog.warning("[FileProvider] App Group container '\(SharedContainerStore.appGroupID)' unavailable — skipping FileProvider domain registration (using local sandbox fallback)")
+            return
         }
 
         let defaults = UserDefaults.standard
@@ -1178,9 +1215,9 @@ struct CodyApp: App {
     private static func migrateSharedDirToAppGroup() {
         let fm = FileManager.default
         let library = fm.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.cody.app")!
+        let container = fm.containerURL(forSecurityApplicationGroupIdentifier: SharedContainerStore.appGroupID)
 
-        let migrations: [(source: URL, dest: URL, label: String)] = [
+        var migrations: [(source: URL, dest: URL, label: String)] = [
             // Legacy Library/CodyChat/shared → new shared
             (library.appendingPathComponent("CodyChat/shared", isDirectory: true),
              AIChatViewModel.codySharedPersistentDir, "shared"),
@@ -1190,10 +1227,14 @@ struct CodyApp: App {
             // Legacy Library/CodyChat/skills → new skills
             (library.appendingPathComponent("CodyChat/skills", isDirectory: true),
              AIChatViewModel.codySkillsPersistentDir, "skills"),
-            // Old App Group CodyShared → new shared
-            (container.appendingPathComponent("CodyShared", isDirectory: true),
-             AIChatViewModel.codySharedPersistentDir, "CodyShared→shared"),
         ]
+        if let container {
+            // Old App Group CodyShared → new shared
+            migrations.append(
+                (container.appendingPathComponent("CodyShared", isDirectory: true),
+                 AIChatViewModel.codySharedPersistentDir, "CodyShared→shared")
+            )
+        }
 
         for migration in migrations {
             guard fm.fileExists(atPath: migration.source.path) else { continue }
@@ -1219,7 +1260,7 @@ struct CodyApp: App {
     /// targets logged during MOUNT setup.
     private static func logFPSyncTracePaths() {
         let fm = FileManager.default
-        let groupID = "group.com.cody.app"
+        let groupID = "group.com.imzhien.cody"
         let containerURL = fm.containerURL(forSecurityApplicationGroupIdentifier: groupID)
         let containerPath = containerURL?.path ?? "<nil>"
         let resolvedContainer = containerURL?.resolvingSymlinksInPath().path ?? "<nil>"

@@ -17,13 +17,104 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
 // MARK: - Composer Surface
+
+private struct CompactComposerKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var isCompactComposer: Bool {
+        get { self[CompactComposerKey.self] }
+        set { self[CompactComposerKey.self] = newValue }
+    }
+}
+
+func composerShape(compact: Bool) -> AnyShape {
+    if compact { return AnyShape(Capsule()) }
+    return AnyShape(RoundedRectangle(cornerRadius: CodyMetrics.Composer.cornerRadius, style: .continuous))
+}
+
+/// Positions the same editor and controls in both modes so changing rows
+/// keeps the UIKit text view's first responder, selection and marked text.
+struct ComposerRowsLayout: Layout {
+    let compact: Bool
+    private let spacing = CodyMetrics.Composer.buttonSpacing
+    private static let compactHorizontalPadding: CGFloat = 12
+    private static let compactMinHeight: CGFloat = 54
+
+    static var compactChromeWidth: CGFloat {
+        2 * compactHorizontalPadding + 2 * CodyMetrics.Composer.buttonVisualSize
+        + ChatSendButton.visualSize + 3 * CodyMetrics.Composer.buttonSpacing
+    }
+
+    private struct Rows {
+        var field: CGRect
+        var leading: CGRect
+        var center: CGRect
+        var trailing: CGRect
+        var height: CGFloat
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width: CGFloat
+        if let proposedWidth = proposal.width, proposedWidth.isFinite {
+            width = proposedWidth
+        } else {
+            let fieldWidth = subviews[1].sizeThatFits(.unspecified).width
+            width = compact ? fieldWidth + Self.compactChromeWidth : fieldWidth
+        }
+        return CGSize(width: width, height: rows(width: width, subviews: subviews).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = rows(width: bounds.width, subviews: subviews)
+        for (view, frame) in zip(subviews, [rows.leading, rows.field, rows.center, rows.trailing]) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                       anchor: .topLeading, proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func rows(width: CGFloat, subviews: Subviews) -> Rows {
+        let leading = subviews[0].sizeThatFits(.unspecified)
+        let trailing = subviews[3].sizeThatFits(.unspecified)
+        let horizontal = compact ? Self.compactHorizontalPadding : CodyMetrics.Composer.paddingH
+        let rowWidth = max(0, width - 2 * horizontal - leading.width - trailing.width - 2 * spacing)
+
+        if compact {
+            let vertical: CGFloat = 8
+            let field = subviews[1].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
+            let height = max(Self.compactMinHeight, max(field.height, leading.height, trailing.height) + 2 * vertical)
+            return Rows(
+                field: CGRect(x: horizontal + leading.width + spacing, y: (height - field.height) / 2,
+                              width: rowWidth, height: field.height),
+                leading: CGRect(origin: CGPoint(x: horizontal, y: (height - leading.height) / 2), size: leading),
+                center: .zero,
+                trailing: CGRect(origin: CGPoint(x: width - horizontal - trailing.width, y: (height - trailing.height) / 2), size: trailing),
+                height: height
+            )
+        }
+
+        let field = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let center = subviews[2].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
+        let rowHeight = max(leading.height, center.height, trailing.height)
+        let rowTop = field.height + CodySpacing.xs
+        return Rows(
+            field: CGRect(x: 0, y: 0, width: width, height: field.height),
+            leading: CGRect(origin: CGPoint(x: horizontal, y: rowTop + (rowHeight - leading.height) / 2), size: leading),
+            center: CGRect(x: horizontal + leading.width + spacing, y: rowTop + (rowHeight - center.height) / 2,
+                           width: rowWidth, height: center.height),
+            trailing: CGRect(origin: CGPoint(x: width - horizontal - trailing.width, y: rowTop + (rowHeight - trailing.height) / 2),
+                             size: trailing),
+            height: rowTop + rowHeight + CodyMetrics.Composer.paddingV
+        )
+    }
+}
 
 /// Circular surface for the small floating buttons over the message list
 /// (scroll up / down, browser downloads).
@@ -93,25 +184,51 @@ struct FloatingCircleButtonSurface: ViewModifier {
 /// preserves the invariant rather than reintroducing the bug. Verified on device
 /// by long-pressing composer text to raise the edit menu — see the task notes.
 ///
-/// The two hand-rolled shadows are dropped on the glass path (Liquid Glass
-/// renders its own edge and shadow; stacking the old ones reads as a dark halo —
-/// the same finding as the FAB conversion). The sub-26 branch keeps the original
-/// fill and BOTH shadows byte-for-byte, including the dark-mode-only top shadow
-/// that lifts the bar off the message list.
+/// Liquid Glass draws its own edge and shadow. The opaque surface keeps a
+/// border and lift on earlier systems and when Reduce Transparency is enabled.
 struct ComposerSurface: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.isCompactComposer) private var isCompact
+
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+        RoundedRectangle(cornerRadius: CodyMetrics.Composer.cornerRadius, style: .continuous)
     }
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            if isCompact {
+                content
+                    .clipShape(Capsule())
+                    .glassEffect(.regular.interactive(), in: .capsule)
+            } else {
+                content
+                    .glassEffect(.regular, in: shape)
+                    .clipShape(shape)
+            }
+        } else if isCompact {
             content
-                .glassEffect(.regular, in: shape)
-                .clipShape(shape)
+                .background {
+                    if reduceTransparency || MacOS27GlassWorkaround.isActive {
+                        Capsule().fill(CodyColors.bgElevatedPrimary)
+                    } else {
+                        Capsule().fill(.ultraThinMaterial)
+                            .overlay { Capsule().fill(CodyColors.bgElevatedPrimary.opacity(0.55)) }
+                    }
+                }
+                .clipShape(Capsule())
+                .overlay {
+                    Capsule().strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
         } else {
             content
-                .background(shape.fill(ChatColors.inputBg))
+                .background(shape.fill(CodyColors.bgPrimary))
                 .clipShape(shape)
+                .overlay {
+                    shape.strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
+                        .allowsHitTesting(false)
+                }
                 .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 2)
                 .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.5) : UIColor(white: 0, alpha: 0) }), radius: 8, x: 0, y: -4)
         }
@@ -148,12 +265,13 @@ struct ComposerContextGlow: View {
     let tier: ContextUsage.Tier
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isCompactComposer) private var isCompact
     @State private var breathing = false
 
     /// Must match ComposerSurface's shape exactly: it is the stroke path and
     /// the clip that keeps the glow inside the wall.
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+    private var shape: AnyShape {
+        composerShape(compact: isCompact)
     }
     private var color: Color {
         tier == .critical ? Color(UIColor.systemRed) : Color(UIColor.systemOrange)
@@ -205,6 +323,33 @@ struct ComposerContextGlow: View {
         } else {
             withAnimation(.easeInOut(duration: 0.3)) { breathing = false }
         }
+    }
+}
+
+// Split the space between neighboring controls and extend vertically to 44 pt.
+struct ComposerControlHitShape: Shape {
+    static func bounds(in rect: CGRect) -> CGRect {
+        let horizontal = min(
+            max(0, CodyMetrics.Composer.buttonHitSize - rect.width),
+            CodyMetrics.Composer.buttonSpacing
+        ) / 2
+        let vertical = max(0, CodyMetrics.Composer.buttonHitSize - rect.height) / 2
+        return rect.insetBy(dx: -horizontal, dy: -vertical)
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path(Self.bounds(in: rect))
+    }
+}
+
+struct ComposerSecondaryControlSurface: ViewModifier {
+    var isActive = false
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(isActive ? CodyCategoryTint.blue.color : CodyColors.iconPrimary)
+            .frame(width: CodyMetrics.Composer.buttonVisualSize, height: CodyMetrics.Composer.buttonVisualSize)
+            .contentShape(ComposerControlHitShape())
     }
 }
 

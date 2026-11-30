@@ -410,9 +410,8 @@ private struct CodyFileChipView: View {
             showShareSheet = true
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: codyFileIcon(for: ext))
-                    .font(.system(size: 13))
-                    .foregroundColor(ChatColors.accent)
+                CodyFileTypeIconView(fileExtension: ext, size: 17)
+                    .accessibilityHidden(true)
                 Text(filename)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(ChatColors.primaryText)
@@ -518,8 +517,7 @@ struct AsyncVideoTile: View {
                     attachmentPlaceholderTile(icon: "film", size: tileSize)
                 }
 
-                Image(systemName: "play.fill")
-                    .font(.system(size: 10))
+                CodyIconView(.play, size: 11)
                     .foregroundStyle(.white)
                     .padding(4)
                     .background(.black.opacity(0.5))
@@ -736,8 +734,7 @@ private struct CodyImageView: View {
                 if loadAttempt > 0 {
                     ProgressView()
                 } else {
-                    Image(systemName: "photo")
-                        .font(.system(size: 28))
+                    CodyIconView(.photo, size: 28)
                 }
                 Text(url.lastPathComponent)
                     .lineLimit(1)

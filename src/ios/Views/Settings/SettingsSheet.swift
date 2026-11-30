@@ -3,7 +3,7 @@
 //  Cody - home screen (session list, navigation, settings entry)
 //
 //  The settings screen presented from the home toolbar: its navigation
-//  destinations and the top-level list linking to every settings page.
+//  destinations and the top-level cards linking to every settings page.
 //
 //  Map of the ContentView files: ContentView/ContentView.swift.
 //
@@ -43,345 +43,36 @@ struct SettingsSheet: View {
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
+    @ObservedObject private var providers = ProviderConfigStore.shared
+    @State private var soul = SoulStore.cachedMetadata
     @State private var navPath = NavigationPath()
     @State private var showFeedbackDialog = false
 
     var body: some View {
         NavigationStack(path: $navPath) {
-            List {
-                Section {
-                    NavigationLink {
-                        ProviderInstancesView()
-                    } label: {
-                        if #available(iOS 26, *) {
-                            Label("Manage Providers", systemImage: "key.circle.fill")
-                        } else {
-                            Label("Manage Providers", systemImage: "lock.circle.fill")
-                        }
-                    }
-
-                    NavigationLink {
-                        ModelGroupsView()
-                    } label: {
-                        Label("Model Groups", systemImage: "gearshape.circle.fill")
-                    }
-
-                    NavigationLink {
-                        UsageStatsView()
-                    } label: {
-                        Label("Token Usage", systemImage: "chart.line.uptrend.xyaxis.circle.fill")
-                    }
-                } header: {
-                    Text("LLM Providers")
-                } footer: {
-                    Text("Configure which models the agent uses, manage API keys & OAuth for each provider, and create model groups for fallback or load balancing.")
-                }
-
-                Section("Appearance") {
-                    NavigationLink {
-                        AppearanceSettingsView()
-                    } label: {
-                        Label {
-                            Text("Appearance")
-                        } icon: {
-                            Image(systemName: "paintbrush.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
-                    }
-                }
-
-                Section("Agent Runtime") {
-                    // [T-tools-granular-switches] First row: per-tool switches.
-                    NavigationLink {
-                        ToolsSettingsView()
-                    } label: {
-                        Label {
-                            Text(AppLocalized("Agent Tools"))
-                        } icon: {
-                            Image(systemName: "wrench.and.screwdriver.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
-                    }
-                    // [T-sub-agents-v1] Directly under Agent Tools: the two pages
-                    // are the tool surface (which tools exist) and the delegation
-                    // surface (who runs a delegated task), so they read as a pair.
-                    NavigationLink {
-                        HelperSettingsView()
-                    } label: {
-                        Label {
-                            Text(AppLocalized("Sub Agents"))
-                        } icon: {
-                            // [T-agent-icon] Same violet and glyph the agent block
-                            // and tool sheet use in chat, so the settings row reads
-                            // as the same feature. `glyph` is the bare figure pair
-                            // meant for a caller that already draws the disc — the
-                            // wider person.2.wave.2 reached the edge of the 21pt
-                            // circle at this section's icon size.
-                            Image(systemName: HelperAccent.glyph)
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(HelperAccent.color, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        SkillsManagementView()
-                    } label: {
-                        Label {
-                            Text("Skills")
-                        } icon: {
-                            Image(systemName: "puzzlepiece.extension")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.blue, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        SoulSettingsView()
-                    } label: {
-                        Label {
-                            Text("Soul")
-                        } icon: {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.pink, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        MemoryManagementView()
-                    } label: {
-                        Label {
-                            Text("Memory")
-                        } icon: {
-                            Image(systemName: "brain.head.profile")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.purple, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        MCPIntegrationsView()
-                    } label: {
-                        Label {
-                            Text("MCP Integrations")
-                        } icon: {
-                            Image(systemName: "square.stack.3d.up")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.teal, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        EnvironmentVariablesView()
-                    } label: {
-                        Label {
-                            Text("Environment Variables")
-                        } icon: {
-                            Image(systemName: "terminal")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.green, in: Circle())
-                        }
-                    }
-                }
-
-                Section("Storage") {
-                    NavigationLink {
-                        StorageManagementView()
-                    } label: {
-                        Label {
-                            Text("Storage")
-                        } icon: {
-                            Image(systemName: "archivebox")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.blue, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        SharedFoldersSettingsView()
-                    } label: {
-                        Label {
-                            Text("Shared Folders")
-                        } icon: {
-                            Image(systemName: "folder.fill.badge.person.crop")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.green, in: Circle())
-                        }
-                    }
-                    NavigationLink {
-                        MountedFoldersSettingsView()
-                    } label: {
-                        Label {
-                            Text("Mount External Folders")
-                        } icon: {
-                            Image(systemName: "externaldrive.badge.plus")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.orange, in: Circle())
-                        }
-                    }
-                    if #available(iOS 17.0, *) {
-                        NavigationLink {
-                            // v2 is the default sync engine; legacy v1
-                            // settings page is unreachable from here.
-                            CloudSyncSettingsV2View()
-                        } label: {
-                            Label {
-                                Text("iCloud Sync")
-                            } icon: {
-                                Image(systemName: "icloud")
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 21, height: 21)
-                                    .background(.cyan, in: Circle())
-                            }
-                        }
-                    }
-                    NavigationLink {
-                        BackupAndRestoreView()
-                    } label: {
-                        Label {
-                            // Not just "Backup": this screen is both halves of
-                            // the feature, and on a new device restore is the
-                            // only one the user is looking for.
-                            Text("Backup & Restore")
-                        } icon: {
-                            // arrow.triangle.2.circlepath reads as a round trip
-                            // rather than a one-way export.
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
-                    }
-                }
-
-                Section("Permissions") {
-                    NavigationLink {
-                        OffloadPermissionSettingsView()
-                    } label: {
-                        Label {
-                            Text("Permissions")
-                        } icon: {
-                            Image(systemName: "lock.shield")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.red, in: Circle())
-                        }
-                    }
-                    if BiometricAuth.isAvailable {
-                        NavigationLink {
-                            FaceIDProtectionSettingsView()
-                        } label: {
-                            Label {
-                                Text("\(BiometricAuth.biometryDisplayName) Protection")
-                            } icon: {
-                                // Match SF Symbol to the device's actual sensor — Touch ID
-                                // devices showed a Face ID glyph here before.
-                                Image(systemName: BiometricAuth.biometryIconName)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 21, height: 21)
-                                    .background(.teal, in: Circle())
-                            }
-                        }
-                    }
-                }
-
-                Section("Logs") {
-                    NavigationLink {
-                        LogManagementView()
-                    } label: {
-                        Label {
-                            Text("Logs")
-                        } icon: {
-                            Image(systemName: "doc.text")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.gray, in: Circle())
-                        }
-                    }
-                }
-
-                Section("About") {
-                    NavigationLink {
-                        AboutView()
-                    } label: {
-                        Label {
-                            Text("About Cody")
-                        } icon: {
-                            Image(systemName: "info")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
-                    }
-                    Link(destination: URL(string: "https://54zhien.github.io/Cody/privacy-policy.html")!) {
-                        Label {
-                            Text("Privacy Policy")
-                        } icon: {
-                            Image(systemName: "hand.raised")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.teal, in: Circle())
-                        }
-                    }
-                    Button {
-                        showFeedbackDialog = true
-                    } label: {
-                        Label {
-                            Text("Feedback")
-                        } icon: {
-                            Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
-                        }
-                    }
-                    .foregroundStyle(.primary)
-                    .confirmationDialog("Feedback", isPresented: $showFeedbackDialog, titleVisibility: .visible) {
-                        Button("Report a Bug (GitHub)") {
-                            if let url = Self.makeBugReportURL() { UIApplication.shared.open(url) }
-                        }
-                        Button("Feedback (Telegram)") {
-                            if let url = URL(string: "https://t.me/+2NzhOJuzRyI1YmM1") { UIApplication.shared.open(url) }
-                        }
-                        Button("Feedback (Email)") {
-                            if let url = Self.makeFeedbackEmailURL() { UIApplication.shared.open(url) }
-                        }
-                        Button("Cancel", role: .cancel) {}
-                    }
-                }
-
+            CodySettingsScrollPage {
+                accountSection
+                customizeSection
+                capabilitiesSection
+                dataSection
+                diagnosticsSection
+                feedbackSection
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .modifier(SettingsNavBarChromeModifier())
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: {
+                        toolbarIcon(.close)
+                    }
+                    .accessibilityLabel(Text("Close"))
+                }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button { navPath.append(SettingsDestination.about) } label: {
+                        toolbarIcon(.info)
+                    }
+                    .accessibilityLabel(Text("About Cody"))
                 }
             }
             .navigationDestination(for: SettingsDestination.self) { dest in
@@ -464,12 +155,209 @@ struct SettingsSheet: View {
                     }
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
+                soul = SoulStore.cachedMetadata
+            }
             .onChange(of: deepLink.pendingSettingsTarget) { _ in
                 applyPendingDeepLink()
             }
         }
         .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
         .appFontScale()
+    }
+
+    @ViewBuilder
+    private func toolbarIcon(_ icon: CodyIcon) -> some View {
+        // Match Apple HIG standard 44pt Liquid Glass toolbar glyph proportions:
+        // cody_close spans ~56% of its 24x24 viewBox (28pt -> ~16pt optical X),
+        // cody_info spans ~83% of its 24x24 viewBox (26pt -> ~21.5pt optical circle).
+        let glyphSize: CGFloat = (icon == .close) ? 28 : 26
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
+            CodyIconView(icon, size: glyphSize)
+                .foregroundStyle(CodyColors.iconPrimary)
+                .accessibilityHidden(true)
+        } else {
+            CodyIconView(icon, size: glyphSize)
+                .foregroundStyle(CodyColors.iconPrimary)
+                .frame(width: 44, height: 44)
+                .background(CodySettingsHairline.cardFill, in: Circle())
+                .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                .contentShape(Circle())
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var accountSection: some View {
+        CodySettingsNovaSection {
+            NavigationLink {
+                SoulSettingsView()
+            } label: {
+                HStack(spacing: 10) {
+                    SoulIconView(icon: soul.icon, size: SoulIconImage.isDataURI(soul.icon) ? 28 : 18)
+                        .frame(width: 28, height: 28)
+                        .background(CodySettingsHairline.cardFill, in: Circle())
+                        .clipShape(Circle())
+                        .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                        .accessibilityHidden(true)
+                    Text("Soul")
+                        .font(CodyTypography.bodyLarge)
+                        .foregroundStyle(CodyColors.textPrimary)
+                    Spacer(minLength: CodySpacing.sm)
+                    value(Text(verbatim: soul.name.isEmpty ? "Cody" : soul.name))
+                        .lineLimit(1)
+                    SettingsNovaDisclosure()
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Manage Providers", systemImage: "plus") {
+                value(Text(providers.instances.count, format: .number))
+                    .accessibilityLabel(Text("\(providers.instances.count) providers"))
+            } destination: {
+                ProviderInstancesView()
+            }
+        }
+    }
+
+    private var customizeSection: some View {
+        CodySettingsNovaSection {
+            CodySettingsNovaNavRow("Customize Cody", subtitle: "Soul, Memory, Skills & MCP", systemImage: "slider.horizontal.3") {
+                SoulSettingsView()
+            }
+        }
+    }
+
+    private var capabilitiesSection: some View {
+        CodySettingsNovaSection {
+            CodySettingsNovaNavRow("Appearance", systemImage: "gearshape") {
+                value(Text(appearanceLabel))
+            } destination: {
+                AppearanceSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Model Groups", systemImage: "square.3.layers.3d") {
+                ModelGroupsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Token Usage", systemImage: "chart.line.uptrend.xyaxis") {
+                UsageStatsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Agent Tools", systemImage: "wrench.and.screwdriver") {
+                ToolsSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Sub Agents", systemImage: "sparkles") {
+                HelperSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Skills", systemImage: "puzzlepiece.extension") {
+                SkillsManagementView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Memory", systemImage: "brain.head.profile") {
+                MemoryManagementView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("MCP Integrations", systemImage: "square.stack.3d.up") {
+                MCPIntegrationsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Environment Variables", systemImage: "terminal") {
+                EnvironmentVariablesView()
+            }
+        }
+    }
+
+    private var dataSection: some View {
+        CodySettingsNovaSection {
+            if #available(iOS 17.0, *) {
+                CodySettingsNovaNavRow("iCloud Sync", systemImage: "icloud") {
+                    CloudSyncSettingsV2View()
+                }
+                CodySettingsNovaDivider(leadingInset: 54)
+            }
+            CodySettingsNovaNavRow("Backup & Restore", systemImage: "arrow.triangle.2.circlepath") {
+                BackupAndRestoreView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Storage", systemImage: "externaldrive") {
+                StorageManagementView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Shared Folders", systemImage: "folder") {
+                SharedFoldersSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Mount External Folders", systemImage: "externaldrive.badge.plus") {
+                MountedFoldersSettingsView()
+            }
+        }
+    }
+
+    private var diagnosticsSection: some View {
+        CodySettingsNovaSection {
+            CodySettingsNovaNavRow("Background & Awake", systemImage: "moon") {
+                EnhancedBackgroundSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Permissions", systemImage: "checkmark.shield") {
+                OffloadPermissionSettingsView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaNavRow("Diagnostic Logs", systemImage: "doc.text") {
+                LogManagementView()
+            }
+            CodySettingsNovaDivider(leadingInset: 54)
+            CodySettingsNovaActionRow(
+                "Linux Terminal",
+                systemImage: "terminal"
+            ) {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showTerminal = true
+                }
+            }
+        }
+    }
+
+    private var feedbackSection: some View {
+        CodySettingsNovaSection {
+            CodySettingsNovaActionRow("Feedback", systemImage: "bubble.left.and.bubble.right") {
+                showFeedbackDialog = true
+            }
+            .confirmationDialog("Feedback", isPresented: $showFeedbackDialog, titleVisibility: .visible) {
+                Button("Report a Bug (GitHub)") {
+                    if let url = Self.makeBugReportURL() { UIApplication.shared.open(url) }
+                }
+                Button("Feedback (Telegram)") {
+                    if let url = URL(string: "https://t.me/+2NzhOJuzRyI1YmM1") { UIApplication.shared.open(url) }
+                }
+                Button("Feedback (Email)") {
+                    if let url = Self.makeFeedbackEmailURL() { UIApplication.shared.open(url) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    private var appearanceLabel: LocalizedStringKey {
+        switch appearanceMode {
+        case 1: "Light"
+        case 2: "Dark"
+        default: "System"
+        }
+    }
+
+    private func value(_ text: Text) -> some View {
+        text
+            .font(CodyTypography.bodySmall)
+            .foregroundStyle(CodyColors.textSecondary)
+            .multilineTextAlignment(.trailing)
     }
 
     /// Translate `DeepLinkCoordinator.pendingSettingsTarget` into a
@@ -635,6 +523,182 @@ struct SettingsSheet: View {
             }
         }
         return id.isEmpty ? UIDevice.current.model : id
+    }
+}
+
+extension View {
+    /// Inset a native control or custom label inside a Nova section.
+    func settingsNovaControlRow(minHeight: CGFloat = CodyMetrics.Settings.rowMinHeight) -> some View {
+        self
+            .padding(.horizontal, 18)
+            .padding(.vertical, CodySpacing.sm)
+            .font(CodyTypography.bodyLarge)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    func settingsNovaField(_ title: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(CodyColors.textSecondary)
+                .padding(.leading, 18)
+                .accessibilityHidden(true)
+            self
+                .accessibilityLabel(Text(title))
+                .foregroundStyle(CodyColors.textPrimary)
+                .padding(.horizontal, 18)
+                .padding(.vertical, CodySpacing.sm)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .codySettingsCapsulePill()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Card surface for rows that still need SwiftUI's native List gestures.
+    func settingsNovaListCardRow(minHeight: CGFloat = CodyMetrics.Settings.rowMinHeight) -> some View {
+        CodySettingsNovaSection {
+            settingsNovaControlRow(minHeight: minHeight)
+        }
+        .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: CodySpacing.lg,
+                                 bottom: CodySpacing.xs, trailing: CodySpacing.lg))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    func settingsNovaFooter() -> some View {
+        self
+            .font(CodyTypography.bodySmall)
+            .foregroundStyle(CodyColors.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+    }
+
+    func settingsGroupedCanvas() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background(CodyColors.bgCanvas.ignoresSafeArea())
+    }
+
+    func settingsSectionHeading() -> some View {
+        self
+            .font(CodyTypography.sectionHeader)
+            .foregroundStyle(CodyColors.textSecondary)
+            .textCase(nil)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    func settingsSectionFooter() -> some View {
+        self
+            .font(CodyTypography.bodySmall)
+            .foregroundStyle(CodyColors.textTertiary)
+    }
+
+    func settingsRowActionLabel() -> some View {
+        frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    func settingsRowSurface() -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(CodySettingsHairline.cardFill)
+    }
+}
+
+struct SettingsNovaEditorActions: View {
+    var title: LocalizedStringKey = "Save"
+    var isSaveDisabled = false
+    let save: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: CodySpacing.xs) {
+            Button(action: save) {
+                Text(title)
+                    .font(CodyTypography.titleSmall)
+                    .frame(minWidth: 120, minHeight: 24)
+            }
+            .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+            .disabled(isSaveDisabled)
+
+            Button(role: .cancel, action: cancel) {
+                Text("Cancel")
+                    .font(CodyTypography.bodyLarge)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .frame(minWidth: 88, minHeight: 44)
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct SettingsNovaDisclosure: View {
+    var systemImage = "chevron.forward"
+
+    var body: some View {
+        CodyIconView(systemName: systemImage, size: 16, fallbackWeight: .semibold)
+            .foregroundStyle(CodyColors.iconDisclosure.opacity(0.75))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct SettingsNavBarChromeModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
+            // Native transparent bar so `.scrollEdgeEffectStyle(.hard, for: .top)` and circular
+            // Liquid Glass toolbar items render without an opaque background box.
+            content
+        } else {
+            content
+                .toolbarBackground(CodyColors.bgCanvas, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        }
+    }
+}
+
+struct SettingsNovaPickerLabel: View {
+    let title: LocalizedStringKey
+    let value: Text
+
+    var body: some View {
+        CodySettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
+            value
+                .font(CodyTypography.bodySmall)
+                .foregroundStyle(CodyColors.textSecondary)
+                .multilineTextAlignment(.trailing)
+            SettingsNovaDisclosure(systemImage: "chevron.up.chevron.down")
+        }
+    }
+}
+
+struct SettingsNovaRowMenu<Actions: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        Menu(content: actions) {
+            CodyIconView(.ellipsis, size: 23)
+                .foregroundStyle(CodyColors.iconSecondary)
+                .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(title))
+    }
+}
+
+struct SettingsIconLabel: View {
+    let title: Text
+    let systemImage: String
+    var tint: CodyCategoryTint? = nil
+
+    var body: some View {
+        Label {
+            title
+        } icon: {
+            CodyIconView(systemName: systemImage, size: 24)
+                .foregroundStyle(tint == .red ? CodyColors.statusErrorText : CodyColors.iconPrimary)
+        }
     }
 }
 

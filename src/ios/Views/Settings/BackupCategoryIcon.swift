@@ -31,8 +31,7 @@ struct BackupActionIcon: View {
     let tint: Color
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: 9))
+        CodyIconView(systemName: systemName, size: 10)
             .foregroundStyle(.white)
             .frame(width: 21, height: 21)
             .background(tint, in: Circle())
@@ -43,8 +42,7 @@ struct BackupCategoryIcon: View {
     let category: BackupCategory
 
     var body: some View {
-        Image(systemName: Self.symbol(for: category))
-            .font(.system(size: 13, weight: .semibold))
+        CodyIconView(systemName: Self.symbol(for: category), size: 14, fallbackWeight: .semibold)
             .foregroundStyle(.white)
             .frame(width: 28, height: 28)
             .background(Self.tint(for: category), in: Circle())

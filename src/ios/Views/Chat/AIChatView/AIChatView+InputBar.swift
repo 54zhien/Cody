@@ -16,7 +16,6 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -76,25 +75,50 @@ extension AIChatView {
         vm.inputCaret = caret
     }
 
+    var usesCompactSingleRowComposer: Bool {
+        guard !voiceInputActive && vm.editingMessageIndex == nil
+            && vm.attachments.isEmpty && vm.loadingVideoCount == 0 && vm.pastedTexts.isEmpty
+            && !vm.showSlashMenu && !vm.showMentionMenu
+            && !vm.inputText.contains("\n") && vm.inputText.count < 32
+            && !composerResizeEnabled && !chatDynamicTypeSize.isAccessibilitySize
+            && speechManager.state != .recording && !(hasInjectedShareContent && hasMovableShareContent)
+        else { return false }
+
+        // A short draft can still wrap on a narrow phone or in a wider script.
+        guard inputBottomRowWidth > 0, !vm.inputText.isEmpty else { return true }
+        let available = inputBottomRowWidth + 2 * CodyMetrics.Composer.paddingH
+        let font = UIFont.systemFont(ofSize: FontSettings.shared.scaledChatInput(16.5))
+        let textWidth = (vm.inputText as NSString).size(withAttributes: [.font: font]).width
+        return ceil(textWidth) <= available - ComposerRowsLayout.compactChromeWidth
+    }
+
     var inputBar: some View {
-        VStack(spacing: 0) {
+        let compact = usesCompactSingleRowComposer
+        return VStack(spacing: 0) {
             if vm.isSuspended {
-                HStack(spacing: 8) {
+                HStack(spacing: CodySpacing.sm) {
                     ProgressView()
-                        .tint(.yellow)
+                        .controlSize(.small)
+                        .tint(CodyColors.statusWarningText)
                     Text("Waiting for other tasks to complete...")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .font(CodyTypography.bodyMedium)
+                        .foregroundStyle(CodyColors.textPrimary)
                 }
-                .padding(.vertical, 8)
+                .padding(.horizontal, CodyMetrics.Composer.paddingH)
+                .padding(.vertical, CodySpacing.sm)
                 .frame(maxWidth: .infinity)
-                .background(Color.yellow.opacity(0.08))
+                .background {
+                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+                        .fill(CodyColors.statusWarningBg)
+                }
+                .frame(maxWidth: maxContentWidth)
+                .padding(.horizontal, CodyMetrics.Composer.outerMarginH)
             }
 
             // [T-ios-chat-body-stack-erase] Same as body: erase the composer
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
-            AnyView(VStack(spacing: 5) {
+            AnyView(VStack(spacing: CodySpacing.xs) {
                 // [T-paste-placeholder] Stashed long pastes referenced by the
                 // draft. Removal also strips the literal from the input text.
                 if !vm.pastedTexts.isEmpty {
@@ -115,28 +139,9 @@ extension AIChatView {
                     .padding(.top, 8)
                 }
 
-                inputFieldOrWaveform
-
-                inputBottomRow
-                    // [T-ios-de-voice-toolbar] Measure the row so the
-                    // read-aloud toggle can decide whether its label fits.
-                    // `onGeometryChange`, NOT a GeometryReader background —
-                    // [T-ios-geometry-observer-crash] traced an async-renderer
-                    // SIGTRAP to that scaffold, and this file already
-                    // standardised on the observer for exactly that reason.
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.width
-                    } action: { w in
-                        guard w > 0, abs(w - inputBottomRowWidth) > 0.5 else { return }
-                        inputBottomRowWidth = w
-                    }
-                    // Padding applied AFTER the observer, so the measured
-                    // width is the row's own usable space and needs no
-                    // constant subtracted back out of it.
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 10)
+                composerRows(compact: compact)
             })
-            .contentShape(RoundedRectangle(cornerRadius: 20))
+            .contentShape(composerShape(compact: compact))
             .onTapGesture { inputFocused = true }
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
@@ -158,15 +163,18 @@ extension AIChatView {
                 if hasInjectedShareContent && hasMovableShareContent {
                     Button { showMoveToSheet = true } label: {
                         Label("Move to…", systemImage: "arrow.right.circle")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(ChatColors.secondaryText)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Capsule())
+                            .font(CodyTypography.labelMedium)
+                            .foregroundStyle(CodyColors.textSecondary)
+                            .padding(.horizontal, CodySpacing.sm)
+                            .padding(.vertical, CodySpacing.xs)
+                            .background {
+                                RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
+                                    .fill(CodyColors.interactiveSecondaryBg)
+                            }
                     }
-                    .padding(.top, 6)
-                    .padding(.trailing, 10)
+                    .buttonStyle(CodyPressableButtonStyle())
+                    .padding(.top, CodySpacing.xsPlus)
+                    .padding(.trailing, CodyMetrics.Composer.paddingH)
                 }
             }
             .modifier(ComposerSurface())
@@ -177,9 +185,24 @@ extension AIChatView {
             .overlay {
                 ComposerContextGlow(tier: vm.contextUsage?.tier ?? .normal)
             }
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45)
+                    .onEnded { _ in
+                        guard !voiceInputActive,
+                              speechManager.state != .recording,
+                              !inputHasSelection,
+                              !vm.showSlashMenu,
+                              !vm.showMentionMenu else { return }
+                        openComposerModelSheet()
+                    }
+            )
+            .modifier(ComposerZoomSourceModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
+            .environment(\.isCompactComposer, compact)
+            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: compact)
             .frame(maxWidth: maxContentWidth)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, CodyMetrics.Composer.outerMarginH)
+            .padding(.top, CodySpacing.xs)
+            .padding(.bottom, CodyMetrics.Composer.outerMarginBottom)
             // [T-ios-geometry-observer-crash] onGeometryChange replaces the
             // GeometryReader scaffold (async-renderer SIGTRAP — see the
             // floating-bar site). Fires with the initial value too, so the
@@ -497,18 +520,5 @@ extension AIChatView {
                     }
             )
         }
-        .background(
-            // Fade from transparent (top) to solid background (bottom half)
-            // so scrolling content doesn't bleed through below the input bar,
-            // while keeping the gap between tool status bar and input bar clear.
-            LinearGradient(
-                stops: [
-                    .init(color: ChatColors.background.opacity(0), location: 0),
-                    .init(color: ChatColors.background, location: 0.8),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
     }
 }

@@ -174,7 +174,7 @@ struct AIChatView: View {
     var vm: AIChatViewModel { cached.vm }
 
     /// Whether this view is in read-only mode (remote session).
-    private var isReadOnly: Bool { remoteDeviceId != nil }
+    var isReadOnly: Bool { remoteDeviceId != nil }
 
     /// Binding to vm.inputText, routed through the stable @StateObject.
     var inputTextBinding: Binding<String> {
@@ -221,6 +221,12 @@ struct AIChatView: View {
     @ObservedObject private var fontSettings = FontSettings.shared
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceTransparency) var reduceTransparencyForComposerBlur
+    @Environment(\.isNovaHostedChat) var isNovaHostedChat
+    @Environment(\.openNovaDrawer) var openNovaDrawer
+    @Environment(\.novaNewChatAction) var novaNewChatAction
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var chatDynamicTypeSize
     @State var inputFocused: Bool = false
     /// [T-in-chat-search] The search bar is open (mirrors vm.chatSearch.isActive):
     /// it shows under the navigation bar and the composer is hidden.
@@ -323,21 +329,15 @@ struct AIChatView: View {
     // [T-p2-agent-in-toolbar] Agent blocks now live in the floating tool bar
     // like every other tool; this sheet target only serves the notification-
     // tap / debug-RPC `openHelperSheet` route.
-    @State private var helperSheetTarget: HelperSheetTarget?
+    @State var helperSheetTarget: HelperSheetTarget?
     // [T-p3-agent-callback-cell] Detail sheet for a tapped agent callback cell.
-    @State private var agentCallbackDetail: AgentCallbackDetailTarget?
+    @State var agentCallbackDetail: AgentCallbackDetailTarget?
     @State var showFileBrowser = false
     // [T-browser-download-ux-v2] Downloads panel + "Show in Files" locate target.
     @State var showDownloadsPanel = false
     @State private var locateDownloadTarget: DownloadLocateTarget?
     /// [T-cody-folder-link] A tapped cody:// link that names a folder.
     @State var browseCodyFolder: CodyFolderBrowseTarget?
-    /// Total session count snapshot (persisted in DB) — used to decide
-    /// whether to show the New-Chat onboarding directory grid. Only the
-    /// "first-time, no sessions yet" case shows it; returning users with
-    /// any prior chat skip the grid even when starting a new draft.
-    /// Populated lazily on first appearance.
-    @State var totalSessionCount: Int? = nil
     @State var showBrowserSheet = false
     @State var showTerminal = false
     @State private var terminalInitCommand: String?
@@ -397,6 +397,7 @@ struct AIChatView: View {
     /// True while unsent share-extension content is in the input bar.
     @State var hasInjectedShareContent = false
     @State var showModelPicker = false
+    @Namespace var composerSheetNamespace
     @State var showThinkingLevelSheet = false
     @State var showSessionSkills = false
     @State var showSessionMCPs = false
@@ -545,145 +546,8 @@ struct AIChatView: View {
         // never changes, so AnyView keeps a stable identity and the subtree's
         // state is preserved.
         AnyView(ZStack {
-            // Messages — floating tool preview overlaid at bottom
-            // [T-error-banner-under-navbar] The error banner and transient
-            // notice used to sit in a top inset HERE, inside the content that
-            // iOS 26 runs up behind the navigation bar — so they were drawn at
-            // y = 0, under the status bar's clock and battery. They now live in
-            // `topBanners`, below the bar, with the scheduled-task banner.
-            messagesArea
-                .overlay(alignment: .bottom) {
-                    // Tool preview + input bar stacked at the bottom.
-                    // Both overlay on top of the message list for immersive scrolling.
-                    //
-                    // The slash / mention popup is attached to THIS stack as
-                    // a `.overlay(alignment: .bottom)` on a placeholder
-                    // sitting just above the input bar — that way SwiftUI's
-                    // own layout pins the popup's bottom edge to the input
-                    // bar's top edge directly, with no `inputBarHeight`
-                    // @State round-trip and no screen-bottom math. The
-                    // popup follows the input bar automatically when
-                    // attachments / waveform expand it, when the keyboard
-                    // animates, or when safe-area insets change.
-                    //
-                    // Popup uses the EXACT same constraint toolbar uses
-                    // with inputBar: bottom edge of popup = top edge of
-                    // inputBar, with the SAME gap (i.e. whatever VStack
-                    // spacing produces between toolbar and inputBar —
-                    // which is 0 here, the visual gap toolbar exhibits
-                    // comes from its own internal padding).
-                    //
-                    // To achieve this without re-implementing layout
-                    // math: popup is an `.overlay(alignment: .top)` on
-                    // the inputBar with `alignmentGuide(.top){$0[.bottom]}`
-                    // — this anchors popup's BOTTOM to inputBar's TOP.
-                    // The popup card carries its OWN bottom padding
-                    // equal to what the toolbar's own internal bottom
-                    // spacing produces, so the visual gap is identical
-                    // whether toolbar is visible or not. Popup ALWAYS
-                    // sits flush with inputBar top, covering the toolbar
-                    // when it's also there.
-                    // Wrap input stack in a ZStack so the popup can have a
-                    // sibling-level frame (full ZStack size) with proper hit
-                    // testing — `.overlay(alignment: .top)` on inputBar was
-                    // failing to receive touches for the popup card because
-                    // SwiftUI doesn't hit-test overlay content drawn outside
-                    // the host's own frame.
-                    //
-                    // Layout structure (z-order bottom→top inside ZStack):
-                    //   1. VStack { toolbar; inputBar } — anchored .bottom
-                    //   2. Popup with alignmentGuide pinning its BOTTOM
-                    //      edge to inputBar's TOP edge — also anchored
-                    //      .bottom, but `alignmentGuide(.bottom) { d in
-                    //      d[.bottom] + inputBarHeight }` would require
-                    //      reading inputBar height again. Instead we use
-                    //      `.padding(.bottom, inputBarHeight)` so the
-                    //      popup's bottom edge sits exactly at inputBar's
-                    //      top edge. inputBarHeight here is just the input
-                    //      bar (NOT including toolbar) so popup covers
-                    //      toolbar when both visible.
-                    ZStack(alignment: .bottom) {
-                        // Tap-outside catcher placed UNDER the popup (declared
-                        // first → lower z-order). When the popup is visible,
-                        // the catcher fills the ZStack and absorbs taps that
-                        // land outside the popup card. Taps on the popup
-                        // itself naturally fall through to the popup view
-                        // because it sits on top in z-order.
-                        if vm.showSlashMenu || vm.showMentionMenu {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    if vm.showSlashMenu { vm.dismissSlashMenu() }
-                                    else if vm.showMentionMenu { vm.dismissMentionMenu() }
-                                }
-                        }
-                        VStack(spacing: 0) {
-                            floatingToolPreview
-                                // [T-in-chat-search] Leaves with the composer while searching.
-                                .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
-                                .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.25) : UIColor(white: 0, alpha: 0) }), radius: 6, x: 0, y: 4)
-                            #if DEBUG
-                            if isReadOnly {
-                                forkBanner
-                            } else {
-                                inputBar
-                                    .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
-                            }
-                            #else
-                            inputBar
-                                .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
-                            #endif
-                        }
-                        // Register the composer (tool preview + input bar) as a
-                        // region the global speech capsule must not cover.
-                        .capsuleProtectedFrame("inputBar")
-                        // [T-p1-delegate-task] Hosted on the stable VStack, not on
-                        // the capsule itself: the capsule unmounts the moment the
-                        // helper finishes, which would yank an open sheet away.
-                        // [T-agent-transcript-halfsheet] Same resizable sheet as
-                        // the tool-sheet route, so the transcript looks and
-                        // behaves the same whichever way it was opened. This
-                        // route now serves only openers that have no tool sheet
-                        // of their own (notification tap, intent, debug RPC);
-                        // opening from a tool sheet stacks on that sheet instead.
-                        .sheet(item: $helperSheetTarget) { target in
-                            HelperTranscriptPage(target: target)
-                                .helperTranscriptSheetStyle()
-                        }
-                        .sheet(item: $agentCallbackDetail) { target in
-                            if target.opensScheduledTaskPage {
-                                // [T-scheduled-task-detail] A scheduled task's own
-                                // page: parameters, status, run history.
-                                ScheduledTaskDetailView(callback: target.callback,
-                                                        hostSessionId: target.hostSessionId)
-                            } else {
-                                // [T-agent-result-display] Same frame as any other
-                                // tool result (nav bar + bottom status bar), with
-                                // HelperDetailCard as the body.
-                                ToolLiveSheet(toolBlocks: [target.block], initialIdx: 0, browserPool: nil)
-                            }
-                        }
-                        .onReceive(NotificationCenter.default.publisher(for: .openAgentCallback)) { note in
-                            if let block = note.userInfo?["block"] as? AssistantBlock {
-                                agentCallbackDetail = AgentCallbackDetailTarget(block: block)
-                                return
-                            }
-                            guard let cb = note.userInfo?["callback"] as? AgentCallback else { return }
-                            if let sid = note.userInfo?["sessionId"] as? String, !sid.isEmpty,
-                               let mine = vm.sessionId, sid != mine { return }
-                            agentCallbackDetail = AgentCallbackDetailTarget(callback: cb, hostSessionId: vm.sessionId)
-                        }
-                        .onReceive(NotificationCenter.default.publisher(for: .openHelperSheet)) { note in
-                            guard let childId = note.userInfo?["childSessionId"] as? String else { return }
-                            if let parent = note.userInfo?["parentSessionId"] as? String, !parent.isEmpty,
-                               let mine = vm.sessionId, parent != mine { return }
-                            let title = (note.userInfo?["title"] as? String) ?? ""
-                            helperSheetTarget = HelperSheetTarget(id: childId, title: title)
-                        }
-                        inputPopupOverlay
-                            .padding(.bottom, inputBarHeight)
-                    }
-                }
+            // The transcript hosts the variable-blur band behind the composer.
+            chatMessagesWithBottomBar
                 // Collapse the expanded speech player on a tap anywhere in the chat
                 // area. Attached as a SIMULTANEOUS TapGesture directly on the content
                 // (no full-screen hit-test overlay, which blocked scrolling) so a tap
@@ -803,7 +667,8 @@ struct AIChatView: View {
         // .background position — the gate silently never engaged. EquatableView
         // wrapping is the only guaranteed path to ==.
         .background(
-            ChatToolbarHost(key: chatToolbarKey, showsTrailing: !ChatNavMenuBarItem.isEnabled, title: {
+            ChatToolbarHost(key: chatToolbarKey, showsTrailing: !ChatNavMenuBarItem.isEnabled,
+                            onNewChat: { requestNewChatFromMenu() }, title: {
                 chatNavPrincipalContent
             }, trailing: {
                 trailingMenu
@@ -927,7 +792,7 @@ struct AIChatView: View {
         .alert(AppLocalized("Task Running"), isPresented: $showNewChatStopConfirm) {
             Button(AppLocalized("Stop & New Chat"), role: .destructive) {
                 vm.stopByUser()
-                NotificationCenter.default.post(name: .newChatRequested, object: nil)
+                openNewChat()
             }
             Button(AppLocalized("Cancel"), role: .cancel) {}
         } message: {
@@ -1108,12 +973,14 @@ struct AIChatView: View {
             })
         }
         .sheet(isPresented: $showModelPicker) {
-            NavigationStack {
-                SessionModelPicker(sessionId: vm.sessionId) {
-                    await vm.ensureSessionReturningId()
-                }
-            }
-            .presentationDetents([.large])
+            NovaComposerModelSheet(
+                vm: cached.vm,
+                sessionId: vm.sessionId,
+                ensureSessionId: { await vm.ensureSessionReturningId() }
+            )
+            .modifier(ComposerZoomDestinationModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
+            .presentationDetents([.fraction(0.76), .large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showTokenUsage) {
             TokenUsageSheet(vm: cached.vm)
@@ -1370,21 +1237,6 @@ struct AIChatView: View {
             vm.draftId = draftId
             vm.remoteDeviceId = remoteDeviceId
             vm.initialGroupId = initialGroupId
-            // Snapshot total session count once so the New-Chat onboarding
-            // grid only appears for first-time users (no prior sessions).
-            // [T-ios-session-coldload-listsessions-block] Use the bare
-            // COUNT(*) query, NOT listSessions().count — the latter ran 4
-            // un-indexable parts_json LIKE subqueries per session (~0.5s cold
-            // on a 100k-message DB) and, on the serialized ChatStore actor,
-            // head-of-line-blocked the loadSession() dispatched below, which
-            // was the reported ~3s cold-open stall. The comment used to claim
-            // "single SQLite COUNT" — now the code actually does one.
-            if totalSessionCount == nil {
-                Task.detached(priority: .utility) {
-                    let count = await ChatStore.shared.sessionCount()
-                    await MainActor.run { totalSessionCount = count }
-                }
-            }
             // [T-codyurl-wrong-active-session] This view (plus the onChange
             // below) is the ONLY writer of activeSessionId: the global means
             // "session whose chat UI is frontmost", and relative cody://
@@ -1453,7 +1305,7 @@ struct AIChatView: View {
                     let totalElapsed = (CFAbsoluteTimeGetCurrent() - reuseStart) * 1000
                     codyLogger.info("[SessionLoad] \(sessionId) — REUSE: \(String(format: "%.1f", totalElapsed))ms [mount: \(String(format: "%.1f", mountElapsed)) | msgs: \(vm.messages.count)]")
                 }
-            } else {
+            } else if !isNovaHostedChat {
                 codyLogger.info("🔄SESSION AIChatView.onAppear nil sessionId — draft mode")
                 // Draft session — auto-focus input for immediate typing
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {

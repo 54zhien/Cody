@@ -14,79 +14,46 @@ struct HelperSettingsView: View {
     /// `AgentToolSwitch.migrateLegacyIfNeeded()` can still consult it.
     static let legacyEnabledKey = "agent.helpers.enabled"
 
+    let showsRunActivity: Bool
+
+    init(showsRunActivity: Bool = false) {
+        self.showsRunActivity = showsRunActivity
+    }
+
     @AppStorage(AgentToolSwitch.agents.key) private var agentsEnabled: Bool = AgentToolSwitch.agents.defaultValue
     @ObservedObject private var store = SubAgentStore.shared
     @State private var editorTarget: SubAgentEditorTarget?
-    @State private var editMode: EditMode = .inactive
 
     private var roster: [SubAgentDefinition] { store.subAgents }
 
     var body: some View {
-        Form {
-            Section {
-                // No leading icon here, unlike the same switch on Settings ›
-                // Tools: that page lists several tools and the glyph tells them
-                // apart, while this page is already the sub agents page — the
-                // icon would only repeat the title it sits next to.
+        CodySettingsScrollPage {
+            if showsRunActivity { SubAgentRunActivitySection() }
+            CodySettingsNovaSection(
+                footer: "Delegate self-contained sub-tasks to a sub agent that works in its own hidden session and reports back. The same tool also lets the assistant check on or stop what it started. Several agents can run at once, so a large fan-out uses correspondingly more of your quota. On by default; when off, it is not offered to the model at all."
+            ) {
                 Toggle(isOn: $agentsEnabled) {
-                    // [T-sub-agents-ga] The orange "Exp" badge that sat beside
-                    // the title is gone with the experimental status, and so is
-                    // the HStack that existed only to hold it.
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
                         Text(AppLocalized("Sub Agents"))
+                            .font(CodyTypography.bodyLarge)
                         Text(SubAgentDefinition.toolName)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .font(CodyTypography.code)
+                            .foregroundStyle(CodyColors.textSecondary)
                     }
                 }
-            } footer: {
-                Text(AppLocalized("Delegate self-contained sub-tasks to a sub agent that works in its own hidden session and reports back. The same tool also lets the assistant check on or stop what it started. Several agents can run at once, so a large fan-out uses correspondingly more of your quota. On by default; when off, it is not offered to the model at all."))
+                .tint(.green)
+                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
             }
 
-            Section {
-                ForEach(roster) { def in
-                    Button {
-                        editorTarget = SubAgentEditorTarget(definition: def)
-                    } label: {
-                        row(def)
-                    }
-                    .buttonStyle(.plain)
-                    // The built-in is the target of every delegation that names
-                    // no agent, so it must not be deletable.
-                    .deleteDisabled(def.isBuiltIn)
-                    .moveDisabled(def.isBuiltIn)
+            VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                rosterSection
+                if !store.canAddSubAgent {
+                    Text(String(format: AppLocalized("You can define up to %d sub agents."), SubAgentLimits.maxCount))
+                        .settingsNovaFooter()
                 }
-                .onDelete(perform: delete)
-                .onMove(perform: move)
-
-                Button {
-                    editorTarget = SubAgentEditorTarget(definition: nil)
-                } label: {
-                    Label(AppLocalized("Add Sub Agent"), systemImage: "plus.circle")
-                }
-                .disabled(!store.canAddSubAgent)
-            } header: {
-                HStack {
-                    Text(AppLocalized("Sub Agents"))
-                    Spacer()
-                    if roster.count > 1 { EditButton().font(.caption) }
-                }
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(AppLocalized("The assistant picks a sub agent by its description, so write the description as “when to use this”. Order is the order it sees them in."))
-                    if !store.canAddSubAgent {
-                        Text(String(format: AppLocalized("You can define up to %d sub agents."), SubAgentLimits.maxCount))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .font(.caption)
             }
-            // Greyed out but still editable when the switch is off: off means
-            // "not offered to the model", not "cannot be configured" — same
-            // rule the other tool switches follow.
             .opacity(agentsEnabled ? 1 : 0.5)
         }
-        .environment(\.editMode, $editMode)
         .navigationTitle(AppLocalized("Sub Agents"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editorTarget) { target in
@@ -94,17 +61,74 @@ struct HelperSettingsView: View {
         }
     }
 
+    private var rosterSection: some View {
+        CodySettingsNovaSection(
+            "Sub Agents",
+            footer: "The assistant picks a sub agent by its description, so write the description as “when to use this”. Order is the order it sees them in."
+        ) {
+            ForEach(roster) { definition in
+                if definition.id != roster.first?.id {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                }
+                HStack(spacing: 0) {
+                    Button {
+                        editorTarget = SubAgentEditorTarget(definition: definition)
+                    } label: {
+                        row(definition)
+                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                    }
+                    .buttonStyle(CodyPressableButtonStyle())
+
+                    if !definition.isBuiltIn {
+                        SettingsNovaRowMenu(title: "Actions for \(definition.displayName)") {
+                            reorderActions(for: definition)
+                            Button("Delete", role: .destructive) {
+                                store.removeSubAgent(id: definition.id)
+                            }
+                        }
+                        .padding(.trailing, CodySpacing.sm)
+                    }
+                }
+            }
+            if !roster.isEmpty { CodySettingsNovaDivider(leadingInset: 18) }
+            CodySettingsNovaActionRow("Add Sub Agent", systemImage: nil) {
+                editorTarget = SubAgentEditorTarget(definition: nil)
+            }
+            .disabled(!store.canAddSubAgent)
+        }
+    }
+
     @ViewBuilder
+    private func reorderActions(for definition: SubAgentDefinition) -> some View {
+        if let index = roster.firstIndex(where: { $0.id == definition.id }) {
+            if index > roster.startIndex, !roster[index - 1].isBuiltIn {
+                Button {
+                    move(definition, by: -1)
+                } label: {
+                    Label("Move Up", systemImage: "arrow.up")
+                }
+            }
+            if index + 1 < roster.endIndex {
+                Button {
+                    move(definition, by: 1)
+                } label: {
+                    Label("Move Down", image: CodyIcon.arrowDown.rawValue)
+                }
+            }
+        }
+    }
+
     private func row(_ def: SubAgentDefinition) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: CodySpacing.smPlus) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(def.displayName)
+                        .font(CodyTypography.titleMedium)
                     if def.isBuiltIn {
                         Text(AppLocalized("Built-in"))
                             .font(.caption2)
                             .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Color.secondary.opacity(0.15), in: Capsule())
+                            .background(CodyColors.interactiveSecondaryBg, in: Capsule())
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -118,12 +142,9 @@ struct HelperSettingsView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            Spacer(minLength: CodySpacing.sm)
+            SettingsNovaDisclosure()
         }
-        .contentShape(Rectangle())
     }
 
     private func modelLabel(_ def: SubAgentDefinition) -> String {
@@ -131,18 +152,45 @@ struct HelperSettingsView: View {
         return AppLocalized("Auto")
     }
 
-    private func delete(at offsets: IndexSet) {
-        for idx in offsets {
-            let def = roster[idx]
-            guard !def.isBuiltIn else { continue }
-            store.removeSubAgent(id: def.id)
-        }
+    private func move(_ definition: SubAgentDefinition, by offset: Int) {
+        let definitions = roster
+        guard let index = definitions.firstIndex(where: { $0.id == definition.id }) else { return }
+        let target = index + offset
+        guard definitions.indices.contains(target), !definitions[target].isBuiltIn else { return }
+        var ids = definitions.map(\.id)
+        ids.swapAt(index, target)
+        store.reorderSubAgents(ids)
     }
 
-    private func move(from source: IndexSet, to destination: Int) {
-        var ids = roster.map(\.id)
-        ids.move(fromOffsets: source, toOffset: destination)
-        store.reorderSubAgents(ids)
+}
+
+private struct SubAgentRunActivitySection: View {
+    @ObservedObject private var registry = AgentJobRegistry.shared
+    @State private var transcript: HelperSheetTarget?
+
+    var body: some View {
+        let jobs = registry.jobs.values.sorted { $0.createdAt > $1.createdAt }.filter { job in
+            job.origin == .tool && job.target.isChildOfCurrent
+                && job.runSessionId.flatMap { registry.subAgentActivities[$0] } != nil
+        }
+        if !jobs.isEmpty || transcript != nil {
+            CodySettingsNovaSection("Activity") {
+                ForEach(jobs) { job in
+                    if let id = job.runSessionId, let activity = registry.subAgentActivities[id] {
+                        CodySettingsNovaActionRow(
+                            LocalizedStringKey(job.title), subtitle: LocalizedStringKey(activity.title),
+                            showsDisclosure: true
+                        ) {
+                            transcript = HelperSheetTarget(id: id, title: job.title)
+                        }
+                    }
+                }
+            }
+            .sheet(item: $transcript) { target in
+                HelperTranscriptPage(target: target)
+                    .helperTranscriptSheetStyle()
+            }
+        }
     }
 }
 
@@ -187,7 +235,7 @@ struct SubAgentEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CodySettingsScrollPage {
                 // [T-sub-agents-v1] The built-in's name and description are
                 // fixed. They are what the delegating model reads to decide
                 // what to hand over, and it is the fallback every unnamed
@@ -195,90 +243,86 @@ struct SubAgentEditorView: View {
                 // vague would quietly degrade every delegation with no way to
                 // get the original wording back. Model and Instructions stay
                 // editable: those are genuinely the user's call.
-                Section {
+                VStack(alignment: .leading, spacing: CodySpacing.sm) {
                     if isBuiltIn {
-                        Text(existing?.displayName ?? name).foregroundStyle(.secondary)
+                        CodySettingsNovaSection("Name") {
+                            Text(existing?.displayName ?? name)
+                                .foregroundStyle(CodyColors.textSecondary)
+                                .settingsNovaControlRow()
+                        }
                     } else {
                         TextField(AppLocalized("Name"), text: $name)
                             .autocorrectionDisabled()
+                            .settingsNovaField("Name")
                         counter(name.count, SubAgentLimits.nameMaxLength)
                     }
-                } header: {
-                    Text(AppLocalized("Name"))
-                } footer: {
+
                     if nameIsDuplicate {
                         Text(AppLocalized("Another sub agent already uses this name."))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(CodyColors.statusErrorText)
+                            .settingsNovaFooter()
                     }
                 }
 
-                Section {
-                    if isBuiltIn {
-                        Text(existing?.displayDescription ?? descriptionText).foregroundStyle(.secondary)
-                    } else {
+                if isBuiltIn {
+                    CodySettingsNovaSection("Description", footer: "The built-in sub agent's name and description are fixed. You can still change its model and instructions.") {
+                        Text(existing?.displayDescription ?? descriptionText)
+                            .foregroundStyle(CodyColors.textSecondary)
+                            .settingsNovaControlRow()
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: CodySpacing.sm) {
                         TextField(AppLocalized("Description"), text: $descriptionText, axis: .vertical)
                             .lineLimit(2...4)
+                            .settingsNovaField("Description")
                         counter(descriptionText.count, SubAgentLimits.descriptionMaxLength)
+                        Text("Describe when this sub agent should be used. Keep it short — details go in Instructions.")
+                            .settingsNovaFooter()
                     }
-                } header: {
-                    Text(AppLocalized("Description"))
-                } footer: {
-                    Text(isBuiltIn
-                         ? AppLocalized("The built-in sub agent's name and description are fixed. You can still change its model and instructions.")
-                         : AppLocalized("Describe when this sub agent should be used. Keep it short — details go in Instructions."))
                 }
 
-                Section {
+                VStack(alignment: .leading, spacing: CodySpacing.sm) {
                     TextField(AppLocalized("Instructions"), text: $instructions, axis: .vertical)
                         .lineLimit(4...12)
+                        .settingsNovaField("Instructions")
                     counter(instructions.count, SubAgentLimits.instructionsMaxLength)
-                } header: {
-                    Text(AppLocalized("Instructions"))
-                } footer: {
-                    // Two different footers, because the built-in's instructions
-                    // are the default for every unnamed delegation while a
-                    // custom agent's apply only to itself. Without saying so
-                    // here, a user would reasonably expect the built-in's text
-                    // to be a global prefix — it deliberately is not.
-                    Text(isBuiltIn
-                         ? AppLocalized("These instructions apply to every delegation that does not name a sub agent. Custom sub agents use their own.")
-                         : AppLocalized("These instructions apply only to this sub agent."))
+                    Text(isBuiltIn ? "These instructions apply to every delegation that does not name a sub agent. Custom sub agents use their own." : "These instructions apply only to this sub agent.")
+                        .settingsNovaFooter()
                 }
 
-                Section {
-                    Picker(AppLocalized("Model"), selection: $modelGroupId) {
-                        Text(AppLocalized("Auto")).tag(String?.none)
-                        ForEach(providerStore.config.modelGroups) { group in
-                            Text(group.name).tag(String?.some(group.id))
+                CodySettingsNovaSection("Model", footer: "Auto lets the assistant choose per task: the same model as the conversation, your Default group for hard reasoning, or your light group for simple well-defined work. Pick a specific Model Group instead to run this sub agent on it every time.") {
+                    HStack {
+                        Text(AppLocalized("Model"))
+                            .foregroundStyle(CodyColors.textPrimary)
+                        Spacer(minLength: CodySpacing.sm)
+                        Picker(AppLocalized("Model"), selection: $modelGroupId) {
+                            Text(AppLocalized("Auto")).tag(String?.none)
+                            ForEach(providerStore.config.modelGroups) { group in
+                                Text(group.name).tag(String?.some(group.id))
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .tint(CodyColors.textSecondary)
                     }
-                } header: {
-                    Text(AppLocalized("Model"))
-                } footer: {
-                    Text(AppLocalized("Auto lets the assistant choose per task: the same model as the conversation, your Default group for hard reasoning, or your light group for simple well-defined work. Pick a specific Model Group instead to run this sub agent on it every time."))
+                    .settingsNovaControlRow()
                 }
 
                 // [T-subagent-thinking-override] Same shape as a Model Group's
                 // own Session Defaults section: a toggle for "set one at all",
                 // and an intensity picker once it is on.
-                Section {
+                CodySettingsNovaSection("Reasoning", footer: thinkingOverride == nil ? "Off: runs use the reasoning level of the Model Group above, or of the conversation that delegated when the model is Auto." : "Every run of this sub agent uses this level, overriding the Model Group's own default. Models that cannot reason this hard are clamped to their own ceiling.") {
                     Toggle(isOn: Binding(
                         get: { thinkingOverride != nil },
                         set: { thinkingOverride = $0 ? (thinkingOverride ?? .medium) : nil }
                     )) {
-                        HStack {
-                            Image("ThinkingIcon")
-                                .resizable()
-                                .renderingMode(.template)
-                                .foregroundStyle(.white)
-                                .frame(width: 11, height: 11)
-                                .frame(width: 21, height: 21)
-                                .background(.purple, in: Circle())
-                            Text(AppLocalized("Override Reasoning"))
-                        }
+                        Text(AppLocalized("Override Reasoning"))
                     }
+                    .tint(.green)
+                    .settingsNovaControlRow()
 
                     if thinkingOverride != nil {
+                        CodySettingsNovaDivider(leadingInset: 18)
                         let levels = overrideThinkingLevels
                         Picker(AppLocalized("Intensity"), selection: Binding(
                             get: {
@@ -299,26 +343,16 @@ struct SubAgentEditorView: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                            .settingsNovaControlRow()
                     }
-                } header: {
-                    Text(AppLocalized("Reasoning"))
-                } footer: {
-                    Text(thinkingOverride == nil
-                         ? AppLocalized("Off: runs use the reasoning level of the Model Group above, or of the conversation that delegated when the model is Auto.")
-                         : AppLocalized("Every run of this sub agent uses this level, overriding the Model Group's own default. Models that cannot reason this hard are clamped to their own ceiling."))
+                }
+                SettingsNovaEditorActions(isSaveDisabled: !isValid, save: save) {
+                    dismiss()
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(existing == nil ? AppLocalized("New Sub Agent") : AppLocalized("Edit Sub Agent"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(AppLocalized("Cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(AppLocalized("Save")) { save() }
-                        .disabled(!isValid)
-                }
-            }
             .onAppear(perform: seed)
         }
     }
@@ -351,8 +385,10 @@ struct SubAgentEditorView: View {
             Spacer()
             Text("\(count)/\(limit)")
                 .font(.caption2)
-                .foregroundStyle(count > limit ? .red : .secondary)
+                .foregroundStyle(count > limit ? CodyColors.statusErrorText : CodyColors.textSecondary)
         }
+        .padding(.horizontal, CodyMetrics.Settings.rowPaddingH)
+        .padding(.bottom, CodySpacing.sm)
     }
 
     private func seed() {

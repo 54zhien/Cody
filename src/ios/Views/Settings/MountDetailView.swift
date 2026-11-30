@@ -31,10 +31,6 @@ struct MountDetailContext: Equatable {
     let sourceDisplayName: String?
     /// The resolved host URL for the "Browse Files" action.
     let hostURL: URL
-    /// SF Symbol name used in the header icon.
-    let iconName: String
-    /// Icon background color.
-    let iconColor: Color
     /// Shown in a subtitle line; optional.
     let subtitle: String?
 
@@ -110,7 +106,7 @@ struct MountDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        List {
+        CodySettingsScrollPage {
             headerSection
 
             if context.canRename {
@@ -130,17 +126,14 @@ struct MountDetailView: View {
             if context.kind == .external {
                 unmountSection
             }
-        }
-        .navigationTitle(context.canRename ? AppLocalized("Edit Mount") : AppLocalized("Folder Details"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(AppLocalized("Save")) {
-                    save()
-                }
-                .disabled(!canSave)
+
+            SettingsNovaEditorActions(isSaveDisabled: !canSave, save: save) {
+                dismissEnvironment()
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(context.canRename ? AppLocalized("Edit Mount") : AppLocalized("Folder Details"))
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingBrowser) {
             NavigationStack {
                 FileBrowserView(
@@ -176,13 +169,8 @@ struct MountDetailView: View {
     // MARK: - Sections
 
     private var headerSection: some View {
-        Section {
+        CodySettingsNovaSection {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: context.iconName)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white)
-                    .frame(width: 32, height: 32)
-                    .background(context.iconColor, in: RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.initialName)
                         .font(.headline)
@@ -206,28 +194,28 @@ struct MountDetailView: View {
                 Spacer()
             }
             .padding(.vertical, 4)
+            .settingsNovaControlRow()
         }
     }
 
     private var nameSection: some View {
-        Section {
+        VStack(alignment: .leading, spacing: CodySpacing.xs) {
             TextField("name", text: $nameText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .settingsNovaField("Name")
+            Text("Becomes the folder name under /var/cody/mounts/")
+                .settingsNovaFooter()
             if nameChanged && !nameIsValid {
                 Text("Mount name must not be empty, contain '/', or be '.' or '..'.")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .settingsNovaFooter()
+                    .foregroundStyle(CodyColors.statusErrorText)
             }
-        } header: {
-            Text("Name")
-        } footer: {
-            Text("Becomes the folder name under /var/cody/mounts/")
         }
     }
 
     private var allowWriteSection: some View {
-        Section {
+        CodySettingsNovaSection("Permissions", footer: "When off, the iSH shell and AI tools cannot create, edit, or delete files in this mount.") {
             Toggle(isOn: $allowWrite) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Allow writes")
@@ -238,15 +226,13 @@ struct MountDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-        } header: {
-            Text("Permissions")
-        } footer: {
-            Text("When off, the iSH shell and AI tools cannot create, edit, or delete files in this mount.")
+            .tint(.green)
+            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
         }
     }
 
     private var visibilitySection: some View {
-        Section {
+        CodySettingsNovaSection("Files app") {
             Toggle(isOn: $visibleInFiles) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Show in Files app")
@@ -257,48 +243,30 @@ struct MountDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .tint(.green)
+            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
             if context.isReadOnlyFromFiles {
+                CodySettingsNovaDivider(leadingInset: 18)
                 Text("Read-only from the Files app. The app itself can always read and write.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .settingsNovaControlRow()
             }
-        } header: {
-            Text("Files app")
         }
     }
 
     private var browseSection: some View {
-        Section {
-            Button {
+        CodySettingsNovaSection {
+            CodySettingsNovaActionRow("Browse Files", systemImage: nil, showsDisclosure: true) {
                 showingBrowser = true
-            } label: {
-                Label {
-                    Text("Browse Files")
-                } icon: {
-                    Image(systemName: "folder.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.white)
-                        .frame(width: 21, height: 21)
-                        .background(.blue, in: Circle())
-                }
             }
         }
     }
 
     private var unmountSection: some View {
-        Section {
-            Button(role: .destructive) {
+        CodySettingsNovaSection {
+            CodySettingsNovaActionRow("Unmount", systemImage: nil, isDestructive: true) {
                 showingUnmountConfirm = true
-            } label: {
-                Label {
-                    Text("Unmount")
-                } icon: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.white)
-                        .frame(width: 21, height: 21)
-                        .background(.red, in: Circle())
-                }
             }
         }
     }

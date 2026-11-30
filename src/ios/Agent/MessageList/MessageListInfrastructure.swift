@@ -1081,6 +1081,38 @@ final class NoAnimationCollectionView: UICollectionView {
 final class MessageListViewController: UIViewController {
     var collectionView: UICollectionView!
     var messageListLayout: MessageListLayout!
+    // An optional height distinguishes the conversation from helper transcripts.
+    // A zero height disables the band without restoring the standard bottom edge.
+    var composerBlurHeight: CGFloat? {
+        didSet {
+            if composerBlurHeight != oldValue { layoutComposerBlur() }
+        }
+    }
+    private var composerBlurView: CodyVariableBlurView?
+
+    /// Extra vertical distance below the navigation bar that Apple's native
+    /// iOS 26 `.soft` scroll-edge host covers (at least the default extension
+    /// below the top bar controls, expanding further if top banners are taller).
+    var topScrollEdgeExtensionHeight: CGFloat = CodyMetrics.Conversation.topFadeExtraHeight {
+        didSet {
+            guard abs(oldValue - topScrollEdgeExtensionHeight) > 0.5 else { return }
+            updateTopScrollEdgeHostFrame()
+        }
+    }
+
+    /// Vertical height above the bottom safe area covered by Apple's native
+    /// iOS 26 `.soft` bottom scroll-edge host (matches composer + bottom bar).
+    var bottomScrollEdgeExtensionHeight: CGFloat = 0 {
+        didSet {
+            guard abs(oldValue - bottomScrollEdgeExtensionHeight) > 0.5 else { return }
+            updateBottomScrollEdgeHostFrame()
+        }
+    }
+
+    private var topScrollEdgeHostView: UIView?
+    private var topScrollEdgeHostSpacer: UIView?
+    private var bottomScrollEdgeHostView: UIView?
+    private var bottomScrollEdgeHostSpacer: UIView?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1110,6 +1142,134 @@ final class MessageListViewController: UIViewController {
         // 44x44pt HIG minimum so a normal tap lands on the button rather than
         // slipping onto the status bar above it.
         view.addSubview(collectionView)
+
+        installTopScrollEdgeHostIfAvailable()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
+            collectionView.settleCodyScrollEdgeEffect()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateTopScrollEdgeHostFrame()
+        updateBottomScrollEdgeHostFrame()
+        layoutComposerBlur()
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        updateTopScrollEdgeHostFrame()
+        updateBottomScrollEdgeHostFrame()
+        layoutComposerBlur()
+    }
+
+    private func layoutComposerBlur() {
+        guard isViewLoaded, let collectionView, let composerBlurHeight, composerBlurHeight > 0 else {
+            composerBlurView?.isHidden = true
+            return
+        }
+
+        let blur: CodyVariableBlurView
+        if let composerBlurView {
+            blur = composerBlurView
+        } else {
+            blur = CodyVariableBlurView(radius: 4, ramp: .composer)
+            view.insertSubview(blur, aboveSubview: collectionView)
+            composerBlurView = blur
+        }
+
+        let height = min(view.bounds.height, composerBlurHeight
+                         + 12 + view.safeAreaInsets.bottom)
+        blur.frame = CGRect(x: 0, y: view.bounds.maxY - height, width: view.bounds.width, height: height)
+        blur.isHidden = height <= 0
+    }
+
+    /// Extends Apple's native iOS 26 `.soft` top and bottom scroll-edge effects
+    /// by registering pass-through `UIScrollEdgeElementContainerInteraction` host
+    /// views sized to the top navigation controls band and bottom bar/composer band.
+    private func installTopScrollEdgeHostIfAvailable() {
+        guard #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive else { return }
+        collectionView.topEdgeEffect.style = .soft
+        collectionView.bottomEdgeEffect.style = .soft
+        collectionView.bottomEdgeEffect.isHidden = composerBlurHeight != nil
+        setContentScrollView(collectionView, for: .top)
+        setContentScrollView(collectionView, for: .bottom)
+
+        let topHost = UIView(frame: .zero)
+        topHost.backgroundColor = .clear
+        topHost.isUserInteractionEnabled = false
+        topHost.accessibilityElementsHidden = true
+
+        let topSpacer = UIView(frame: .zero)
+        topSpacer.backgroundColor = .clear
+        topSpacer.isUserInteractionEnabled = false
+        topSpacer.accessibilityElementsHidden = true
+        topHost.addSubview(topSpacer)
+
+        let topInteraction = UIScrollEdgeElementContainerInteraction()
+        topInteraction.scrollView = collectionView
+        topInteraction.edge = .top
+        topHost.addInteraction(topInteraction)
+
+        view.insertSubview(topHost, aboveSubview: collectionView)
+        topScrollEdgeHostView = topHost
+        topScrollEdgeHostSpacer = topSpacer
+        updateTopScrollEdgeHostFrame()
+
+        guard composerBlurHeight == nil else { return }
+        let bottomHost = UIView(frame: .zero)
+        bottomHost.backgroundColor = .clear
+        bottomHost.isUserInteractionEnabled = false
+        bottomHost.accessibilityElementsHidden = true
+
+        let bottomSpacer = UIView(frame: .zero)
+        bottomSpacer.backgroundColor = .clear
+        bottomSpacer.isUserInteractionEnabled = false
+        bottomSpacer.accessibilityElementsHidden = true
+        bottomHost.addSubview(bottomSpacer)
+
+        let bottomInteraction = UIScrollEdgeElementContainerInteraction()
+        bottomInteraction.scrollView = collectionView
+        bottomInteraction.edge = .bottom
+        bottomHost.addInteraction(bottomInteraction)
+
+        view.insertSubview(bottomHost, aboveSubview: collectionView)
+        bottomScrollEdgeHostView = bottomHost
+        bottomScrollEdgeHostSpacer = bottomSpacer
+        updateBottomScrollEdgeHostFrame()
+    }
+
+    private func updateTopScrollEdgeHostFrame() {
+        guard let host = topScrollEdgeHostView else { return }
+        let extra = max(CodyMetrics.Conversation.topFadeExtraHeight, topScrollEdgeExtensionHeight)
+        let height = view.safeAreaInsets.top + extra
+        let frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: max(0, height))
+        if host.frame != frame {
+            host.frame = frame
+            topScrollEdgeHostSpacer?.frame = host.bounds
+        }
+        host.isHidden = frame.isEmpty
+    }
+
+    private func updateBottomScrollEdgeHostFrame() {
+        guard let host = bottomScrollEdgeHostView else { return }
+        let height = view.safeAreaInsets.bottom + max(0, bottomScrollEdgeExtensionHeight)
+        let clampedHeight = min(view.bounds.height, max(0, height))
+        let frame = CGRect(
+            x: 0,
+            y: view.bounds.height - clampedHeight,
+            width: view.bounds.width,
+            height: clampedHeight
+        )
+        if host.frame != frame {
+            host.frame = frame
+            bottomScrollEdgeHostSpacer?.frame = host.bounds
+        }
+        host.isHidden = clampedHeight <= 0.5
     }
 
     /// [RotationFix] Rotation handler — without this, on rotation the
@@ -1226,6 +1386,7 @@ final class CellStateBridgeV2: ObservableObject {
     @Published var onSpeakText: ((String) -> Void)?
     /// True while this reply is still streaming — disables "Read from Start".
     @Published var isStreaming: Bool = false
+    @Published var showsReplyActions = false
     @Published var browserPool: BrowserTabPool?
     @Published var toolSnapshots: [ToolSnapshotItem] = []
     /// Tool detail sheet — owned by footer, triggered by block cells.

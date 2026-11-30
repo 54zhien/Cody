@@ -10,6 +10,7 @@ import SwiftUI
 struct MemoryManagementView: View {
     @State private var memoryFiles: [MemoryFileItem] = []
     @State private var forceSyncToast: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("cloudSync.v2.enabled") private var iCloudSyncEnabled: Bool = false
     /// [T-memory-global-toggle-settings-ui-ios] Global default for whether
     /// a NEW session starts with memory enabled. Default true preserves
@@ -19,42 +20,37 @@ struct MemoryManagementView: View {
     @AppStorage("memory.global.enabled") private var memoryGlobalEnabled: Bool = true
 
     var body: some View {
-        List {
-            Section {
+        CodySettingsScrollPage {
+            CodySettingsNovaSection(footer: "settings_memory_global_enabled_footer") {
                 Toggle(AppLocalized("settings_memory_global_enabled"), isOn: $memoryGlobalEnabled)
-            } footer: {
-                Text(AppLocalized("settings_memory_global_enabled_footer"))
+                    .tint(.green)
+                    .settingsNovaControlRow()
             }
 
-            ForEach(memoryFiles) { file in
-                NavigationLink {
-                    MemoryFileEditView(fileName: file.name, isGlobal: file.isGlobal)
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(file.name)
-                                .font(.body)
-                            if !file.fileSize.isEmpty {
-                                Text(file.fileSize)
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            }
-                            Spacer()
-                            Text(file.modifiedDate)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+            if !memoryFiles.isEmpty {
+                CodySettingsNovaSection {
+                    ForEach(memoryFiles) { file in
+                        if file.id != memoryFiles.first?.id {
+                            CodySettingsNovaDivider(leadingInset: 18)
                         }
-                        if !file.preview.isEmpty {
-                            Text(file.preview)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                        HStack(spacing: 0) {
+                            NavigationLink {
+                                MemoryFileEditView(fileName: file.name, isGlobal: file.isGlobal)
+                            } label: {
+                                memoryRow(file)
+                            }
+                            .buttonStyle(CodyPressableButtonStyle())
+                            if !file.isGlobal {
+                                SettingsNovaRowMenu(title: "Actions for \(file.name)") {
+                                    Button("Delete", role: .destructive) {
+                                        deleteFile(file)
+                                    }
+                                }
+                                .padding(.trailing, CodySpacing.sm)
+                            }
                         }
                     }
                 }
-            }
-            .onDelete { offsets in
-                deleteFiles(at: offsets)
             }
         }
         .navigationTitle("Memory")
@@ -76,7 +72,9 @@ struct MemoryManagementView: View {
                                   systemImage: "arrow.triangle.2.circlepath.icloud")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        CodyIconView(.ellipsisCircle, size: 22)
+                            .foregroundStyle(CodyColors.iconPrimary)
+                            .accessibilityLabel(Text("More options"))
                     }
                 }
             }
@@ -84,16 +82,16 @@ struct MemoryManagementView: View {
         .overlay(alignment: .top) {
             if let msg = forceSyncToast {
                 Text(msg)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor, in: Capsule())
-                    .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .font(CodyTypography.titleSmall)
+                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(.vertical, CodySpacing.smPlus)
+                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.top, CodySpacing.sm)
+                    .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.3), value: forceSyncToast)
+        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
         .onAppear { loadFiles() }
         // Refresh when an inbound iCloud merge / memory_write tool / another
         // view writes a memory file. Cheap operation (directory list +
@@ -154,17 +152,33 @@ struct MemoryManagementView: View {
         memoryFiles = items
     }
 
-    private func deleteFiles(at offsets: IndexSet) {
-        let fm = FileManager.default
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
-        for idx in offsets {
-            let file = memoryFiles[idx]
-            if file.isGlobal { continue }
-            let url = memDir.appendingPathComponent(file.name)
-            try? fm.removeItem(at: url)
+    private func memoryRow(_ file: MemoryFileItem) -> some View {
+        HStack(spacing: CodySpacing.md) {
+            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                Text(file.name)
+                    .font(CodyTypography.bodyLarge)
+                    .foregroundStyle(CodyColors.textPrimary)
+                Text([file.modifiedDate, file.fileSize].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(CodyTypography.labelSmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+                if !file.preview.isEmpty {
+                    Text(file.preview)
+                        .font(CodyTypography.bodySmall)
+                        .foregroundStyle(CodyColors.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: CodySpacing.sm)
+            SettingsNovaDisclosure()
         }
-        let deletable = IndexSet(offsets.filter { !memoryFiles[$0].isGlobal })
-        memoryFiles.remove(atOffsets: deletable)
+        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+    }
+
+    private func deleteFile(_ file: MemoryFileItem) {
+        guard !file.isGlobal else { return }
+        let url = AIChatViewModel.codyMemoryPersistentDir.appendingPathComponent(file.name)
+        try? FileManager.default.removeItem(at: url)
+        loadFiles()
     }
 
     private func firstMemoryLine(from content: String) -> String {
@@ -238,7 +252,11 @@ private struct MemoryFileEditView: View {
             }
 
             TextEditor(text: $content)
-                .font(.system(.caption, design: .monospaced))
+                .font(CodyTypography.code)
+                .foregroundStyle(CodyColors.textPrimary)
+                .scrollContentBackground(.hidden)
+                .padding(CodySpacing.md)
+                .codySettingsCapsulePill()
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onChange(of: content) { _ in
@@ -256,6 +274,7 @@ private struct MemoryFileEditView: View {
         // blank pane under "2026-05-21.md" nav title). Anchor the VStack
         // to the available space so the TextEditor has somewhere to live.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(CodyColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(fileName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -69,79 +69,77 @@ struct AboutView: View {
     }()
 
     var body: some View {
-        List {
-            // MARK: - Project Info
-            Section {
-                VStack(spacing: 8) {
-                    if let icon = UIImage(named: "AppIcon60x60") ?? UIImage(named: "AppIcon") {
-                        Image(uiImage: icon)
-                            .resizable()
-                            .frame(width: 80, height: 80)
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18)
-                                    .stroke(Color(UIColor.separator), lineWidth: 0.5)
-                            )
-                    }
-                    Text("Cody")
-                        .font(.title2.bold())
-                    Text("Version \(appVersion)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("Built \(buildDate)")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        // Selectable so it can be copied into a bug report.
-                        .textSelection(.enabled)
-                    // [T-env-diagnostic-line] Sits with the build date because
-                    // it answers the same question — "what exactly is running?"
-                    // — and gets copied into the same bug reports.
-                    Text(environmentLine)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .textSelection(.enabled)
-                    Text("Cody is Your Fully Local, Fully Private On-Device Agent.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .listRowBackground(Color.clear)
+        CodySettingsScrollPage {
+            brandingHeader
+            CodySettingsNovaSection {
+                detailsRow("Version", value: appVersion)
+                CodySettingsNovaDivider(leadingInset: 18)
+                detailsRow("Built", value: buildDate)
+                CodySettingsNovaDivider(leadingInset: 18)
+                detailsRow("Environment", value: environmentLine)
             }
-
-            // MARK: - Links
-            Section("Links") {
-                Link(destination: URL(string: "https://github.com/54zhien/Cody")!) {
-                    Label {
-                        HStack {
-                            Text("GitHub Repository")
-                                .foregroundStyle(Color(UIColor.label))
-                            Spacer()
-                            Image(systemName: "arrow.up.right.square")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "link.circle.fill")
-                    }
-                }
-                Link(destination: URL(string: "https://github.com/54zhien/Cody/issues")!) {
-                    Label {
-                        HStack {
-                            Text("Report an Issue")
-                                .foregroundStyle(Color(UIColor.label))
-                            Spacer()
-                            Image(systemName: "arrow.up.right.square")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                    }
-                }
+            CodySettingsNovaSection("Licenses") {
+                externalLink("Cody License", url: "https://github.com/54zhien/Cody/blob/main/LICENSE")
+                CodySettingsNovaDivider(leadingInset: 18)
+                externalLink("Third-Party Licenses", url: "https://github.com/54zhien/Cody/blob/main/THIRD_PARTY_LICENSES.md")
+            }
+            CodySettingsNovaSection("Links") {
+                externalLink("GitHub Repository", url: "https://github.com/54zhien/Cody")
+                CodySettingsNovaDivider(leadingInset: 18)
+                externalLink("Report an Issue", url: "https://github.com/54zhien/Cody/issues")
+                CodySettingsNovaDivider(leadingInset: 18)
+                externalLink("Privacy Policy", url: "https://54zhien.github.io/Cody/privacy-policy.html")
             }
         }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var brandingHeader: some View {
+        VStack(spacing: CodySpacing.sm) {
+            if let icon = UIImage(named: "AppIcon60x60") ?? UIImage(named: "AppIcon") {
+                let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                Image(uiImage: icon)
+                    .resizable()
+                    .frame(width: 80, height: 80)
+                    .clipShape(shape)
+                    .overlay { shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                    .accessibilityHidden(true)
+            }
+            Text("Cody")
+                .font(CodyTypography.headlineSmall)
+                .foregroundStyle(CodyColors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text("Cody is Your Fully Local, Fully Private On-Device Agent.")
+                .font(CodyTypography.bodyMedium)
+                .foregroundStyle(CodyColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, CodySpacing.lg)
+        .multilineTextAlignment(.center)
+    }
+
+    private func detailsRow(_ title: LocalizedStringKey, value: String) -> some View {
+        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            Text(title)
+                .font(CodyTypography.bodyLarge)
+                .foregroundStyle(CodyColors.textPrimary)
+            Text(verbatim: value)
+                .font(CodyTypography.bodySmall)
+                .foregroundStyle(CodyColors.textSecondary)
+                .textSelection(.enabled)
+        }
+        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+    }
+
+    private func externalLink(_ title: LocalizedStringKey, url: String) -> some View {
+        Link(destination: URL(string: url)!) {
+            CodySettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
+                CodyIconView(.externalLink, size: 17)
+                    .foregroundStyle(CodyColors.iconDisclosure)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(CodyPressableButtonStyle())
     }
 }

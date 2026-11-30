@@ -2,6 +2,7 @@ import AVFoundation
 import SwiftUI
 
 struct EnhancedBackgroundSettingsView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var keepAlive = BackgroundKeepAliveManager.shared
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     // Owns the preview synthesizer and routes its audio-session intent through
@@ -21,12 +22,14 @@ struct EnhancedBackgroundSettingsView: View {
     }
 
     var body: some View {
-        List {
-            Section {
+        CodySettingsScrollPage {
+            SettingsKeepAwakeSection()
+
+            CodySettingsNovaSection(footer: "Keeps agent tasks running when the app is in the background. Shows progress via Live Activity on the Lock Screen and Dynamic Island. Also turns on Background Speak so text-to-speech narration keeps playing.") {
                 Toggle("Enhanced Background Execution", isOn: $keepAlive.enhancedBackgroundEnabled)
-                    .focusHighlight(shouldFocus("enhancedBackgroundExecution", current: keepAlive.enhancedBackgroundEnabled))
-            } footer: {
-                Text("Keeps agent tasks running when the app is in the background. Shows progress via Live Activity on the Lock Screen and Dynamic Island. Also turns on Background Speak so text-to-speech narration keeps playing.")
+                    .tint(.green)
+                    .settingsNovaControlRow()
+                    .focusHighlight(shouldFocus("enhancedBackgroundExecution", current: keepAlive.enhancedBackgroundEnabled), reduceMotion: reduceMotion)
             }
 
             // [T-bka-continued-setting] iOS 26+ only (BGContinuedProcessingTask).
@@ -34,11 +37,11 @@ struct EnhancedBackgroundSettingsView: View {
             // fallback keep-alive exactly when that (or Background Speak) is
             // off, so the switch must be reachable then too.
             if #available(iOS 26.0, *) {
-                Section {
+                CodySettingsNovaSection(footer: "Shows a Cody task status on screen so the task keeps processing in the background.") {
                     Toggle("Prefer Continued Background Processing (iOS 26+)", isOn: $keepAlive.continuedProcessingPreferred)
-                        .focusHighlight(shouldFocus("continuedProcessingPreferred", current: keepAlive.continuedProcessingPreferred))
-                } footer: {
-                    Text("Shows a Cody task status on screen so the task keeps processing in the background.")
+                        .tint(.green)
+                        .settingsNovaControlRow()
+                        .focusHighlight(shouldFocus("continuedProcessingPreferred", current: keepAlive.continuedProcessingPreferred), reduceMotion: reduceMotion)
                 }
             }
 
@@ -48,45 +51,41 @@ struct EnhancedBackgroundSettingsView: View {
             // GH#82 showed this device class is exactly where ActivityKit
             // must never be touched.
             if AgentLiveActivityManager.isLiveActivitySupported {
-                Section {
+                CodySettingsNovaSection(footer: "Show agent task progress on the Lock Screen and in the Dynamic Island. Turning this off also removes the currently displayed Live Activity. Tip: enable Location Tracking below so the Live Activity keeps refreshing while the app stays in the background — without it, updates pause about 30 seconds after you leave the app.") {
                     Toggle("Live Activity", isOn: $keepAlive.liveActivityEnabled)
-                        .focusHighlight(shouldFocus("liveActivityEnabled", current: keepAlive.liveActivityEnabled))
-                } footer: {
-                    // [T-keepalive-survival-tier] Nudge: without a keep-alive
-                    // leg the app suspends ~30s after backgrounding and the
-                    // Live Activity freezes; the location heartbeat is what
-                    // keeps it refreshing.
-                    Text("Show agent task progress on the Lock Screen and in the Dynamic Island. Turning this off also removes the currently displayed Live Activity. Tip: enable Location Tracking below so the Live Activity keeps refreshing while the app stays in the background — without it, updates pause about 30 seconds after you leave the app.")
+                        .tint(.green)
+                        .settingsNovaControlRow()
+                        .focusHighlight(shouldFocus("liveActivityEnabled", current: keepAlive.liveActivityEnabled), reduceMotion: reduceMotion)
                 }
             }
 
-            Section {
+            CodySettingsNovaSection(footer: "Show local notifications when agent tasks start and complete, including tasks triggered by Shortcuts.") {
                 Toggle("Task Notifications", isOn: $keepAlive.backgroundNotificationsEnabled)
-            } footer: {
-                Text("Show local notifications when agent tasks start and complete, including tasks triggered by Shortcuts.")
+                    .tint(.green)
+                    .settingsNovaControlRow()
             }
 
             // [T-ios-live-activity-privacy-mode] Sits right after the two
             // surfaces it governs (Live Activity above, Task Notifications
             // directly above), since it redacts both.
-            Section {
+            CodySettingsNovaSection(footer: "Hide session content on the Lock Screen, in the Dynamic Island and in notifications. Only the number of completed tasks and the elapsed time are shown — no session titles, tool status or reply content.") {
                 // Display name only — the persisted key stays
                 // `liveActivityPrivacyMode` so existing installs keep their setting.
                 Toggle("Task Status Privacy", isOn: $keepAlive.liveActivityPrivacyMode)
-            } footer: {
-                Text("Hide session content on the Lock Screen, in the Dynamic Island and in notifications. Only the number of completed tasks and the elapsed time are shown — no session titles, tool status or reply content.")
+                    .tint(.green)
+                    .settingsNovaControlRow()
             }
 
-            Section {
+            CodySettingsNovaSection(footer: "Enables background audio playback for text-to-speech narration and music/audio playback while the app is in the background.") {
                 Toggle("Background Speak", isOn: $keepAlive.backgroundSpeakEnabled)
-                    .focusHighlight(shouldFocus("backgroundSpeakEnabled", current: keepAlive.backgroundSpeakEnabled))
-            } footer: {
-                Text("Enables background audio playback for text-to-speech narration and music/audio playback while the app is in the background.")
+                    .tint(.green)
+                    .settingsNovaControlRow()
+                    .focusHighlight(shouldFocus("backgroundSpeakEnabled", current: keepAlive.backgroundSpeakEnabled), reduceMotion: reduceMotion)
             }
 
             // MARK: - Speech Settings
 
-            Section {
+            CodySettingsNovaSection("Speech") {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Rate")
@@ -100,8 +99,12 @@ struct EnhancedBackgroundSettingsView: View {
                         in: AVSpeechUtteranceMinimumSpeechRate...AVSpeechUtteranceMaximumSpeechRate,
                         step: 0.05
                     )
+                    .tint(CodyColors.interactiveProgressFill)
+                    .accessibilityLabel(Text("Rate"))
                 }
+                .settingsNovaControlRow()
 
+                CodySettingsNovaDivider(leadingInset: 18)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Pitch")
@@ -111,8 +114,12 @@ struct EnhancedBackgroundSettingsView: View {
                             .monospacedDigit()
                     }
                     Slider(value: $keepAlive.speechPitch, in: 0.5...2.0, step: 0.1)
+                        .tint(CodyColors.interactiveProgressFill)
+                        .accessibilityLabel(Text("Pitch"))
                 }
+                .settingsNovaControlRow()
 
+                CodySettingsNovaDivider(leadingInset: 18)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("Volume")
@@ -122,45 +129,45 @@ struct EnhancedBackgroundSettingsView: View {
                             .monospacedDigit()
                     }
                     Slider(value: $keepAlive.speechVolume, in: 0.0...1.0, step: 0.1)
+                        .tint(CodyColors.interactiveProgressFill)
+                        .accessibilityLabel(Text("Volume"))
                 }
-            } header: {
-                Text("Speech")
+                .settingsNovaControlRow()
             }
 
-            Section {
+            CodySettingsNovaSection("Voice", footer: "Choose a specific voice for each language. Download more voices in Settings > Accessibility > Spoken Content > Voices.") {
                 voicePicker(label: "English Voice", language: "en", selection: $keepAlive.speechVoiceEn)
+                    .settingsNovaControlRow()
+                CodySettingsNovaDivider(leadingInset: 18)
                 voicePicker(label: "中文语音", language: "zh", selection: $keepAlive.speechVoiceZh)
-            } header: {
-                Text("Voice")
-            } footer: {
-                Text("Choose a specific voice for each language. Download more voices in Settings > Accessibility > Spoken Content > Voices.")
+                    .settingsNovaControlRow()
             }
 
-            Section {
-                Button("Reset to Defaults") {
+            CodySettingsNovaSection {
+                CodySettingsNovaActionRow("Reset to Defaults") {
                     keepAlive.resetSpeechSettings()
                 }
-
-                Button("Preview") {
+                CodySettingsNovaDivider(leadingInset: 18)
+                CodySettingsNovaActionRow("Preview", systemImage: nil) {
                     previewSpeech()
                 }
             }
 
             // MARK: - Other Settings
 
-            Section {
+            CodySettingsNovaSection(footer: "Lets the agent keep working in the background and keeps the task Live Activity refreshing in real time. Uses coarse, low-accuracy location only as a background heartbeat — it does not track or store your precise location.") {
                 Toggle("Location Tracking", isOn: $keepAlive.locationTrackingEnabled)
-                    .focusHighlight(shouldFocus("locationTrackingEnabled", current: keepAlive.locationTrackingEnabled))
+                    .tint(.green)
                     .onChange(of: keepAlive.locationTrackingEnabled) { enabled in
                         if enabled && keepAlive.locationAuthStatus == .notDetermined {
                             keepAlive.requestLocationPermission()
                         }
                     }
-            } footer: {
-                Text("Lets the agent keep working in the background and keeps the task Live Activity refreshing in real time. Uses coarse, low-accuracy location only as a background heartbeat — it does not track or store your precise location.")
+                    .settingsNovaControlRow()
+                    .focusHighlight(shouldFocus("locationTrackingEnabled", current: keepAlive.locationTrackingEnabled), reduceMotion: reduceMotion)
             }
 
-            Section {
+            CodySettingsNovaSection("Status", footer: "How long the app can keep working after moving to the background. Without any keep-alive mechanism, iOS suspends apps after roughly 30 seconds; enabling Location Tracking (and granting location permission) or Background Speak extends this for the duration of a task.") {
                 // [T-keepalive-survival-tier] Shows the app's background
                 // SURVIVAL CAPABILITY tier, not whether a task is running:
                 // ~30s system grace by default, long-lived when the location
@@ -175,27 +182,27 @@ struct EnhancedBackgroundSettingsView: View {
                     case .extended(let location, let audio):
                         HStack(spacing: 4) {
                             Circle()
-                                .fill(.green)
-                                .frame(width: 8, height: 8)
+                                .fill(CodyColors.connectionReady)
+                                .frame(width: CodySpacing.sm, height: CodySpacing.sm)
+                                .accessibilityHidden(true)
                             Text(extendedTierLabel(location: location, audio: audio))
-                                .foregroundColor(.green)
+                                .foregroundColor(CodyColors.connectionReady)
                         }
                     }
                 }
+                .settingsNovaControlRow()
 
+                CodySettingsNovaDivider(leadingInset: 18)
                 HStack {
                     Text("Location Permission")
                     Spacer()
                     Text(locationStatusText)
                         .foregroundColor(locationStatusColor)
                 }
-            } header: {
-                Text("Status")
-            } footer: {
-                Text("How long the app can keep working after moving to the background. Without any keep-alive mechanism, iOS suspends apps after roughly 30 seconds; enabling Location Tracking (and granting location permission) or Background Speak extends this for the duration of a task.")
+                .settingsNovaControlRow()
             }
         }
-        .navigationTitle("Background")
+        .navigationTitle("Background & Awake")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             // [T-settings-focus-highlight] One-shot consume of the parsed focus
@@ -221,11 +228,19 @@ struct EnhancedBackgroundSettingsView: View {
             .filter { $0.language.hasPrefix(language) }
             .sorted { $0.name < $1.name }
 
-        Picker(label, selection: selection) {
-            Text("System Default").tag("")
-            ForEach(voices, id: \.identifier) { voice in
-                Text(voiceDisplayName(voice)).tag(voice.identifier)
+        HStack {
+            Text(LocalizedStringKey(label))
+                .foregroundStyle(CodyColors.textPrimary)
+            Spacer(minLength: CodySpacing.sm)
+            Picker(LocalizedStringKey(label), selection: selection) {
+                Text("System Default").tag("")
+                ForEach(voices, id: \.identifier) { voice in
+                    Text(voiceDisplayName(voice)).tag(voice.identifier)
+                }
             }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .tint(CodyColors.textSecondary)
         }
     }
 
@@ -296,10 +311,10 @@ struct EnhancedBackgroundSettingsView: View {
 
     private var locationStatusColor: Color {
         switch keepAlive.locationAuthStatus {
-        case .authorizedAlways: return .green
-        case .authorizedWhenInUse: return .orange
-        case .denied, .restricted: return .red
-        default: return .secondary
+        case .authorizedAlways: return CodyColors.connectionReady
+        case .authorizedWhenInUse: return CodyColors.statusWarningText
+        case .denied, .restricted: return CodyColors.statusErrorText
+        default: return CodyColors.textSecondary
         }
     }
 }
@@ -311,19 +326,16 @@ private extension View {
     /// row recommended by a `?focus=…` deep-link. The border fades out once
     /// `focused` flips to false (i.e. the user interacted with the row).
     @ViewBuilder
-    func focusHighlight(_ focused: Bool) -> some View {
+    func focusHighlight(_ focused: Bool, reduceMotion: Bool) -> some View {
         self
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .stroke(Color.yellow, lineWidth: 2)
-                    // Expand the border outward so it isn't cramped against the
-                    // row text — more breathing room above/below in particular.
-                    .padding(.horizontal, -10)
-                    .padding(.vertical, -12)
+                    .padding(CodySpacing.xs)
                     .opacity(focused ? 1 : 0)
                     .allowsHitTesting(false)
             )
-            .animation(.easeInOut(duration: 0.3), value: focused)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: focused)
     }
 }
 

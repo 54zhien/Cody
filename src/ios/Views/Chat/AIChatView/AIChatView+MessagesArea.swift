@@ -15,7 +15,6 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -30,6 +29,74 @@ extension AIChatView {
     static func listTopInset(forTopBanners height: CGFloat) -> CGFloat {
         if #available(iOS 26, *) { return height }
         return 0
+    }
+
+    @ViewBuilder
+    var chatMessagesWithBottomBar: some View {
+        let composerStack = VStack(spacing: 0) {
+            floatingToolPreview
+                // [T-in-chat-search] Leaves with the composer while searching.
+                .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
+                .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0, alpha: 0.25) : UIColor(white: 0, alpha: 0) }), radius: 6, x: 0, y: 4)
+            #if DEBUG
+            if isReadOnly {
+                forkBanner
+            } else {
+                inputBar
+                    .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
+            }
+            #else
+            inputBar
+                .modifier(ChatSearchComposerHider(hidden: isChatSearchActive))
+            #endif
+        }
+        .capsuleProtectedFrame("inputBar")
+        .sheet(item: $helperSheetTarget) { target in
+            HelperTranscriptPage(target: target)
+                .helperTranscriptSheetStyle()
+        }
+        .sheet(item: $agentCallbackDetail) { target in
+            if target.opensScheduledTaskPage {
+                ScheduledTaskDetailView(callback: target.callback,
+                                        hostSessionId: target.hostSessionId)
+            } else {
+                ToolLiveSheet(toolBlocks: [target.block], initialIdx: 0, browserPool: nil)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openAgentCallback)) { note in
+            if let block = note.userInfo?["block"] as? AssistantBlock {
+                agentCallbackDetail = AgentCallbackDetailTarget(block: block)
+                return
+            }
+            guard let cb = note.userInfo?["callback"] as? AgentCallback else { return }
+            if let sid = note.userInfo?["sessionId"] as? String, !sid.isEmpty,
+               let mine = vm.sessionId, sid != mine { return }
+            agentCallbackDetail = AgentCallbackDetailTarget(callback: cb, hostSessionId: vm.sessionId)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openHelperSheet)) { note in
+            guard let childId = note.userInfo?["childSessionId"] as? String else { return }
+            if let parent = note.userInfo?["parentSessionId"] as? String, !parent.isEmpty,
+               let mine = vm.sessionId, parent != mine { return }
+            let title = (note.userInfo?["title"] as? String) ?? ""
+            helperSheetTarget = HelperSheetTarget(id: childId, title: title)
+        }
+
+        messagesArea
+            .overlay(alignment: .bottom) {
+                ZStack(alignment: .bottom) {
+                    if vm.showSlashMenu || vm.showMentionMenu {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if vm.showSlashMenu { vm.dismissSlashMenu() }
+                                else if vm.showMentionMenu { vm.dismissMentionMenu() }
+                            }
+                    }
+                    composerStack
+                    inputPopupOverlay
+                        .padding(.bottom, inputBarHeight)
+                }
+            }
     }
 
     var messagesArea: some View {
@@ -74,8 +141,11 @@ extension AIChatView {
                 floatingBarHeight: floatingBarHeight,
                 inputBarHeight: inputBarHeight,
                 extraTopInset: Self.listTopInset(forTopBanners: topBannersHeight),
-                composerLiveHeight: composerLiveHeight
+                composerLiveHeight: composerLiveHeight,
+                bottomFadeClearance: composerFadeClearance,
+                composerBlurHeight: showsComposerFade ? composerFadeFloorHeight : 0
             )
+            .ignoresSafeArea(.container, edges: .bottom)
             // Empty/loading overlay for tap-to-dismiss-keyboard.
             // Placed BEFORE the directory timeline in the ZStack so the
             // timeline can sit on top and receive its own taps (folder-card
@@ -87,66 +157,65 @@ extension AIChatView {
                     .contentShape(Rectangle())
                     .onTapGesture { inputFocused = false }
             }
-            // Empty-chat onboarding tip: a single card explaining the
-            // per-session vs cross-session /var/cody/ layout. Only shown
-            // on a true draft (vm.sessionId == nil) — opening an existing
-            // session would otherwise flash the card during the brief
-            // window before its messages load. Returning users with any
-            // prior chat skip the tip even on a fresh draft (so it's a
-            // genuine first-launch hint).
-            if vm.sessionId == nil
-                && vm.messages.isEmpty
-                && !vm.isLoadingSession
-                && (totalSessionCount ?? Int.max) == 0 {
-                EmptyChatDirectoryTimeline(onBrowse: { showFileBrowser = true })
-                    .padding(.horizontal, 24)
+            if vm.messages.isEmpty && !vm.isLoadingSession
+                && !titleIsVisuallyLocked && !isChatSearchActive && !isReadOnly {
+                NovaChatGreeting { prompt in
+                    guard vm.editingMessageIndex == nil, !voiceInputActive,
+                          speechManager.state != .recording else { return }
+                    vm.inputText = vm.inputText.isEmpty ? prompt : vm.inputText + "\n" + prompt
+                    inputFocused = true
+                }
+                .disabled(vm.editingMessageIndex != nil || voiceInputActive || speechManager.state == .recording)
+                .padding(.horizontal, CodySpacing.lg)
+                .padding(.top, Self.listTopInset(forTopBanners: topBannersHeight))
+                .padding(.bottom, inputBarHeight)
             }
         }
         .overlay(alignment: .bottom) {
-            // Open the overlay only when at least one button will actually
-            // render — i.e. the gate is the OR of the two buttons' own
-            // conditions. Otherwise an in-between state (e.g. far from top but
-            // within one screen of the bottom, at rest) would mount an empty
-            // VStack.
-            if !vm.messages.isEmpty && !vm.isNearBottom {
-                VStack(spacing: 10) {
-                    // Up-button: walk back one user turn at a time. Visible when
-                    // off the bottom AND there's still an earlier turn to jump to
-                    // (isAtFirstTurn == false). Once the user has walked all the
-                    // way up to the first turn, it hides — nothing further up.
-                    if !vm.isAtFirstTurn {
-                        Button {
-                            vm.forceScrollToTop.send()
-                        } label: {
-                            // arrow.up.to.line: "jump to a top anchor" reads truer
-                            // for the turn-walk / scroll-to-top action than a plain
-                            // chevron, and distinguishes it from the down button's
-                            // chevron.down. Available since iOS 16 (both our legacy
-                            // and iOS 26 floors).
-                            scrollFloatingButtonLabel("arrow.up.to.line")
+            ZStack {
+                // Keep the animation host mounted while the buttons transition.
+                if !vm.messages.isEmpty && !vm.isNearBottom {
+                    VStack(spacing: 10) {
+                        // Up-button: walk back one user turn at a time. Visible when
+                        // off the bottom AND there's still an earlier turn to jump to
+                        // (isAtFirstTurn == false). Once the user has walked all the
+                        // way up to the first turn, it hides — nothing further up.
+                        if !vm.isAtFirstTurn {
+                            Button {
+                                dismissChatKeyboard()
+                                vm.forceScrollToTop.send()
+                            } label: {
+                                // arrow.up.to.line: "jump to a top anchor" reads truer
+                                // for the turn-walk / scroll-to-top action than a plain
+                                // chevron, and distinguishes it from the down button's
+                                // chevron.down. Available since iOS 16 (both our legacy
+                                // and iOS 26 floors).
+                                scrollFloatingButtonLabel("arrow.up.to.line")
+                            }
+                            .accessibilityLabel(Text("Jump to previous turn"))
+                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
                         }
+                        // Scroll to bottom — ORIGINAL behavior: shown whenever not
+                        // near the bottom (within the 20pt nearBottom threshold), so
+                        // it appears as soon as you leave the bottom.
+                        Button {
+                            dismissChatKeyboard()
+                            vm.forceScrollToBottom.send()
+                        } label: {
+                            scrollFloatingButtonLabel("chevron.down")
+                        }
+                        .accessibilityLabel(Text("Jump to latest message"))
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     }
-                    // Scroll to bottom — ORIGINAL behavior: shown whenever not
-                    // near the bottom (within the 20pt nearBottom threshold), so
-                    // it appears as soon as you leave the bottom.
-                    Button {
-                        vm.forceScrollToBottom.send()
-                    } label: {
-                        scrollFloatingButtonLabel("chevron.down")
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .padding(.trailing, 4)
+                    .frame(maxWidth: maxContentWidth ?? .infinity, alignment: .trailing)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, inputBarHeight + (hasFloatingPreview ? 80 : 12))
+                    // The capsule must not cover these floating scroll-jump buttons.
+                    .capsuleProtectedFrame("scrollButtons")
                 }
-                .padding(.trailing, 4)
-                .frame(maxWidth: maxContentWidth ?? .infinity, alignment: .trailing)
-                .padding(.horizontal, 12)
-                .padding(.bottom, inputBarHeight + (hasFloatingPreview ? 80 : 12))
-                .animation(.easeInOut(duration: 0.2), value: vm.isNearBottom)
-                .animation(.easeInOut(duration: 0.2), value: vm.isAtFirstTurn)
-                .animation(.easeInOut(duration: 0.2), value: hasFloatingPreview)
-                // The capsule must not cover these floating scroll-jump buttons.
-                .capsuleProtectedFrame("scrollButtons")
             }
+            .modifier(ScrollJumpMotion(nearBottom: vm.isNearBottom, atFirstTurn: vm.isAtFirstTurn, hasPreview: hasFloatingPreview))
         }
         // [T-browser-download-ux-v2] Floating download button — same visual
         // family as the scroll buttons, stacked ABOVE their slot (the scroll
@@ -155,6 +224,7 @@ extension AIChatView {
         // the session has no download records.
         .overlay(alignment: .bottom) {
             BrowserDownloadFloatingButton(sessionId: vm.sessionId ?? "") {
+                dismissChatKeyboard()
                 showDownloadsPanel = true
             }
             .padding(.trailing, 4)
@@ -166,11 +236,25 @@ extension AIChatView {
         }
     }
 
+    private var showsComposerFade: Bool {
+        inputBarHeight > 0 && !isChatSearchActive && !vm.messages.isEmpty && !reduceTransparencyForComposerBlur
+    }
+
+    private var composerFadeFloorHeight: CGFloat {
+        let height = latestInputBarFrameH > 0 ? latestInputBarFrameH : inputBarHeight
+        return max(0, height + floatingBarHeight - CodySpacing.sm)
+    }
+
+    /// Reserve the part of the ramp above the list's existing 8pt breathing room.
+    private var composerFadeClearance: CGFloat {
+        guard showsComposerFade else { return 0 }
+        return 12
+    }
+
     /// Shared label style for the floating scroll buttons (up / down).
     /// Surface lives in `FloatingCircleButtonSurface` (glass on iOS 26+).
     private func scrollFloatingButtonLabel(_ systemName: String) -> some View {
-        Image(systemName: systemName)
-            .font(.system(size: 14, weight: .semibold))
+        CodyIconView(systemName: systemName, size: 15, fallbackWeight: .semibold)
             .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
             .frame(width: 36, height: 36)
             .modifier(FloatingCircleButtonSurface())
@@ -254,5 +338,20 @@ extension AIChatView {
     /// capped in regular (landscape / iPad) for readability.
     var maxContentWidth: CGFloat? {
         hSizeClass == .regular ? 900 : nil
+    }
+}
+
+private struct ScrollJumpMotion: ViewModifier {
+    let nearBottom: Bool
+    let atFirstTurn: Bool
+    let hasPreview: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let animation = CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)
+        content
+            .animation(animation, value: nearBottom)
+            .animation(animation, value: atFirstTurn)
+            .animation(animation, value: hasPreview)
     }
 }

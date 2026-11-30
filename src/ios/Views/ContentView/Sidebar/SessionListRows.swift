@@ -46,55 +46,64 @@ struct SessionStackRow: View {
     let matchSnippet: String?
     let isRegeneratingTitle: Bool
     let inFolder: Bool
-    let isLastInFolder: Bool
     let menuActions: SessionMenuActionChannel
+    var isHighlighted: Bool = false
+    @EnvironmentObject private var sessionPreview: SessionPreviewController
+    @State private var rowFrame: CGRect = .zero
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
+        menuRow
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private var menuRow: some View {
         Button { [menuActions, sid = session.id] in
+            guard !sessionPreview.isPresented else { return }
             menuActions.send(.open(sid))
         } label: {
             SessionRow(
                 session: session,
+                isHighlighted: isHighlighted,
                 // [T-ios-ipad-sidebar-running-indicator-stale] Running / suspended as
                 // VALUES so a flip re-evaluates this row in place.
                 isActive: isActive,
                 isSuspended: isSuspended,
                 highlightQuery: highlightQuery,
-                matchSnippet: matchSnippet
+                matchSnippet: matchSnippet,
+                isFrameless: true
             )
             // [T-ios-session-list-equatable-jank] Gate parent-driven re-eval on
             // SessionRow's cheap custom ==.
             .equatable()
+            .padding(.leading, inFolder ? 18 : 0)
         }
         .buttonStyle(SessionRowPressStyle())
-        // Entry D: long-press then move drags the session id; the system
-        // arbitrates against .contextMenu on the same press.
-        .draggable(session.id)
+        .accessibilityAddTraits(isHighlighted ? .isSelected : [])
         .overlay {
             if isRegeneratingTitle {
-                ZStack {
-                    Color(.systemBackground).opacity(0.7)
-                    ProgressView()
-                }
+                ProgressView()
+                    .padding(.trailing, CodySpacing.sm)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .allowsHitTesting(false)
             }
         }
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Group {
-            if inFolder {
-                FolderMemberRowBackground(isLast: isLastInFolder)
-            } else {
-                Color(.systemBackground)
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { rowFrame = proxy.frame(in: .global) }
+                    .onChange(of: proxy.frame(in: .global)) { rowFrame = $0 }
             }
-        })
-        .contextMenu {
-            // [T-ios-crash-contextmenu-uaf] Value-only menu view, no closure captures.
-            SessionContextMenu(
-                key: MenuKey(sid: session.id, pinned: session.isPinned, title: session.title, filed: session.isFiled),
-                actions: menuActions
-            )
-            .equatable()
+        }
+        .onLongPressGesture(minimumDuration: 0.35) {
+            guard !sessionPreview.isPresented, rowFrame.width > 0, rowFrame.height > 0 else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
+        }
+        .accessibilityAction(named: Text("More")) {
+            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
         }
     }
 }
@@ -115,39 +124,11 @@ struct SessionSplitRow: View {
     let isLastInFolder: Bool
     let menuActions: SessionMenuActionChannel
 
-    private static let highlightFill = Color(red: 183/255.0, green: 175/255.0, blue: 150/255.0).opacity(0.3)
+    private static let highlightFill = CodyColors.bgSecondary
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
-        SessionRow(
-            session: session,
-            isHighlighted: isHighlighted,
-            isActive: isActive,
-            isSuspended: isSuspended,
-            highlightQuery: highlightQuery,
-            matchSnippet: matchSnippet
-        )
-        .equatable()
-        .draggable(session.id)
-        .overlay {
-            if isRegeneratingTitle {
-                ZStack {
-                    Color(.systemBackground).opacity(0.7)
-                    ProgressView()
-                }
-            }
-        }
-        // [T-ios-selected-session-contextmenu] On the row CONTENT, below the
-        // selection layer, so it fires on the selected row too (GH#30).
-        .contextMenu {
-            if let menuSid {
-                SessionContextMenu(
-                    key: MenuKey(sid: menuSid, pinned: session.isPinned, title: session.title, filed: session.isFiled),
-                    actions: menuActions
-                )
-                .equatable()
-            }
-        }
+        menuRow
         .tag(session.id)
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
@@ -160,23 +141,59 @@ struct SessionSplitRow: View {
                     if isHighlighted {
                         UnevenRoundedRectangle(
                             topLeadingRadius: 0,
-                            bottomLeadingRadius: isLastInFolder ? 16 : 0,
-                            bottomTrailingRadius: isLastInFolder ? 16 : 0,
+                            bottomLeadingRadius: isLastInFolder ? CodyRadius.surface : 0,
+                            bottomTrailingRadius: isLastInFolder ? CodyRadius.surface : 0,
                             topTrailingRadius: 0,
-                            style: .continuous
+                            style: .circular
                         )
                         .fill(Self.highlightFill)
-                        .padding(.horizontal, 6)
-                        .padding(.bottom, isLastInFolder ? 4 : 0)
+                        .padding(.horizontal, CodySpacing.xsPlus + CodySpacing.px / 2)
+                        .padding(.bottom, isLastInFolder ? CodySpacing.xs + CodySpacing.px / 2 : 0)
                     }
                 } else {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
                         .fill(isHighlighted ? Self.highlightFill : Color.clear)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, CodySpacing.xsPlus)
+                        .padding(.vertical, CodySpacing.xxs)
                 }
             }
         )
+    }
+
+    private var menuRow: some View {
+        SessionRow(
+            session: session,
+            isHighlighted: isHighlighted,
+            isActive: isActive,
+            isSuspended: isSuspended,
+            highlightQuery: highlightQuery,
+            matchSnippet: matchSnippet
+        )
+        .equatable()
+        .overlay {
+            if isRegeneratingTitle {
+                ZStack {
+                    CodyColors.bgCanvas.opacity(0.7)
+                    ProgressView()
+                }
+            }
+        }
+        // [T-ios-selected-session-contextmenu] On the row CONTENT, below the
+        // selection layer, so it fires on the selected row too (GH#30).
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
+        .contextMenu {
+            if let menuSid {
+                SessionContextMenu(
+                    key: MenuKey(sid: menuSid, pinned: session.isPinned, title: session.title, filed: session.isFiled),
+                    actions: menuActions
+                )
+                .equatable()
+            }
+        } preview: {
+            if menuSid != nil {
+                SessionMenuPreview(session: session, persistedID: menuSid)
+            }
+        }
     }
 }
 
@@ -199,6 +216,80 @@ struct SessionRowPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
-            .overlay(Color(.systemFill).opacity(configuration.isPressed ? 1 : 0).allowsHitTesting(false))
+            .background {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: CodyRadius.control)
+                        .fill(CodyColors.bgSecondary)
+                        .padding(.horizontal, CodySpacing.xsPlus)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+/// Read-only preview used by the system's context-menu lift. The menu remains
+/// a separate native surface below the transcript on iPhone.
+struct SessionMenuPreview: View {
+    let session: ChatSession
+    var persistedID: String? = nil
+    var remoteDeviceID: String? = nil
+
+    @ObservedObject private var locks = SessionLockStore.shared
+    @State private var excerpts: [SessionMenuExcerpt] = []
+
+    private var isLocked: Bool {
+        locks.isVisuallyLocked(session.id) || persistedID.map { locks.isVisuallyLocked($0) } == true
+    }
+
+    var body: some View {
+        let width = min(328, UIScreen.main.bounds.width - 44)
+
+        VStack(alignment: .leading, spacing: CodySpacing.md) {
+            if isLocked {
+                Label("Locked", systemImage: "lock.fill")
+                    .font(CodyTypography.titleSmall)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Text(verbatim: session.title ?? AppLocalized("New Chat"))
+                    .font(CodyTypography.titleSmall)
+                    .lineLimit(1)
+
+                if !excerpts.isEmpty {
+                    ForEach(excerpts.indices, id: \.self) { index in
+                        let excerpt = excerpts[index]
+                        excerptText(excerpt.text, isUser: excerpt.isUser, lineLimit: index == excerpts.endIndex - 1 ? 8 : 2)
+                    }
+                } else if let fallback = session.lastMessage, !fallback.isEmpty {
+                    excerptText(String(fallback.prefix(1400)), isUser: false, lineLimit: 10)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(18)
+        .frame(width: width, height: isLocked ? 130 : 286)
+        .foregroundStyle(CodyColors.textPrimary)
+        .background(CodyColors.bgCanvas)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .task(id: isLocked) {
+            excerpts = []
+            guard !isLocked else { return }
+            let loaded = await ChatStore.shared.loadSessionMenuExcerpt(sessionId: persistedID ?? session.id,
+                                                                       deviceId: remoteDeviceID)
+            guard !Task.isCancelled, !isLocked else { return }
+            excerpts = loaded
+        }
+    }
+
+    private func excerptText(_ text: String, isUser: Bool, lineLimit: Int) -> some View {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        let content = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+        return Text(content)
+            .font(CodyTypography.bodyMedium)
+            .foregroundStyle(isUser ? CodyColors.textSecondary : CodyColors.textPrimary)
+            .lineLimit(lineLimit)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, isUser ? 10 : 0)
+            .padding(.vertical, isUser ? 8 : 0)
+            .background(isUser ? CodyColors.bgSecondary : .clear, in: RoundedRectangle(cornerRadius: 12))
     }
 }

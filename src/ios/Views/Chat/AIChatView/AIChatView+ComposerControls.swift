@@ -15,13 +15,24 @@ import Combine
 import GameController
 import PhotosUI
 import QuickLook
-import QuickLook
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
 extension AIChatView {
+    func openComposerModelSheet() {
+        guard !voiceInputActive, speechManager.state != .recording else { return }
+        dismissChatKeyboard()
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showModelPicker = true
+    }
+
+    func dismissChatKeyboard() {
+        inputFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     /// Attachment "+" button.
     /// iOS 16's Menu has a vertical alignment bug inside HStack that causes it
     /// to sit higher than sibling buttons when the keyboard is up.
@@ -31,66 +42,76 @@ extension AIChatView {
         // [T-ios-voiceover-labels] Labelled on the shared `icon` so both the
         // iOS 17 Menu branch and the iOS 16 confirmationDialog branch below
         // announce the same thing; otherwise VoiceOver reads "plus".
-        let icon = Image(systemName: "plus")
-            .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(ChatColors.secondaryText)
-            .frame(width: 34, height: 34)
+        let icon = CodyIconView(.plus, size: 25)
+            .modifier(ComposerSecondaryControlSurface())
             .accessibilityLabel(Text("Add attachment", comment: "VoiceOver label for the attachment button"))
-            .background(ChatColors.inputIconBg)
-            .clipShape(Circle())
-            .overlay(Circle().stroke(ChatColors.inputIconBorder, lineWidth: 0.5))
 
         if #available(iOS 17, *) {
             Menu {
-                Button { showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
-                Button { showPhotoPicker = true } label: { Label("Choose Photos & Videos", systemImage: "photo.on.rectangle") }
-                Button { showDocumentPicker = true } label: { Label("Add File", systemImage: "doc") }
+                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
+                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
+                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
+                Button(action: openSlashCommands) { Label("Commands (/)", image: CodyIcon.command.rawValue) }
             } label: {
                 icon
             }
+            .simultaneousGesture(TapGesture().onEnded { dismissChatKeyboard() })
         } else {
-            Button { showAttachmentMenu = true } label: {
+            Button {
+                dismissChatKeyboard()
+                showAttachmentMenu = true
+            } label: {
                 icon
             }
             .confirmationDialog("Add Attachment", isPresented: $showAttachmentMenu) {
-                Button { showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
-                Button { showPhotoPicker = true } label: { Label("Choose Photos & Videos", systemImage: "photo.on.rectangle") }
-                Button { showDocumentPicker = true } label: { Label("Add File", systemImage: "doc") }
+                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
+                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
+                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
+                Button("Commands (/)", action: openSlashCommands)
             }
         }
     }
 
-    /// Bottom toolbar under the text field (+ / edit-exit / mic / send).
-    /// Returns AnyView to keep `inputBar`'s generic type compact; SwiftUI
-    /// runtime demangle chokes on deep nested types otherwise.
-    var inputBottomRow: AnyView {
-        let row = HStack(spacing: 12) {
-            attachmentMenuButton
-            slashMenuButton
-            if vm.editingMessageIndex != nil { editExitButton }
-            Spacer()
-            // Mutually exclusive with editExitButton: while editing a past
-            // message the exit capsule owns this row — showing both capsules
-            // overflows the row and they render overlapped.
-            if voiceInputActive, vm.editingMessageIndex == nil {
-                readAloudToolbarToggle
-                Spacer()
+    /// Erase the rows before applying the input bar's modifier chain.
+    func composerRows(compact: Bool) -> AnyView {
+        let spacing = CodyMetrics.Composer.buttonSpacing
+        return AnyView(ComposerRowsLayout(compact: compact) {
+            HStack(spacing: spacing) {
+                attachmentMenuButton
+                if !compact { slashMenuButton }
             }
-            micButtonContainer
-            sendButton
+            inputFieldOrWaveform
+            ZStack {
+                Color.clear.frame(width: 0, height: 0)
+                if vm.editingMessageIndex != nil {
+                    editExitButton
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if voiceInputActive {
+                    readAloudToolbarToggle
+                }
+            }
+            HStack(spacing: spacing) {
+                micButtonContainer
+                sendButton
+            }
         }
-        return AnyView(row)
+        // [T-ios-de-voice-toolbar] Observe the usable control row width.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width - 2 * CodyMetrics.Composer.paddingH
+        } action: { w in
+            guard w > 0, abs(w - inputBottomRowWidth) > 0.5 else { return }
+            inputBottomRowWidth = w
+        })
     }
 
-    /// [T-ios-de-voice-toolbar] Fixed controls in `inputBottomRow`: two 34pt
-    /// leading buttons, the 34pt mic and the 34pt send button, plus the four
-    /// 12pt HStack gaps between them. Everything left over is what the
-    /// read-aloud capsule may use.
-    private static let readAloudRowFixedWidth: CGFloat = 34 * 4 + 12 * 4
+    /// Width of the four outer controls and the four gaps around the center slot.
+    private static let readAloudRowFixedWidth: CGFloat =
+        CodyMetrics.Composer.buttonVisualSize * 3 + ChatSendButton.visualSize
+        + CodyMetrics.Composer.buttonSpacing * 4
 
     /// Free width below which the toggle drops its text and becomes icon-only.
     ///
-    /// Measured, not guessed. Capsule width is icon(16) + spacing(5) + text +
+    /// Measured, not guessed. Capsule width is icon(16) + spacing(4) + text +
     /// padding(20); at `minimumScaleFactor(0.75)` the shipped translations need
     /// 86pt (zh-Hans) to 161pt (fil), with German at 141pt and English 105pt.
     ///
@@ -102,9 +123,8 @@ extension AIChatView {
     /// drops under 130pt, where even a short label would be cramped against
     /// the mic and send buttons, does the text go entirely.
     ///
-    /// Effect per device (usable = width − 24 side padding − 184 fixed):
-    /// 320pt SE → 112pt → icon-only (the reported German case);
-    /// 375pt mini → 167pt, 393pt → 185pt, 430pt → 222pt → label kept.
+    /// In a full-width pane, 320pt leaves 96pt for the toggle, so it uses
+    /// the icon alone. A 375pt pane leaves 151pt, so the label stays visible.
     private static let readAloudLabelMinWidth: CGFloat = 130
 
     /// Whether the read-aloud toggle shows its text label.
@@ -134,6 +154,7 @@ extension AIChatView {
         let on = voiceOutput.isEnabled
         let muted = voiceOutput.isMuted
         return Button {
+            dismissChatKeyboard()
             if on && !muted {
                 // Active → mute (temporary silence, capsule stays visible).
                 voiceOutput.isMuted = true
@@ -148,7 +169,7 @@ extension AIChatView {
                 VoiceOutputPreferences.isEnabled = true
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: CodySpacing.xs) {
                 // Fixed-width icon slot so the size stays constant when the glyph
                 // swaps between wave / slash.
                 // [T-ios-voiceover-labels] The glyph only mirrors the on/off
@@ -156,39 +177,30 @@ extension AIChatView {
                 // and the row carries visible text — so it is pure decoration
                 // for VoiceOver and would otherwise be read as
                 // "speaker wave 2 fill".
-                Image(systemName: (on && !muted) ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    .font(.system(size: 12))
+                CodyIconView(on && !muted ? .speaker : .speakerMuted, size: 13)
                     .frame(width: 16)
                     .accessibilityHidden(true)
-                // [T-ios-de-voice-toolbar] The label is the only part of this
-                // row that may shrink, and past a point it disappears entirely,
-                // leaving the speaker glyph as an icon-only control.
-                //
-                // Two stages because one is not enough: `minimumScaleFactor`
-                // recovers ~25% of the width, which covers the mild cases
-                // (fr/pl/tr on a 375pt screen) but not German at 320pt, where
-                // the capsule needs 174pt against 112pt of free space. Rather
-                // than let the text squash to an unreadable size, the label is
-                // dropped below `readAloudLabelMinWidth` and the glyph — which
-                // already carries the on/off/muted state — stands alone.
+                // Scale the label first and use the speaker alone in narrow panes.
                 if showReadAloudLabel {
                     Text("Read replies", comment: "Voice TTS toggle (compact)")
-                        .font(.subheadline)
+                        .font(CodyTypography.bodyMedium)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .layoutPriority(-1)
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(on ? Color.accentColor : .secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule().fill(on ? Color.accentColor.opacity(0.15)
-                                  : Color.secondary.opacity(0.10))
-            )
+            .foregroundStyle(on ? CodyCategoryTint.blue.color : CodyColors.iconSecondary)
+            .padding(.horizontal, showReadAloudLabel ? CodySpacing.smPlus : 0)
+            .frame(minWidth: CodyMetrics.Composer.buttonVisualSize, minHeight: CodyMetrics.Composer.buttonVisualSize)
+            .background(Capsule().fill(on ? CodyColors.bgSecondary : CodyColors.bgListIcon))
+            .overlay {
+                Capsule().strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(ComposerControlHitShape())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CodyPressableButtonStyle())
         // [T-ios-de-voice-toolbar] Name the control explicitly. It used to be
         // named implicitly by the visible Text, which is exactly what the
         // icon-only fallback removes — and the glyph beside it is
@@ -216,62 +228,65 @@ extension AIChatView {
             if vm.showSlashMenu {
                 vm.dismissSlashMenu()
             } else {
-                vm.showSlashMenuOverInput()
-                inputFocused = true
+                openSlashCommands()
             }
         } label: {
             Text("/")
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .italic()
-                .foregroundStyle(ChatColors.secondaryText)
-                .frame(width: 34, height: 34)
-                .background(ChatColors.inputIconBg)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(ChatColors.inputIconBorder, lineWidth: 0.5))
+                .modifier(ComposerSecondaryControlSurface(isActive: vm.showSlashMenu))
+                .accessibilityLabel(Text("Slash commands"))
         }
+    }
+
+    private func openSlashCommands() {
+        vm.showSlashMenuOverInput()
+        inputFocused = true
     }
 
     /// "Exit Edit Mode" capsule shown while editing a past message.
     private var editExitButton: some View {
         Button {
+            dismissChatKeyboard()
             vm.cancelEdit()
         } label: {
             Text("Exit Edit Mode", comment: "Cancel message editing")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(ChatColors.secondaryText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(ChatColors.inputIconBg)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(ChatColors.inputIconBorder, lineWidth: 0.5))
+                .font(CodyTypography.labelMedium)
+                .foregroundStyle(CodyColors.textSecondary)
+                .lineLimit(1)
+                .padding(.horizontal, CodySpacing.smPlus)
+                .frame(minHeight: CodyMetrics.Composer.buttonVisualSize)
+                .background {
+                    RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
+                        .fill(CodyColors.interactiveSecondaryBg)
+                }
+                .contentShape(ComposerControlHitShape())
         }
     }
 
     /// Speech language badge shown only while recording.
     private var languageBadgeButton: some View {
         Button {
+            dismissChatKeyboard()
             speechManager.showLanguagePicker = true
         } label: {
             Text(speechManager.languageLabel)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(ChatColors.secondaryText)
-                .frame(width: 34, height: 34)
-                .background(ChatColors.inputIconBg)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(ChatColors.inputIconBorder, lineWidth: 0.5))
+                .font(CodyTypography.labelMedium)
+                .modifier(ComposerSecondaryControlSurface())
         }
     }
 
     /// Mic button plus the attached language-picker sheet.
     private var micButtonContainer: some View {
         MicButton(speechManager: speechManager, inputFocused: $inputFocused, onTap: {
+            let animation = CodyMotion.resolved(CodyMotion.layout, reduceMotion: UIAccessibility.isReduceMotionEnabled)
             if voiceInputActive {
                 // Already in voice mode — the "T" button switches back to text.
                 // [T-ios-voice-keyboard-text-carry] Keep the transcript: the
                 // composer mirrors it, so clearing here would empty the input
                 // box and lose the dictated text on the way back to keyboard.
                 voiceVM.reset(clearTranscript: false)
-                withAnimation(.easeInOut(duration: 0.2)) { voiceInputActive = false }
+                withAnimation(animation) { voiceInputActive = false }
             } else {
                 // Mark the composition as voice-assisted (committed to the
                 // "voice" input-mode preference only at send time). Switch the
@@ -280,8 +295,12 @@ extension AIChatView {
                 // Switching text→voice opens the panel expanded this one time;
                 // afterwards it resumes the remembered expand/compact state.
                 VoiceModePreference.shared.enteredFromText = true
-                withAnimation(.easeInOut(duration: 0.2)) { voiceInputActive = true }
+                withAnimation(animation) { voiceInputActive = true }
             }
+        }, onCancelHoldDictation: { cancelled in
+            guard !cancelled.isEmpty, vm.inputText.hasSuffix(cancelled) else { return }
+            vm.inputText.removeLast(cancelled.count)
+            lastRecognizedLength = 0
         }, isVoiceActive: voiceInputActive)
     }
 
@@ -315,7 +334,7 @@ extension AIChatView {
         // [T-ios-chat-body-stack-erase] Deepest app frame of the chat page's
         // body; record how much main-thread stack is left here (new lows only).
         MainStackHeadroom.note("chat-input")
-        let topPadding: CGFloat = (vm.attachments.isEmpty && vm.loadingVideoCount == 0) ? 16 : 11
+        let topPadding = CodyMetrics.Composer.paddingV + (composerResizeEnabled ? CodySpacing.xsPlus : 0)
         if voiceInputActive {
             return AnyView(
                 // [voice-correction §6] Recent conversation turns, straight from the
@@ -352,8 +371,8 @@ extension AIChatView {
                     ScrollViewReader { proxy in
                         ScrollView(.vertical, showsIndicators: true) {
                             Text(speechManager.recognizedText)
-                                .font(.subheadline)
-                                .foregroundStyle(ChatColors.secondaryText)
+                                .font(CodyTypography.bodyMedium)
+                                .foregroundStyle(CodyColors.textSecondary)
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
                                 .background(GeometryReader { geo in
@@ -371,11 +390,12 @@ extension AIChatView {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, topPadding)
-            .padding(.bottom, 10)
+            .padding(.horizontal, CodyMetrics.Composer.paddingH)
+            .padding(.vertical, CodyMetrics.Composer.paddingV)
+            .frame(minHeight: CodyMetrics.Composer.minHeight)
             return AnyView(waveform)
         }
+        let compact = usesCompactSingleRowComposer
         _ = returnKeyBehavior  // [T-send-longpress-return-mode] dependency, see declaration
         let field = PastableTextView(
             text: inputTextBinding,
@@ -387,7 +407,9 @@ extension AIChatView {
             // `%@` form ("Message %@ (@ to mention files)") as the lookup
             // key in Localizable.xcstrings, so translators get one
             // parameterized entry per locale instead of one per soul name.
-            placeholder: AppLocalized("Message \(soulName) (@ to mention files)"),
+            placeholder: compact
+                ? AppLocalized("Message \(soulName)")
+                : AppLocalized("Message \(soulName) (@ to mention files)"),
             // [T-ios-composer-placeholder-rotation] Feature hints cycled
             // while the composer sits empty. Same parameterized-`%@` rule as
             // the default above: the soul name is interpolated INTO the
@@ -452,7 +474,7 @@ extension AIChatView {
             // 120pt inside a taller box and the extra space would be dead.
             maxHeightOverride: composerTextHeight
         )
-        return AnyView(composerBody(field: field, topPadding: topPadding))
+        return AnyView(composerBody(field: field, topPadding: topPadding, compact: compact))
     }
 
     /// [T-ipad-composer-resize] Wraps the text field with its (optional) fixed
@@ -462,7 +484,7 @@ extension AIChatView {
     /// exclusive: fixedSize asks the view for its intrinsic height, which is
     /// exactly what we're overriding once the user has resized. So the two
     /// modes are separate branches rather than modifiers stacked on one view.
-    private func composerBody(field: PastableTextView, topPadding: CGFloat) -> some View {
+    private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool) -> some View {
         Group {
             if let height = composerTextHeight {
                 field.frame(height: height)
@@ -470,9 +492,23 @@ extension AIChatView {
                 field.fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, topPadding)
-        .padding(.bottom, 10)
+        .padding(.horizontal, compact ? 0 : CodyMetrics.Composer.paddingH)
+        .padding(.top, compact ? 0 : topPadding)
+        .padding(.bottom, compact ? 0 : CodyMetrics.Composer.paddingV)
+        .frame(minHeight: compact ? 0 : CodyMetrics.Composer.minHeight)
+        .overlay {
+            // While unfocused, intercept taps (focus keyboard) and long-presses (expand into
+            // the Model & Thinking sheet) above the UIKit UITextView so UITextView never
+            // swallows the long-press with a text-loupe gesture.
+            if !inputFocused && !voiceInputActive && speechManager.state != .recording {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { inputFocused = true }
+                    .onLongPressGesture(minimumDuration: 0.38) {
+                        openComposerModelSheet()
+                    }
+            }
+        }
         .overlay(alignment: .top) {
             if composerResizeEnabled { composerResizeHandle }
         }
@@ -482,7 +518,7 @@ extension AIChatView {
     /// translation is negated. Double-tapping toggles between the two extremes.
     private var composerResizeHandle: some View {
         Capsule()
-            .fill(ChatColors.secondaryText.opacity(0.35))
+            .fill(CodyColors.iconSecondary.opacity(0.35))
             .frame(width: 36, height: 5)
             .padding(.top, 4)
             .contentShape(Rectangle().inset(by: -12))  // enlarge the hit area

@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 
 /// Settings page for SOUL.md — Cody's persistent personality file.
-/// Lives between Skills and Memory in the Agent Runtime section.
+/// Opened by the identity card in Settings.
 struct SoulSettingsView: View {
     @State private var name: String = SoulMetadata.default.name
     /// Raw emoji value loaded from SOUL.md. Not user-editable; preserved
@@ -25,6 +25,8 @@ struct SoulSettingsView: View {
     @State private var didJustSave: Bool = false
     @State private var showRestoreConfirm: Bool = false
     @State private var showForceSyncDone: Bool = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var loadedRef = LoadedFileRef()
     /// Mirrors `SyncV2Bootstrap.isEnabled` so the Force iCloud Sync row
     /// shows / hides reactively when the user toggles iCloud sync in
@@ -40,82 +42,75 @@ struct SoulSettingsView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                previewCard
+        CodySettingsScrollPage {
+            profileHeader
+
+            VStack(spacing: CodySpacing.md) {
+                TextField("Cody", text: $name)
+                    .textInputAutocapitalization(.words)
+                    .submitLabel(.done)
+                    .settingsNovaField("Name")
+                TextField(AppLocalized("e.g. Warm, direct, opinionated"), text: $style)
+                    .settingsNovaField("Style")
             }
 
-            Section(AppLocalized("Identity")) {
-                LabeledContent(AppLocalized("Name")) {
-                    TextField("Cody", text: $name)
-                        .multilineTextAlignment(.trailing)
-                        .textInputAutocapitalization(.words)
-                        .submitLabel(.done)
-                }
-                LabeledContent(AppLocalized("Style")) {
-                    TextField(AppLocalized("e.g. Warm, direct, opinionated"), text: $style)
-                        .multilineTextAlignment(.trailing)
-                }
-                Picker(AppLocalized("Language"), selection: $lang) {
-                    ForEach(Self.langOptions, id: \.value) { opt in
-                        Text(opt.label).tag(opt.value)
+            CodySettingsNovaSection {
+                Menu {
+                    Picker("Language", selection: $lang) {
+                        ForEach(Self.langOptions, id: \.value) { opt in
+                            Text(opt.label).tag(opt.value)
+                        }
                     }
-                }
-            }
-
-            Section {
-                personalityEditor
-            } header: {
-                Text(AppLocalized("Personality Prompt"))
-            } footer: {
-                bodyLengthFooter
-            }
-
-            Section {
-                Button(role: .destructive) {
-                    showRestoreConfirm = true
                 } label: {
-                    Label(AppLocalized("Restore Default"), systemImage: "arrow.uturn.backward")
+                    SettingsNovaPickerLabel(title: "Language", value: Text(verbatim: languageLabel))
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+            }
+
+            VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                CodySettingsNovaSection("Personality Prompt") {
+                    personalityEditor
+                        .settingsNovaControlRow()
+                }
+                bodyLengthFooter
+                    .settingsNovaFooter()
+            }
+
+            CodySettingsNovaSection {
+                CodySettingsNovaActionRow("Restore Default", systemImage: nil, isDestructive: true) {
+                    showRestoreConfirm = true
                 }
 
-                // Force iCloud Sync — re-marks SOUL.md dirty and asks
-                // SyncCore to send immediately. Same gating predicate
-                // as SkillDetailView (47fd61ef / 3a4fe546): hidden
-                // entirely when the user has iCloud sync off, since
-                // the action would no-op on a disabled engine.
                 if #available(iOS 17.0, *), iCloudSyncEnabled {
-                    Button {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                    CodySettingsNovaActionRow("Force iCloud Sync", systemImage: nil, action: {
                         Task { await forceSyncSoul() }
-                    } label: {
-                        HStack {
-                            Label(AppLocalized("Force iCloud Sync"), systemImage: "icloud.and.arrow.up")
-                            Spacer()
-                            if showForceSyncDone {
-                                Text(AppLocalized("Queued"))
-                                    .foregroundStyle(.green)
-                                    .font(.caption)
-                            }
+                    }) {
+                        if showForceSyncDone {
+                            Text("Queued")
+                                .foregroundStyle(CodyColors.statusSuccessText)
+                                .font(CodyTypography.bodySmall)
                         }
                     }
                 }
             }
 
             if let saveError {
-                Section {
+                CodySettingsNovaSection {
                     Text(saveError)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
+                        .font(CodyTypography.sectionHeader)
+                        .foregroundStyle(CodyColors.statusErrorText)
+                        .settingsNovaControlRow()
                 }
             }
-        }
-        .navigationTitle(AppLocalized("Soul"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(AppLocalized("Save")) { save() }
-                    .disabled(!isDirty || isBodyOverLimit)
+
+            SettingsNovaEditorActions(isSaveDisabled: !isDirty || isBodyOverLimit, save: save) {
+                dismiss()
             }
         }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(AppLocalized("Soul"))
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: reload)
         // Using .alert (not .confirmationDialog) so the dialog stays
         // centered on iPad / Mac. confirmationDialog without a source
@@ -141,65 +136,45 @@ struct SoulSettingsView: View {
         .overlay(alignment: .bottom) {
             if didJustSave {
                 Text(AppLocalized("Saved"))
-                    .font(.footnote.weight(.medium))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.green.opacity(0.85), in: Capsule())
-                    .foregroundStyle(.white)
-                    .padding(.bottom, 24)
-                    .transition(.opacity)
+                    .font(CodyTypography.titleSmall)
+                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(.vertical, CodySpacing.smPlus)
+                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.bottom, CodySpacing.xxl)
+                    .transition(reduceMotion ? .identity : .opacity)
             }
         }
     }
 
     // MARK: - Subviews
 
-    // Standard Form row — the insetGrouped section provides the rounded
-    // card chrome automatically, so we only render content here. Matches
-    // the visual width of every other section on the page.
-    private var previewCard: some View {
-        HStack(alignment: .center, spacing: 12) {
-            // [T-soul-custom-icon] Tappable, and it has to LOOK tappable: a
-            // bare glyph sitting on the card reads as decoration, and the
-            // pencil badge alone was too easy to miss. A filled circle gives
-            // the icon a defined edge and a hit area the eye can find, which
-            // is the same treatment the category badges elsewhere in Settings
-            // use. It doubles as a backdrop for transparent PNG icons, whose
-            // whole point is having no background of their own.
+    private var languageLabel: String {
+        Self.langOptions.first { $0.value == lang }?.label ?? lang
+    }
+
+    private var profileHeader: some View {
+        VStack(spacing: CodySpacing.sm) {
             Button {
                 showIconOptions = true
             } label: {
-                // Inset inside the 52pt button so the grey disc stays visible
-                // as a ring even when the icon is an image, which otherwise
-                // fills the whole frame and hides the affordance entirely.
-                SoulIconView(icon: icon, size: SoulIconImage.renderPoints)
-                    .frame(width: 44, height: 44)
-                    .frame(width: 52, height: 52)
-                    .background(Circle().fill(Color.secondary.opacity(0.12)))
-                    .overlay(
-                        Circle().strokeBorder(Color.secondary.opacity(0.18), lineWidth: 0.5)
-                    )
-                    // The badge sits INSIDE the circle's bounds rather than
-                    // straddling its edge. Overhanging it (even with padding)
-                    // gets clipped to a sliver by the enclosing Button label,
-                    // which is what made the pencil hard to see.
-                    //
-                    // Drawn as an explicit filled Circle + pencil glyph rather
-                    // than `pencil.circle.fill` with .palette: that symbol's
-                    // "circle" layer is the BACKGROUND, so on the white card it
-                    // rendered as an invisible disc with a bare diagonal stroke
-                    // floating over it. Compositing it ourselves also lets the
-                    // badge keep a contrasting ring against a dark icon image.
+                SoulIconView(icon: icon, size: SoulIconImage.isDataURI(icon) ? 72 : 40)
+                    .frame(width: 72, height: 72)
+                    .background(CodySettingsHairline.cardFill, in: Circle())
+                    .clipShape(Circle())
+                    .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                    .contentShape(Circle())
                     .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(Color.white)
-                            .frame(width: 18, height: 18)
-                            .background(Circle().fill(Color.accentColor))
-                            .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
-                            .offset(x: 1, y: 1)
+                        CodyIconView(.pencil, size: 13)
+                            .foregroundStyle(CodyColors.iconPrimary)
+                            .frame(width: 24, height: 24)
+                            .background(CodySettingsHairline.cardFill, in: Circle())
+                            .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                     }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CodyPressableButtonStyle())
             .accessibilityLabel(AppLocalized("Change icon"))
             // [T-soul-custom-icon] Attached to the BUTTON, not to the whole
             // page. A confirmationDialog anchors its popover to the view it
@@ -227,18 +202,19 @@ struct SoulSettingsView: View {
                 // case, `unreadable`, and nothing checks for transparency.
                 Text(AppLocalized("Any image works. It's cropped to a square and shown with rounded corners."))
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name.isEmpty ? "Cody" : name)
-                    .font(.title3.weight(.semibold))
-                if !style.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Text(style)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+            Text(verbatim: name.isEmpty ? "Cody" : name)
+                .font(CodyTypography.titleLarge.weight(.bold))
+                .foregroundStyle(CodyColors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if !style.trimmingCharacters(in: .whitespaces).isEmpty {
+                Text(verbatim: style)
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, CodySpacing.sm)
+        .multilineTextAlignment(.center)
     }
 
     private var personalityEditor: some View {
@@ -247,6 +223,7 @@ struct SoulSettingsView: View {
                 .frame(minHeight: 220)
                 .font(.system(.body, design: .monospaced))
                 .scrollContentBackground(.hidden)
+                .accessibilityLabel(Text(AppLocalized("Personality Prompt")))
             // SwiftUI's TextEditor has no native placeholder. We render
             // a greyed hint on top when the body is empty + not being
             // typed into. allowsHitTesting(false) so taps fall through
@@ -258,6 +235,7 @@ struct SoulSettingsView: View {
                     .padding(.top, 8)
                     .padding(.leading, 5)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -269,8 +247,9 @@ struct SoulSettingsView: View {
         let check = SoulStore.isOverLimit(bodyText)
         return HStack(spacing: 6) {
             if check.isOverLimit {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                CodyIconView(.warningFilled, size: 16)
+                    .foregroundStyle(CodyColors.statusErrorText)
+                    .accessibilityHidden(true)
             }
             switch check {
             case .ok:
@@ -278,7 +257,7 @@ struct SoulSettingsView: View {
                     .foregroundStyle(.secondary)
             case .overLimit(let count, let cap):
                 Text(AppLocalized("Over limit: \(count) / \(cap) tokens. Each CJK character and each Latin word counts as one."))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(CodyColors.statusErrorText)
             }
         }
         .font(.footnote)
@@ -335,9 +314,9 @@ struct SoulSettingsView: View {
             try SoulStore.save(f)
             loadedRef.value = f
             saveError = nil
-            withAnimation { didJustSave = true }
+            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { didJustSave = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                withAnimation { didJustSave = false }
+                withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { didJustSave = false }
             }
         } catch {
             saveError = "Save failed: \(error.localizedDescription)"
@@ -432,7 +411,7 @@ private struct SoulEmojiPickerSheet: View {
                 // shows what the icon will actually look like in place.
                 SoulIconView(icon: draft, size: SoulIconImage.renderPoints)
                     .frame(width: 52, height: 52)
-                    .background(Circle().fill(Color.secondary.opacity(0.12)))
+                    .background(Circle().fill(CodyColors.bgListIcon))
                     .padding(.top, 8)
 
                 ForEach(Array(Self.suggestions.enumerated()), id: \.offset) { _, row in
@@ -448,11 +427,12 @@ private struct SoulEmojiPickerSheet: View {
                                     .frame(width: 38, height: 38)
                                     .background(
                                         Circle().fill(draft == emoji
-                                                      ? Color.accentColor.opacity(0.22)
-                                                      : Color.secondary.opacity(0.10))
+                                                      ? CodyColors.textAccent.opacity(0.18)
+                                                      : CodyColors.interactiveSecondaryBg)
                                     )
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(CodyPressableButtonStyle())
+                            .accessibilityAddTraits(draft == emoji ? .isSelected : [])
                         }
                     }
                 }
@@ -461,7 +441,7 @@ private struct SoulEmojiPickerSheet: View {
                     .font(.system(size: 28))
                     .multilineTextAlignment(.center)
                     .frame(height: 52)
-                    .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                    .background(CodyColors.interactiveSecondaryBg, in: RoundedRectangle(cornerRadius: CodyRadius.control))
                     // Every keystroke is normalized to a single emoji: typing
                     // a second one REPLACES the first, and non-emoji input is
                     // dropped outright rather than rejected later with an

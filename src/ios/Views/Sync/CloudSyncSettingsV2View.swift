@@ -29,128 +29,12 @@ struct CloudSyncSettingsV2View: View {
     private static let refreshIntervalSeconds: UInt64 = 5
 
     var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: Binding(
-                    get: { v2Enabled },
-                    set: { newValue in
-                        if #available(iOS 17.0, *) { SyncV2Bootstrap.setEnabled(newValue) }
-                        v2Enabled = newValue
-                    }
-                )) {
-                    Text("Enable iCloud Sync")
-                }
-                if !statusText.isEmpty {
-                    NavigationLink {
-                        SyncMigrationDetailView()
-                    } label: {
-                        LabeledContent("Status") {
-                            Text(statusText).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } footer: {
-                Text("Toggle takes effect on next app launch.")
-                    .font(.caption)
-            }
-
+        CodySettingsScrollPage {
+            syncSection
             if v2Enabled {
-                Section {
-                    Button {
-                        deviceNameDraft = deviceName
-                        showDeviceNameEditor = true
-                    } label: {
-                        LabeledContent("Name") {
-                            HStack(spacing: 6) {
-                                Text(deviceName).foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                } header: {
-                    Text("Upload (This Device)")
-                } footer: {
-                    Text("This device name is broadcast to your other devices in the iCloud Sync zone.")
-                        .font(.caption)
-                }
-
-                Section {
-                    ForEach(UploadPolicy.Category.allCases, id: \.self) { cat in
-                        Toggle(isOn: Binding(
-                            get: { categoriesEnabled[cat] ?? true },
-                            set: { newVal in
-                                UploadPolicy.setEnabled(cat, newVal)
-                                categoriesEnabled[cat] = newVal
-                                Task { await markDeviceDirty() }
-                            }
-                        )) {
-                            HStack(spacing: 12) {
-                                Image(systemName: iconName(for: cat))
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 28, height: 28)
-                                    .background(iconColor(for: cat), in: RoundedRectangle(cornerRadius: 7))
-                                Text(LocalizedStringKey(cat.displayName))
-                            }
-                        }
-                    }
-                    if categoriesEnabled[.sessionFiles] ?? true {
-                        Picker(selection: $maxFileSizeMB) {
-                            Text("256 KB").tag(0)
-                            Text("1 MB").tag(1)
-                            Text("4 MB").tag(4)
-                            Text("16 MB").tag(16)
-                            Text("64 MB").tag(64)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "doc.zipper")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 28, height: 28)
-                                    .background(Color.gray, in: RoundedRectangle(cornerRadius: 7))
-                                Text("Max Per-File Size")
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .onChange(of: maxFileSizeMB) { newValue in
-                            UploadPolicy.maxFileSizeBytes = newValue == 0 ? 256 * 1024 : newValue * 1024 * 1024
-                        }
-                    }
-                } footer: {
-                    Text("Choose which data this device pushes to iCloud. API keys and secrets are synced securely via iCloud Keychain.")
-                        .font(.caption)
-                }
-
-                Section {
-                    if remoteDevices.isEmpty {
-                        Text("No other devices found yet. Devices appear here once they enable iCloud Sync.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.vertical, 4)
-                    } else {
-                        ForEach(remoteDevices, id: \.id) { d in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(d.deviceName).font(.body)
-                                    Spacer()
-                                    Text(relativeDate(d.lastSeen)).font(.caption2).foregroundStyle(.secondary)
-                                }
-                                if !d.uploadTypes.isEmpty {
-                                    Text(uploadTypesSummary(d.uploadTypes))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(2)
-                                }
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Other Devices")
-                } footer: {
-                    Text("Devices that are signed in to the same iCloud account and have sync enabled. Last seen reflects the most recent push from that device.")
-                        .font(.caption)
-                }
+                deviceSection
+                uploadSection
+                remoteDevicesSection
             }
         }
         .navigationTitle("iCloud Sync")
@@ -163,23 +47,188 @@ struct CloudSyncSettingsV2View: View {
         // that pattern caused — see refreshIntervalSeconds). SwiftUI cancels this Task
         // on teardown.
         .task { await refreshLoop() }
-        .alert("Device Name", isPresented: $showDeviceNameEditor) {
-            TextField("Device name", text: $deviceNameDraft)
-            Button("Save") {
-                let trimmed = deviceNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                if trimmed.isEmpty {
-                    UploadPolicy.customDeviceName = nil
-                    deviceName = DeviceIdentity.deviceName
-                } else {
-                    UploadPolicy.customDeviceName = trimmed
-                    deviceName = trimmed
+        .sheet(isPresented: $showDeviceNameEditor) {
+            deviceNameEditor
+        }
+    }
+
+    private var deviceNameEditor: some View {
+        NavigationStack {
+            CodySettingsScrollPage {
+                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                    TextField("Device name", text: $deviceNameDraft)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .onSubmit(saveDeviceName)
+                        .settingsNovaField("Device Name")
+                    Text("Friendly name shown to your other Cody devices.")
+                        .settingsNovaFooter()
                 }
+
+                SettingsNovaEditorActions(save: saveDeviceName) {
+                    showDeviceNameEditor = false
+                }
+            }
+            .navigationTitle("Device Name")
+#if !os(macOS)
+            .navigationBarTitleDisplayMode(.inline)
+#endif
+        }
+    }
+
+    private func saveDeviceName() {
+        let trimmed = deviceNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        UploadPolicy.customDeviceName = trimmed.isEmpty ? nil : trimmed
+        deviceName = UploadPolicy.customDeviceName ?? DeviceIdentity.deviceName
+        showDeviceNameEditor = false
+        Task { await markDeviceDirty() }
+    }
+
+    private var syncSection: some View {
+        let enabled = Binding(
+            get: { v2Enabled },
+            set: { newValue in
+                if #available(iOS 17.0, *) { SyncV2Bootstrap.setEnabled(newValue) }
+                v2Enabled = newValue
+            }
+        )
+        return CodySettingsNovaSection(footer: "Toggle takes effect on next app launch.") {
+            CodySettingsNovaToggleRow("Enable iCloud Sync", systemImage: nil, isOn: enabled)
+                .tint(.green)
+                .accessibilityRepresentation {
+                    Toggle("Enable iCloud Sync", isOn: enabled)
+                }
+            if !statusText.isEmpty {
+                CodySettingsNovaDivider(leadingInset: 18)
+                CodySettingsNovaNavRow("Status", systemImage: nil) {
+                    Text(verbatim: AppLocalized(String.LocalizationValue(statusText)))
+                        .font(CodyTypography.bodySmall)
+                        .foregroundStyle(CodyColors.textSecondary)
+                } destination: {
+                    SyncMigrationDetailView()
+                }
+            }
+        }
+    }
+
+    private var deviceSection: some View {
+        CodySettingsNovaSection(
+            "Upload (This Device)",
+            footer: "This device name is broadcast to your other devices in the iCloud Sync zone."
+        ) {
+            CodySettingsNovaActionRow("Name", systemImage: nil, showsDisclosure: true, action: {
+                deviceNameDraft = deviceName
+                showDeviceNameEditor = true
+            }) {
+                Text(deviceName)
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+            }
+        }
+    }
+
+    private var uploadSection: some View {
+        CodySettingsNovaSection(
+            footer: "Choose which data this device pushes to iCloud. API keys and secrets are synced securely via iCloud Keychain."
+        ) {
+            ForEach(UploadPolicy.Category.allCases, id: \.self) { category in
+                if category != UploadPolicy.Category.allCases.first {
+                    CodySettingsNovaDivider(leadingInset: 18)
+                }
+                uploadToggle(category)
+            }
+            if categoriesEnabled[.sessionFiles] ?? true {
+                CodySettingsNovaDivider(leadingInset: 18)
+                Menu {
+                    Picker("Max Per-File Size", selection: $maxFileSizeMB) {
+                        Text("256 KB").tag(0)
+                        Text("1 MB").tag(1)
+                        Text("4 MB").tag(4)
+                        Text("16 MB").tag(16)
+                        Text("64 MB").tag(64)
+                    }
+                } label: {
+                    SettingsNovaPickerLabel(
+                        title: "Max Per-File Size",
+                        value: maxFileSizeMB == 0 ? Text("256 KB") : Text("\(maxFileSizeMB) MB")
+                    )
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .onChange(of: maxFileSizeMB) { newValue in
+                    UploadPolicy.maxFileSizeBytes = newValue == 0 ? 256 * 1024 : newValue * 1024 * 1024
+                }
+            }
+        }
+    }
+
+    private func uploadToggle(_ category: UploadPolicy.Category) -> some View {
+        let title = LocalizedStringKey(category.displayName)
+        let enabled = Binding(
+            get: { categoriesEnabled[category] ?? true },
+            set: { newValue in
+                UploadPolicy.setEnabled(category, newValue)
+                categoriesEnabled[category] = newValue
                 Task { await markDeviceDirty() }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Friendly name shown to your other Cody devices.")
+        )
+        return CodySettingsNovaToggleRow(title, systemImage: nil, isOn: enabled)
+            .tint(.green)
+            .accessibilityRepresentation {
+                Toggle(title, isOn: enabled)
+            }
+    }
+
+    private var remoteDevicesSection: some View {
+        CodySettingsNovaSection(
+            "Other Devices",
+            footer: "Devices that are signed in to the same iCloud account and have sync enabled. Last seen reflects the most recent push from that device."
+        ) {
+            if remoteDevices.isEmpty {
+                Text("No other devices found yet. Devices appear here once they enable iCloud Sync.")
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .settingsNovaControlRow()
+            } else {
+                ForEach(remoteDevices, id: \.id) { device in
+                    if device.id != remoteDevices.first?.id {
+                        CodySettingsNovaDivider(leadingInset: 18)
+                    }
+                    remoteDeviceRow(device)
+                }
+            }
         }
+    }
+
+    private func remoteDeviceRow(_ device: SyncDevice) -> some View {
+        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(device.deviceName)
+                    Spacer()
+                    lastSeen(device)
+                }
+                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    Text(device.deviceName)
+                    lastSeen(device)
+                }
+            }
+            .font(CodyTypography.bodyLarge)
+            .foregroundStyle(CodyColors.textPrimary)
+
+            if !device.uploadTypes.isEmpty {
+                Text(uploadTypesSummary(device.uploadTypes))
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+            }
+        }
+        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+    }
+
+    private func lastSeen(_ device: SyncDevice) -> some View {
+        Text(relativeDate(device.lastSeen))
+            .font(CodyTypography.labelSmall)
+            .monospacedDigit()
+            .foregroundStyle(CodyColors.textTertiary)
     }
 
     /// [T-ios-migration-timer-sessionlist-uaf-crash] Self-cancelling 5s refresh loop
@@ -240,28 +289,6 @@ struct CloudSyncSettingsV2View: View {
         )
         if #available(iOS 17.0, *) {
             SyncCore.shared.scheduleSend(delay: 1)
-        }
-    }
-
-    private func iconName(for cat: UploadPolicy.Category) -> String {
-        switch cat {
-        case .chatSessions: return "bubble.left.and.bubble.right.fill"
-        case .sessionFiles: return "doc.fill"
-        case .skills:       return "puzzlepiece.fill"
-        case .providers:    return "link"
-        case .envVars:      return "rectangle.stack.fill"
-        case .memory:       return "brain.head.profile"
-        }
-    }
-
-    private func iconColor(for cat: UploadPolicy.Category) -> Color {
-        switch cat {
-        case .chatSessions: return .blue
-        case .sessionFiles: return .indigo
-        case .skills:       return .orange
-        case .providers:    return .teal
-        case .envVars:      return .green
-        case .memory:       return .pink
         }
     }
 
