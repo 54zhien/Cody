@@ -10,8 +10,8 @@ extension ContentView {
             sessionList(useNavigationLinks: false)
                 .appFontScale()
         } detail: {
-            novaTabShell {
-                switch novaDestination {
+            novaTabShell { destination in
+                switch destination {
                 case .home: detailView
                 case .more: novaExploreNavigation(isWide: true)
                 case .tool(let tool): novaTool(tool, isWide: true)
@@ -48,8 +48,8 @@ extension ContentView {
                 && (novaDestination != .more || novaExplorePath.isEmpty),
             canStartEdgeDrag: { novaPinDragState.draggingTool == nil }
         ) {
-            novaTabShell {
-                novaDestinationContent
+            novaTabShell { destination in
+                novaDestinationContent(destination)
                     .accessibilityHidden(isNovaDrawerOpen)
             }
         } drawer: {
@@ -57,35 +57,38 @@ extension ContentView {
         }
     }
 
-    private func novaTabShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .environment(\.novaSidebarHasUnread, novaSidebarHasUnread)
-            .overlay(alignment: .bottom) {
-                if showNovaTabBar {
-                    CodyNovaTabBar(
-                        selection: $novaDestination,
-                        tabStore: novaTabStore,
-                        pinDragState: novaPinDragState,
-                        onSelectDestination: selectNovaDestination,
-                        onReselect: { destination in
-                            if destination == .more { novaExplorePath.removeAll() }
-                            if destination == .home {
-                                if isWideLayout { columnVisibility = .all } else { openNovaDrawer() }
-                            }
+    private func novaTabShell<Content: View>(
+        @ViewBuilder content: @escaping (CodyNovaDestination) -> Content
+    ) -> some View {
+        CodyNovaRouteHost(destination: $novaDestination) { destination in
+            content(destination)
+                .environment(\.novaSidebarHasUnread, novaSidebarHasUnread)
+        } tabBar: { destination in
+            if showNovaTabBar {
+                CodyNovaTabBar(
+                    selection: destination,
+                    tabStore: novaTabStore,
+                    pinDragState: novaPinDragState,
+                    onSelectDestination: selectNovaDestination,
+                    onReselect: { destination in
+                        if destination == .more { novaExplorePath.removeAll() }
+                        if destination == .home {
+                            if isWideLayout { columnVisibility = .all } else { openNovaDrawer() }
                         }
-                    )
-                    .accessibilityHidden(isNovaDrawerOpen)
-                    .allowsHitTesting(!isNovaDrawerOpen)
-                    .offset(y: novaBarDrop)
-                    .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
-                }
+                    }
+                )
+                .accessibilityHidden(isNovaDrawerOpen)
+                .allowsHitTesting(!isNovaDrawerOpen)
+                .offset(y: novaBarDrop)
+                .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
-            .animation(CodyMotion.resolved(.easeInOut(duration: 0.30), reduceMotion: reduceMotion), value: showNovaTabBar)
+        }
+        .animation(CodyMotion.resolved(.easeInOut(duration: 0.30), reduceMotion: reduceMotion), value: showNovaTabBar)
     }
 
     @ViewBuilder
-    private var novaDestinationContent: some View {
-        switch novaDestination {
+    private func novaDestinationContent(_ destination: CodyNovaDestination) -> some View {
+        switch destination {
         case .home:
             NavigationStack(path: $navigationPath) {
                 novaHostedChat(novaActiveSessionId)
@@ -99,7 +102,6 @@ extension ContentView {
             novaExploreNavigation(isWide: false)
         case .tool(let tool):
             NavigationStack { novaTool(tool, isWide: false) }
-                .id(tool)
         }
     }
 
@@ -239,6 +241,19 @@ extension ContentView {
                        draftId: Self.isNewSessionId(id) ? id : nil,
                        initialGroupId: Self.extractGroupId(from: id))
         }
+    }
+}
+
+/// The destination changes only the page identity. The bar and its active
+/// gesture remain attached to the same host and read the same binding.
+private struct CodyNovaRouteHost<Page: View, Bar: View>: View {
+    @Binding var destination: CodyNovaDestination
+    @ViewBuilder let page: (CodyNovaDestination) -> Page
+    @ViewBuilder let tabBar: (CodyNovaDestination) -> Bar
+
+    var body: some View {
+        page(destination).id(destination)
+            .overlay(alignment: .bottom) { tabBar(destination) }
     }
 }
 
