@@ -81,7 +81,9 @@ extension ContentView {
                                 Label("Fork Session", systemImage: "arrow.branch")
                             }
                         } preview: {
-                            SessionMenuPreview(session: session, remoteDeviceID: entry.deviceId)
+                            if isWideLayout {
+                                SessionMenuPreview(session: session, remoteDeviceID: entry.deviceId)
+                            }
                         }
                     }
                 }

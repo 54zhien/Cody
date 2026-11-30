@@ -49,7 +49,7 @@ struct SessionStackRow: View {
     let menuActions: SessionMenuActionChannel
     var isHighlighted: Bool = false
     @EnvironmentObject private var sessionPreview: SessionPreviewController
-    @State private var rowFrame: CGRect = .zero
+    @State private var menuAnchor = SessionHistoryMenuAnchor()
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
@@ -90,21 +90,46 @@ struct SessionStackRow: View {
                     .allowsHitTesting(false)
             }
         }
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { rowFrame = proxy.frame(in: .global) }
-                    .onChange(of: proxy.frame(in: .global)) { rowFrame = $0 }
-            }
-        }
+        .background { SessionHistoryMenuAnchorView(anchor: menuAnchor) }
         .onLongPressGesture(minimumDuration: 0.35) {
-            guard !sessionPreview.isPresented, rowFrame.width > 0, rowFrame.height > 0 else { return }
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
+            showMenu(haptic: true)
         }
         .accessibilityAction(named: Text("More")) {
-            sessionPreview.present(session: session, anchor: rowFrame, actions: menuActions)
+            showMenu(haptic: false)
         }
+    }
+
+    private func showMenu(haptic: Bool) {
+        guard !sessionPreview.isPresented, let frame = menuAnchor.frameInWindow, !frame.isEmpty else { return }
+        if haptic { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        sessionPreview.present(session: session, anchor: frame, actions: menuActions)
+    }
+}
+
+/// Read the row's position only when opening its menu, without publishing
+/// frame changes for every visible row as the List scrolls.
+@MainActor
+private final class SessionHistoryMenuAnchor {
+    weak var view: UIView?
+
+    var frameInWindow: CGRect? {
+        guard let view, let window = view.window else { return nil }
+        return view.convert(view.bounds, to: window)
+    }
+}
+
+private struct SessionHistoryMenuAnchorView: UIViewRepresentable {
+    let anchor: SessionHistoryMenuAnchor
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        view.accessibilityElementsHidden = true
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        anchor.view = view
     }
 }
 
