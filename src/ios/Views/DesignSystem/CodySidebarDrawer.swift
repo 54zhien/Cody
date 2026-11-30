@@ -277,6 +277,7 @@ private final class CodySidebarMotion: NSObject, ObservableObject {
         target = destination
         springStartTime = CACurrentMediaTime()
         let link = CADisplayLink(target: self, selector: #selector(advance(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }

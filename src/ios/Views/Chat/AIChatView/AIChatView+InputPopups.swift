@@ -421,9 +421,7 @@ extension AIChatView {
                                 .resizable()
                                 .frame(width: 16, height: 16)
                         } else {
-                            Image(systemName: cmd.icon)
-                                .font(.system(size: 15, weight: .medium))
-                                .symbolRenderingMode(.hierarchical)
+                            CodyIconView(systemName: cmd.icon, size: 16, fallbackWeight: .medium)
                         }
                     }
                     .foregroundStyle(thinkingIconColor)

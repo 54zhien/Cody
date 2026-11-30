@@ -54,6 +54,8 @@ extension Notification.Name {
     static let sessionDidCreate = Notification.Name("sessionDidCreate")
     /// Posted when a session's title or messages are updated.
     static let sessionDidUpdate = Notification.Name("sessionDidUpdate")
+    /// Posted once a previously unreadable chat database is readable again.
+    static let chatStoreDidReopen = Notification.Name("chatStoreDidReopen")
     /// [T-storage-session-cache] Posted after sessions were deleted outside
     /// the sidebar (Settings › Storage). userInfo: ["ids": [String]]. The
     /// sidebar drops the rows and closes the conversation if it was open.

@@ -622,8 +622,12 @@ struct ContentView: View {
         }
         .onChange(of: novaDestination, perform: novaDestinationChanged)
         .onChange(of: isNovaDrawerOpen) { isOpen in
-            if isOpen { dismissNovaKeyboard() }
-            else {
+            if isOpen {
+                dismissNovaKeyboard()
+                if didInitialLoad, sessions.isEmpty {
+                    refreshSessionList()
+                }
+            } else {
                 sessionPreview.dismiss()
                 searchFocused = false
                 if isSelecting {
@@ -1144,6 +1148,9 @@ struct ContentView: View {
             Task { @MainActor in
                 refreshSessionList()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .chatStoreDidReopen)) { _ in
+            Task { @MainActor in refreshSessionList() }
         }
         // [T-ios-session-list-equatable-jank] Keep the id→session lookup cache
         // in sync with `sessions`. Rebuilding here (on actual list mutation)

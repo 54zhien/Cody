@@ -178,25 +178,30 @@ extension ChatStore {
         // crash notes warn about.
         var previewBackfill: [(session: ChatSession, sortOrder: Int?)] = []
 
-        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
-            while sqlite3_step(stmt) == SQLITE_ROW {
-                // A row whose primary key is NULL/empty can't be opened, deleted
-                // or synced by id — it is unusable rather than merely odd. Skip
-                // it (loudly) instead of surfacing a session that breaks every
-                // later lookup. This is the guard that breaks the crash loop.
-                let id = Self.colText(stmt, 0)
-                guard !id.isEmpty else {
-                    skippedRows += 1
-                    continue
-                }
-                let decoded = decodeSessionRow(stmt, id: id)
-                sessions.append(decoded.session)
-                if decoded.backfillPreview {
-                    previewBackfill.append((decoded.session, decoded.previewSortOrder))
-                }
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+        guard prepareResult == SQLITE_OK else {
+            sqlite3_finalize(stmt)
+            return sessionSnapshotAfterReadFailure(prepareResult, limit: limit)
+        }
+        var stepResult = sqlite3_step(stmt)
+        while stepResult == SQLITE_ROW {
+            defer { stepResult = sqlite3_step(stmt) }
+            // A row without a usable primary key cannot be opened or synced.
+            let id = Self.colText(stmt, 0)
+            guard !id.isEmpty else {
+                skippedRows += 1
+                continue
+            }
+            let decoded = decodeSessionRow(stmt, id: id)
+            sessions.append(decoded.session)
+            if decoded.backfillPreview {
+                previewBackfill.append((decoded.session, decoded.previewSortOrder))
             }
         }
         sqlite3_finalize(stmt)
+        guard stepResult == SQLITE_DONE else {
+            return sessionSnapshotAfterReadFailure(stepResult, limit: limit)
+        }
 
         // A session with no displayable message yields a nil preview. Writing
         // NULL back would leave the row looking un-backfilled forever, so it
@@ -234,6 +239,16 @@ extension ChatStore {
             dirtySessionIds.removeAll()
         }
         return sessions
+    }
+
+    private func sessionSnapshotAfterReadFailure(_ result: Int32, limit: Int?) -> [ChatSession] {
+        // An interrupted SELECT can return zero or several rows before failing.
+        // Only a completed SELECT can replace the last known sidebar snapshot.
+        iCloudLogger.error("[ChatStore.listSessions] query failed with SQLite code \(result); keeping the last session snapshot")
+        sessionListNeedsFullRebuild = true
+        let snapshot = sessionListCache ?? []
+        if let limit { return Array(snapshot.prefix(max(1, limit))) }
+        return snapshot
     }
 
 
@@ -428,11 +443,14 @@ extension ChatStore {
         }
 
         var refreshed: [String: ChatSession] = [:]
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        var stepResult = sqlite3_step(stmt)
+        while stepResult == SQLITE_ROW {
+            defer { stepResult = sqlite3_step(stmt) }
             let id = Self.colText(stmt, 0)
             guard !id.isEmpty else { continue }
             refreshed[id] = decodeSessionRow(stmt, id: id).session
         }
+        guard stepResult == SQLITE_DONE else { return nil }
 
         var out: [ChatSession] = []
         out.reserveCapacity(cached.count)

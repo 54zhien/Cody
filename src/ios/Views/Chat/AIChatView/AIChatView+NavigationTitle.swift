@@ -482,19 +482,37 @@ struct ComposerZoomSourceModifier: ViewModifier {
 struct ComposerZoomDestinationModifier: ViewModifier {
     let id: String
     let namespace: Namespace.ID
+    private let topRadius: CGFloat = 32
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
-            content
+            roundedSheet(content)
                 .navigationTransition(.zoom(sourceID: id, in: namespace))
-                .presentationCornerRadius(32)
         } else if #available(iOS 16.4, *) {
-            content
-                .presentationCornerRadius(32)
+            roundedSheet(content)
         } else {
             content
         }
+    }
+
+    @available(iOS 16.4, *)
+    private func roundedSheet(_ content: Content) -> some View {
+        let screenRadius = CodyDisplayGeometry.displayCornerRadius
+        return content
+            .mask {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: topRadius,
+                    bottomLeadingRadius: screenRadius,
+                    bottomTrailingRadius: screenRadius,
+                    topTrailingRadius: topRadius,
+                    style: .continuous
+                )
+                .ignoresSafeArea(.container)
+            }
+            .presentationBackground(.clear)
+            // The system sheet's uniform clip must fit outside our independent corners.
+            .presentationCornerRadius(min(topRadius, screenRadius))
     }
 }
 

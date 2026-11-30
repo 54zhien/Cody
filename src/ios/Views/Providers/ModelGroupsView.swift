@@ -21,7 +21,7 @@ struct ModelGroupsView: View {
             if store.modelGroups.isEmpty {
                 Section {
                     CodyEmptyStateCard(
-                        systemImage: "square.stack.3d.up",
+                        systemImage: "square.3.layers.3d",
                         title: "No model groups",
                         subtitle: "Groups let you combine models for fallback or load balancing."
                     ) {
@@ -29,7 +29,7 @@ struct ModelGroupsView: View {
                             showCreateGroup = true
                             newGroupName = ""
                         } label: {
-                            Label(AppLocalized("New Group"), systemImage: "plus")
+                            Label(AppLocalized("New Group"), image: CodyIcon.plus.rawValue)
                                 .font(CodyTypography.labelLarge)
                         }
                         .buttonStyle(CodyPrimaryCapsuleButtonStyle())
@@ -60,12 +60,12 @@ struct ModelGroupsView: View {
                             Button(role: .destructive) {
                                 pendingDeleteGroup = group
                             } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label("Delete", image: CodyIcon.trash.rawValue)
                             }
                             Button {
                                 editingGroupId = group.id
                             } label: {
-                                Label("Edit", systemImage: "pencil")
+                                Label("Edit", image: CodyIcon.pencil.rawValue)
                             }
                             .tint(CodyColors.textAccent)
                         }
@@ -165,7 +165,7 @@ struct ModelGroupsView: View {
                         showCreateGroup = true
                         newGroupName = ""
                     } label: {
-                        Label(AppLocalized("New Group"), systemImage: "plus")
+                        Label(AppLocalized("New Group"), image: CodyIcon.plus.rawValue)
                     }
                     if #available(iOS 17.0, *), iCloudSyncEnabled {
                         Divider()
@@ -173,11 +173,11 @@ struct ModelGroupsView: View {
                             Task { await forceSyncGroups() }
                         } label: {
                             Label(AppLocalized("Force iCloud Sync"),
-                                  systemImage: "arrow.triangle.2.circlepath.icloud")
+                                  image: CodyIcon.cloudSync.rawValue)
                         }
                     }
                 } label: {
-                    Image(systemName: "plus")
+                    CodyIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("New Group"))
             }
@@ -347,12 +347,10 @@ private struct GroupRow: View {
             CodyIconView(.photoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Image generation"))
         case .audioOutput:
-            Image(systemName: "speaker.wave.2")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyCategoryTint.blue.color)
+            CodyIconView(.speaker, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Speech output"))
         case .audioInput:
-            Image(systemName: "waveform.badge.mic")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
+            CodyIconView(.dictation, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Speech transcription"))
         case .videoInput:
             CodyIconView(.videoCamera, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
@@ -361,8 +359,7 @@ private struct GroupRow: View {
             CodyIconView(.photo, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Image input"))
         case .pdfInput:
-            Image(systemName: "doc")
-                .font(CodyTypography.bodySmall).foregroundStyle(CodyColors.iconSecondary)
+            CodyIconView(.doc, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("PDF input"))
         case .textOutput:
             CodyIconView(.textAlignLeft, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)

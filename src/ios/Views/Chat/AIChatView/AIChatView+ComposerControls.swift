@@ -33,54 +33,44 @@ extension AIChatView {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    /// Attachment "+" button.
-    /// iOS 16's Menu has a vertical alignment bug inside HStack that causes it
-    /// to sit higher than sibling buttons when the keyboard is up.
-    /// Use confirmationDialog on iOS 16, Menu on iOS 17+.
-    @ViewBuilder
     private var attachmentMenuButton: some View {
-        // [T-ios-voiceover-labels] Labelled on the shared `icon` so both the
-        // iOS 17 Menu branch and the iOS 16 confirmationDialog branch below
-        // announce the same thing; otherwise VoiceOver reads "plus".
-        let icon = CodyIconView(.plus, size: 25)
-            .modifier(ComposerSecondaryControlSurface())
-            .accessibilityLabel(Text("Add attachment", comment: "VoiceOver label for the attachment button"))
-
-        if #available(iOS 17, *) {
-            Menu {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
-                Button(action: openSlashCommands) { Label("Commands (/)", image: CodyIcon.command.rawValue) }
-            } label: {
-                icon
+        let replacesKeyboard = composerAttachmentPanel.keyboardReservation > 0
+        let focus = $inputFocused
+        let camera = $showCamera
+        let photos = $showPhotoPicker
+        let files = $showDocumentPicker
+        return Button {
+            composerAttachmentPanel.toggle(focus: focus) { [vm] action in
+                switch action {
+                case .camera: focus.wrappedValue = false; camera.wrappedValue = true
+                case .photos: focus.wrappedValue = false; photos.wrappedValue = true
+                case .files: focus.wrappedValue = false; files.wrappedValue = true
+                case .commands:
+                    vm.showSlashMenuOverInput()
+                    focus.wrappedValue = true
+                }
             }
-            .simultaneousGesture(TapGesture().onEnded { dismissChatKeyboard() })
-        } else {
-            Button {
-                dismissChatKeyboard()
-                showAttachmentMenu = true
-            } label: {
-                icon
-            }
-            .confirmationDialog("Add Attachment", isPresented: $showAttachmentMenu) {
-                Button { dismissChatKeyboard(); showCamera = true } label: { Label("Take Photo", image: CodyIcon.camera.rawValue) }
-                Button { dismissChatKeyboard(); showPhotoPicker = true } label: { Label("Choose Photos & Videos", image: CodyIcon.photos.rawValue) }
-                Button { dismissChatKeyboard(); showDocumentPicker = true } label: { Label("Add File", image: CodyIcon.doc.rawValue) }
-                Button("Commands (/)", action: openSlashCommands)
-            }
+        } label: {
+            CodyIconView(.plus, size: 25)
+                .rotationEffect(.degrees(replacesKeyboard ? 45 : 0))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: replacesKeyboard)
+                .modifier(ComposerSecondaryControlSurface())
+                .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
+                .opacity(composerAttachmentPanel.hidesFloatingSource ? 0 : 1)
         }
+        .buttonStyle(CodyPressableButtonStyle())
+        .accessibilityLabel(replacesKeyboard ? Text("Close menu") : Text("Add attachment"))
     }
 
     /// Erase the rows before applying the input bar's modifier chain.
-    func composerRows(compact: Bool) -> AnyView {
+    func composerRows(compact: Bool, raised: Bool) -> AnyView {
         let spacing = CodyMetrics.Composer.buttonSpacing
-        return AnyView(ComposerRowsLayout(compact: compact) {
+        return AnyView(ComposerRowsLayout(compact: compact, raisedProgress: raised ? 1 : 0) {
             HStack(spacing: spacing) {
                 attachmentMenuButton
                 if !compact { slashMenuButton }
             }
-            inputFieldOrWaveform
+            inputFieldOrWaveform(raised: raised)
             ZStack {
                 Color.clear.frame(width: 0, height: 0)
                 if vm.editingMessageIndex != nil {
@@ -330,7 +320,7 @@ extension AIChatView {
     /// decoder doesn't recurse past its stack limit (see crash 2026-04-17
     /// where `AIChatView.inputBar.getter` blew the stack via
     /// `__swift_instantiateConcreteTypeFromMangledNameV2`).
-    var inputFieldOrWaveform: AnyView {
+    private func inputFieldOrWaveform(raised: Bool) -> AnyView {
         // [T-ios-chat-body-stack-erase] Deepest app frame of the chat page's
         // body; record how much main-thread stack is left here (new lows only).
         MainStackHeadroom.note("chat-input")
@@ -474,7 +464,7 @@ extension AIChatView {
             // 120pt inside a taller box and the extra space would be dead.
             maxHeightOverride: composerTextHeight
         )
-        return AnyView(composerBody(field: field, topPadding: topPadding, compact: compact))
+        return AnyView(composerBody(field: field, topPadding: topPadding, compact: compact, raised: raised))
     }
 
     /// [T-ipad-composer-resize] Wraps the text field with its (optional) fixed
@@ -484,7 +474,8 @@ extension AIChatView {
     /// exclusive: fixedSize asks the view for its intrinsic height, which is
     /// exactly what we're overriding once the user has resized. So the two
     /// modes are separate branches rather than modifiers stacked on one view.
-    private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool) -> some View {
+    private func composerBody(field: PastableTextView, topPadding: CGFloat, compact: Bool, raised: Bool) -> some View {
+        let padded = !compact && !raised
         Group {
             if let height = composerTextHeight {
                 field.frame(height: height)
@@ -492,10 +483,10 @@ extension AIChatView {
                 field.fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, compact ? 0 : CodyMetrics.Composer.paddingH)
-        .padding(.top, compact ? 0 : topPadding)
-        .padding(.bottom, compact ? 0 : CodyMetrics.Composer.paddingV)
-        .frame(minHeight: compact ? 0 : CodyMetrics.Composer.minHeight)
+        .padding(.horizontal, padded ? CodyMetrics.Composer.paddingH : 0)
+        .padding(.top, padded || (raised && composerResizeEnabled) ? topPadding : 0)
+        .padding(.bottom, padded ? CodyMetrics.Composer.paddingV : 0)
+        .frame(minHeight: padded ? CodyMetrics.Composer.minHeight : 0)
         .overlay {
             // While unfocused, intercept taps (focus keyboard) and long-presses (expand into
             // the Model & Thinking sheet) above the UIKit UITextView so UITextView never

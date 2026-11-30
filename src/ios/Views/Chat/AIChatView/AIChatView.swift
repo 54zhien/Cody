@@ -341,7 +341,7 @@ struct AIChatView: View {
     @State var showBrowserSheet = false
     @State var showTerminal = false
     @State private var terminalInitCommand: String?
-    @State var showAttachmentMenu = false
+    @StateObject var composerAttachmentPanel = ComposerAttachmentPanel()
     @State private var isDropTargeted = false
     @State var showCamera = false
     @State var showPhotoPicker = false
@@ -1364,8 +1364,9 @@ struct AIChatView: View {
         // as leaving, so a delayed composer focus that fires after the pop is
         // over (but before onDisappear) is refused instead of raising the
         // keyboard over the home screen. Cleared when the page shows again.
-        .background(ViewWillDisappearHook(action: { [composerActions, pageLeaveLatch] in
+        .background(ViewWillDisappearHook(action: { [composerActions, composerAttachmentPanel, pageLeaveLatch] in
             pageLeaveLatch.markLeaving()
+            composerAttachmentPanel.cancel()
             _ = composerActions.send(.releaseFocus)
             let keyWindow = UIApplication.shared.connectedScenes
                 .compactMap { $0 as? UIWindowScene }
@@ -1378,6 +1379,7 @@ struct AIChatView: View {
             pageLeaveLatch.markAppeared()
         }))
         .onDisappear {
+            composerAttachmentPanel.cancel()
             isChatViewVisible = false
             CrashBreadcrumbs.record("page.hide",
                                     detail: "chat:" + CrashBreadcrumbs.hash8(vm.sessionId ?? vm.draftId ?? "draft"))
@@ -1452,7 +1454,8 @@ struct AIChatView: View {
         // respects the keyboard.
         .ignoresSafeArea(
             .keyboard,
-            edges: ((voiceInputActive && !voiceVM.isEditingTranscript) || keyboardUndocked) ? .bottom : []
+            edges: ((voiceInputActive && !voiceVM.isEditingTranscript)
+                || keyboardUndocked || composerAttachmentPanel.keyboardReservation > 0) ? .bottom : []
         )
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard UIDevice.current.userInterfaceIdiom == .pad,

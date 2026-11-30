@@ -238,6 +238,7 @@ actor ChatStore {
         // about the cached list can be trusted.
         invalidateSessionListCache()
         logger.info("[RebootGuard] cody.db reopened after unlock — session store restored")
+        NotificationCenter.default.post(name: .chatStoreDidReopen, object: nil)
     }
 
     /// Initialize with a custom base URL (for testing).

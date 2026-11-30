@@ -97,6 +97,7 @@ extension AIChatView {
                         .padding(.bottom, inputBarHeight)
                 }
             }
+            .padding(.bottom, composerAttachmentPanel.keyboardReservation)
     }
 
     var messagesArea: some View {

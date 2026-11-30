@@ -417,11 +417,11 @@ private struct ChatTrailingMenu: View, Equatable {
             Divider()
 
             Button { onSkills() } label: {
-                Label(AppLocalized("Skills in Session"), systemImage: "puzzlepiece.extension")
+                Label(AppLocalized("Skills in Session"), image: CodyIcon.skills.rawValue)
             }
 
             Button { onMCPs() } label: {
-                Label(AppLocalized("MCPs in Session"), systemImage: "wrench.and.screwdriver")
+                Label(AppLocalized("MCPs in Session"), image: CodyIcon.mcp.rawValue)
             }
 
             if memoryEnabled {
@@ -512,7 +512,7 @@ private struct ChatTrailingMenu: View, Equatable {
             Divider()
 
             Button { onTokenUsage() } label: {
-                Label(AppLocalized("Token Usage"), systemImage: "number")
+                Label(AppLocalized("Token Usage"), image: CodyIcon.chart.rawValue)
             }
 
             #if DEBUG
@@ -744,9 +744,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         var sessionGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Skills in Session"),
-                     image: UIImage(systemName: "puzzlepiece.extension")) { _ in coordinator.parent.onSkills() },
+                     image: CodyIcon.skills.uiImage(pointSize: 17)) { _ in coordinator.parent.onSkills() },
             UIAction(title: AppLocalized("MCPs in Session"),
-                     image: UIImage(systemName: "wrench.and.screwdriver")) { _ in coordinator.parent.onMCPs() },
+                     image: CodyIcon.mcp.uiImage(pointSize: 17)) { _ in coordinator.parent.onMCPs() },
         ]
         if key.memoryEnabled {
             sessionGroup.append(UIAction(title: AppLocalized("Memories in Session"),
@@ -835,7 +835,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         var tailGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Token Usage"),
-                     image: UIImage(systemName: "number")) { _ in coordinator.parent.onTokenUsage() },
+                     image: CodyIcon.chart.uiImage(pointSize: 17)) { _ in coordinator.parent.onTokenUsage() },
         ]
         #if DEBUG
         tailGroup.append(UIDeferredMenuElement.uncached { completion in
