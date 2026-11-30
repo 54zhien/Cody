@@ -46,7 +46,6 @@ struct NovaChatGreeting: View {
                 .frame(maxWidth: 420)
                 .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .onPreferenceChange(GreetingHeightKey.self) { height in
             guard height > 0, height != greetingHeight else { return }
