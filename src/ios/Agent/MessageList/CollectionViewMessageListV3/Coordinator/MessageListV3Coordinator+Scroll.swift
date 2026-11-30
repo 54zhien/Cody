@@ -460,8 +460,13 @@ extension CollectionViewMessageListV3.Coordinator {
         /// absorbed against, the inset gets those points back at once - the
         /// content must not stay under a composer that is tall again.
         func composerLiveHeightDidChange() {
-            guard let cv = viewController?.collectionView,
+            guard let viewController, let cv = viewController.collectionView,
                   let live = composerLiveHeight?.value else { return }
+            // Update the blur's frame directly while the composer moves. A
+            // SwiftUI state write here would refresh the entire transcript.
+            if let offset = composerBlurHeightOffset {
+                viewController.composerBlurHeight = max(0, live + offset)
+            }
             let give = composerShrink.release(live: live)
             guard give > 0 else { return }
             let wasPlain = abs(cv.contentInset.bottom - baseBottomInset) <= 0.5

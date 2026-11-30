@@ -1798,6 +1798,14 @@ struct PastableTextView: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView tv: PastableUITextView, context: Context) -> CGSize? {
         let width = proposal.width ?? UIScreen.main.bounds.width
+        let minHeight = PastableUITextView.minHeight(for: tv.font)
+        let maxHeight = tv.maxHeight
+        if tv.text.isEmpty {
+            // Both moving composer endpoints fit a single placeholder line.
+            // Avoid forcing TextKit to lay out the empty editor at each width.
+            tv.isScrollEnabled = false
+            return CGSize(width: width, height: maxHeightOverride ?? min(minHeight, maxHeight))
+        }
         // [T-share-url-input-height] UITextView.sizeThatFits returns the
         // height typeset against the CURRENT textContainer width, not the
         // requested one. When a large block of text lands via the shared-
@@ -1814,12 +1822,9 @@ struct PastableTextView: UIViewRepresentable {
             tv.layoutManager.ensureLayout(for: tv.textContainer)
         }
         let fitSize = tv.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        let lineH = tv.font?.lineHeight ?? 20
         // [T-composer-placeholder-room] Never below one line + minHeightExtra.
-        let effective = max(tv.text.isEmpty ? lineH : fitSize.height,
-                            PastableUITextView.minHeight(for: tv.font))
-        let maxH = tv.maxHeight
-        tv.isScrollEnabled = fitSize.height > maxH
+        let effective = max(fitSize.height, minHeight)
+        tv.isScrollEnabled = fitSize.height > maxHeight
         // [T-ipad-composer-resize] When the user has dragged the composer to an
         // explicit height, that height IS the answer — report it verbatim.
         //
@@ -1832,7 +1837,7 @@ struct PastableTextView: UIViewRepresentable {
         if let maxHeightOverride {
             return CGSize(width: width, height: maxHeightOverride)
         }
-        return CGSize(width: width, height: min(effective, maxH))
+        return CGSize(width: width, height: min(effective, maxHeight))
     }
 
     func updateUIView(_ tv: PastableUITextView, context: Context) {
@@ -2001,14 +2006,29 @@ struct PastableTextView: UIViewRepresentable {
         // instead of being fought here.
         let wantsFocus = isFocused
         let hasFocus = tv.isFirstResponder
-        let requestChanged = context.coordinator.lastRequestedFocus != wantsFocus
-        context.coordinator.lastRequestedFocus = wantsFocus
-        if requestChanged && wantsFocus != hasFocus {
-            pasteLog.debug("[updateUIView] focus sync: wantsFocus=\(wantsFocus) hasFocus=\(hasFocus)")
-            let coordinator = context.coordinator
-            coordinator.isSyncingFocus = true
-            if wantsFocus {
-                DispatchQueue.main.async {
+        let coordinator = context.coordinator
+        if coordinator.lastRequestedFocus != wantsFocus {
+            coordinator.lastRequestedFocus = wantsFocus
+            coordinator.focusRevision &+= 1
+            let revision = coordinator.focusRevision
+            if wantsFocus != hasFocus {
+                pasteLog.debug("[updateUIView] focus sync: wantsFocus=\(wantsFocus) hasFocus=\(hasFocus)")
+                DispatchQueue.main.async { [weak tv, weak coordinator] in
+                    guard let tv, let coordinator,
+                          coordinator.focusRevision == revision,
+                          coordinator.parent.isFocused == wantsFocus,
+                          tv.isFirstResponder != wantsFocus else { return }
+                    coordinator.isSyncingFocus = true
+                    defer { coordinator.isSyncingFocus = false }
+                    guard wantsFocus else {
+                        pasteLog.debug("[updateUIView] calling resignFirstResponder")
+                        tv.allowsFirstResponder = false
+                        coordinator.isResigningForSync = true
+                        tv.resignFirstResponder()
+                        coordinator.isResigningForSync = false
+                        tv.invalidateIntrinsicContentSize()
+                        return
+                    }
                     // Only become first responder when no sheet /
                     // fullScreenCover is presented above this view.
                     // SwiftUI sheets share the same window on iOS, so
@@ -2025,7 +2045,6 @@ struct PastableTextView: UIViewRepresentable {
                     }()
                     guard !blocked else {
                         pasteLog.debug("[updateUIView] skipping becomeFirstResponder — a modal is presented")
-                        coordinator.isSyncingFocus = false
                         // Level-triggered retry for this case only: the next
                         // update after the modal closes tries again.
                         coordinator.lastRequestedFocus = nil
@@ -2050,7 +2069,6 @@ struct PastableTextView: UIViewRepresentable {
                     pasteLog.debug("[updateUIView] refocus check leaving=\(leavingNow) hold=\(coordinator.holdFocusForTransition) interactive=\(leavingTransition?.isInteractive ?? false)")
                     guard !leaving else {
                         pasteLog.debug("[updateUIView] skipping becomeFirstResponder — page is leaving")
-                        coordinator.isSyncingFocus = false
                         // [T-focus-refused-writes-back] Report the refusal the
                         // way textViewDidEndEditing reports an external resign.
                         // The request was already recorded (lastRequestedFocus =
@@ -2064,10 +2082,12 @@ struct PastableTextView: UIViewRepresentable {
                         // A cancelled swipe keeps the page: give focus back
                         // if UIKit did not restore it on its own.
                         leavingTransition?.animate(alongsideTransition: nil) { [weak tv, weak coordinator] context in
-                            guard context.isCancelled, let tv, tv.window != nil, !tv.isFirstResponder else { return }
+                            guard context.isCancelled, let tv, let coordinator,
+                                  coordinator.focusRevision == revision,
+                                  tv.window != nil, !tv.isFirstResponder else { return }
                             pasteLog.debug("[updateUIView] swipe cancelled — restoring focus")
-                            coordinator?.lastRequestedFocus = true
-                            coordinator?.parent.isFocused = true
+                            coordinator.lastRequestedFocus = true
+                            coordinator.parent.isFocused = true
                             tv.allowsFirstResponder = true
                             tv.becomeFirstResponder()
                         }
@@ -2080,23 +2100,6 @@ struct PastableTextView: UIViewRepresentable {
                     // block unsolicited chain hand-offs on mount).
                     tv.allowsFirstResponder = true
                     tv.becomeFirstResponder()
-                    coordinator.isSyncingFocus = false
-                }
-            } else {
-                DispatchQueue.main.async {
-                    pasteLog.debug("[updateUIView] calling resignFirstResponder")
-                    // [T-voice-text-switch-autofocus-race] Re-close the gate on
-                    // resign so a later unsolicited chain hand-off (if UIKit
-                    // reuses this instance) is refused again until the next real
-                    // tap or focus-sync request.
-                    tv.allowsFirstResponder = false
-                    coordinator.isResigningForSync = true
-                    tv.resignFirstResponder()
-                    coordinator.isResigningForSync = false
-                    // Re-measure after keyboard dismiss so the text view
-                    // doesn't retain its keyboard-present height (iOS 16).
-                    tv.invalidateIntrinsicContentSize()
-                    coordinator.isSyncingFocus = false
                 }
             }
         }
@@ -2166,6 +2169,7 @@ struct PastableTextView: UIViewRepresentable {
         /// [T-pop-keyboard-flash-home] Last `isFocused` value the focus sync
         /// acted on; nil forces the next update to act (initial focus, retry).
         var lastRequestedFocus: Bool?
+        var focusRevision = 0
         /// True only while the focus sync itself resigns the text view, so
         /// textViewDidEndEditing can tell that apart from an external resign.
         var isResigningForSync = false
@@ -2834,8 +2838,12 @@ struct PastableTextView: UIViewRepresentable {
             // at true while unfocused made later `inputFocused = true`
             // requests no-ops under the edge-triggered sync.
             if !isResigningForSync {
-                if parent.isFocused { parent.isFocused = false }
+                // Native dismissal invalidates a queued focus request and
+                // prevents UIKit from handing the responder straight back.
+                focusRevision &+= 1
                 lastRequestedFocus = false
+                (textView as? PastableUITextView)?.allowsFirstResponder = false
+                if parent.isFocused { parent.isFocused = false }
                 // Resigned because the page is being swiped away: if the swipe
                 // is cancelled the page stays, so give the focus back.
                 let (isLeaving, leaving) = PastableTextView.leavingTransition(of: textView)
@@ -2846,9 +2854,11 @@ struct PastableTextView: UIViewRepresentable {
                 // answered false, so the keyboard came straight back. The
                 // hold is released only by this transition's completion.
                 if isLeaving { holdFocusForTransition = true }
+                let revision = focusRevision
                 leaving?.animate(alongsideTransition: nil) { [weak self, weak textView] context in
                     self?.holdFocusForTransition = false
                     guard context.isCancelled, let self, let textView,
+                          self.focusRevision == revision,
                           textView.window != nil, !textView.isFirstResponder else { return }
                     pasteLog.debug("[Coordinator] swipe cancelled — restoring focus")
                     self.lastRequestedFocus = true

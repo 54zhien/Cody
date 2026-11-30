@@ -127,7 +127,7 @@ extension ContentView {
                     novaDrawerDestination(destination.novaTitle, icon: destination.novaIcon) {
                         selectNovaDestination(destination)
                     }
-                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -220,10 +220,10 @@ extension ContentView {
                     .frame(width: 30, height: 30, alignment: .center)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: 21, weight: .medium))
+                    .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
             }
             .foregroundStyle(CodyColors.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(CodyPressableButtonStyle())

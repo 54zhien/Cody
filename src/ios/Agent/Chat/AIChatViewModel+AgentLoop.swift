@@ -815,10 +815,12 @@ extension AIChatViewModel {
                     turnCount -= 1   // cancel this iteration's defer increment
                     continue
                 }
+                fallthrough
+            case .exhausted:
                 // [T-ctx-measure-outbound] Compaction has done all it can. Being
                 // above the compact THRESHOLD is not a reason to abandon the
-                // turn — that line leaves headroom by design — so send while the
-                // request still fits the window, and only stop when it does not.
+                // turn. Small-model exhaustion and the trim watermark also reserve
+                // headroom, so test the remaining space for an actual reply first.
                 let settle = settleWithoutCompacting()
                 if settle.step == .sendWithinWindow {
                     logger.info("[Context] In-loop above compact threshold after \(compactionsThisLoop) compaction(s) but within the window — sending")
@@ -838,10 +840,7 @@ extension AIChatViewModel {
                     logger.warning("[Context] In-loop: calibrated size is over the window but the raw estimate fits (\(settle.measurement.history + settle.measurement.fixed)) — sending once for the provider to decide (ratio=\(String(format: "%.2f", settle.measurement.ratio)))")
                     break
                 }
-                logger.info("[Context] In-loop still over the window after \(compactionsThisLoop) compaction(s) — stopping loop as exhausted")
-                fallthrough
-            case .exhausted:
-                logger.info("[Context] In-loop exhausted — stopping loop with resumable notice (turnCount=\(turnCount))")
+                logger.info("[Context] In-loop exhausted after \(compactionsThisLoop) compaction(s): raw=\(settle.measurement.history + settle.measurement.fixed) fixed=\(settle.measurement.fixed) measured=\(settle.measurement.measured) turnCount=\(turnCount)")
                 let contextFull = AppLocalized("Context is full and could not be compacted further. Start a new session or clear the chat to continue.")
                 appendSystemInfo(contextFull, icon: "exclamationmark.triangle")
                 // [T-bgnotif-outcome] Record the reason on this turn's reply too,

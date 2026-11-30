@@ -58,6 +58,8 @@ enum CodyMetrics {
         static let statusIndicatorSlot = CodySpacing.lg
         static let iconSize: CGFloat = 28
         static let rowPaddingH = CodySpacing.lg
+        static let drawerTitleSize: CGFloat = 21
+        static let drawerRowMinHeight: CGFloat = 60
         static let sectionHeaderHeight = CodyControlHeight.sm
         static let badgeTrailingPadding = CodySpacing.sm
         static let indicatorLeadingPadding = CodySpacing.md

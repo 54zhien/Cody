@@ -95,7 +95,11 @@ extension AIChatView {
     var inputBar: some View {
         let compact = usesCompactSingleRowComposer
         let raised = !voiceInputActive && speechManager.state != .recording
-            && (inputFocused || composerAttachmentPanel.keyboardReservation > 0)
+            && ((inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
+                || composerAttachmentPanel.keyboardReservation > 0)
+        let restingInsets = CodyRaisedComposerGeometry.restingInsets(
+            compact: compact, edgeToEdge: UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
+        )
         return VStack(spacing: 0) {
             if vm.isSuspended {
                 HStack(spacing: CodySpacing.sm) {
@@ -203,9 +207,9 @@ extension AIChatView {
             .environment(\.isCompactComposer, compact)
             .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: compact)
             .frame(maxWidth: maxContentWidth)
-            .padding(.horizontal, raised ? CodyRaisedComposerGeometry.edgeInset : CodyMetrics.Composer.outerMarginH)
+            .padding(.horizontal, raised ? CodyRaisedComposerGeometry.edgeInset : restingInsets.leading)
             .padding(.top, CodySpacing.xs)
-            .padding(.bottom, raised ? CodyRaisedComposerGeometry.bottomSpacing : CodyMetrics.Composer.outerMarginBottom)
+            .padding(.bottom, raised ? CodyRaisedComposerGeometry.bottomSpacing : restingInsets.bottom)
             .animation(reduceMotion ? nil : composerAttachmentPanel.raisedAnimation, value: raised)
             // [T-ios-geometry-observer-crash] onGeometryChange replaces the
             // GeometryReader scaffold (async-renderer SIGTRAP — see the
@@ -270,7 +274,6 @@ extension AIChatView {
                 // the current callback (writing it after the seed's `return`
                 // would leave the confirm reading a stale/zero value).
                 if onscreen {
-                    latestInputBarFrameH = newH
                     composerLiveHeight.report(newH)
                 }
                 // [T-voice-inputbar-collapse-selfheal] Liveness, recorded for

@@ -5,12 +5,12 @@ import UIKit
 enum ComposerAttachmentAction: CaseIterable, Hashable {
     case camera, photos, files, commands
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
-        case .camera: "Take Photo"
-        case .photos: "Choose Photos & Videos"
-        case .files: "Add File"
-        case .commands: "Commands (/)"
+        case .camera: AppLocalized("Take Photo")
+        case .photos: AppLocalized("Choose Photos & Videos")
+        case .files: AppLocalized("Add File")
+        case .commands: AppLocalized("Command")
         }
     }
 
@@ -30,9 +30,12 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
 final class ComposerAttachmentPanel: NSObject, ObservableObject {
     @Published private(set) var keyboardReservation: CGFloat = 0
     @Published private(set) var hidesFloatingSource = false
+    @Published private(set) var keyboardGlyphExpanded = false
+    @Published private(set) var keyboardVisible = false
 
     weak var sourceView: UIView?
     weak var surfaceView: UIView?
+    private weak var glyphView: UIImageView?
 
     private enum Phase { case idle, hidingKeyboard, menu, closingMenu, restoringKeyboard }
     private var phase = Phase.idle
@@ -76,6 +79,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     func toggle(focus: Binding<Bool>, onAction: @escaping (ComposerAttachmentAction) -> Void) {
         if phase == .hidingKeyboard {
             returnsToKeyboard = true
+            setKeyboardMenuGlyph(false, animated: true)
             return
         }
         if phase == .menu {
@@ -99,6 +103,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         if focus.wrappedValue, physicalKeyboardHeight - safeBottom >= KeyboardDockRules.minFloatingHeight {
             phase = .hidingKeyboard
             keyboardReservation = physicalKeyboardHeight - safeBottom
+            setKeyboardMenuGlyph(true, animated: true)
             Task { @MainActor [weak self, weak window] in
                 await Task.yield()
                 guard let self, self.phase == .hidingKeyboard, let window else { return }
@@ -136,6 +141,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
 
     @objc private func keyboardWillChange(_ notification: Notification) {
         guard belongsToWindow(notification),
+              let window = sourceView?.window,
               let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         keyboardFrame = frame
         if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber,
@@ -143,6 +149,9 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
             keyboardTiming = (CACurrentMediaTime(), duration.doubleValue,
                               UIView.AnimationCurve(rawValue: curve.intValue) ?? .easeInOut)
         }
+        let overlap = window.bounds.intersection(window.convert(frame, from: window.screen.coordinateSpace))
+        let visible = !overlap.isNull && overlap.height > window.safeAreaInsets.bottom
+        if keyboardVisible != visible { keyboardVisible = visible }
     }
 
     @objc private func keyboardDidHide(_ notification: Notification) {
@@ -199,6 +208,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     private func close(restoringKeyboard: Bool, completion: (() -> Void)? = nil) {
         guard phase == .menu, let presenter else { return }
         phase = .closingMenu
+        setKeyboardMenuGlyph(false, animated: true)
         if !restoringKeyboard, keyboardReservation > 0 {
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeIn(duration: 0.23)) {
                 keyboardReservation = 0
@@ -245,6 +255,41 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         returnsToKeyboard = false
         keyboardReservation = 0
         hidesFloatingSource = false
+        setKeyboardMenuGlyph(false, animated: false)
+    }
+
+    func attachGlyph(_ view: UIImageView) {
+        guard glyphView !== view else { return }
+        glyphView = view
+        view.transform = keyboardGlyphExpanded ? CGAffineTransform(rotationAngle: .pi / 4) : .identity
+    }
+
+    // Zen's ComposerHostView.setKeyboardMenuGlyph. This follows the tap, even
+    // while the session is still holding space for the outgoing keyboard.
+    private func setKeyboardMenuGlyph(_ expanded: Bool, animated: Bool) {
+        guard keyboardGlyphExpanded != expanded else { return }
+        keyboardGlyphExpanded = expanded
+        UIView.animate(withDuration: animated && !UIAccessibility.isReduceMotionEnabled ? 0.25 : 0,
+                       delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            self.glyphView?.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 4) : .identity
+        }
+    }
+}
+
+struct ComposerAttachmentGlyph: UIViewRepresentable {
+    let panel: ComposerAttachmentPanel
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView(image: CodyIcon.plus.uiImage(pointSize: 25)?.withRenderingMode(.alwaysTemplate))
+        view.contentMode = .scaleAspectFit
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        return view
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        view.tintColor = CodyUIColors.iconPrimary
+        panel.attachGlyph(view)
     }
 }
 

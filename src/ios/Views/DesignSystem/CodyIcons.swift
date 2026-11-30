@@ -60,6 +60,7 @@ enum CodyIcon: String, CaseIterable {
     case checkCircle = "cody_check_circle"
     case checkCircleFilled = "cody_check_circle_filled"
     case warning = "cody_warning"
+    case warningCircle = "cody_warning_circle"
     case warningFilled = "cody_warning_filled"
     case pencil = "cody_pencil"
     case eye = "cody_eye"

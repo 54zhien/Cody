@@ -12,26 +12,48 @@ import SwiftUI
 struct NovaChatGreeting: View {
     let onSelect: (String) -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var soul = SoulStore.cachedMetadata
+    @State private var isExpanded = false
+    @State private var collapsedHeight: CGFloat = 0
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            greeting
-                .fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                greeting
+        GeometryReader { geometry in
+            Group {
+                if isExpanded {
+                    ViewThatFits(in: .vertical) {
+                        expandedGreeting
+                            .padding(.top, expandedTopInset(availableHeight: geometry.size.height))
+                            .fixedSize(horizontal: false, vertical: true)
+                        ScrollView {
+                            expandedGreeting
+                                .padding(.top, expandedTopInset(availableHeight: geometry.size.height))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                } else {
+                    ViewThatFits(in: .vertical) {
+                        collapsedGreeting
+                            .fixedSize(horizontal: false, vertical: true)
+                        ScrollView {
+                            collapsedGreeting
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                }
             }
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: 400)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onPreferenceChange(CollapsedGreetingHeightKey.self) { height in
+            if height > 0 { collapsedHeight = height }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             soul = SoulStore.cachedMetadata
         }
     }
 
-    private var greeting: some View {
-        VStack(spacing: CodySpacing.lg) {
+    private var introduction: some View {
+        VStack(spacing: CodySpacing.xxl) {
             Group {
                 if soul.icon.isEmpty {
                     CodyIconView(.sparkles, size: 28)
@@ -47,7 +69,7 @@ struct NovaChatGreeting: View {
             .accessibilityHidden(true)
 
             VStack(spacing: CodySpacing.xs) {
-                Text(AppLocalized("What can I help with?"))
+                Text(AppLocalized("Welcome to Cody 👋"))
                     .font(CodyTypography.headlineSmall)
                     .foregroundStyle(CodyColors.textPrimary)
                     .accessibilityAddTraits(.isHeader)
@@ -57,77 +79,192 @@ struct NovaChatGreeting: View {
                         .foregroundStyle(CodyColors.textSecondary)
                 }
             }
-            .multilineTextAlignment(.center)
 
-            Grid(horizontalSpacing: CodySpacing.sm, verticalSpacing: CodySpacing.sm) {
-                if dynamicTypeSize.isAccessibilitySize {
-                    GridRow { summarize }
-                    GridRow { code }
-                    GridRow { shell }
-                    GridRow { brainstorm }
-                } else {
-                    GridRow {
-                        summarize
-                        code
+            Text(AppLocalized("Choose a starting point, or write your own message."))
+                .font(CodyTypography.bodySmall)
+                .foregroundStyle(CodyColors.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private var collapsedGreeting: some View {
+        VStack(spacing: CodySpacing.md) {
+            introduction
+            Button {
+                withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
+                    isExpanded = true
+                }
+            } label: {
+                ZStack(alignment: .top) {
+                    ForEach(1..<starters.count, id: \.self) { depth in
+                        RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                            .fill(CodyColors.bgElevatedPrimary)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                                    .allowsHitTesting(false)
+                            }
+                            .padding(.horizontal, CGFloat(depth) * CodySpacing.sm)
+                            .padding(.top, CGFloat(depth) * CodySpacing.sm)
                     }
-                    GridRow {
-                        shell
-                        brainstorm
+
+                    starterCard(starters[0], disclosureSymbol: "chevron.down")
+                }
+                .padding(.bottom, CodySpacing.xxl)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+            .accessibilityLabel(AppLocalized("Show all suggestions"))
+            .accessibilityHint(AppLocalized("Expands to show all conversation starters"))
+        }
+        .padding(.vertical, CodySpacing.md)
+        .background {
+            GeometryReader { geometry in
+                Color.clear.preference(key: CollapsedGreetingHeightKey.self, value: geometry.size.height)
+            }
+        }
+    }
+
+    private var expandedGreeting: some View {
+        VStack(spacing: CodySpacing.md) {
+            introduction
+
+            VStack(spacing: CodySpacing.sm) {
+                ForEach(starters) { starter in
+                    Button {
+                        select(starter)
+                    } label: {
+                        starterCard(starter)
                     }
+                    .buttonStyle(CodyPressableButtonStyle())
+                    .accessibilityHint(AppLocalized("Fills the message box with this prompt"))
                 }
             }
+
+            HStack {
+                Spacer()
+                Button {
+                    withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
+                        isExpanded = false
+                    }
+                } label: {
+                    Label(AppLocalized("Show less"), systemImage: "chevron.up")
+                        .font(CodyTypography.labelSmall)
+                        .foregroundStyle(CodyColors.textSecondary)
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+            }
+            .padding(.top, CodySpacing.xxs)
         }
         .padding(.vertical, CodySpacing.md)
     }
 
-    private var summarize: some View {
-        prompt("Summarize / Explain", icon: "doc.text",
-               draft: AppLocalized("Summarize the main points and explain them in plain language."))
+    private func expandedTopInset(availableHeight: CGFloat) -> CGFloat {
+        guard collapsedHeight > 0 else { return 0 }
+        return max((availableHeight - collapsedHeight) / 2, 0)
     }
 
-    private var code: some View {
-        prompt("Code & Debug", icon: "chevron.left.forwardslash.chevron.right",
-               draft: AppLocalized("Help me debug this code. Explain the cause and suggest a fix."))
+    private var starters: [NovaChatStarter] {
+        [
+            NovaChatStarter(
+                id: "explain",
+                title: AppLocalized("Explain"),
+                subtitle: AppLocalized("Make a complex topic easier to understand."),
+                symbol: "lightbulb",
+                prompt: AppLocalized("Explain a topic in simple terms.")
+            ),
+            NovaChatStarter(
+                id: "write",
+                title: AppLocalized("Write & create"),
+                subtitle: AppLocalized("Draft, revise, or brainstorm something new."),
+                symbol: "square.and.pencil",
+                prompt: AppLocalized("Help me draft or brainstorm an idea.")
+            ),
+            NovaChatStarter(
+                id: "code",
+                title: AppLocalized("Code & debug"),
+                subtitle: AppLocalized("Find the cause and work toward a fix."),
+                symbol: "chevron.left.forwardslash.chevron.right",
+                prompt: AppLocalized("Help me debug this code. Explain the cause and suggest a fix.")
+            ),
+            NovaChatStarter(
+                id: "plan",
+                title: AppLocalized("Plan & organize"),
+                subtitle: AppLocalized("Break an idea into clear, practical next steps."),
+                symbol: "checklist",
+                prompt: AppLocalized("Help me make a clear, practical plan.")
+            ),
+        ]
     }
 
-    private var shell: some View {
-        prompt("Run Shell Task", icon: "terminal",
-               draft: AppLocalized("Help me run a shell command and interpret the output."))
+    private func select(_ starter: NovaChatStarter) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
+            isExpanded = false
+        }
+        onSelect(starter.prompt)
     }
 
-    private var brainstorm: some View {
-        prompt("Brainstorm", icon: "sparkles",
-               draft: AppLocalized("Help me brainstorm ideas and compare their trade-offs."))
-    }
+    private func starterCard(_ starter: NovaChatStarter, disclosureSymbol: String? = nil) -> some View {
+        HStack(spacing: CodySpacing.md) {
+            CodyIconView(systemName: starter.symbol, size: 21, fallbackWeight: .medium)
+                .foregroundStyle(CodyColors.iconSecondary)
+                .frame(width: CodySpacing.s48, height: CodySpacing.s48)
+                .background {
+                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+                        .fill(CodyColors.bgPrimary)
+                }
+                .accessibilityHidden(true)
 
-    private func prompt(_ title: LocalizedStringKey, icon: String, draft: String) -> some View {
-        Button {
-            onSelect(draft)
-        } label: {
-            HStack(spacing: CodySpacing.sm) {
-                CodyIconView(systemName: icon, size: 20, fallbackWeight: .medium)
-                    .foregroundStyle(CodyColors.iconSecondary)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(CodyTypography.labelMedium)
+            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                Text(starter.title)
+                    .font(CodyTypography.labelLarge)
                     .foregroundStyle(CodyColors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                Text(starter.subtitle)
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.sm)
-            .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                    .fill(CodyColors.bgElevatedPrimary)
+
+            Spacer(minLength: CodySpacing.sm)
+
+            if let disclosureSymbol {
+                Image(systemName: disclosureSymbol)
+                    .font(CodyTypography.labelSmall.weight(.semibold))
+                    .foregroundStyle(CodyColors.iconSecondary)
+                    .accessibilityHidden(true)
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                    .strokeBorder(CodyColors.borderLight, lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .padding(CodySpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                .fill(CodyColors.bgElevatedPrimary)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                .allowsHitTesting(false)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous))
+    }
+
+    private struct NovaChatStarter: Identifiable {
+        let id: String
+        let title: String
+        let subtitle: String
+        let symbol: String
+        let prompt: String
+    }
+
+    private struct CollapsedGreetingHeightKey: PreferenceKey {
+        static var defaultValue: CGFloat = 0
+
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+            value = max(value, nextValue())
+        }
     }
 }
 

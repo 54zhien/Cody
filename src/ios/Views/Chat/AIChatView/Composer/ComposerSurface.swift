@@ -35,7 +35,7 @@ extension EnvironmentValues {
     }
 }
 
-/// Editing endpoint from Zen's ComposerGeometry and ComposerShapeToken.
+/// Composer geometry from Zen's ComposerGeometry and ComposerShapeToken.
 enum CodyRaisedComposerGeometry {
     static let edgeInset: CGFloat = 16
     static let textInset: CGFloat = 12
@@ -44,19 +44,30 @@ enum CodyRaisedComposerGeometry {
     static let minHeight: CGFloat = 124
     static let bottomSpacing: CGFloat = 12
     static let cornerRadius = max(18, controlRailMinHeight / 2)
+
+    // Zen's resting minimum (50) plus its 12 pt vertical growth.
+    static let restingHeight: CGFloat = 62
+
+    @MainActor
+    static func restingInsets(compact: Bool, edgeToEdge: Bool) -> EdgeInsets {
+        let fallback = EdgeInsets(top: 0, leading: CodyMetrics.Composer.outerMarginH,
+                                  bottom: CodyMetrics.Composer.outerMarginBottom,
+                                  trailing: CodyMetrics.Composer.outerMarginH)
+        guard edgeToEdge else { return fallback }
+        let radius = compact ? restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+        let concentricInset = CodyDisplayGeometry.displayCornerRadius - radius
+        guard concentricInset >= 0 else { return fallback }
+        return EdgeInsets(top: 0, leading: concentricInset,
+                          bottom: concentricInset - CodyDisplayGeometry.bottomSafeAreaInset,
+                          trailing: concentricInset)
+    }
 }
 
-func composerShape(compact: Bool, raised: Bool = false) -> AnyShape {
-    if raised {
-        if #available(iOS 26.0, *) {
-            return AnyShape(ConcentricRectangle(corners: .concentric(
-                minimum: .fixed(CodyRaisedComposerGeometry.cornerRadius)
-            )))
-        }
-        return AnyShape(RoundedRectangle(cornerRadius: CodyRaisedComposerGeometry.cornerRadius, style: .continuous))
-    }
-    if compact { return AnyShape(Capsule()) }
-    return AnyShape(RoundedRectangle(cornerRadius: CodyMetrics.Composer.cornerRadius, style: .continuous))
+func composerShape(compact: Bool, raised: Bool = false) -> RoundedRectangle {
+    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
+        : compact ? CodyRaisedComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+    // One interpolatable outline for the clip, glass and hit test.
+    return RoundedRectangle(cornerRadius: radius, style: .circular)
 }
 
 /// Positions the same editor and controls in both modes so changing rows
@@ -66,7 +77,6 @@ struct ComposerRowsLayout: Layout {
     var raisedProgress: CGFloat = 0
     private let spacing = CodyMetrics.Composer.buttonSpacing
     private static let compactHorizontalPadding: CGFloat = 12
-    private static let compactMinHeight: CGFloat = 54
 
     static var compactChromeWidth: CGFloat {
         2 * compactHorizontalPadding + 2 * CodyMetrics.Composer.buttonVisualSize
@@ -158,7 +168,8 @@ struct ComposerRowsLayout: Layout {
         if compact {
             let vertical: CGFloat = 8
             let field = subviews[1].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
-            let height = max(Self.compactMinHeight, max(field.height, leading.height, trailing.height) + 2 * vertical)
+            let height = max(CodyRaisedComposerGeometry.restingHeight,
+                             max(field.height, leading.height, trailing.height) + 2 * vertical)
             return Rows(
                 field: CGRect(x: horizontal + leading.width + spacing, y: (height - field.height) / 2,
                               width: rowWidth, height: field.height),
@@ -328,7 +339,7 @@ struct ComposerContextGlow: View {
 
     /// Must match ComposerSurface's shape exactly: it is the stroke path and
     /// the clip that keeps the glow inside the wall.
-    private var shape: AnyShape {
+    private var shape: RoundedRectangle {
         composerShape(compact: isCompact, raised: isRaised)
     }
     private var color: Color {

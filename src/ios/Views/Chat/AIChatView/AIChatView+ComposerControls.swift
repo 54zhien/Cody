@@ -34,7 +34,7 @@ extension AIChatView {
     }
 
     private var attachmentMenuButton: some View {
-        let replacesKeyboard = composerAttachmentPanel.keyboardReservation > 0
+        let menuExpanded = composerAttachmentPanel.keyboardGlyphExpanded
         let focus = $inputFocused
         let camera = $showCamera
         let photos = $showPhotoPicker
@@ -51,25 +51,21 @@ extension AIChatView {
                 }
             }
         } label: {
-            CodyIconView(.plus, size: 25)
-                .rotationEffect(.degrees(replacesKeyboard ? 45 : 0))
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: replacesKeyboard)
+            ComposerAttachmentGlyph(panel: composerAttachmentPanel)
+                .frame(width: 25, height: 25)
                 .modifier(ComposerSecondaryControlSurface())
                 .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
                 .opacity(composerAttachmentPanel.hidesFloatingSource ? 0 : 1)
         }
         .buttonStyle(CodyPressableButtonStyle())
-        .accessibilityLabel(replacesKeyboard ? Text("Close menu") : Text("Add attachment"))
+        .accessibilityLabel(menuExpanded ? Text("Close menu") : Text("Add attachment"))
     }
 
     /// Erase the rows before applying the input bar's modifier chain.
     func composerRows(compact: Bool, raised: Bool) -> AnyView {
         let spacing = CodyMetrics.Composer.buttonSpacing
         return AnyView(ComposerRowsLayout(compact: compact, raisedProgress: raised ? 1 : 0) {
-            HStack(spacing: spacing) {
-                attachmentMenuButton
-                if !compact { slashMenuButton }
-            }
+            attachmentMenuButton
             inputFieldOrWaveform(raised: raised)
             ZStack {
                 Color.clear.frame(width: 0, height: 0)
@@ -94,10 +90,10 @@ extension AIChatView {
         })
     }
 
-    /// Width of the four outer controls and the four gaps around the center slot.
+    /// Width occupied by the attachment, microphone, send and their spacing.
     private static let readAloudRowFixedWidth: CGFloat =
-        CodyMetrics.Composer.buttonVisualSize * 3 + ChatSendButton.visualSize
-        + CodyMetrics.Composer.buttonSpacing * 4
+        CodyMetrics.Composer.buttonVisualSize * 2 + ChatSendButton.visualSize
+        + CodyMetrics.Composer.buttonSpacing * 3
 
     /// Free width below which the toggle drops its text and becomes icon-only.
     ///
@@ -112,9 +108,6 @@ extension AIChatView {
     /// shrinking (readable) before it degrades by vanishing. Only when the row
     /// drops under 130pt, where even a short label would be cramped against
     /// the mic and send buttons, does the text go entirely.
-    ///
-    /// In a full-width pane, 320pt leaves 96pt for the toggle, so it uses
-    /// the icon alone. A 375pt pane leaves 151pt, so the label stays visible.
     private static let readAloudLabelMinWidth: CGFloat = 130
 
     /// Whether the read-aloud toggle shows its text label.
@@ -210,28 +203,6 @@ extension AIChatView {
                : AppLocalized("Off", comment: "VoiceOver value for the read-replies toggle when disabled")
         ))
         .accessibilityHint(Text("Toggles reading replies aloud", comment: "VoiceOver hint for the read-replies toggle"))
-    }
-
-    /// `/` button that opens the slash command menu.
-    private var slashMenuButton: some View {
-        Button {
-            if vm.showSlashMenu {
-                vm.dismissSlashMenu()
-            } else {
-                openSlashCommands()
-            }
-        } label: {
-            Text("/")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .italic()
-                .modifier(ComposerSecondaryControlSurface(isActive: vm.showSlashMenu))
-                .accessibilityLabel(Text("Slash commands"))
-        }
-    }
-
-    private func openSlashCommands() {
-        vm.showSlashMenuOverInput()
-        inputFocused = true
     }
 
     /// "Exit Edit Mode" capsule shown while editing a past message.
@@ -393,34 +364,7 @@ extension AIChatView {
             hasSelection: $inputHasSelection,
             isScrollable: $inputIsScrollable,
             isAtScrollBottom: $inputAtScrollBottom,
-            // `String(localized:)` with an interpolation extracts the
-            // `%@` form ("Message %@ (@ to mention files)") as the lookup
-            // key in Localizable.xcstrings, so translators get one
-            // parameterized entry per locale instead of one per soul name.
-            placeholder: compact
-                ? AppLocalized("Message \(soulName)")
-                : AppLocalized("Message \(soulName) (@ to mention files)"),
-            // [T-ios-composer-placeholder-rotation] Feature hints cycled
-            // while the composer sits empty. Same parameterized-`%@` rule as
-            // the default above: the soul name is interpolated INTO the
-            // localized key, never concatenated onto it, so each hint stays
-            // one translatable entry rather than one per soul name.
-            placeholderRotation: [
-                AppLocalized("Try @ to mention files for \(soulName) to read"),
-                AppLocalized("Type / for SKILLs and quick commands"),
-                AppLocalized("Try dragging text into the chat to send it"),
-                AppLocalized("Long-press anywhere in a reply to select and copy it all"),
-                // Unlike the hints above, this one points at a Setting rather
-                // than an in-composer gesture, and so takes no soul name — the
-                // Return Key preference (Settings -> Appearance) is global.
-                AppLocalized("Cody can make the Return key send or insert a newline"),
-            ],
-            // [T-ios-composer-placeholder-rotation] Rotate on the very first
-            // focus too, but only when there is already a conversation to
-            // apply the hints to. In an empty session the default ("Message
-            // <soul>…") is the one line that tells a new user what the field
-            // is for, so it stays put until they have actually sent something.
-            placeholderRotatesOnFirstFocus: !vm.messages.isEmpty,
+            placeholder: AppLocalized("Press and hold the input field to switch models"),
             // [T-ios-context-usage-hint] One request per finished turn; the
             // Coordinator debounces and shows it for a few seconds.
             contextUsageHint: vm.contextUsageHint,

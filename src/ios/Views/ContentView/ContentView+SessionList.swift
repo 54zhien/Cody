@@ -208,11 +208,11 @@ extension ContentView {
 
     private func novaHistoryHeader(_ title: LocalizedStringKey, topPadding: CGFloat = 0) -> some View {
         Text(title)
-            .font(.system(size: 16, weight: .medium))
+            .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
             .foregroundStyle(CodyColors.textSecondary)
+            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .padding(.top, topPadding)
-            .padding(.bottom, 6)
-            .frame(maxWidth: .infinity, minHeight: 36 + topPadding, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)

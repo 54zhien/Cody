@@ -41,6 +41,16 @@ extension AIChatViewModel {
         let m = contextMeasurement()
         let measured = m.measured
         let result = policy.check(estimatedTokens: measured, contextWindow: contextWindow)
+        let inputBoundary = ContextPolicy.lastResortInputBoundary(
+            window: contextWindow, maxOutput: entry.model.maxOutputTokens ?? contextProviderMaxOutput
+        )
+        // Small models can reach the advisory line on the fixed prompt and
+        // tool schemas alone. The in-loop check still measures the real request,
+        // including the just-sent message, before calling the provider.
+        if result == .exhausted, max(measured, m.history + m.fixed) < inputBoundary {
+            logger.info("[CtxMeter] advisory limit reached site=\(site) model=\(entry.model.id) measured=\(measured) inputBoundary=\(inputBoundary) - rechecking outbound request")
+            return .ok
+        }
         // [CtxMeter] decide — every capacity decision with its inputs, so a
         // field log can replay why a turn compacted, stopped or was sent.
         logger.info("[CtxMeter] decide site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) ratio=\(String(format: "%.3f", m.ratio))(\(m.source)) echo=\(self.contextEchoesReasoning) measured=\(measured) threshold=\(policy.compactThreshold) window=\(contextWindow) userCap=\(resolved.isUserCap) → \(String(describing: result))")
@@ -267,9 +277,13 @@ extension AIChatViewModel {
     /// live in `ContextPolicy.inLoopStep`.
     func settleWithoutCompacting() -> (step: ContextPolicy.InLoopStep, measurement: ContextMeasurement) {
         let m = contextMeasurement()
-        let window = resolveCurrentEntry().map { resolvedContextWindow(for: $0.model).window } ?? 0
+        let model = resolveCurrentEntry()?.model
+        let window = model.map { resolvedContextWindow(for: $0).window } ?? 0
+        let inputBoundary = ContextPolicy.lastResortInputBoundary(
+            window: window, maxOutput: model?.maxOutputTokens ?? contextProviderMaxOutput
+        )
         let step = ContextPolicy.inLoopStep(verdict: .needsCompact, measured: m.measured, rawTokens: m.history + m.fixed,
-                                            window: window, canCompact: false, ratio: m.ratio,
+                                            window: inputBoundary, canCompact: false, ratio: m.ratio,
                                             uncalibratedSendUsed: sentPastExtrapolatedLimitThisLoop)
         return (step, m)
     }

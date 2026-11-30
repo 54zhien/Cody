@@ -91,7 +91,7 @@ struct CodyApp: App {
     // SwiftUI's pure App lifecycle has no equivalent surface.
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
-    @AppStorage("appLanguage") private var appLanguage: String = ""
+    @AppStorage("appLanguage") private var appLanguage: String = AppBundle.defaultLanguageCode
     @StateObject private var shareCoordinator = ShareCoordinator.shared
     @ObservedObject private var fontSettings = FontSettings.shared
     @ObservedObject private var configConfirmGate = ConfigConfirmationGate.shared
@@ -163,7 +163,13 @@ struct CodyApp: App {
         NSTextContainerSetSizeGuard.install()
         // Enable in-app language override for String(localized:) and UIKit strings
         Bundle.enableLanguageOverride()
-        let lang = UserDefaults.standard.string(forKey: "appLanguage") ?? ""
+        // Set the simplified-Chinese first-launch default only when the user
+        // has never chosen a language. An explicitly stored empty string means
+        // the Settings picker chose System and must remain untouched.
+        if UserDefaults.standard.object(forKey: "appLanguage") == nil {
+            UserDefaults.standard.set(AppBundle.defaultLanguageCode, forKey: "appLanguage")
+        }
+        let lang = UserDefaults.standard.string(forKey: "appLanguage") ?? AppBundle.defaultLanguageCode
         Bundle.setLanguage(lang.isEmpty ? nil : lang)
         // [T-ios-soul-name-sidebar-stale] Pre-load cachedMetadata synchronously so
         // ContentView's `@State soulName` gets the real SOUL.md name on its very
