@@ -63,8 +63,7 @@ struct SessionEditSheet: View {
                                 editCategory = cat.key
                             } label: {
                                 VStack(spacing: CodySpacing.xsPlus) {
-                                    Image(systemName: cat.icon)
-                                        .font(.system(size: 18, weight: .semibold))
+                                    CodyIconView(systemName: cat.icon, size: 18, fallbackWeight: .semibold)
                                         .foregroundStyle(cat.tint.color)
                                         .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
                                         .background(

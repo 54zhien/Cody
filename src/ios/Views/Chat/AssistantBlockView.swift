@@ -863,8 +863,7 @@ struct ThinkingBlockView: View {
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
                             .foregroundStyle(CodyColors.textSecondary)
                     }
-                    Image(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .medium))
+                    CodyIconView(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .medium)
                         .foregroundStyle(CodyColors.iconDisclosure)
                         .accessibilityHidden(true)
                 }
@@ -1247,8 +1246,7 @@ private struct ToolCopyButton: View {
                 copied = false
             }
         } label: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 11))
+            CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 11)
                 .frame(width: 16, height: 16)
                 .foregroundStyle(copied ? accentColor : accentColor.opacity(0.4))
         }

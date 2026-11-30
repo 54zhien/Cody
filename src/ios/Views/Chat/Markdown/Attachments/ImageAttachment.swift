@@ -648,8 +648,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         bg.clipsToBounds = true
         container.addSubview(bg)
 
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 32, weight: .light)
-        let icon = UIImageView(image: UIImage(systemName: "photo", withConfiguration: iconConfig))
+        let icon = UIImageView(image: CodyIcon.uiImage(for: "photo", pointSize: 32))
         icon.tintColor = .tertiaryLabel
         icon.sizeToFit()
         icon.center = CGPoint(x: bg.bounds.midX, y: bg.bounds.midY - 12)

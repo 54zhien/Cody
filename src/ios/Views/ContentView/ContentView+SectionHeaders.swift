@@ -24,8 +24,7 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: 0) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18))
+                CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 18)
                     .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textTertiary)
                     .accessibilityHidden(true)
                 SessionRow(session: session, isFrameless: !isWideLayout)
@@ -52,8 +51,7 @@ extension ContentView {
                 }
             } label: {
                 HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                    Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 18))
+                    CodyIconView(systemName: allSelected ? "checkmark.circle.fill" : "circle", size: 18)
                         .foregroundStyle(allSelected ? CodyColors.textAccent : CodyColors.textTertiary)
                         .accessibilityHidden(true)
                     // group.label is a stable English key (used for logic like

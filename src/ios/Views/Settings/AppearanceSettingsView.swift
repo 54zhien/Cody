@@ -17,7 +17,6 @@ private struct AppIconOption: Identifiable {
     let id: Int
     let title: String
     let iconName: String?  // nil = automatic (default asset catalog icon)
-    let imageName: String  // bundle image file name for preview
 }
 
 private struct LanguageOption: Identifiable {
@@ -226,12 +225,11 @@ struct AppearanceSettingsView: View {
     /// [T-fold-consecutive-tools] Mirrors `ToolFoldPlanner.settingsKey`.
     @AppStorage("chat.foldConsecutiveTools") private var foldConsecutiveTools: Bool = false
     @ObservedObject private var fontSettings = FontSettings.shared
-    @Environment(\.colorScheme) private var colorScheme
 
     private let iconOptions: [AppIconOption] = [
-        AppIconOption(id: 0, title: "Automatic", iconName: nil, imageName: "LadySereneIconLight"),
-        AppIconOption(id: 1, title: "Light", iconName: "AppIcon-Light", imageName: "LadySereneIconLight"),
-        AppIconOption(id: 2, title: "Dark", iconName: "AppIcon-Dark", imageName: "LadySereneIconDark"),
+        AppIconOption(id: 0, title: "Automatic", iconName: nil),
+        AppIconOption(id: 1, title: "Light", iconName: "AppIcon-Light"),
+        AppIconOption(id: 2, title: "Dark", iconName: "AppIcon-Dark"),
     ]
 
     var body: some View {
@@ -286,9 +284,6 @@ struct AppearanceSettingsView: View {
 
     private var appIconPicker: some View {
         let current = iconOptions.first { $0.id == appIconMode } ?? iconOptions[0]
-        let previewName = current.iconName == nil && colorScheme == .dark
-            ? "LadySereneIconDark"
-            : current.imageName
         return Menu {
             Picker("App Icon", selection: Binding(get: { appIconMode }, set: changeAppIcon)) {
                 ForEach(iconOptions) { option in
@@ -297,14 +292,10 @@ struct AppearanceSettingsView: View {
             }
         } label: {
             CodySettingsNovaRowContent(title: "App Icon", subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
-                if let image = UIImage(named: previewName) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 28, height: 28)
-                        .clipShape(RoundedRectangle(cornerRadius: CodyRadius.sm, style: .continuous))
-                        .accessibilityHidden(true)
-                }
+                CodyAppIconPreview()
+                    .frame(width: 28, height: 28)
+                    .clipShape(RoundedRectangle(cornerRadius: CodyRadius.sm, style: .continuous))
+                    .accessibilityHidden(true)
                 Text(LocalizedStringKey(current.title))
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(CodyColors.textSecondary)

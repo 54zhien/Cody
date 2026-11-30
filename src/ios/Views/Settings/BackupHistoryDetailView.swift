@@ -128,7 +128,7 @@ struct BackupHistoryDetailView: View {
                 // "Completed", with the row separator drawn across the middle
                 // of it. Measured on device (iPhone 11) before and after.
                 HStack(spacing: 4) {
-                    Image(systemName: BackupHistoryRow.statusIcon(record.status))
+                    CodyInlineIcon(BackupHistoryRow.statusIcon(record.status))
                     Text(BackupHistoryRow.statusText(record.status))
                 }
                 .foregroundStyle(BackupHistoryRow.statusColour(record.status))
@@ -317,8 +317,7 @@ struct BackupHistoryDetailView: View {
         // as well) — pinning the icon to the first line's baseline left it
         // sitting high against that stack instead of centred on the row.
         HStack(alignment: .center, spacing: 8) {
-            Image(systemName: d.succeeded ? "checkmark.circle.fill"
-                                          : "exclamationmark.triangle.fill")
+            CodyInlineIcon(d.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(d.succeeded ? .green : .orange)
             VStack(alignment: .leading, spacing: 2) {
                 Text(d.name)
@@ -461,7 +460,7 @@ struct BackupHistoryRow: View {
             if record.status == .running {
                 BackupRunningIndicator()
             } else {
-                Image(systemName: Self.statusIcon(record.status))
+                CodyIconView(systemName: Self.statusIcon(record.status), size: 13)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)

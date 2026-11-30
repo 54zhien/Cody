@@ -576,7 +576,7 @@ struct ProviderInstanceDetailView: View {
             Button {
                 showKeyRevealed.toggle()
             } label: {
-                Image(systemName: showKeyRevealed ? "eye.slash" : "eye")
+                CodyInlineIcon(showKeyRevealed ? "eye.slash" : "eye")
                     .foregroundStyle(CodyColors.iconSecondary)
             }
             .buttonStyle(.plain)
@@ -1030,7 +1030,7 @@ struct ProviderInstanceDetailView: View {
                 updated.isHidden = !entry.isHidden
                 store.updateEntry(updated)
             } label: {
-                Image(systemName: entry.isHidden ? "eye.slash" : "eye")
+                CodyInlineIcon(entry.isHidden ? "eye.slash" : "eye", size: 12, relativeTo: .caption)
                     .font(CodyTypography.bodySmall)
                     .foregroundStyle(entry.isHidden ? CodyColors.iconTertiary : CodyColors.iconSecondary)
                     .frame(width: 28, height: 28)

@@ -821,7 +821,7 @@ struct StorageManagementView: View {
                 if selected { selection.remove(session.id) } else { selection.insert(session.id) }
             } label: {
                 HStack {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle", size: 20, relativeTo: .title3)
                         .foregroundStyle(selected ? CodyColors.iconAccent : CodyColors.iconSecondary)
                         .font(CodyTypography.titleLarge)
                         .accessibilityHidden(true)

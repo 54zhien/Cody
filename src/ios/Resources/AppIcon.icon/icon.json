@@ -4,7 +4,6 @@
       "layers": [
         {
           "glass": true,
-          "hidden": false,
           "image-name": "LadySerene-Light.svg",
           "name": "Lady Serene",
           "position": {
@@ -24,6 +23,9 @@
           ],
           "hidden-specializations": [
             {
+              "value": false
+            },
+            {
               "appearance": "dark",
               "value": true
             }
@@ -31,7 +33,6 @@
         },
         {
           "glass": true,
-          "hidden": true,
           "image-name": "LadySerene-Dark-Lavender.png",
           "name": "Lady Serene (Dark)",
           "position": {
@@ -43,6 +44,9 @@
           },
           "opacity": 1,
           "hidden-specializations": [
+            {
+              "value": true
+            },
             {
               "appearance": "dark",
               "value": false
@@ -65,10 +69,16 @@
       "layers": [
         {
           "glass": false,
-          "hidden": false,
           "image-name": "Light-Lavender-Halo.png",
           "name": "Lavender Halo",
           "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "dark",
+              "value": true
+            },
             {
               "appearance": "tinted",
               "value": true
@@ -102,7 +112,7 @@
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.08235294,0.07843137,0.09411765,1.00000000"
+        "solid": "srgb:0.00000000,0.00000000,0.00000000,1.00000000"
       }
     }
   ]

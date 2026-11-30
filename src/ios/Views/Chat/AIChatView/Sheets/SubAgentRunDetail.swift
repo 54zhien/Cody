@@ -468,8 +468,7 @@ struct SubAgentToolTimelineCard: View {
                     ChipFlow(spacing: CodySpacing.xsPlus) {
                         ForEach(Array(split.enumerated()), id: \.offset) { _, entry in
                             HStack(spacing: CodySpacing.xs) {
-                                Image(systemName: HelperAccent.symbol(forTool: entry.tool))
-                                    .font(.system(size: 9, weight: .semibold))
+                                CodyIconView(systemName: HelperAccent.symbol(forTool: entry.tool), size: 9, fallbackWeight: .semibold)
                                     .accessibilityHidden(true)
                                 Text("\(HelperAccent.displayName(forTool: entry.tool)) ×\(entry.count)")
                                     .font(CodyTypography.labelSmall.weight(.medium))

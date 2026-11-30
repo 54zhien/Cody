@@ -306,7 +306,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.togglePlayPause()
             } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                CodyInlineIcon(player.isPlaying ? "pause.fill" : "play.fill", size: 20, relativeTo: .title3)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 36, height: 40)
@@ -403,7 +403,7 @@ struct CodyAudioPlayerView: View {
                         player.play(url: fileURL)
                     }
                 } label: {
-                    Image(systemName: isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    CodyInlineIcon(isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 22, relativeTo: .title2)
                         .font(.title2)
                         .foregroundColor(.accentColor)
                 }

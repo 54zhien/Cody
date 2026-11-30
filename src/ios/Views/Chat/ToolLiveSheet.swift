@@ -1200,8 +1200,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        Image(systemName: navCopyDone ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 14))
+                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1213,8 +1212,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        Image(systemName: navCopyDone ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 14))
+                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1228,8 +1226,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        Image(systemName: navCopyDone ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 14))
+                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1243,8 +1240,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        Image(systemName: navCopyDone ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 14))
+                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1257,8 +1253,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        Image(systemName: navCopyDone ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 14))
+                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -2210,8 +2205,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        Image(systemName: failed ? "exclamationmark.triangle.fill" : "photo")
-                            .font(.system(size: 12))
+                        CodyIconView(systemName: failed ? "exclamationmark.triangle.fill" : "photo", size: 12)
                             .foregroundStyle(failed ? Color.red : Color(UIColor.secondaryLabel))
                         Text(fileName)
                             .font(.system(size: 13, weight: .medium))
@@ -2291,8 +2285,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        Image(systemName: isRead ? "doc.text" : "doc.text.fill")
-                            .font(.system(size: 12))
+                        CodyIconView(systemName: isRead ? "doc.text" : "doc.text.fill", size: 12)
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(fileName)
                             .font(.system(size: 13, weight: .medium))
@@ -3474,8 +3467,7 @@ private struct ToolStatusBar: View {
                              enabled: Bool,
                              step: @escaping () -> Void,
                              jump: @escaping () -> Void) -> some View {
-        Image(systemName: glyph)
-            .font(.system(size: 10, weight: .semibold))
+        CodyIconView(systemName: glyph, size: 10, fallbackWeight: .semibold)
             .foregroundStyle(enabled ? ChatColors.primaryText : ChatColors.tertiaryText)
             .frame(width: 20, height: 20)
             .contentShape(Rectangle())

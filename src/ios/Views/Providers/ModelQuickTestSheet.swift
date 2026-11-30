@@ -378,7 +378,7 @@ private struct TestCard: View {
         let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
         VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
             HStack(spacing: CodySpacing.sm) {
-                Image(systemName: run.kind.icon)
+                CodyInlineIcon(run.kind.icon)
                     .foregroundStyle(CodyCategoryTint.blue.color)
                     .accessibilityHidden(true)
                 Text(run.kind.title)

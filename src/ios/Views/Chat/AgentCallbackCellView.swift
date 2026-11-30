@@ -269,8 +269,7 @@ struct AgentCallbackCellView: View {
         HStack(spacing: 10) {
             ZStack {
                 Circle().fill(accent.opacity(0.15))
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                CodyIconView(systemName: icon, size: 14, fallbackWeight: .semibold)
                     .foregroundStyle(accent)
             }
             .frame(width: 30, height: 30)

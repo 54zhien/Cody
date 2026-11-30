@@ -980,8 +980,7 @@ struct UnifiedModelPicker: View {
         let isSelected = isGroupSelected(group)
 
         HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 20))
+            CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
                 .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                 .accessibilityHidden(true)
             CodyIconView(systemName: "square.stack.3d.up.fill")
@@ -1028,8 +1027,7 @@ struct UnifiedModelPicker: View {
                     }
                 }
             } label: {
-                Image(systemName: expandedGroupIds.contains(group.id) ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
+                CodyIconView(systemName: expandedGroupIds.contains(group.id) ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
                     .foregroundStyle(CodyColors.iconSecondary)
                     .frame(width: 28, height: 28)
                     .background(CodyColors.bgSecondary)
@@ -1090,8 +1088,7 @@ struct UnifiedModelPicker: View {
 
     private func strategyBadge(_ strategy: RoutingStrategy) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: strategy == .fallback ? "arrow.down.circle" : "arrow.triangle.branch")
-                .font(.system(size: 8))
+            CodyIconView(systemName: strategy == .fallback ? "arrow.down.circle" : "arrow.triangle.branch", size: 8)
                 .accessibilityHidden(true)
             Text(strategy == .fallback ? "FB" : "LB")
                 .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -1231,8 +1228,7 @@ struct UnifiedModelPicker: View {
         let disabled = config.isDisabled?(entry) ?? false
 
         HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 17))
+            CodyIconView(systemName: isActive ? "checkmark.circle.fill" : "circle", size: 17)
                 .foregroundStyle(isActive ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                 .accessibilityHidden(true)
 
@@ -1522,8 +1518,7 @@ struct UnifiedModelPicker: View {
                             }
                         }
                     } label: {
-                        Image(systemName: collapsed ? "chevron.down" : "chevron.up")
-                            .font(.system(size: 11, weight: .semibold))
+                        CodyIconView(systemName: collapsed ? "chevron.down" : "chevron.up", size: 11, fallbackWeight: .semibold)
                             .foregroundStyle(CodyColors.iconSecondary)
                             .frame(width: 28, height: 28)
                             .background(CodyColors.bgSecondary)
@@ -1559,8 +1554,7 @@ struct UnifiedModelPicker: View {
         // Button nests correctly — a Button inside a Button's label doesn't route
         // taps in SwiftUI.
         return HStack(spacing: CodySpacing.smPlus) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
+                CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
                     .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                     .accessibilityHidden(true)
 

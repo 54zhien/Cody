@@ -38,10 +38,9 @@ struct SwipeToSendHint: View {
             let chipBg = ChatColors.sendButton
             let chipFg = Color(UIColor.systemBackground)
             HStack(spacing: 8) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 34))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(chipFg, chipBg)
+                CodyIconView(.arrowUpCircleFilled, size: 34)
+                    .foregroundStyle(chipBg)
+                    .background(Circle().fill(chipFg).padding(4))
                     .shadow(color: Color.black.opacity(0.18), radius: 6, y: 2)
                 Text(isEnqueue
                      ? AppLocalized("Release to queue")
@@ -745,8 +744,7 @@ private struct CodeBlockCopyButton: View {
                 copied = false
             }
         } label: {
-            Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 12, weight: .medium))
+            CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 12, fallbackWeight: .medium)
                 .foregroundStyle(copied ? .green : .white.opacity(0.5))
                 .animation(.easeInOut(duration: 0.2), value: copied)
         }

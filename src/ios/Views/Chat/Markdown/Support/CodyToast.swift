@@ -51,7 +51,7 @@ enum CodyToast {
         label.numberOfLines = 0
         label.translatesAutoresizingMaskIntoConstraints = false
 
-        let check = UIImageView(image: UIImage(systemName: systemImage))
+        let check = UIImageView(image: CodyIcon.uiImage(for: systemImage, pointSize: 17))
         check.tintColor = .white
         check.contentMode = .scaleAspectFit
         check.translatesAutoresizingMaskIntoConstraints = false

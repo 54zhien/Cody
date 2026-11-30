@@ -311,7 +311,7 @@ struct CodyVideoFullscreenPlayer: View {
                             }
                             scheduleHide()
                         } label: {
-                            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            CodyInlineIcon(isPlaying ? "pause.fill" : "play.fill", size: 22, relativeTo: .title2)
                                 .font(.title2)
                                 .foregroundStyle(.white)
                                 .frame(width: 44, height: 44)

@@ -661,7 +661,7 @@ struct MirrorCategoryDetailView: View {
     private func mirrorRowStatic(_ mirror: MirrorEntry) -> some View {
         let selected = vm.selectedMirrorId[category] == mirror.id
         return HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(selected ? CodyColors.textAccent : CodyColors.iconTertiary)
                 .frame(width: 20)
                 .accessibilityHidden(true)
@@ -693,7 +693,7 @@ struct MirrorCategoryDetailView: View {
     private func mirrorRow(_ result: MirrorTestResult) -> some View {
         let selected = vm.selectedMirrorId[category] == result.mirror.id
         return HStack(spacing: CodySpacing.smPlus) {
-            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(selected ? CodyColors.textAccent : CodyColors.iconTertiary)
                 .frame(width: 20)
                 .accessibilityHidden(true)

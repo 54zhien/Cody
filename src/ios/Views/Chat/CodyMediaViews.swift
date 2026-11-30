@@ -557,8 +557,7 @@ struct AsyncVideoTile: View {
 /// Shared placeholder tile for image/video attachments.
 private func attachmentPlaceholderTile(icon: String, size: CGFloat) -> some View {
     VStack(spacing: 4) {
-        Image(systemName: icon)
-            .font(.system(size: 22))
+        CodyIconView(systemName: icon, size: 22)
             .foregroundStyle(.tertiary)
     }
     .frame(width: size, height: size)

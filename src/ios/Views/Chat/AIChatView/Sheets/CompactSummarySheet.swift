@@ -96,7 +96,7 @@ struct CompactSummarySheet: View {
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                     } label: {
-                        Image(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                        CodyIconView(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill", size: 17)
                             .foregroundStyle(copied ? CodyColors.statusSuccessText : CodyColors.iconSecondary)
                     }
                     .accessibilityLabel(copied ? AppLocalized("Copied") : AppLocalized("Copy"))

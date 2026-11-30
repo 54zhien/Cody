@@ -209,8 +209,7 @@ struct AddAgentLoopGroupsSheet: View {
                     toggleSelection(group.id)
                 } label: {
                     HStack(spacing: CodySpacing.smPlus) {
-                        Image(systemName: selectedGroupIds.contains(group.id) ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 20))
+                        CodyIconView(systemName: selectedGroupIds.contains(group.id) ? "checkmark.circle.fill" : "circle", size: 20)
                             .foregroundStyle(selectedGroupIds.contains(group.id) ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                             .accessibilityHidden(true)
 

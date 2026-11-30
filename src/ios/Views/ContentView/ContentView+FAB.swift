@@ -116,11 +116,7 @@ extension ContentView {
                 fabActions.send(.newChat)
             } label: {
                 Self.fabCircleSurface(isPrimary: true) {
-                    Image(systemName: {
-                        if #available(iOS 17.0, *) { return "bubble.left.and.text.bubble.right" }
-                        return "plus.message.fill"
-                    }())
-                    .font(.system(size: 22, weight: .semibold))
+                    CodyIconView(.chatBubbles, size: 22)
                 }
                     .accessibilityLabel(Text("New Chat"))
                     .contextMenu {

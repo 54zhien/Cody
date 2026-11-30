@@ -411,7 +411,7 @@ extension ContentView {
                     // is foregrounded. Tap toggles; a checkmark shows the current
                     // state. Memory-only (not persisted). DEBUG builds only.
                     Button(action: toggleDebugScreenAwake) {
-                        Label("Keep Screen Awake", systemImage: keepScreenAwake ? "checkmark.circle.fill" : "sun.max")
+                        Label("Keep Screen Awake", image: (keepScreenAwake ? CodyIcon.checkCircleFilled : .sun).rawValue)
                     }
                     #endif
                 } label: {

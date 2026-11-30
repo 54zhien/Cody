@@ -442,8 +442,7 @@ struct BackupSettingsView: View {
                 ForEach(deliveryResults) { r in
                     CodySettingsNovaDivider(leadingInset: 18)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: r.succeeded
-                              ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        CodyInlineIcon(r.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                             .foregroundStyle(r.succeeded ? CodyColors.statusSuccessText : CodyColors.statusWarningText)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -547,9 +546,7 @@ struct BackupSettingsView: View {
             CodySettingsNovaDivider(leadingInset: 18)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Image(systemName: d.error != nil ? "exclamationmark.triangle.fill"
-                          : d.finishedAt != nil ? "checkmark.circle.fill"
-                          : "arrow.up.circle")
+                    CodyInlineIcon(d.error != nil ? "exclamationmark.triangle.fill" : d.finishedAt != nil ? "checkmark.circle.fill" : "arrow.up.circle")
                         .foregroundStyle(d.error != nil ? CodyColors.statusWarningText
                                          : d.finishedAt != nil ? CodyColors.statusSuccessText : CodyColors.iconAccent)
                         .accessibilityHidden(true)
@@ -653,7 +650,7 @@ struct BackupSettingsView: View {
             BackupRunController.shared.started(task: t)
         } label: {
             HStack(spacing: CodySpacing.sm) {
-                Image(systemName: runController.isRunning ? "stop.fill" : "externaldrive.badge.timemachine")
+                CodyInlineIcon(runController.isRunning ? "stop.fill" : "externaldrive.badge.timemachine")
                     .accessibilityHidden(true)
                 Text(runController.isRunning ? "Stop Backup" : "Start Backup")
             }

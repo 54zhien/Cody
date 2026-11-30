@@ -829,7 +829,7 @@ struct AddProviderView: View {
                         Button {
                             showApiKeyPlaintext.toggle()
                         } label: {
-                            Image(systemName: showApiKeyPlaintext ? "eye.slash" : "eye")
+                            CodyIconView(systemName: showApiKeyPlaintext ? "eye.slash" : "eye", size: 17)
                                 .foregroundStyle(CodyColors.iconSecondary)
                         }
                         .buttonStyle(.plain)

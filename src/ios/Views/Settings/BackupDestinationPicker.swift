@@ -202,8 +202,7 @@ struct BackupDestinationPicker: View {
     // MARK: - Helpers
 
     private func icon(_ name: String, _ colour: Color) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 13, weight: .semibold))
+        CodyIconView(systemName: name, size: 13, fallbackWeight: .semibold)
             .foregroundStyle(.white)
             .frame(width: 28, height: 28)
             .background(colour, in: Circle())

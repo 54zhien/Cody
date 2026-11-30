@@ -843,8 +843,7 @@ private struct UserAskPendingCard: View {
             haptic()
         } label: {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: t.icon))
+                CodyIconView(systemName: icon, size: t.icon)
                     .foregroundStyle(selected ? tint : CodyColors.textSecondary)
                     .frame(width: t.icon + 4)
                 VStack(alignment: .leading, spacing: 2) {
@@ -893,7 +892,7 @@ private struct UserAskPendingCard: View {
             UserAskInputPresenter.present(kind: .note, ask: ask, index: index)
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: note.isEmpty ? "plus" : "note.text")
+                CodyInlineIcon(note.isEmpty ? "plus" : "note.text")
                 Text(note.isEmpty ? AppLocalized("Add a note") : note)
                     .lineLimit(1)
             }
@@ -909,8 +908,7 @@ private struct UserAskPendingCard: View {
     private func choiceRow(icon: String, label: String, selected: Bool, trailingIcon: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: t.icon))
+                CodyIconView(systemName: icon, size: t.icon)
                     .foregroundStyle(selected ? tint : CodyColors.textSecondary)
                     .frame(width: t.icon + 4)
                 Text(label)
@@ -919,8 +917,7 @@ private struct UserAskPendingCard: View {
                     .lineLimit(2)
                 Spacer(minLength: 0)
                 if let trailingIcon {
-                    Image(systemName: trailingIcon)
-                        .font(.system(size: t.secondary))
+                    CodyIconView(systemName: trailingIcon, size: t.secondary)
                         .foregroundStyle(CodyColors.textSecondary)
                 }
             }
@@ -950,7 +947,7 @@ private struct UserAskPendingCard: View {
             UserAskInputPresenter.present(kind: .denyReason, ask: ask, index: index)
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: reason.isEmpty ? "plus" : "arrow.uturn.backward")
+                CodyInlineIcon(reason.isEmpty ? "plus" : "arrow.uturn.backward")
                 Text(reason.isEmpty ? AppLocalized("Cancel with a reason / do this instead") : reason)
                     .lineLimit(2)
             }
@@ -1145,8 +1142,7 @@ private struct UserAskResolvedCard: View {
                         RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
                             .fill(CodyColors.bgListIcon)
                             .frame(width: 34, height: 34)
-                        Image(systemName: glyph)
-                            .font(.system(size: 13, weight: .bold))
+                        CodyIconView(systemName: glyph, size: 13, fallbackWeight: .bold)
                             .foregroundStyle(tint)
                     }
                     .accessibilityHidden(true)
@@ -1185,8 +1181,7 @@ private struct UserAskResolvedCard: View {
                         }
                     }
                     Spacer(minLength: 4)
-                    Image(systemName: block.isThinkingExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
+                    CodyIconView(systemName: block.isThinkingExpanded ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
                         .foregroundStyle(CodyColors.textSecondary)
                 }
                 .contentShape(Rectangle())

@@ -196,10 +196,9 @@ struct ChatShareSelectionView: View {
                 if isOn {
                     // Small, tucked into the 16pt side margin and centred on the row's
                     // height, so it marks the row without covering the reply's text.
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                    CodyIconView(.checkCircleFilled, size: 13)
+                        .foregroundStyle(Color.accentColor)
+                        .background(Circle().fill(.white).padding(2))
                         .padding(.leading, 1)
                         .allowsHitTesting(false)
                 }
@@ -541,8 +540,7 @@ private struct ChatSharePreviewSheet: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 20))
+                CodyIconView(systemName: icon, size: 20)
                     .frame(height: 26)
                 Text(label)
                     .font(.caption2)

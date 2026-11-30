@@ -264,8 +264,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         container.addSubview(overlay)
 
         // Play icon
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 44, weight: .regular)
-        let playIcon = UIImageView(image: UIImage(systemName: "play.circle.fill", withConfiguration: iconConfig))
+        let playIcon = UIImageView(image: CodyIcon.uiImage(for: "play.circle.fill", pointSize: 44))
         playIcon.tintColor = .white.withAlphaComponent(0.9)
         playIcon.sizeToFit()
         playIcon.center = CGPoint(x: maxWidth / 2, y: h / 2)
@@ -273,8 +272,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
 
         // Filename label with film icon
         let filename = source.components(separatedBy: "/").last ?? source
-        let filmIconCfg = UIImage.SymbolConfiguration(pointSize: 10, weight: .regular)
-        let filmIcon = UIImageView(image: UIImage(systemName: "film", withConfiguration: filmIconCfg))
+        let filmIcon = UIImageView(image: CodyIcon.uiImage(for: "film", pointSize: 10))
         filmIcon.tintColor = .secondaryLabel
         filmIcon.frame = CGRect(x: 0, y: h + 6, width: 14, height: 12)
         container.addSubview(filmIcon)
@@ -307,8 +305,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         bg.clipsToBounds = true
         container.addSubview(bg)
 
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 44, weight: .regular)
-        let icon = UIImageView(image: UIImage(systemName: "play.circle.fill", withConfiguration: iconConfig))
+        let icon = UIImageView(image: CodyIcon.uiImage(for: "play.circle.fill", pointSize: 44))
         icon.tintColor = .tertiaryLabel
         icon.sizeToFit()
         icon.center = CGPoint(x: bg.bounds.midX, y: bg.bounds.midY - 12)

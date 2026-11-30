@@ -271,9 +271,8 @@ final class CodeBlockAttachment: NSTextAttachment {
         container.frame = CGRect(x: inset, y: 0, width: contentWidth, height: totalHeight)
 
         // Copy button — 44x44 hit area per Apple HIG, icon stays small visually
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: CodySpacing.mdPlus, weight: .medium)
         let copyButton = UIButton(type: .system)
-        copyButton.setImage(UIImage(systemName: "doc.on.doc", withConfiguration: iconConfig), for: .normal)
+        copyButton.setImage(CodyIcon.uiImage(for: "doc.on.doc", pointSize: CodySpacing.mdPlus), for: .normal)
         copyButton.tintColor = CodyUIColors.iconSecondary
         copyButton.frame = CGRect(x: contentWidth - copyWidth, y: 0, width: copyWidth, height: copyWidth)
         copyButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: copyWidth - Self.headerHeight, right: 0)
@@ -298,10 +297,10 @@ final class CodeBlockAttachment: NSTextAttachment {
             // Read directly from the UITextView so we always copy the latest
             // content, even after updateExistingView replaced the attributed text.
             UIPasteboard.general.string = codeTextView?.text
-            copyButton?.setImage(UIImage(systemName: "checkmark", withConfiguration: iconConfig), for: .normal)
+            copyButton?.setImage(CodyIcon.uiImage(for: "checkmark", pointSize: CodySpacing.mdPlus), for: .normal)
             copyButton?.tintColor = CodyCategoryTint.green.uiColor
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                copyButton?.setImage(UIImage(systemName: "doc.on.doc", withConfiguration: iconConfig), for: .normal)
+                copyButton?.setImage(CodyIcon.uiImage(for: "doc.on.doc", pointSize: CodySpacing.mdPlus), for: .normal)
                 copyButton?.tintColor = CodyUIColors.iconSecondary
             }
         }

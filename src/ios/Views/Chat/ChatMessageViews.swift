@@ -340,8 +340,7 @@ struct ChatMessageRow: View {
                         .scaleEffect(0.6)
                         .frame(width: 12, height: 12)
                 } else if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 10))
+                    CodyIconView(systemName: icon, size: 10)
                 }
                 SearchHighlightText(message.content, key: searchKey())
                     .font(.system(size: 12, weight: .medium))

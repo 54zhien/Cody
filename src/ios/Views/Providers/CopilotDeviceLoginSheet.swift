@@ -227,7 +227,7 @@ struct CopilotDeviceLoginSheet: View {
                 Text(userCode)
                     .font(.system(.title, design: .monospaced).weight(.semibold))
                     .foregroundStyle(CodyColors.textPrimary)
-                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
                     .font(CodyTypography.bodyLarge)
                     .foregroundStyle(copied ? CodyColors.connectionReady : CodyColors.iconSecondary)
                     .accessibilityHidden(true)

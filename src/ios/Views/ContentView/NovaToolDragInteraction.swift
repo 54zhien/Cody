@@ -117,7 +117,7 @@ struct NovaToolDragSource: UIViewRepresentable {
             view.clipsToBounds = true
             if effect == nil { view.backgroundColor = .secondarySystemBackground }
 
-            let image = UIImage(systemName: source.tool.iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24))
+            let image = CodyIcon.uiImage(for: source.tool.iconName, pointSize: 24)
             let glyph = UIImageView(image: image)
             glyph.tintColor = .secondaryLabel
             glyph.contentMode = .center

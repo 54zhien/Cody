@@ -445,7 +445,7 @@ struct ImagePreviewView: View {
                             copyDone = false
                         }
                     } label: {
-                        Image(systemName: copyDone ? "checkmark" : "doc.on.doc")
+                        CodyInlineIcon(copyDone ? "checkmark" : "doc.on.doc")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(copyDone ? .green : ChatColors.primaryText)
                             .frame(width: 44, height: 44)

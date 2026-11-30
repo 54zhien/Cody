@@ -782,8 +782,7 @@ struct InlineVoiceInputView: View {
         Button {
             withAnimation(panelLayoutAnimation) { expanded.toggle() }
         } label: {
-            Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                .font(.system(size: 14, weight: .semibold))
+            CodyIconView(systemName: expanded ? "chevron.down" : "chevron.up", size: 14, fallbackWeight: .semibold)
                 .modifier(ComposerSecondaryControlSurface())
         }
         .accessibilityLabel(expanded

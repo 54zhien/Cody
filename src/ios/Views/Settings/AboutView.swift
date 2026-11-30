@@ -97,15 +97,12 @@ struct AboutView: View {
 
     private var brandingHeader: some View {
         VStack(spacing: CodySpacing.sm) {
-            if let icon = UIImage(named: "AppIcon60x60") ?? UIImage(named: "AppIcon") {
-                let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                Image(uiImage: icon)
-                    .resizable()
-                    .frame(width: 80, height: 80)
-                    .clipShape(shape)
-                    .overlay { shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
-                    .accessibilityHidden(true)
-            }
+            let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+            CodyAppIconPreview()
+                .frame(width: 80, height: 80)
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                .accessibilityHidden(true)
             Text("Cody")
                 .font(CodyTypography.headlineSmall)
                 .foregroundStyle(CodyColors.textPrimary)

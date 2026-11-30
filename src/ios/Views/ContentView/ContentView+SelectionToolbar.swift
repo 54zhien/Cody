@@ -67,8 +67,7 @@ extension ContentView {
                     runForceSyncOnSelection()
                 } label: {
                     VStack(spacing: CodySpacing.xs) {
-                        Image(systemName: forceSyncInFlight ? "arrow.triangle.2.circlepath" : "icloud.and.arrow.up")
-                            .font(.system(size: 20))
+                        CodyIconView(systemName: forceSyncInFlight ? "arrow.triangle.2.circlepath" : "icloud.and.arrow.up", size: 20)
                         .accessibilityHidden(true)
                         Text("Force Sync")
                             .font(CodyTypography.labelSmall)
