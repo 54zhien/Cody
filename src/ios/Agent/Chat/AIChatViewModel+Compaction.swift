@@ -8,6 +8,18 @@ extension AIChatViewModel {
 
     // MARK: - Context Compaction
 
+    /// True until the session's first assistant turn lands.
+    ///
+    /// The first request of a session has nothing to compact, offload or trim:
+    /// capacity estimates can only be judging the fixed prompt and the message
+    /// being sent. Capacity guards read this to let the request through once
+    /// and leave the verdict to the provider. Raw `agentHistory` (not the
+    /// compaction-aware view) so a compacted-away assistant turn still counts
+    /// as a reply having happened.
+    var isFirstRequestOfSession: Bool {
+        !agentHistory.contains { $0.role == .assistant }
+    }
+
     /// Check context usage against the model's policy thresholds.
     /// Resolves the entry via `resolveCurrentEntry()` — the SAME resolution the
     /// send path uses (availability re-routing, cachedSessionModelId fallback,
@@ -52,15 +64,21 @@ extension AIChatViewModel {
             return .ok
         }
         // [T-ctx-fresh-session-overflow] A brand-new conversation has nothing to
-        // compact and no session to "start over": with `history` near zero the
-        // only term past the boundary is the fixed prompt (system prompt + tool
-        // schemas). Answering the FIRST message with "start a new session or
-        // clear the chat" asks the user to do what they already did, and the
-        // composer is then permanently dead for that model. Send once instead
-        // and let the provider's own limit — or `noteContextOverflow` — answer;
-        // that error names the real ceiling, which this estimate cannot.
-        if result == .exhausted, m.history <= 200 {
-            logger.info("[CtxMeter] fresh-session overflow site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) window=\(contextWindow) boundary=\(inputBoundary) - sending once for the provider to decide")
+        // compact and no session to "start over": the only term past the
+        // boundary is the fixed prompt (system prompt + tool schemas) plus the
+        // message being sent. Answering the FIRST message with "context full —
+        // start a new session or clear the chat" asks the user to do what they
+        // already did, and the composer is then permanently dead for that model.
+        //
+        // The old guard only covered `.exhausted` with `history <= 200`; a
+        // model with a small window (or a borrowed calibration) can return
+        // `.needsCompact` on the fixed prompt alone, which opened the compact
+        // prompt instead. Decide structurally instead of by token count: no
+        // assistant turn means there is nothing to compact, offload or trim, so
+        // send once and let the provider's own limit — or `noteContextOverflow`
+        // — answer. That error names the real ceiling; this estimate cannot.
+        if result != .ok, isFirstRequestOfSession {
+            logger.info("[CtxMeter] first-request overflow site=\(site) model=\(entry.model.id) history=\(m.history) fixed=\(m.fixed) window=\(contextWindow) boundary=\(inputBoundary) → \(String(describing: result)) - sending once for the provider to decide")
             return .ok
         }
         // [CtxMeter] decide — every capacity decision with its inputs, so a

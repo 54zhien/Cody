@@ -712,12 +712,13 @@ extension AIChatViewModel {
             // [T-ctx-trim-escalate] The ladder without collapse has little left
             // to give: go to the next level now (collapse-first or a summary)
             // instead of re-planning every few requests just under the line.
-            if inLoopVerdict == .ok, inLoopCompactAvailable, lastTrimPlanEscalates {
+            if inLoopVerdict == .ok, inLoopCompactAvailable, lastTrimPlanEscalates,
+               !isFirstRequestOfSession {
                 logger.info("[ctx-trim] the re-plan recovered too little without collapse - escalating to the compaction branch")
                 inLoopVerdict = .needsCompact
             }
             lastTrimPlanEscalates = false
-            if !inLoopCompactAvailable, trimmedOverHard() {
+            if !inLoopCompactAvailable, !isFirstRequestOfSession, trimmedOverHard() {
                 // Over the hard line by the calibrated size AND the raw
                 // estimate: no ratio can be blamed, nothing is left to try.
                 logger.warning("[ctx-trim] trimmed request still over the hard watermark - stopping (context full)")

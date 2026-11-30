@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct NovaChatGreeting: View {
     let onSelect: (String) -> Void
@@ -15,59 +16,55 @@ struct NovaChatGreeting: View {
     @State private var soul = SoulStore.cachedMetadata
     @State private var isExpanded = false
     @State private var collapsedHeight: CGFloat = 0
+    @State private var cardHeights: [Int: CGFloat] = [:]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// How much of each card behind the front one stays visible in the stack.
+    private let deckPeek: CGFloat = 10
+    private let cardSpacing = CodySpacing.sm
+    private let fallbackCardHeight: CGFloat = 84
 
     var body: some View {
         GeometryReader { geometry in
-            Group {
-                if isExpanded {
-                    ViewThatFits(in: .vertical) {
-                        expandedGreeting
-                            .padding(.top, expandedTopInset(availableHeight: geometry.size.height))
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
-                            expandedGreeting
-                                .padding(.top, expandedTopInset(availableHeight: geometry.size.height))
-                        }
+            ScrollView(.vertical) {
+                VStack(spacing: CodySpacing.md) {
+                    VStack(spacing: CodySpacing.md) {
+                        greeting
+                        deck
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                } else {
-                    ViewThatFits(in: .vertical) {
-                        collapsedGreeting
-                            .fixedSize(horizontal: false, vertical: true)
-                        ScrollView {
-                            collapsedGreeting
-                        }
+                    .background { collapsedHeightReader }
+
+                    if isExpanded {
+                        showLessRow
+                            .transition(.opacity)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
+                .padding(.top, topInset(availableHeight: geometry.size.height))
+                .padding(.bottom, CodySpacing.xl)
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 420)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .onPreferenceChange(CollapsedGreetingHeightKey.self) { height in
-            if height > 0 { collapsedHeight = height }
+            guard !isExpanded, height > 0 else { return }
+            collapsedHeight = height
+        }
+        .onPreferenceChange(StarterCardHeightKey.self) { heights in
+            guard heights != cardHeights else { return }
+            cardHeights = heights
         }
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             soul = SoulStore.cachedMetadata
         }
     }
 
-    private var introduction: some View {
-        VStack(spacing: CodySpacing.xxl) {
-            Group {
-                if soul.icon.isEmpty {
-                    CodyIconView(.sparkles, size: 28)
-                        .foregroundStyle(CodyColors.iconPrimary)
-                } else {
-                    SoulIconView(icon: soul.icon, size: soul.iconIsImage ? 52 : 26, cornerRadius: 26)
-                }
-            }
-            .frame(width: 52, height: 52)
-            .background(Circle().fill(CodyColors.bgElevatedPrimary))
-            .clipShape(Circle())
-            .overlay { Circle().strokeBorder(CodyColors.borderLight, lineWidth: 1) }
-            .accessibilityHidden(true)
+    // MARK: - Header
 
+    private var greeting: some View {
+        VStack(spacing: CodySpacing.md) {
             VStack(spacing: CodySpacing.xs) {
                 Text(AppLocalized("Welcome to Cody 👋"))
                     .font(CodyTypography.headlineSmall)
@@ -87,83 +84,192 @@ struct NovaChatGreeting: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 
-    private var collapsedGreeting: some View {
-        VStack(spacing: CodySpacing.md) {
-            introduction
-            Button {
-                withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-                    isExpanded = true
-                }
-            } label: {
-                ZStack(alignment: .top) {
-                    ForEach(1..<starters.count, id: \.self) { depth in
-                        RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
-                            .fill(CodyColors.bgElevatedPrimary)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
-                                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
-                                    .allowsHitTesting(false)
-                            }
-                            .padding(.horizontal, CGFloat(depth) * CodySpacing.sm)
-                            .padding(.top, CGFloat(depth) * CodySpacing.sm)
-                    }
+    // MARK: - Stacked deck
 
-                    starterCard(starters[0], disclosureSymbol: "chevron.down")
-                }
-                .padding(.bottom, CodySpacing.xxl)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(CodyPressableButtonStyle())
-            .accessibilityLabel(AppLocalized("Show all suggestions"))
-            .accessibilityHint(AppLocalized("Expands to show all conversation starters"))
-        }
-        .padding(.vertical, CodySpacing.md)
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(key: CollapsedGreetingHeightKey.self, value: geometry.size.height)
-            }
-        }
-    }
-
-    private var expandedGreeting: some View {
-        VStack(spacing: CodySpacing.md) {
-            introduction
-
-            VStack(spacing: CodySpacing.sm) {
-                ForEach(starters) { starter in
-                    Button {
-                        select(starter)
-                    } label: {
-                        starterCard(starter)
-                    }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .accessibilityHint(AppLocalized("Fills the message box with this prompt"))
-                }
-            }
-
-            HStack {
-                Spacer()
+    /// One view tree for both states: every card stays mounted, and expansion
+    /// only changes its offset, scale and content opacity. The cards therefore
+    /// slide out of the stack instead of a second list appearing in place.
+    private var deck: some View {
+        ZStack(alignment: .top) {
+            ForEach(Array(starters.enumerated()), id: \.element.id) { index, starter in
                 Button {
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-                        isExpanded = false
+                    if isExpanded {
+                        select(starter)
+                    } else {
+                        setExpanded(true)
                     }
                 } label: {
-                    Label(AppLocalized("Show less"), image: "cody_chevron_up")
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                    starterCard(starter, index: index)
                 }
                 .buttonStyle(CodyPressableButtonStyle())
+                .allowsHitTesting(isExpanded || index == 0)
+                .accessibilityHidden(!isExpanded && index != 0)
+                .accessibilityLabel(accessibilityLabel(for: starter, index: index))
+                .accessibilityHint(isExpanded
+                    ? AppLocalized("Fills the message box with this prompt")
+                    : AppLocalized("Expands to show all conversation starters"))
+                .background { cardHeightReader(index: index) }
+                .offset(y: cardOffset(index))
+                .scaleEffect(cardScale(index), anchor: .top)
+                .zIndex(Double(starters.count - index))
             }
-            .padding(.top, CodySpacing.xxs)
         }
-        .padding(.vertical, CodySpacing.md)
+        .frame(height: deckHeight, alignment: .top)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard !isExpanded else { return }
+            setExpanded(true)
+        }
     }
 
-    private func expandedTopInset(availableHeight: CGFloat) -> CGFloat {
+    private func starterCard(_ starter: NovaChatStarter, index: Int) -> some View {
+        HStack(spacing: CodySpacing.md) {
+            CodyIconView(systemName: starter.symbol, size: 21, fallbackWeight: .medium)
+                .foregroundStyle(CodyColors.iconSecondary)
+                .frame(width: CodySpacing.s48, height: CodySpacing.s48)
+                .background {
+                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+                        .fill(CodyColors.bgPrimary)
+                }
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                Text(starter.title)
+                    .font(CodyTypography.labelLarge)
+                    .foregroundStyle(CodyColors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(starter.subtitle)
+                    .font(CodyTypography.bodySmall)
+                    .foregroundStyle(CodyColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: CodySpacing.sm)
+
+            if index == 0 && !isExpanded {
+                CodyIconView(.chevronDown, size: 13)
+                    .foregroundStyle(CodyColors.iconSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        // Hiding the content (not the card) keeps every card's height stable
+        // while it is still a bare surface in the stack.
+        .opacity(isExpanded || index == 0 ? 1 : 0)
+        .padding(CodySpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                .fill(CodyColors.bgElevatedPrimary)
+                .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.22 : 0.07),
+                        radius: 10, y: 4)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
+                .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                .allowsHitTesting(false)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous))
+    }
+
+    private var showLessRow: some View {
+        HStack {
+            Spacer()
+            Button {
+                setExpanded(false)
+            } label: {
+                HStack(spacing: CodySpacing.xs) {
+                    CodyIconView(.chevronUp, size: 11)
+                    Text(AppLocalized("Show less"))
+                        .font(CodyTypography.labelSmall)
+                }
+                .foregroundStyle(CodyColors.textSecondary)
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+        }
+        .padding(.top, CodySpacing.xxs)
+    }
+
+    // MARK: - Deck geometry
+
+    private var deckHeight: CGFloat {
+        guard !starters.isEmpty else { return 0 }
+        if isExpanded {
+            let total = starters.indices.reduce(CGFloat.zero) { $0 + cardHeight($1) }
+            return total + cardSpacing * CGFloat(starters.count - 1)
+        }
+        return cardHeight(0) + deckPeek * CGFloat(starters.count - 1)
+    }
+
+    private func cardOffset(_ index: Int) -> CGFloat {
+        guard isExpanded else { return CGFloat(index) * deckPeek }
+        return starters.indices.prefix(index).reduce(CGFloat.zero) { partial, i in
+            partial + cardHeight(i) + cardSpacing
+        }
+    }
+
+    private func cardScale(_ index: Int) -> CGFloat {
+        guard !isExpanded else { return 1 }
+        return max(0.94, 1 - CGFloat(index) * 0.02)
+    }
+
+    private func cardHeight(_ index: Int) -> CGFloat {
+        max(cardHeights[index] ?? fallbackCardHeight, 1)
+    }
+
+    private func topInset(availableHeight: CGFloat) -> CGFloat {
         guard collapsedHeight > 0 else { return 0 }
         return max((availableHeight - collapsedHeight) / 2, 0)
+    }
+
+    private func accessibilityLabel(for starter: NovaChatStarter, index: Int) -> Text {
+        if isExpanded { return Text(starter.title) }
+        return index == 0 ? Text(AppLocalized("Show all suggestions")) : Text(starter.title)
+    }
+
+    private var collapsedHeightReader: some View {
+        GeometryReader { geometry in
+            Color.clear.preference(
+                key: CollapsedGreetingHeightKey.self,
+                value: isExpanded ? 0 : geometry.size.height
+            )
+        }
+    }
+
+    private func cardHeightReader(index: Int) -> some View {
+        GeometryReader { geometry in
+            Color.clear.preference(
+                key: StarterCardHeightKey.self,
+                value: [index: geometry.size.height]
+            )
+        }
+    }
+
+    // MARK: - State
+
+    private var expansionAnimation: Animation {
+        reduceMotion
+            ? .easeOut(duration: 0.16)
+            : .spring(response: 0.42, dampingFraction: 0.86)
+    }
+
+    private func setExpanded(_ expanded: Bool) {
+        guard expanded != isExpanded else { return }
+        if expanded {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        }
+        withAnimation(expansionAnimation) {
+            isExpanded = expanded
+        }
+    }
+
+    private func select(_ starter: NovaChatStarter) {
+        withAnimation(expansionAnimation) {
+            isExpanded = false
+        }
+        onSelect(starter.prompt)
     }
 
     private var starters: [NovaChatStarter] {
@@ -199,58 +305,6 @@ struct NovaChatGreeting: View {
         ]
     }
 
-    private func select(_ starter: NovaChatStarter) {
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.88)) {
-            isExpanded = false
-        }
-        onSelect(starter.prompt)
-    }
-
-    private func starterCard(_ starter: NovaChatStarter, disclosureSymbol: String? = nil) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            CodyIconView(systemName: starter.symbol, size: 21, fallbackWeight: .medium)
-                .foregroundStyle(CodyColors.iconSecondary)
-                .frame(width: CodySpacing.s48, height: CodySpacing.s48)
-                .background {
-                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                        .fill(CodyColors.bgPrimary)
-                }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                Text(starter.title)
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(starter.subtitle)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: CodySpacing.sm)
-
-            if let disclosureSymbol {
-                Image(systemName: disclosureSymbol)
-                    .font(CodyTypography.labelSmall.weight(.semibold))
-                    .foregroundStyle(CodyColors.iconSecondary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(CodySpacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
-                .fill(CodyColors.bgElevatedPrimary)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous)
-                .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
-                .allowsHitTesting(false)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: CodyRadius.section, style: .continuous))
-    }
-
     private struct NovaChatStarter: Identifiable {
         let id: String
         let title: String
@@ -264,6 +318,14 @@ struct NovaChatGreeting: View {
 
         static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
             value = max(value, nextValue())
+        }
+    }
+
+    private struct StarterCardHeightKey: PreferenceKey {
+        static var defaultValue: [Int: CGFloat] = [:]
+
+        static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+            value.merge(nextValue()) { _, new in new }
         }
     }
 }
