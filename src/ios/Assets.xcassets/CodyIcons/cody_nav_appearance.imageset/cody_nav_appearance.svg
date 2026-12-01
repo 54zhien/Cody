@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M3.25 11.85c0-4.35 3.92-7.45 9.3-7.45 4.77 0 8.3 2.84 8.3 6.48 0 1.49-.9 2.52-2.38 2.62l-2.12.1c-1.29.07-2.18.75-2.18 1.7 0 .81.7 1.28.7 2.08 0 1.35-1.24 2.22-3.18 2.22-4.68 0-8.44-3.14-8.44-7.75Z"/>
-  <circle cx="7.9" cy="12.1" r="1.25" fill="#0D0D0D" stroke="none"/>
-  <circle cx="11.65" cy="8.65" r="1.2" fill="#0D0D0D" stroke="none"/>
-  <circle cx="16.3" cy="9.4" r="1.15" fill="#0D0D0D" stroke="none"/>
+  <g transform="translate(-1.4085 -1.3529) scale(1.1127)">
+    <path d="M3.25 11.85c0-4.35 3.92-7.45 9.3-7.45 4.77 0 8.3 2.84 8.3 6.48 0 1.49-.9 2.52-2.38 2.62l-2.12.1c-1.29.07-2.18.75-2.18 1.7 0 .81.7 1.28.7 2.08 0 1.35-1.24 2.22-3.18 2.22-4.68 0-8.44-3.14-8.44-7.75Z"/>
+    <circle cx="7.9" cy="12.1" r="1.25" fill="#0D0D0D" stroke="none"/>
+    <circle cx="11.65" cy="8.65" r="1.2" fill="#0D0D0D" stroke="none"/>
+    <circle cx="16.3" cy="9.4" r="1.15" fill="#0D0D0D" stroke="none"/>
+  </g>
 </svg>
