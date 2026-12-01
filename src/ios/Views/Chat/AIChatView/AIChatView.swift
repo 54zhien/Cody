@@ -985,9 +985,7 @@ struct AIChatView: View {
             // stop. The Settings chrome inside draws its own cards, so the
             // panel's material is left to the system — a custom canvas
             // background made it read as an edge-attached sheet.
-            .presentationDetents([.fraction(0.68)])
-            .presentationContentInteraction(.scrolls)
-            .presentationDragIndicator(.hidden)
+            .modifier(ComposerModelSheetPresentationModifier())
         }
         .sheet(isPresented: $showTokenUsage) {
             TokenUsageSheet(vm: cached.vm)

@@ -492,6 +492,29 @@ struct ComposerZoomDestinationModifier: ViewModifier {
 }
 
 
+/// Presentation policy for the long-press model sheet.
+///
+/// A single partial detent is what makes iOS 26 draw the sheet as an inset
+/// Liquid Glass card; leaving `.large` out means there is no full-height stop
+/// to expand into. `.scrolls` (16.4+) keeps a drag on the picker scrolling the
+/// list instead of resizing the sheet. The app still deploys to iOS 16, hence
+/// the availability split.
+struct ComposerModelSheetPresentationModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content
+                .presentationDetents([.fraction(0.68)])
+                .presentationContentInteraction(.scrolls)
+                .presentationDragIndicator(.hidden)
+        } else {
+            content
+                .presentationDetents([.fraction(0.68)])
+                .presentationDragIndicator(.hidden)
+        }
+    }
+}
+
 /// Standard iOS 26 interactive Liquid Glass capsule surface for the chat header title capsule,
 /// with clean translucent fallback on iOS 16–25 and Reduce Transparency.
 private struct NovaModelPillSurface: ViewModifier {
