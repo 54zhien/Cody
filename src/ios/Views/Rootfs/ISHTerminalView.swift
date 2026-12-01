@@ -253,16 +253,35 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
         // accumulated by the time it runs — typically the entire burst.
         let pendingLock = NSLock()
         var pendingData = Data()
+        // [T-terminal-pending-bound] A guest that floods stdout faster than the
+        // main queue drains (yes to /dev/zero, cat of a large binary) grew this
+        // buffer without limit — 4 MiB is far above a normal burst (a whole
+        // `ls -R` coalesces to a few hundred KB) while keeping the wait bounded.
+        // On overflow the OLDEST bytes are dropped: the terminal is a rolling
+        // view, so losing the start of a flood is preferable to unbounded memory
+        // or to discarding the newest output the user is waiting for.
+        let maxPendingBytes = 4 << 20
         ISHKernel.shared.outputCallback = { (data: Data) in
             pendingLock.lock()
             let wasEmpty = pendingData.isEmpty
-            pendingData.append(data)
+            if pendingData.count + data.count > maxPendingBytes {
+                let overflow = pendingData.count + data.count - maxPendingBytes
+                if overflow >= pendingData.count {
+                    pendingData.removeAll(keepingCapacity: true)
+                    pendingData.append(contentsOf: data.suffix(maxPendingBytes))
+                } else {
+                    pendingData.removeFirst(overflow)
+                    pendingData.append(data)
+                }
+            } else {
+                pendingData.append(data)
+            }
             pendingLock.unlock()
             guard wasEmpty else { return }
             DispatchQueue.main.async {
                 pendingLock.lock()
                 let drained = pendingData
-                pendingData.removeAll(keepingCapacity: true)
+                pendingData = Data()
                 pendingLock.unlock()
                 guard !drained.isEmpty else { return }
                 emulator.feed(drained)

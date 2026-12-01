@@ -1051,7 +1051,17 @@ static int ish_tty_write(struct tty *tty, const void *buf, size_t len, bool bloc
     if (len == 0) return 0;
 
     NSData *data = [NSData dataWithBytes:buf length:len];
-    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    // [T-terminal-utf8-nil] Guest output is arbitrary bytes (`cat` of a binary,
+    // a partial multi-byte rune at a chunk boundary), and -initWithData: with
+    // UTF-8 returns nil for it. That nil then reached
+    // -handleCommandOutputInternal: → -appendString: and raised
+    // NSInvalidArgumentException on the main queue. Fall back to a lossy
+    // Latin-1 decode (never nil) so prompt matching still sees the ASCII
+    // bytes; the raw `data` below is unaffected and remains the terminal's
+    // source of truth.
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
+        ?: [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding]
+        ?: @"";
 
     dispatch_async(dispatch_get_main_queue(), ^{
         // If we're waiting for command completion, buffer the output

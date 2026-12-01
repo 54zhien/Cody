@@ -587,7 +587,7 @@ extension CollectionViewMessageListV3.Coordinator {
                 // height known now is outgrown by the next chunk, and precalc is
                 // only rewritten when a snapshot applies.
                 let growingIds = Self.liveAssistantMessageIds(messages: messages, isProcessing: vm.isProcessing)
-                layout.turnSpacingAfterIndices.removeAll(keepingCapacity: true)
+                layout.resetTurnSpacingAfterIndices()
                 for (i, item) in newItems.enumerated() {
                     // [T-ios-scroll-decel-height-drift] Register the stable
                     // content key for this index so a later self-size writes the
@@ -635,7 +635,7 @@ extension CollectionViewMessageListV3.Coordinator {
                                messages[nextIndex].role == .user,
                                messages[nextIndex].agentCallback == nil,
                                !messages[nextIndex].isQueued {
-                                layout.turnSpacingAfterIndices.insert(i)
+                                layout.insertTurnSpacingAfter(i)
                             }
                         }
                     }

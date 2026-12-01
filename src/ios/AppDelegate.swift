@@ -102,6 +102,40 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         config.delegateClass = SceneDelegate.self
         return config
     }
+
+    /// [T-app-will-terminate-misplaced] UIKit delivers `applicationWillTerminate`
+    /// ONLY to the UIApplicationDelegate — never to a UIWindowSceneDelegate. This
+    /// method used to live on `SceneDelegate`, where it was dead code, so a clean
+    /// foreground exit never removed the launch marker or retracted the background
+    /// location session / Live Activity.
+    ///
+    /// It stays here rather than as a `willTerminateNotification` observer because
+    /// the delegate callback carries the same main-thread guarantee UIKit gives
+    /// `UIApplicationDelegate` methods (this class is `@MainActor` through that
+    /// conformance), needs no object lifetime management, and keeps the call site
+    /// next to `configurationForConnecting`.
+    ///
+    /// Not a substitute for the launch-marker fallback: iOS does NOT call this when
+    /// the user swipes a suspended app out of the app switcher (or on a force-kill),
+    /// so `CrashReporter`'s marker / heartbeat and the cold-start
+    /// `retractOrphanedLocationSession` paths remain the backstop for those exits.
+    func applicationWillTerminate(_ application: UIApplication) {
+        Self.performTerminationCleanup()
+    }
+
+    /// [T-app-will-terminate-misplaced] The one clean-exit cleanup sequence, kept
+    /// separate from the delegate method so a test can pin both calls without a
+    /// live UIApplication. Runs on the main thread: UIKit's termination callback
+    /// is main-thread, and `AppDelegate` is main-actor-isolated by its
+    /// `UIApplicationDelegate` conformance.
+    @MainActor
+    static func performTerminationCleanup() {
+        CrashReporter.shared.onWillTerminate()
+        // [T-ios-bgactivitysession-leak] Retract the background location session
+        // + Live Activity on a clean exit so the system location indicator
+        // doesn't stay pinned to the Dynamic Island after the app is gone.
+        BackgroundKeepAliveManager.shared.prepareForTermination()
+    }
 }
 
 /// Receives Home Screen Quick Action events in a scene-based SwiftUI
@@ -197,16 +231,6 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
                     DeepLinkRouter.handle(url: url, shareCoordinator: coordinator)
                 }
             }
-        }
-    }
-
-    func applicationWillTerminate(_ application: UIApplication) {
-        CrashReporter.shared.onWillTerminate()
-        // [T-ios-bgactivitysession-leak] Retract the background location session
-        // + Live Activity on a clean exit so the system location indicator
-        // doesn't stay pinned to the Dynamic Island after the app is gone.
-        MainActor.assumeIsolated {
-            BackgroundKeepAliveManager.shared.prepareForTermination()
         }
     }
 }
