@@ -900,7 +900,7 @@ struct AIChatView: View {
             CodyShareSheet(url: fileURL)
         }
         .sheet(item: $safariURL) { url in
-            CodyLinkPreviewView(url: url, browserPool: vm.browserTabPool, onExpand: { _ in
+            CodyLinkPreviewView(url: url, browserPool: vm.browserTabPool, sessionId: vm.sessionId, onExpand: { _ in
                 fullBrowserIsLocal = false
                 let targetURL = url
                 safariURL = nil
@@ -940,7 +940,7 @@ struct AIChatView: View {
             CodyOpenURLBroker.shared.consume()
         }
         .sheet(item: $previewHTMLFile) { fileURL in
-            CodyHTMLPreviewView(fileURL: fileURL, onExpand: { _ in
+            CodyHTMLPreviewView(fileURL: fileURL, sessionId: vm.sessionId, onExpand: { _ in
                 fullBrowserIsLocal = true
                 let targetURL = fileURL
                 previewHTMLFile = nil
@@ -951,7 +951,7 @@ struct AIChatView: View {
         }
         .fullScreenCover(item: $fullBrowserURL) { url in
             let wasLocal = fullBrowserIsLocal
-            CodySafariView(url: url, localFile: wasLocal, onCollapse: {
+            CodySafariView(url: url, localFile: wasLocal, sessionId: vm.sessionId, onCollapse: {
                 fullBrowserURL = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                     if wasLocal {

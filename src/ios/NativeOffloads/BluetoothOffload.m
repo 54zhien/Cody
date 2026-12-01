@@ -1100,7 +1100,7 @@ static int bluetooth_handler(int argc, char **argv,
 }
 
 void bluetooth_offload_register(void) {
-    int err = native_offload_add_handler("apple-bluetooth", bluetooth_handler);
+    int err = noff_add_gated_handler("apple-bluetooth", bluetooth_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-bluetooth");
         NSLog(@"NativeOffloads: apple-bluetooth handler registered");

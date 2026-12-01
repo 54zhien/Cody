@@ -6,12 +6,15 @@
 //
 
 #import "NativeOffloadUtils.h"
+#import "Cody-Swift.h"   // OffloadDispatchGate (T-offload-dispatch-gate)
+#include "kernel/native_offload.h"
 #include "kernel/fs.h"
 #include "kernel/task.h"
 #include "fs/fd.h"
 #include "fs/path.h"
 #include <unistd.h>
 #include <sys/select.h>
+#include <string.h>
 
 // ── Error code constants ──
 NSString *const NOFF_ERR_AUTHORIZATION_DENIED       = @"authorization_denied";
@@ -390,4 +393,144 @@ uint64_t noff_current_fs_context(void) {
     // the task that exec'd the offloaded binary.
     if (current == NULL || current->group == NULL) return 0;
     return current->group->fs_context;
+}
+
+// ── Dispatch-time permission gate ──  [T-offload-dispatch-gate]
+//
+// Every offload used to be dispatched unconditionally. The Swift tool layer
+// checked the FIRST TOKEN of the shell command, but ISHExecutionCoordinator
+// runs commands as a `/bin/sh` script, so `sh -c '…'`, `env …`, scripts,
+// `;`/`&&` chains, `exec` and absolute paths reached the handler without ever
+// matching it. Here the check runs on the guest thread the kernel dispatches
+// on, keyed by the same basename `offload_find` uses.
+//
+// `native_offload_add_handler` takes no user-data pointer, so each name gets
+// the shared trampoline and the trampoline looks the real handler up by
+// argv[0]'s basename. Registration happens during kernel init, before any
+// guest command can run; the lock only protects later lookups.
+
+typedef int (*noff_gated_handler_fn)(int argc, char **argv,
+                                     int stdin_fd, int stdout_fd, int stderr_fd);
+
+#define NOFF_GATED_HANDLER_CAP 96
+
+static struct {
+    char *name;
+    noff_gated_handler_fn handler;
+} g_gated_handlers[NOFF_GATED_HANDLER_CAP];
+static size_t g_gated_handler_count = 0;
+static NSLock *g_gated_lock = nil;
+static dispatch_once_t g_gated_lock_once;
+
+static NSLock *noff_gated_lock(void) {
+    dispatch_once(&g_gated_lock_once, ^{
+        g_gated_lock = [[NSLock alloc] init];
+    });
+    return g_gated_lock;
+}
+
+/// The registered name from an invoked guest path, or NULL.
+static const char *noff_gated_basename(const char *invoked) {
+    if (invoked == NULL || invoked[0] == '\0') return NULL;
+    const char *slash = strrchr(invoked, '/');
+    return slash ? slash + 1 : invoked;
+}
+
+static noff_gated_handler_fn noff_gated_handler_for(const char *basename) {
+    if (basename == NULL) return NULL;
+    NSLock *lock = noff_gated_lock();
+    [lock lock];
+    noff_gated_handler_fn found = NULL;
+    for (size_t i = 0; i < g_gated_handler_count; i++) {
+        if (strcmp(g_gated_handlers[i].name, basename) == 0) {
+            found = g_gated_handlers[i].handler;
+            break;
+        }
+    }
+    [lock unlock];
+    return found;
+}
+
+static int noff_gated_trampoline(int argc, char **argv,
+                                 int stdin_fd, int stdout_fd, int stderr_fd) {
+    const char *invoked = (argc > 0 && argv != NULL && argv[0] != NULL) ? argv[0] : "";
+    const char *basename = noff_gated_basename(invoked);
+    noff_gated_handler_fn handler = noff_gated_handler_for(basename);
+    if (handler == NULL) {
+        // Fail closed: if the invoked name cannot be tied to a registration we
+        // must not run an arbitrary handler.
+        const char *msg = "offload dispatch blocked: unrecognized command\n";
+        if (stderr_fd >= 0) {
+            ssize_t ignored = write(stderr_fd, msg, strlen(msg));
+            (void)ignored;
+        }
+        return NOFF_EXIT_ERROR;
+    }
+
+    char denial[1024] = {0};
+    if (!noff_offload_permission_allowed(basename, denial, sizeof(denial))) {
+        NSString *text = denial[0] ? [NSString stringWithUTF8String:denial]
+                                   : @"Permission denied";
+        NSDictionary *err = noff_json_error([NSString stringWithUTF8String:basename],
+                                            @"",
+                                            NOFF_ERR_AUTHORIZATION_DENIED,
+                                            text);
+        noff_emit_json(stdout_fd, err, NO, NO);
+        if (stderr_fd >= 0) {
+            NSString *line = [text stringByAppendingString:@"\n"];
+            ssize_t ignored = write(stderr_fd, line.UTF8String, strlen(line.UTF8String));
+            (void)ignored;
+        }
+        return NOFF_EXIT_AUTH_DENIED;
+    }
+
+    return handler(argc, argv, stdin_fd, stdout_fd, stderr_fd);
+}
+
+int noff_add_gated_handler(const char *name,
+                           int (*handler)(int, char **, int, int, int)) {
+    if (name == NULL || handler == NULL || name[0] == '\0') return -1;
+
+    NSLock *lock = noff_gated_lock();
+    [lock lock];
+    if (g_gated_handler_count >= NOFF_GATED_HANDLER_CAP) {
+        [lock unlock];
+        NSLog(@"NativeOffloads: gated handler table full, refusing '%s'", name);
+        return -2;
+    }
+    for (size_t i = 0; i < g_gated_handler_count; i++) {
+        if (strcmp(g_gated_handlers[i].name, name) == 0) {
+            [lock unlock];
+            NSLog(@"NativeOffloads: duplicate gated handler '%s'", name);
+            return -3;
+        }
+    }
+    g_gated_handlers[g_gated_handler_count].name = strdup(name);
+    g_gated_handlers[g_gated_handler_count].handler = handler;
+    g_gated_handler_count += 1;
+    [lock unlock];
+
+    // Register the trampoline only after the table entry is visible.
+    return native_offload_add_handler(name, noff_gated_trampoline);
+}
+
+BOOL noff_offload_permission_allowed(const char *command,
+                                     char *message, size_t messageLen) {
+    if (command == NULL || command[0] == '\0') return NO;
+    if (message != NULL && messageLen > 0) message[0] = '\0';
+
+    NSString *name = [NSString stringWithUTF8String:command];
+    // MUST run on the handler's guest thread so fs_context identifies the
+    // issuing chat.
+    NSDictionary *decision = [OffloadDispatchGate evaluateWithCommand:name
+                                                           fsContext:noff_current_fs_context()];
+    BOOL allowed = [decision[@"allowed"] boolValue];
+    if (!allowed && message != NULL && messageLen > 0) {
+        id text = decision[@"message"];
+        NSString *denial = [text isKindOfClass:[NSString class]]
+            ? (NSString *)text
+            : @"Permission denied";
+        snprintf(message, messageLen, "%s", denial.UTF8String ?: "");
+    }
+    return allowed;
 }

@@ -92,6 +92,12 @@ struct CodyVideoPlayerView: View {
         .fullScreenCover(isPresented: $showPlayer) {
             CodyVideoFullscreenPlayer(fileURL: fileURL)
         }
+        // [T-applock-cover-bypass] Child presentation of the chat page: the
+        // lock's dismiss-all must close it, or the fullscreen player would sit
+        // above the lock screen with live controls.
+        .modifier(DismissImmersiveCoversListener {
+            if showPlayer { showPlayer = false }
+        })
     }
 
     private var placeholder: some View {

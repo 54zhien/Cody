@@ -58,7 +58,9 @@ final class AntigravityOAuthManager: NSObject, ObservableObject {
     // MARK: - Public API (per-instance)
 
     func isAuthenticated(instanceId: String) -> Bool {
-        ProviderKeychainHelper.loadOAuthToken(instanceId: instanceId, as: AntigravityTokenStorage.self)?.accessToken != nil
+        ProviderKeychainHelper.loadOAuthToken(
+            instanceId: instanceId, as: AntigravityTokenStorage.self, caller: "antigravity.isAuthenticated"
+        )?.isUsable == true
     }
 
     func maskedToken(instanceId: String) -> String? {
@@ -498,6 +500,29 @@ struct AntigravityTokenStorage: Codable {
     var isExpired: Bool {
         guard let expire = expireDate else { return false }
         return expire < Date()
+    }
+
+    /// [T-antigravity-credential-routing] The single definition of "this
+    /// credential can be used right now": present, non-empty, and either not
+    /// expired or refreshable. `ProviderInstance.computeHasAnyCredential` and
+    /// `AntigravityOAuthManager.isAuthenticated` both ask this — before, the
+    /// routing probe answered `false` unconditionally for `.antigravity`, so a
+    /// signed-in instance was filtered out of groups, the default group and
+    /// sub-task resolution by `hasAnyCredential`.
+    static func isUsable(accessToken: String?,
+                         refreshToken: String?,
+                         expireDate: Date?,
+                         now: Date = Date()) -> Bool {
+        guard let token = accessToken, !token.isEmpty else { return false }
+        guard let expireDate else { return true } // no expiry recorded → usable
+        if expireDate > now { return true }
+        return refreshToken?.isEmpty == false
+    }
+
+    var isUsable: Bool {
+        Self.isUsable(accessToken: accessToken,
+                      refreshToken: refreshToken,
+                      expireDate: expireDate)
     }
 }
 

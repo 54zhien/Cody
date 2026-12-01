@@ -202,7 +202,7 @@ static int scheduled_handler(int argc, char **argv, int stdin_fd, int stdout_fd,
 }
 
 void scheduled_offload_register(void) {
-    int err = native_offload_add_handler("cody-scheduled", scheduled_handler);
+    int err = noff_add_gated_handler("cody-scheduled", scheduled_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-scheduled");
         NSLog(@"NativeOffloads: cody-scheduled handler registered");

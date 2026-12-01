@@ -494,7 +494,7 @@ static int speech_handler(int argc, char **argv,
 }
 
 void speech_offload_register(void) {
-    int err = native_offload_add_handler("apple-speech", speech_handler);
+    int err = noff_add_gated_handler("apple-speech", speech_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-speech");
         NSLog(@"NativeOffloads: apple-speech handler registered");

@@ -29,6 +29,12 @@ final class WebViewHolder: NSObject, ObservableObject {
 
     private var observations: [NSKeyValueObservation] = []
 
+    /// [T-ios-codyurl-cross-session-isolation] Keep the per-view `cody://`
+    /// handler alive with the configuration that registered it. The handler is
+    /// bound to `sessionId` — it has no frontmost-session or all-sessions
+    /// fallback, so this page can only read its own session's files.
+    private let codySchemeHandler: CodyURLSchemeHandler
+
     /// Pending navigation request — deferred until `startIfNeeded()` is
     /// called by the hosting SwiftUI view in `.onAppear`. See the comment
     /// inside `startIfNeeded()` for why we can't load at init-time.
@@ -37,7 +43,7 @@ final class WebViewHolder: NSObject, ObservableObject {
     private var didStart: Bool = false
     private var windowWaitRetries: Int = 0
 
-    init(url: URL, localFile: Bool) {
+    init(url: URL, localFile: Bool, sessionId: String? = nil) {
         let config = WKWebViewConfiguration()
         // Match BrowserUseManager verbatim: shared process pool, default
         // data store, JS on, fullscreen enabled. This keeps the in-chat
@@ -47,7 +53,9 @@ final class WebViewHolder: NSObject, ObservableObject {
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.preferences.isElementFullscreenEnabled = true
-        config.setURLSchemeHandler(BrowserUseManager.sharedCodySchemeHandler, forURLScheme: "cody")
+        let handler = CodyURLSchemeHandler(sessionId: sessionId)
+        self.codySchemeHandler = handler
+        config.setURLSchemeHandler(handler, forURLScheme: "cody")
 
         // Bridge JS window.print() to the native print dialog, matching
         // BrowserUseManager so cody:// HTML opened from chat (which routes
@@ -63,7 +71,12 @@ final class WebViewHolder: NSObject, ObservableObject {
             // this one was not, which is the whole hazard (same object, same risk, one
             // line apart). Same treatment for both: keep the behaviour, survive removal.
             SafeKVCSetTrue.apply(prefs, key: "allowFileAccessFromFileURLs")
-            SafeKVCSetTrue.apply(prefs, key: "allowUniversalAccessFromFileURLs")
+            // [T-ios-codyurl-cross-session-isolation] The universal-access
+            // preference is deliberately NOT set: it lets a file:// page issue
+            // cross-origin requests to ANY file URL, which turned a local HTML
+            // preview into a reader for the whole container. Same-directory
+            // relative resources still load because `loadFileRequest` is scoped
+            // with `allowingReadAccessTo:` the file's directory.
         }
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -704,8 +717,8 @@ struct CodySafariView: View {
 
     @State private var showShareSheet: Bool = false
 
-    init(url: URL, localFile: Bool, onCollapse: (() -> Void)? = nil) {
-        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: localFile))
+    init(url: URL, localFile: Bool, sessionId: String? = nil, onCollapse: (() -> Void)? = nil) {
+        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: localFile, sessionId: sessionId))
         self.shareURL = url
         self.isLocalFile = localFile
         self.onCollapse = onCollapse
@@ -847,11 +860,11 @@ struct CodyLinkPreviewView: View {
     @State private var showShareSheet = false
     @State private var desktopMode: Bool = false
 
-    init(url: URL, browserPool: BrowserTabPool?, onExpand: ((WebViewHolder) -> Void)? = nil) {
+    init(url: URL, browserPool: BrowserTabPool?, sessionId: String? = nil, onExpand: ((WebViewHolder) -> Void)? = nil) {
         self.url = url
         self.browserPool = browserPool
         self.onExpand = onExpand
-        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: false))
+        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: false, sessionId: sessionId))
     }
 
     var body: some View {

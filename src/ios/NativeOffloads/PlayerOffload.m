@@ -316,7 +316,7 @@ static int player_handler(int argc, char **argv,
 // ── Registration ──
 
 void player_offload_register(void) {
-    int err = native_offload_add_handler("apple-player", player_handler);
+    int err = noff_add_gated_handler("apple-player", player_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-player");
         NSLog(@"NativeOffloads: apple-player handler registered");

@@ -2341,7 +2341,7 @@ static int calendar_handler(int argc, char **argv,
 }
 
 void calendar_offload_register(void) {
-    int err = native_offload_add_handler("apple-calendar", calendar_handler);
+    int err = noff_add_gated_handler("apple-calendar", calendar_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-calendar");
         NSLog(@"NativeOffloads: apple-calendar handler registered");

@@ -787,7 +787,7 @@ static int vision_handler(int argc, char **argv,
 }
 
 void vision_offload_register(void) {
-    int err = native_offload_add_handler("apple-vision", vision_handler);
+    int err = noff_add_gated_handler("apple-vision", vision_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-vision");
         NSLog(@"NativeOffloads: apple-vision handler registered");

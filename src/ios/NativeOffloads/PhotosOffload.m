@@ -1377,7 +1377,7 @@ static int photos_handler(int argc, char **argv,
 }
 
 void photos_offload_register(void) {
-    int err = native_offload_add_handler("apple-photos", photos_handler);
+    int err = noff_add_gated_handler("apple-photos", photos_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-photos");
         NSLog(@"NativeOffloads: apple-photos handler registered");

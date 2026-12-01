@@ -452,7 +452,7 @@ static int sessions_handler(int argc, char **argv,
 // ── Registration ──
 
 void sessions_offload_register(void) {
-    int err = native_offload_add_handler("cody-sessions-cli", sessions_handler);
+    int err = noff_add_gated_handler("cody-sessions-cli", sessions_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-sessions-cli");
         NSLog(@"NativeOffloads: cody-sessions-cli handler registered");

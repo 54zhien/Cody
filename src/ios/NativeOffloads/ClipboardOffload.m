@@ -311,7 +311,7 @@ static int clipboard_handler(int argc, char **argv,
 }
 
 void clipboard_offload_register(void) {
-    int err = native_offload_add_handler("apple-clipboard", clipboard_handler);
+    int err = noff_add_gated_handler("apple-clipboard", clipboard_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-clipboard");
         NSLog(@"NativeOffloads: apple-clipboard handler registered");

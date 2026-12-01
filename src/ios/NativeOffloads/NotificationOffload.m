@@ -489,7 +489,7 @@ static int notification_handler(int argc, char **argv,
 }
 
 void notification_offload_register(void) {
-    int err = native_offload_add_handler("apple-notification", notification_handler);
+    int err = noff_add_gated_handler("apple-notification", notification_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-notification");
         NSLog(@"NativeOffloads: apple-notification handler registered");

@@ -18,6 +18,10 @@ struct FaceIDProtectionSettingsView: View {
     @AppStorage(SessionLockDefaultsKey.idleSeconds) private var idleSeconds: Int = 300
     @AppStorage(SessionLockDefaultsKey.appLockEnabled) private var appLockEnabled: Bool = false
     @AppStorage(SessionLockDefaultsKey.appLockIdleSeconds) private var appLockIdleSeconds: Int = -1
+    /// [T-applock-cover-bypass] Set while this view itself rewrites the toggle
+    /// (optimistic revert / rollback) so the onChange handler does not treat
+    /// its own write as a new user gesture and prompt again.
+    @State private var adjustingAppLockToggle = false
 
     var body: some View {
         CodySettingsScrollPage {
@@ -33,18 +37,39 @@ struct FaceIDProtectionSettingsView: View {
                 }
                 .tint(.green)
                 .onChange(of: appLockEnabled) { newValue in
-                    guard newValue else {
-                        store.appLockEnabled = false
-                        return
+                    guard !adjustingAppLockToggle else { return }
+                    // [T-applock-cover-bypass] Turning the lock ON and OFF both
+                    // require a successful biometric check. Disabling used to
+                    // write the preference straight through, so anyone holding
+                    // an unlocked-but-now-locked phone could simply switch the
+                    // lock off without authenticating.
+                    if !newValue {
+                        // @AppStorage already persisted `false`; put it back
+                        // while the prompt is up so a cancel leaves the lock
+                        // enabled and the switch shows the truth.
+                        setAppLockToggle(true)
                     }
                     Task { @MainActor in
-                        let reason = AppLocalized("Enable \(BiometricAuth.biometryDisplayName) app lock")
+                        let reason = newValue
+                            ? AppLocalized("Enable \(BiometricAuth.biometryDisplayName) app lock")
+                            : AppLocalized("Turn off \(BiometricAuth.biometryDisplayName) app lock")
                         let ok = await BiometricAuth.authenticate(reason: reason)
-                        if ok {
+                        guard ok else {
+                            // Enabling failed/cancelled — reflect it. The
+                            // disable path already reverted optimistically.
+                            if newValue { setAppLockToggle(false) }
+                            return
+                        }
+                        if newValue {
                             store.appLockEnabled = true
                             store.noteAppUnlock()
                         } else {
+                            // Suppress the onChange this write would raise.
+                            adjustingAppLockToggle = true
+                            store.appLockEnabled = false
                             appLockEnabled = false
+                            DispatchQueue.main.async { adjustingAppLockToggle = false }
+                            store.clearAppUnlock()
                         }
                     }
                 }
@@ -143,5 +168,14 @@ struct FaceIDProtectionSettingsView: View {
         }
         .navigationTitle("\(BiometricAuth.biometryDisplayName) Protection")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Write the toggle without re-entering the `onChange` handler. The flag is
+    /// cleared on the next runloop hop because `@AppStorage` re-publishes from
+    /// a UserDefaults change notification, which can land after this call.
+    private func setAppLockToggle(_ value: Bool) {
+        adjustingAppLockToggle = true
+        appLockEnabled = value
+        DispatchQueue.main.async { adjustingAppLockToggle = false }
     }
 }

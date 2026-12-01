@@ -2142,7 +2142,7 @@ static int nfc_handler(int argc, char **argv,
 }
 
 void nfc_offload_register(void) {
-    int err = native_offload_add_handler("apple-nfc", nfc_handler);
+    int err = noff_add_gated_handler("apple-nfc", nfc_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-nfc");
         NSLog(@"NativeOffloads: apple-nfc handler registered");

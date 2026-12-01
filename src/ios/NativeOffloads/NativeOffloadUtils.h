@@ -152,4 +152,31 @@ BOOL noff_try_objc(void (NS_NOESCAPE ^_Nonnull block)(void));
 /// thread, before any hop to another queue.
 uint64_t noff_current_fs_context(void);
 
+// ── Dispatch-time permission gate ──  [T-offload-dispatch-gate]
+
+/// Register a native offload handler behind the permission gate.
+///
+/// Use this instead of `native_offload_add_handler()` for every offload. The
+/// registered function is a trampoline that, on the guest thread the kernel
+/// dispatches on, derives the invoked command from `argv[0]`'s basename and
+/// asks `OffloadDispatchGate` (Swift) for a blocking decision. That closes the
+/// indirection bypass (`sh -c`, `env`, scripts, `;`/`&&`, `exec`, absolute
+/// paths) that a first-token check on the shell string cannot see.
+///
+/// The kernel dispatches by basename, so the trampoline identifies the
+/// handler the same way — no user-data pointer is available from
+/// `native_offload_add_handler`.
+///
+/// Returns 0 on success; non-zero mirrors `native_offload_add_handler`'s error
+/// (duplicate name, table full).
+int noff_add_gated_handler(const char *name,
+                           int (*handler)(int argc, char **argv,
+                                          int stdin_fd, int stdout_fd, int stderr_fd));
+
+/// Ask the gate directly. `command` is the registered offload name.
+/// Returns YES when dispatch may proceed; on NO, `message` receives a
+/// user-facing denial (UTF-8, truncated to `messageLen`).
+BOOL noff_offload_permission_allowed(const char *command,
+                                     char *message, size_t messageLen);
+
 #endif /* NativeOffloadUtils_h */

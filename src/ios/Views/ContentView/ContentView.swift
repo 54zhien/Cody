@@ -851,8 +851,13 @@ struct ContentView: View {
         // sheet left open here silently swallows the new presentation — which
         // is exactly how opening a backup while sitting in Settings did
         // nothing at all. Clearing it lets the incoming content surface.
+        // [T-applock-cover-bypass] Also tear down this view's own
+        // fullScreenCovers, not just the tool sheet: the app-level lock posts
+        // this notification the moment it engages, and a Settings / terminal
+        // cover left up would sit above AppLockOverlay with live controls.
         .onReceive(NotificationCenter.default.publisher(for: .dismissAllImmersivePresentations)) { _ in
             if activeToolSheet != nil { activeToolSheet = nil }
+            if showTerminal { showTerminal = false }
         }
         .sheet(item: $sessionToDelete) { session in
             DeleteConfirmSheet(info: $singleDeleteInfo, isLoading: false) {

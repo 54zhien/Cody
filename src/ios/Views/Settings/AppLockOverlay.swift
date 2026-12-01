@@ -66,9 +66,13 @@ struct AppLockOverlay: View {
         Task { @MainActor in
             let reason = AppLocalized("Unlock Cody")
             let ok = await BiometricAuth.authenticate(reason: reason)
+            // [T-applock-cover-bypass] Cancelling or failing the system sheet
+            // must leave `appIsLocked` true. `completeAppUnlockAttempt` is the
+            // single place that enforces that — the failure path deliberately
+            // does nothing at all.
             if ok {
                 withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
-                    store.noteAppUnlock()
+                    store.completeAppUnlockAttempt(success: true)
                 }
             }
             isAuthenticating = false
