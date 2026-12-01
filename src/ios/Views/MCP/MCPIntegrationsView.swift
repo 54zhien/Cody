@@ -200,7 +200,7 @@ struct MCPToolsSheet: View {
                 } else if let errorText {
                     Section {
                         HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            CodyIconView(.warning, size: 17)
+                            CodyIconView(.warningCircle, size: 17)
                                 .foregroundStyle(CodyColors.statusWarningText)
                                 .accessibilityHidden(true)
                             Text(errorText)

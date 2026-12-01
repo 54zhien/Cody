@@ -301,15 +301,15 @@ struct SettingsSheet: View {
 
     private var diagnosticsSection: some View {
         CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Background & Awake", systemImage: "moon") {
+            CodySettingsNovaNavRow("Background & Awake", icon: .sun) {
                 EnhancedBackgroundSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Permissions", systemImage: "checkmark.shield") {
+            CodySettingsNovaNavRow("Permissions", icon: .lock) {
                 OffloadPermissionSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Diagnostic Logs", systemImage: "doc.text") {
+            CodySettingsNovaNavRow("Diagnostic Logs", icon: .textAlignLeft) {
                 LogManagementView()
             }
             CodySettingsNovaDivider(leadingInset: 54)

@@ -65,7 +65,7 @@ struct ConfigAuditView: View {
                                 revert(entry)
                             } label: {
                                 HStack(spacing: 4) {
-                                    CodyIconView(.undo, size: 16)
+                                    CodyIconView(.restore, size: 16)
                                         .accessibilityHidden(true)
                                     Text("Revert")
                                 }

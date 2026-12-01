@@ -223,7 +223,8 @@ struct NovaExploreCardBody: View {
 
             Spacer(minLength: 0)
 
-            CodyExploreIconView(tool.exploreColorIcon, size: 34)
+            CodyIconView(tool.navigationIcon, size: 34)
+                .foregroundStyle(tool.exploreGlyphColor)
                 .accessibilityHidden(true)
         }
         .padding(16)

@@ -73,3 +73,16 @@
 - 图标资源本身在 IPA 内（`Assets.car` 含全部 `cody_nav_*`，解包 SVG 为新路径）；换不上是接线覆盖问题：约 350 处 `CodyIconView(systemName:)` 仍映射到旧资源，Explore 彩色 `cody_mc_*` 与输入框 plus/mic/send 未被重绘
 - 展开慢：`f97e18f` 把 `raised` 改成依赖 `keyboardVisible`，而它要等 UIKit 键盘通知 + SwiftUI 提交
 - 加号消失：只有键盘路径旋转 glyph；浮动路径直接 `hidesFloatingSource = true`（无动画）且面板覆盖按钮
+
+## 追加（2026-12-01）：剩余图标接线 + 最后两个旧式字形
+
+- [x] 资源审计：全部 218 个 imageset 中只剩 `cody_plus` / `cody_mic` 仍是 100×100 填充旧族（其余已是 Codex 的 24×24/2px 描边），两者都在输入框
+- [x] 按 `cody_dictation` 的笔形重绘 `cody_plus` / `cody_mic` 为 24×24、stroke 2、圆头；`CodyIcon.plus.uiImage` 与 `MicButton` 自动生效
+- [x] Explore 卡片：`CodyExploreIconView`（旧 `cody_mc_*` 彩色）改为 `CodyIconView(tool.navigationIcon)` + `exploreGlyphColor`，12 张卡片全部用 Codex 新绘
+- [x] New Chat：工具栏 `.compose`、FAB `.chatBubbles` 均改 `.chatAdd`
+- [x] 附件菜单 Add File：`.doc` → `.paperclip`
+- [x] 侧栏文件夹行：`.folder` → `.navFiles`
+- [x] 设置页最后三行：moon → `.sun`、shield → `.lock`、doc.text → `.textAlignLeft`
+- [x] 其余旧资源调用点：`.terminal` → `.navTerminal`（环境变量空态）、`.speaker` → `.speakerPlain`（模型模态）、`.warning` → `.warningCircle`（MCP 错误）、`.undo` → `.restore`（配置回滚）
+- [x] `fromSystemName("speaker.wave.2")` → `.speakerQuiet`（消息“朗读”按钮）
+- [ ] CI 构建 + 出包

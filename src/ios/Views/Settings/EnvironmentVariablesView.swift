@@ -41,7 +41,7 @@ struct EnvironmentVariablesView: View {
             if store.entries.isEmpty {
                 Section {
                     VStack(spacing: 8) {
-                        CodyIconView(.terminal, size: 28)
+                        CodyIconView(.navTerminal, size: 28)
                             .foregroundStyle(CodyColors.iconPrimary)
                             .accessibilityHidden(true)
                         Text("No Environment Variables")

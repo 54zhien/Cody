@@ -116,7 +116,7 @@ extension ContentView {
                 fabActions.send(.newChat)
             } label: {
                 Self.fabCircleSurface(isPrimary: true) {
-                    CodyIconView(.chatBubbles, size: 22)
+                    CodyIconView(.chatAdd, size: 22)
                 }
                     .accessibilityLabel(Text("New Chat"))
                     .contextMenu {

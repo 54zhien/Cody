@@ -347,7 +347,7 @@ private struct GroupRow: View {
             CodyIconView(.photoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Image generation"))
         case .audioOutput:
-            CodyIconView(.speaker, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
+            CodyIconView(.speakerPlain, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Speech output"))
         case .audioInput:
             CodyIconView(.dictation, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)

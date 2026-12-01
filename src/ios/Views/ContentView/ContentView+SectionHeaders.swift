@@ -224,7 +224,7 @@ extension ContentView {
 
     private func novaFolderLabel(_ group: SidebarGroup) -> some View {
         HStack(spacing: 16) {
-            CodyIconView(.folder, size: 24)
+            CodyIconView(.navFiles, size: 24)
                 .accessibilityHidden(true)
             if searchResultsActive {
                 Text(SessionRow.highlightedAttributedString(

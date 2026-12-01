@@ -269,7 +269,7 @@ private struct ChatNovaNewChatButton: View {
                 fallback()
             }
         } label: {
-            CodyIconView(.compose, size: 23)
+            CodyIconView(.chatAdd, size: 23)
                 .foregroundStyle(CodyColors.iconPrimary)
         }
         .accessibilityLabel(Text("New Chat"))

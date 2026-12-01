@@ -234,7 +234,7 @@ enum CodyIcon: String, CaseIterable {
         case "doc.on.doc", "doc.on.clipboard", "doc.on.doc.fill", "document.on.clipboard": return .copy
         case "arrow.clockwise": return .refresh
         case "arrow.triangle.2.circlepath", "arrow.triangle.2.circlepath.circle.fill", "clock.arrow.circlepath": return .sync
-        case "speaker.wave.2", "speaker.wave.2.fill": return .speaker
+        case "speaker.wave.2", "speaker.wave.2.fill": return .speakerQuiet
         case "arrow.branch": return .branch
         case "square.and.arrow.up": return .share
         case "trash": return .trash

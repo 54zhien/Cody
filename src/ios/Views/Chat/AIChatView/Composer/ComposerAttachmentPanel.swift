@@ -18,7 +18,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
         switch self {
         case .camera: .camera
         case .photos: .photos
-        case .files: .doc
+        case .files: .paperclip
         case .commands: .command
         }
     }
