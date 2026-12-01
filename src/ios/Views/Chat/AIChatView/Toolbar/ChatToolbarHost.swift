@@ -403,7 +403,7 @@ private struct ChatTrailingMenu: View, Equatable {
             }
 
             Button { onOpenTerminal() } label: {
-                Label(AppLocalized("Open Terminal"), image: "cody_mc_terminal")
+                Label(AppLocalized("Open Terminal"), image: CodyIcon.navTerminal.rawValue)
             }
 
             Button { onOpenBrowser() } label: {
@@ -411,22 +411,22 @@ private struct ChatTrailingMenu: View, Equatable {
             }
 
             Button { onBrowseFiles() } label: {
-                Label(AppLocalized("Browse Chat Files"), image: "cody_mc_files")
+                Label(AppLocalized("Browse Chat Files"), image: CodyIcon.navFiles.rawValue)
             }
 
             Divider()
 
             Button { onSkills() } label: {
-                Label(AppLocalized("Skills in Session"), image: CodyIcon.skills.rawValue)
+                Label(AppLocalized("Skills in Session"), image: CodyIcon.navSkills.rawValue)
             }
 
             Button { onMCPs() } label: {
-                Label(AppLocalized("MCPs in Session"), image: CodyIcon.mcp.rawValue)
+                Label(AppLocalized("MCPs in Session"), image: CodyIcon.navMcp.rawValue)
             }
 
             if memoryEnabled {
                 Button { onMemories() } label: {
-                    Label(AppLocalized("Memories in Session"), image: "cody_brain")
+                    Label(AppLocalized("Memories in Session"), image: CodyIcon.navMemory.rawValue)
                 }
             }
 
@@ -512,7 +512,7 @@ private struct ChatTrailingMenu: View, Equatable {
             Divider()
 
             Button { onTokenUsage() } label: {
-                Label(AppLocalized("Token Usage"), image: CodyIcon.chart.rawValue)
+                Label(AppLocalized("Token Usage"), image: CodyIcon.navUsage.rawValue)
             }
 
             #if DEBUG
@@ -735,22 +735,22 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Open Terminal"),
-                     image: CodyIcon.uiImage(for: "terminal", pointSize: 17)) { _ in coordinator.parent.onOpenTerminal() },
+                     image: CodyIcon.navTerminal.uiImage(pointSize: 17)) { _ in coordinator.parent.onOpenTerminal() },
             UIAction(title: AppLocalized("Open Browser"),
                      image: CodyIcon.navBrowser.uiImage(pointSize: 17)) { _ in coordinator.parent.onOpenBrowser() },
             UIAction(title: AppLocalized("Browse Chat Files"),
-                     image: CodyIcon.uiImage(for: "folder", pointSize: 17)) { _ in coordinator.parent.onBrowseFiles() },
+                     image: CodyIcon.navFiles.uiImage(pointSize: 17)) { _ in coordinator.parent.onBrowseFiles() },
         ]))
 
         var sessionGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Skills in Session"),
-                     image: CodyIcon.skills.uiImage(pointSize: 17)) { _ in coordinator.parent.onSkills() },
+                     image: CodyIcon.navSkills.uiImage(pointSize: 17)) { _ in coordinator.parent.onSkills() },
             UIAction(title: AppLocalized("MCPs in Session"),
-                     image: CodyIcon.mcp.uiImage(pointSize: 17)) { _ in coordinator.parent.onMCPs() },
+                     image: CodyIcon.navMcp.uiImage(pointSize: 17)) { _ in coordinator.parent.onMCPs() },
         ]
         if key.memoryEnabled {
             sessionGroup.append(UIAction(title: AppLocalized("Memories in Session"),
-                                         image: CodyIcon.uiImage(for: "brain.head.profile", pointSize: 17)) { _ in coordinator.parent.onMemories() })
+                                         image: CodyIcon.navMemory.uiImage(pointSize: 17)) { _ in coordinator.parent.onMemories() })
         }
         sessionGroup.append(UIAction(title: AppLocalized("Speak Responses"),
                                      image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
@@ -835,7 +835,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         var tailGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Token Usage"),
-                     image: CodyIcon.chart.uiImage(pointSize: 17)) { _ in coordinator.parent.onTokenUsage() },
+                     image: CodyIcon.navUsage.uiImage(pointSize: 17)) { _ in coordinator.parent.onTokenUsage() },
         ]
         #if DEBUG
         tailGroup.append(UIDeferredMenuElement.uncached { completion in
