@@ -74,7 +74,7 @@ func composerShape(compact: Bool, raised: Bool = false) -> RoundedRectangle {
 /// keeps the UIKit text view's first responder, selection and marked text.
 struct ComposerRowsLayout: Layout {
     let compact: Bool
-    var raisedProgress: CGFloat = 0
+    let raised: Bool
     private let spacing = CodyMetrics.Composer.buttonSpacing
     private static let compactHorizontalPadding: CGFloat = 12
 
@@ -89,25 +89,6 @@ struct ComposerRowsLayout: Layout {
         var center: CGRect
         var trailing: CGRect
         var height: CGFloat
-
-        // Zen's ComposerMorphGeometry interpolates geometry without replacing
-        // the editor or controls. Here SwiftUI supplies the animation progress.
-        func interpolated(to end: Rows, progress: CGFloat) -> Rows {
-            let p = min(1, max(0, progress))
-            func value(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * p }
-            func rect(_ a: CGRect, _ b: CGRect) -> CGRect {
-                CGRect(x: value(a.minX, b.minX), y: value(a.minY, b.minY),
-                       width: value(a.width, b.width), height: value(a.height, b.height))
-            }
-            return Rows(field: rect(field, end.field), leading: rect(leading, end.leading),
-                        center: rect(center, end.center), trailing: rect(trailing, end.trailing),
-                        height: value(height, end.height))
-        }
-    }
-
-    var animatableData: CGFloat {
-        get { raisedProgress }
-        set { raisedProgress = newValue }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -130,10 +111,7 @@ struct ComposerRowsLayout: Layout {
     }
 
     private func displayedRows(width: CGFloat, subviews: Subviews) -> Rows {
-        if raisedProgress >= 1 { return raisedRows(width: width, subviews: subviews) }
-        let resting = rows(width: width, subviews: subviews)
-        if raisedProgress <= 0 { return resting }
-        return resting.interpolated(to: raisedRows(width: width, subviews: subviews), progress: raisedProgress)
+        raised ? raisedRows(width: width, subviews: subviews) : rows(width: width, subviews: subviews)
     }
 
     private func raisedRows(width: CGFloat, subviews: Subviews) -> Rows {

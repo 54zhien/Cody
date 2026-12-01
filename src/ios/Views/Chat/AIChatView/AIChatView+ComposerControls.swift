@@ -63,7 +63,7 @@ extension AIChatView {
     /// Erase the rows before applying the input bar's modifier chain.
     func composerRows(compact: Bool, raised: Bool) -> AnyView {
         let spacing = CodyMetrics.Composer.buttonSpacing
-        return AnyView(ComposerRowsLayout(compact: compact, raisedProgress: raised ? 1 : 0) {
+        return AnyView(ComposerRowsLayout(compact: compact, raised: raised) {
             attachmentMenuButton
             inputFieldOrWaveform(raised: raised)
             ZStack {

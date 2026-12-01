@@ -95,9 +95,8 @@ extension AIChatView {
     var inputBar: some View {
         let compact = usesCompactSingleRowComposer
         let raised = !voiceInputActive && speechManager.state != .recording
-            && ((inputFocused && (composerAttachmentPanel.keyboardVisible
-                    || composerAttachmentPanel.keyboardExpected
-                    || GCKeyboard.coalesced != nil))
+            && (composerAttachmentPanel.keyboardExpected
+                || (inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
                 || composerAttachmentPanel.keyboardReservation > 0)
         let restingInsets = CodyRaisedComposerGeometry.restingInsets(
             compact: compact, edgeToEdge: UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
@@ -225,7 +224,8 @@ extension AIChatView {
             // old onAppear seeding AND its diagnostic log are preserved as
             // a single unified line.
             .onGeometryChange(for: CGRect.self) { proxy in
-                proxy.frame(in: .global)
+                let frame = proxy.frame(in: .global)
+                return CGRect(x: frame.minX, y: 0, width: frame.width, height: proxy.size.height)
             } action: { frame in
                 let newH = frame.size.height
                 // [voice-inputbar-padding-zero] Guard against transient 0.

@@ -63,10 +63,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
 
     var raisedAnimation: Animation {
         guard let timing = keyboardTiming, CACurrentMediaTime() - timing.time < 0.12 else {
-            // The raise starts on the touch-down edge, before UIKit posts the
-            // keyboard timing. Ease-in's slow start reads as latency, so the
-            // fallback leads with the motion instead.
-            return .easeOut(duration: 0.22)
+            return .easeInOut(duration: 0.25)
         }
         // Same UIKit-to-SwiftUI curve mapping as Zen's ComposerInputAnimation.
         switch timing.curve {
@@ -74,7 +71,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         case .easeOut: return .easeOut(duration: timing.duration)
         case .linear: return .linear(duration: timing.duration)
         case .easeInOut: return .easeInOut(duration: timing.duration)
-        @unknown default: return .easeOut(duration: timing.duration)
+        @unknown default: return .easeInOut(duration: timing.duration)
         }
     }
 
@@ -279,7 +276,7 @@ struct ComposerAttachmentGlyph: View {
     var body: some View {
         CodyIconView(.plus, size: 25)
             .rotationEffect(.degrees(panel.keyboardGlyphExpanded ? 45 : 0))
-            .animation(reduceMotion ? nil : CodyMotion.house, value: panel.keyboardGlyphExpanded)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: panel.keyboardGlyphExpanded)
     }
 }
 
@@ -346,6 +343,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
     private var panelFrame = CGRect.zero
     private var contentSize = CGSize.zero
     private var openedRadius: CGFloat = 0
+    private var bottomRadius: CGFloat = 0
     private var windowSize = CGSize.zero
 
     init(source: UIView, surface: UIView?, keyboardHeight: CGFloat?,
@@ -421,6 +419,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         let maximum = CGSize(width: width, height: maxHeight)
         // The keyboard sheet owns the device's bottom corners; the floating
         // panel sits above the composer and borrows the composer's radius.
+        bottomRadius = screenRadius
         openedRadius = keyboardSheet
             ? max(0, screenRadius - inset)
             : min(max(0, screenRadius - inset), CodyRaisedComposerGeometry.cornerRadius)
@@ -510,7 +509,9 @@ private final class ComposerAttachmentPresenter: UIViewController {
     private func place(_ frame: CGRect, radius: CGFloat, alpha: CGFloat = 1, scale: CGFloat = 1) {
         glass.frame = frame
         if #available(iOS 26.0, *) {
-            glass.cornerConfiguration = .corners(radius: .fixed(Double(radius)))
+            let lower = alpha == 0 ? radius : bottomRadius
+            glass.cornerConfiguration = .uniformEdges(topRadius: .fixed(Double(radius)),
+                                                       bottomRadius: .fixed(Double(lower)))
         } else {
             glass.layer.cornerRadius = radius
             glass.layer.cornerCurve = .continuous

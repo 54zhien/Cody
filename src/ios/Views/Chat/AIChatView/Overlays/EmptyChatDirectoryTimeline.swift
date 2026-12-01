@@ -12,6 +12,7 @@ import UIKit
 
 struct NovaChatGreeting: View {
     let onSelect: (String) -> Void
+    @Environment(\.displayScale) private var displayScale
     @State private var expanded = false
     @State private var soul = SoulStore.cachedMetadata
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,8 +22,7 @@ struct NovaChatGreeting: View {
             ScrollView(.vertical, showsIndicators: false) {
                 GreetingDeckLayout(
                     viewportHeight: viewport.size.height,
-                    progress: expanded ? 1 : 0,
-                    contentKey: deckContentKey
+                    expanded: expanded
                 ) {
                     VStack(spacing: 4) {
                         Text(AppLocalized("Welcome to Cody 👋"))
@@ -66,12 +66,12 @@ struct NovaChatGreeting: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             .background {
                                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .fill(CodyColors.bgElevatedPrimary)
-                                    .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+                                    .fill(CodySettingsHairline.cardFill)
+                                    .shadow(color: index == 0 ? .black.opacity(0.06) : .clear, radius: 6, y: 2)
                             }
                             .overlay {
                                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                                    .strokeBorder(Color.primary.opacity(0.26), lineWidth: 1 / displayScale)
                             }
                         }
                         .buttonStyle(.plain)
@@ -107,20 +107,6 @@ struct NovaChatGreeting: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 1.0)) {
             expanded.toggle()
         }
-    }
-
-    /// Changes only when the deck's text changes, so the layout can reuse its
-    /// measured subview sizes for every animation frame instead of re-measuring
-    /// text 60 times a second.
-    private var deckContentKey: Int {
-        var hasher = Hasher()
-        hasher.combine(soul.name)
-        hasher.combine(starters.count)
-        for starter in starters {
-            hasher.combine(starter.title)
-            hasher.combine(starter.subtitle)
-        }
-        return hasher.finalize()
     }
 
     private var starters: [NovaChatStarter] {
@@ -170,69 +156,59 @@ struct NovaChatGreeting: View {
 /// Each remaining card interpolates between its exposed edge and its own row.
 private struct GreetingDeckLayout: Layout {
     let viewportHeight: CGFloat
-    var progress: CGFloat
-    let contentKey: Int
+    let expanded: Bool
 
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    fileprivate struct Cache {
+    struct Measurements {
         var width: CGFloat = -1
-        var contentKey: Int = .min
-        var sizes: [CGSize] = []
+        var header: CGFloat = 0
+        var card: CGFloat = 96
+        var footer: CGFloat = 0
     }
 
-    fileprivate func makeCache(subviews: Subviews) -> Cache { Cache() }
+    func makeCache(subviews: Subviews) -> Measurements { Measurements() }
 
-    /// Text measurement is the expensive part of this layout. Measure once per
-    /// (width, content) pair and reuse the sizes for every animation frame —
-    /// otherwise `sizeThatFits` and `placeSubviews` each re-measure every label
-    /// on the way to 120 fps.
-    private func measuredSizes(width: CGFloat, subviews: Subviews, cache: inout Cache) -> [CGSize] {
-        if cache.width != width || cache.contentKey != contentKey || cache.sizes.count != subviews.count {
-            let proposed = ProposedViewSize(width: width, height: nil)
-            cache.sizes = subviews.map { $0.sizeThatFits(proposed) }
-            cache.width = width
-            cache.contentKey = contentKey
-        }
-        return cache.sizes
+    func updateCache(_ cache: inout Measurements, subviews: Subviews) {
+        cache = Measurements()
     }
 
-    private func frames(width: CGFloat, sizes: [CGSize]) -> [CGRect] {
-        guard let header = sizes.first, let footer = sizes.last, sizes.count > 2 else { return [] }
-        let cards = sizes.dropFirst().dropLast()
-        let height = max(88, cards.map(\.height).max() ?? 0)
-        let peek: CGFloat = 4
-        let closedHeight = header.height + 20 + height + peek * CGFloat(cards.count - 1)
-        let top = max(8, (viewportHeight - closedHeight) / 2)
-        var result = [CGRect(x: 0, y: top, width: width, height: header.height)]
-        let firstY = top + header.height + 20
-        let step = peek + progress * (height + 8 - peek)
-        for index in cards.indices {
-            let depth = CGFloat(index - cards.startIndex)
-            result.append(CGRect(x: 0, y: firstY + depth * step, width: width, height: height))
-        }
-        let footerY = result[result.count - 1].maxY + 4
-        result.append(CGRect(x: 0, y: footerY, width: width, height: footer.height))
-        return result
+    private func measure(_ width: CGFloat, subviews: Subviews, cache: inout Measurements) {
+        guard width != cache.width else { return }
+        let proposal = ProposedViewSize(width: width, height: nil)
+        cache.width = width
+        cache.header = subviews[0].sizeThatFits(proposal).height
+        cache.card = max(96, subviews.dropFirst().dropLast().map { $0.sizeThatFits(proposal).height }.max() ?? 0)
+        cache.footer = subviews[subviews.count - 1].sizeThatFits(proposal).height
     }
 
-    fileprivate func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+    private func headerY(_ measurements: Measurements, cardCount: Int) -> CGFloat {
+        let collapsed = measurements.header + 20 + measurements.card + CGFloat(cardCount - 1) * 4
+        return max(8, (viewportHeight - collapsed) / 2)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Measurements) -> CGSize {
         let width = proposal.width ?? 320
-        let boxes = frames(width: width, sizes: measuredSizes(width: width, subviews: subviews, cache: &cache))
-        let bottom = boxes.last.map { $0.minY + progress * ($0.height + 8) } ?? 0
-        return CGSize(width: width, height: max(viewportHeight, bottom))
+        measure(width, subviews: subviews, cache: &cache)
+        let count = subviews.count - 2
+        let firstY = headerY(cache, cardCount: count) + cache.header + 20
+        let contentHeight = firstY + cache.card + CGFloat(count - 1) * (expanded ? cache.card + 8 : 4)
+        return CGSize(width: width, height: max(viewportHeight, contentHeight + (expanded ? cache.footer + 12 : 0)))
     }
 
-    fileprivate func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-        let boxes = frames(width: bounds.width,
-                           sizes: measuredSizes(width: bounds.width, subviews: subviews, cache: &cache))
-        for (view, rect) in zip(subviews, boxes) {
-            view.place(at: CGPoint(x: bounds.midX, y: bounds.minY + rect.minY), anchor: .top,
-                       proposal: ProposedViewSize(rect.size))
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Measurements) {
+        measure(bounds.width, subviews: subviews, cache: &cache)
+        let count = subviews.count - 2
+        let header = bounds.minY + headerY(cache, cardCount: count)
+        let first = header + cache.header + 20
+        let step = expanded ? cache.card + 8 : 4
+        func place(_ index: Int, at y: CGFloat, height: CGFloat) {
+            subviews[index].place(at: CGPoint(x: bounds.midX, y: y), anchor: .top,
+                                  proposal: ProposedViewSize(width: bounds.width, height: height))
         }
+        place(0, at: header, height: cache.header)
+        for index in 0..<count {
+            place(index + 1, at: first + CGFloat(index) * step, height: cache.card)
+        }
+        place(count + 1, at: first + CGFloat(count - 1) * step + cache.card + 4, height: cache.footer)
     }
 }
 

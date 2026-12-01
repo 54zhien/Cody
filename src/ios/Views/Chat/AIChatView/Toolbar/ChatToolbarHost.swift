@@ -697,7 +697,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("New Chat"),
-                     image: CodyIcon.uiImage(for: "square.and.pencil", pointSize: 17)) { _ in coordinator.parent.onNewChat() },
+                     image: CodyIcon.chatAdd.uiImage(pointSize: 17)) { _ in coordinator.parent.onNewChat() },
             UIAction(title: AppLocalized("Share Chat…"),
                      image: CodyIcon.uiImage(for: "square.and.arrow.up", pointSize: 17),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onShare() },

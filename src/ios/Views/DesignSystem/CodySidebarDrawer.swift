@@ -33,7 +33,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
 
             CodySidebarPresentation(
                 motion: motion,
-                content: content,
+                content: content.environment(\.codySidebarMotion, motion),
                 drawer: drawer,
                 isOpen: isOpen,
                 isDragging: dragStart != nil,
@@ -211,6 +211,37 @@ private struct CodySidebarBackdropMotion: ViewModifier {
     }
 }
 
+private struct CodySidebarMotionKey: EnvironmentKey {
+    static let defaultValue: CodySidebarMotion? = nil
+}
+
+private extension EnvironmentValues {
+    var codySidebarMotion: CodySidebarMotion? {
+        get { self[CodySidebarMotionKey.self] }
+        set { self[CodySidebarMotionKey.self] = newValue }
+    }
+}
+
+struct DrawerComposerVisibility: ViewModifier {
+    @Environment(\.codySidebarMotion) private var motion
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let motion {
+            content.modifier(Fade(motion: motion))
+        } else {
+            content
+        }
+    }
+
+    private struct Fade: ViewModifier {
+        @ObservedObject var motion: CodySidebarMotion
+
+        func body(content: Content) -> some View {
+            content.opacity(1 - Double(motion.visibility))
+        }
+    }
+}
+
 private struct CodySidebarPanelMotion: ViewModifier {
     @ObservedObject var motion: CodySidebarMotion
     let travelWidth: CGFloat
@@ -237,7 +268,7 @@ private struct CodySidebarBlurSurface: UIViewRepresentable {
 /// Drives the same displayed progress for the panel and its backdrop. Dragging
 /// can interrupt a settling frame, so the next gesture starts where it was drawn.
 @MainActor
-private final class CodySidebarMotion: NSObject, ObservableObject {
+fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
     @Published private(set) var progress: CGFloat = 0
     var visibility: CGFloat { min(1, max(0, progress)) }
     private var displayLink: CADisplayLink?

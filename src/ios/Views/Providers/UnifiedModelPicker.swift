@@ -661,9 +661,15 @@ struct UnifiedModelPicker: View {
                                         .padding(.horizontal, CodySpacing.md)
                                         .frame(minHeight: CodyControlHeight.sm)
                                         .background(
-                                            isSelected ? CodyColors.interactivePrimaryBg : CodyColors.bgSecondary,
+                                            isSelected ? CodyColors.interactivePrimaryBg :
+                                                (usesSettingsChrome ? CodySettingsHairline.cardFill : CodyColors.bgSecondary),
                                             in: Capsule()
                                         )
+                                        .overlay {
+                                            if usesSettingsChrome && !isSelected {
+                                                Capsule().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                                            }
+                                        }
                                 }
                                 .buttonStyle(CodyPressableButtonStyle())
                             }
@@ -780,7 +786,7 @@ struct UnifiedModelPicker: View {
                     Button {
                         showCreateGroupSheet = true
                     } label: {
-                        Label("Create group from models…", systemImage: "plus.rectangle.on.folder")
+                        Label("Create group from models…", image: CodyIcon.folderPlus.rawValue)
                             .font(CodyTypography.bodyMedium.weight(.medium))
                             .foregroundStyle(CodyColors.textAccent)
                     }
@@ -1000,7 +1006,7 @@ struct UnifiedModelPicker: View {
             CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
                 .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                 .accessibilityHidden(true)
-            CodyIconView(systemName: "square.stack.3d.up.fill")
+            CodyIconView(.navModelGroups)
                 .font(CodyTypography.bodySmall)
                 .foregroundStyle(CodyCategoryTint.blue.color)
                 .accessibilityHidden(true)
@@ -1597,8 +1603,7 @@ struct UnifiedModelPicker: View {
                     .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
                     .accessibilityHidden(true)
 
-                Image(systemName: traits.iconSymbol)
-                    .font(.system(size: 11))
+                CodyIconView(systemName: traits.iconSymbol, size: 11)
                     .foregroundStyle(
                         VoiceProviderResolver.isSystemEntry(entry.providerInstanceId)
                             ? CodyCategoryTint.blue.color

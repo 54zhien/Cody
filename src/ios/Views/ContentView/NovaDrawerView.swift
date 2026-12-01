@@ -58,8 +58,8 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
                 .safeAreaBar(edge: .top, spacing: 0) {
                     if showsPinnedHeader { pinnedHeader }
                 }
-                .scrollEdgeEffectStyle(.soft, for: .bottom)
-                .safeAreaBar(edge: .bottom, spacing: 0) {
+                .scrollEdgeEffectHidden(true, for: .bottom)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     if showsActions { Color.clear.frame(height: clearance) }
                 }
         } else {
@@ -264,7 +264,7 @@ extension ContentView {
                 startNewNovaChat()
             } label: {
                 HStack(spacing: 10) {
-                    CodyIconView(.compose, size: 26)
+                    CodyIconView(.chatAdd, size: 26)
                         .accessibilityHidden(true)
                     Text("New Chat")
                         .font(.system(size: 19, weight: .semibold))

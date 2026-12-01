@@ -92,7 +92,7 @@ extension AIChatView {
                                 else if vm.showMentionMenu { vm.dismissMentionMenu() }
                             }
                     }
-                    composerStack
+                    composerStack.modifier(DrawerComposerVisibility())
                     inputPopupOverlay
                         .padding(.bottom, inputBarHeight)
                 }

@@ -505,6 +505,7 @@ struct ComposerModelSheetPresentationModifier: ViewModifier {
         if #available(iOS 16.4, *) {
             content
                 .presentationDetents([.fraction(0.68)])
+                .presentationCornerRadius(CodyDisplayGeometry.displayCornerRadius)
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.hidden)
         } else {
