@@ -1832,9 +1832,9 @@ enum SettingsCardPosition {
     case only, first, middle, last
 }
 
-/// The composer sheet sits on a shaped panel whose surface is painted by
-/// `ComposerModelFloatingSheetSurfaceModifier`, so its List must not paint a
-/// second, square canvas over the panel's rounded bottom corners.
+/// The composer sheet's panel material is drawn by the system (the iOS 26
+/// floating Liquid Glass sheet), so its List must stay transparent rather than
+/// paint a second, square canvas over the panel's rounded corners.
 private struct ModelPickerCanvasChrome: ViewModifier {
     let settings: Bool
 

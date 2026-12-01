@@ -1670,6 +1670,11 @@ struct PastableTextView: UIViewRepresentable {
     /// Receives the caret location (UTF-16 offset) whenever the user moves
     /// the caret or edits the text. Used for `@`-mention detection.
     var onCaretChange: ((Int) -> Void)?
+    /// Fires on the real UIKit focus edge — `textViewShouldBeginEditing`, i.e.
+    /// synchronously inside the tap, before the keyboard notification exists.
+    /// The chat composer uses it to begin its raise with the touch instead of
+    /// waiting for the focus binding to round-trip through SwiftUI.
+    var onFocusIntent: (@MainActor () -> Void)?
     /// [T-text-input-correction-source] Fires when the user replaces a
     /// SELECTED span of already-typed text with new text (before = the
     /// replaced substring, after = the replacement). The composer's
@@ -2811,6 +2816,11 @@ struct PastableTextView: UIViewRepresentable {
             guard behavior == 1 else { return true }
             parent.onReturnKey?()
             return false
+        }
+
+        func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+            parent.onFocusIntent?()
+            return true
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {

@@ -385,6 +385,11 @@ extension AIChatView {
             onArrowDown: { [composerActions] in composerActions.send(.arrowDown) },
             onTab: { [composerActions] in composerActions.send(.tab) },
             onCaretChange: { [composerActions] caret in _ = composerActions.send(.caret(caret)) },
+            // Capture only the panel object, never this view (same rule as the
+            // closures above). Fired from textViewShouldBeginEditing, so the
+            // raise starts with the tap rather than after the focus binding's
+            // async sync.
+            onFocusIntent: { [composerAttachmentPanel] in composerAttachmentPanel.expectKeyboard() },
             onSelectionReplace: { before, after in
                 // [T-text-input-correction-source] Feed composer select-and-
                 // replace edits into the SAME correction learner as voice

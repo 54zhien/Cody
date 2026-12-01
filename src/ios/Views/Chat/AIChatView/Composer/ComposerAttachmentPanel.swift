@@ -35,7 +35,6 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
 
     weak var sourceView: UIView?
     weak var surfaceView: UIView?
-    private weak var glyphView: UIImageView?
 
     private enum Phase { case idle, menu, closingMenu, restoringKeyboard }
     private var phase = Phase.idle
@@ -118,7 +117,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         // The short shortcut bar of a hardware keyboard can't hold the sheet.
         if focus.wrappedValue, physicalKeyboardHeight - safeBottom >= KeyboardDockRules.minFloatingHeight {
             keyboardReservation = physicalKeyboardHeight - safeBottom
-            setKeyboardMenuGlyph(true, animated: true)
+            setKeyboardMenuGlyph(true)
             // Swap the panel in as the keyboard leaves. Revealing only after
             // `keyboardDidHide` made the menu wait out the whole keyboard
             // animation before it started to grow.
@@ -128,7 +127,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         } else {
             // Same plus→X turn as the keyboard path; the panel now floats
             // above the composer so the button stays on screen and closes it.
-            setKeyboardMenuGlyph(true, animated: true)
+            setKeyboardMenuGlyph(true)
             reveal(keyboardHeight: nil)
         }
     }
@@ -207,7 +206,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     private func close(restoringKeyboard: Bool, completion: (() -> Void)? = nil) {
         guard phase == .menu, let presenter else { return }
         phase = .closingMenu
-        setKeyboardMenuGlyph(false, animated: true)
+        setKeyboardMenuGlyph(false)
         if !restoringKeyboard, keyboardReservation > 0 {
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeIn(duration: 0.23)) {
                 keyboardReservation = 0
@@ -249,41 +248,35 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         onAction = nil
         keyboardReservation = 0
         keyboardExpected = false
-        setKeyboardMenuGlyph(false, animated: false)
-    }
-
-    func attachGlyph(_ view: UIImageView) {
-        guard glyphView !== view else { return }
-        glyphView = view
-        view.transform = keyboardGlyphExpanded ? CGAffineTransform(rotationAngle: .pi / 4) : .identity
+        setKeyboardMenuGlyph(false)
     }
 
     // Zen's ComposerHostView.setKeyboardMenuGlyph. This follows the tap, even
     // while the session is still holding space for the outgoing keyboard.
-    private func setKeyboardMenuGlyph(_ expanded: Bool, animated: Bool) {
+    //
+    // The turn itself is rendered and interpolated by SwiftUI (see
+    // ComposerAttachmentGlyph). Rotating the root view of a UIViewRepresentable
+    // left SwiftUI's layout pass free to reset/shrink it, which is why the
+    // button went blank instead of turning into an X.
+    private func setKeyboardMenuGlyph(_ expanded: Bool) {
         guard keyboardGlyphExpanded != expanded else { return }
         keyboardGlyphExpanded = expanded
-        UIView.animate(withDuration: animated && !UIAccessibility.isReduceMotionEnabled ? 0.25 : 0,
-                       delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
-            self.glyphView?.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 4) : .identity
-        }
     }
 }
 
-struct ComposerAttachmentGlyph: UIViewRepresentable {
-    let panel: ComposerAttachmentPanel
+/// The plus that turns into an X while the attachment menu is open.
+///
+/// Deliberately a plain SwiftUI view: `rotationEffect` interpolates inside the
+/// same transaction that flips `keyboardGlyphExpanded`, and the glyph cannot be
+/// disturbed by the layout pass of an enclosing representable.
+struct ComposerAttachmentGlyph: View {
+    @ObservedObject var panel: ComposerAttachmentPanel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func makeUIView(context: Context) -> UIImageView {
-        let view = UIImageView(image: CodyIcon.plus.uiImage(pointSize: 25)?.withRenderingMode(.alwaysTemplate))
-        view.contentMode = .scaleAspectFit
-        view.isUserInteractionEnabled = false
-        view.isAccessibilityElement = false
-        return view
-    }
-
-    func updateUIView(_ view: UIImageView, context: Context) {
-        view.tintColor = CodyUIColors.iconPrimary
-        panel.attachGlyph(view)
+    var body: some View {
+        CodyIconView(.plus, size: 25)
+            .rotationEffect(.degrees(panel.keyboardGlyphExpanded ? 45 : 0))
+            .animation(reduceMotion ? nil : CodyMotion.house, value: panel.keyboardGlyphExpanded)
     }
 }
 

@@ -90,3 +90,12 @@
 - [x] CI 构建：run **46592740373**（commit `6bbb8b4`）通过
 - [x] IPA：`artifacts/ipa/Cody-0.1.0-6bbb8b4-unsigned.ipa`（92,880,058 bytes），SHA-256 `b5997856d6429f1f0f7bd740125e6d84fe6977b0692656561e04ee26d30a6a7d`
 - [x] 旧包 `Cody-0.1.0-37e3347-unsigned.ipa` 已删除
+
+## 追加（2026-12-01）：加号→叉、展开时机、模型面板改原生悬浮 sheet
+
+- [x] 加号→叉根因：旋转施加在 `UIViewRepresentable` 的根视图（UIImageView）上，SwiftUI 的布局过程会重置/压缩该视图，按钮只剩空白；改为纯 SwiftUI `CodyIconView(.plus)` + `rotationEffect(45°)`，由 `keyboardGlyphExpanded` 驱动 `CodyMotion.house` 弹簧，移除 `attachGlyph`/`glyphView`/`UIView.animate`
+- [x] 展开延迟：`expectKeyboard()` 从 `.onChange(of: inputFocused)`（绑定异步回写之后）提前到 `textViewShouldBeginEditing`（点击同步边沿）与输入框 `.onTapGesture`，面板状态先于键盘通知发布，morph 与键盘同帧起步
+- [x] 长按输入框的模型菜单：移除 `ComposerModelFloatingSheetSurfaceModifier`（自绘不透明 canvas + 非对称 mask，导致看起来是贴底原生 sheet），交给 iOS 26 系统绘制悬浮 Liquid Glass 面板
+- [x] 固定尺寸、不可全屏：单一 `.fraction(0.68)` detent + `.presentationContentInteraction(.scrolls)`，没有 `.large` 可扩展；隐藏 grabber
+- [x] 清理：删除 `ComposerModelFloatingSheetShape` / `ComposerModelFloatingSheetMaskAnchor`（207 行）及 `UnifiedModelPicker` 里的旧注释
+- [ ] CI 构建 + 出包

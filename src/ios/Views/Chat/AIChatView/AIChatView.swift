@@ -980,8 +980,13 @@ struct AIChatView: View {
                 ensureSessionId: { await vm.ensureSessionReturningId() }
             )
             .modifier(ComposerZoomDestinationModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
-            .modifier(ComposerModelFloatingSheetSurfaceModifier())
-            .presentationDetents([.fraction(0.78)])
+            // One fixed partial detent: iOS 26 renders it as an inset,
+            // floating Liquid Glass sheet and never offers a full-height
+            // stop. The Settings chrome inside draws its own cards, so the
+            // panel's material is left to the system — a custom canvas
+            // background made it read as an edge-attached sheet.
+            .presentationDetents([.fraction(0.68)])
+            .presentationContentInteraction(.scrolls)
             .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $showTokenUsage) {

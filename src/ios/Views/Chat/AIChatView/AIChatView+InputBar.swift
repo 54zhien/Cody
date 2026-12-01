@@ -150,7 +150,13 @@ extension AIChatView {
                 composerRows(compact: compact, raised: raised)
             })
             .contentShape(composerShape(compact: compact, raised: raised))
-            .onTapGesture { inputFocused = true }
+            .onTapGesture {
+                // Start the raise with the tap, not with the focus binding's
+                // async round-trip: the composer morph then runs alongside the
+                // keyboard animation instead of a frame behind it.
+                composerAttachmentPanel.expectKeyboard()
+                inputFocused = true
+            }
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
                 // Append only the new delta to preserve existing input text
