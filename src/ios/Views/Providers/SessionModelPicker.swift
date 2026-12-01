@@ -48,6 +48,7 @@ struct SessionModelPicker: View {
         UnifiedModelPicker(config: .init(
             title: "Choose Model",
             mode: .single,
+            chrome: .settings,
             groupScope: .all,
             dismissOnSelect: false,
             currentEntryId: { [self] in currentEntryId },

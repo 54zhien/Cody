@@ -981,8 +981,8 @@ struct AIChatView: View {
             )
             .modifier(ComposerZoomDestinationModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
             .modifier(ComposerModelFloatingSheetSurfaceModifier())
-            .presentationDetents([.fraction(0.76), .large])
-            .presentationDragIndicator(.visible)
+            .presentationDetents([.fraction(0.78)])
+            .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $showTokenUsage) {
             TokenUsageSheet(vm: cached.vm)

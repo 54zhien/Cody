@@ -508,29 +508,31 @@ struct ComposerModelFloatingSheetSurfaceModifier: ViewModifier {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+        // The panel surface is the sheet's own content, shaped by the presented
+        // view's mask. `presentationBackground` is deliberately clear: painting
+        // the canvas there made the *color* carry the rounded bottom corners
+        // while the system sheet kept a square layer underneath, so the panel
+        // itself never looked shaped.
+        let panel = contentWithMaskAnchor
+            .background {
+                shape
+                    .fill(CodyColors.bgCanvas)
+                    .overlay {
+                        shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                            .allowsHitTesting(false)
+                    }
+                    .ignoresSafeArea()
+            }
 
         if #available(iOS 16.4, *) {
-            contentWithMaskAnchor
-                .presentationBackground {
-                    shape
-                        .fill(CodyColors.bgCanvas)
-                        .overlay {
-                            shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
-                                .allowsHitTesting(false)
-                        }
-                        .ignoresSafeArea()
-                }
+            panel
                 // Keep native drag/transition treatment aligned with the
                 // floating menu's upper corners. The anchor supplies the
                 // independent, device-sized lower corners.
+                .presentationBackground(Color.clear)
                 .presentationCornerRadius(topRadius)
         } else {
-            contentWithMaskAnchor
-                .background(CodyColors.bgCanvas.ignoresSafeArea())
-                .overlay {
-                    shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
-                        .allowsHitTesting(false)
-                }
+            panel
         }
     }
 }

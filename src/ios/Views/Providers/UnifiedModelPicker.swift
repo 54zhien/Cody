@@ -86,6 +86,9 @@ extension ModelEntry {
 struct ModelPickerConfig {
     var title: LocalizedStringKey = "Select Model"
     var mode: Mode = .single
+    /// `.settings` adopts the Settings page's outlined-card surface for the
+    /// composer sheet. Other pickers keep the standard grouped look.
+    var chrome: Chrome = .standard
 
     var explicitPreferModality: [ModelModality]?
 
@@ -113,6 +116,7 @@ struct ModelPickerConfig {
     var onAddMulti: (@MainActor (Set<String>) -> Void)?
 
     enum Mode { case single, multi }
+    enum Chrome { case standard, settings }
     enum GroupScope {
         case all
         case single(String?)
@@ -627,6 +631,17 @@ struct UnifiedModelPicker: View {
 
     // MARK: - Body
 
+    private var usesSettingsChrome: Bool { config.chrome == .settings }
+
+    /// Position of `index` among `count` rows in one Settings card.
+    private func settingsPosition(_ index: Int, of count: Int) -> SettingsCardPosition {
+        guard usesSettingsChrome else { return .only }
+        guard count > 1 else { return .only }
+        if index <= 0 { return .first }
+        if index >= count - 1 { return .last }
+        return .middle
+    }
+
     var body: some View {
         List {
             if !availableCapabilityFilters.isEmpty {
@@ -672,7 +687,7 @@ struct UnifiedModelPicker: View {
                             .font(CodyTypography.bodySmall)
                             .foregroundStyle(CodyColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .modelPickerRow(settings: usesSettingsChrome)
                 }
             }
 
@@ -682,17 +697,19 @@ struct UnifiedModelPicker: View {
             if config.showGroups && !visibleGroups.isEmpty && capabilityFilter == .all {
                 Section {
                     ForEach(visibleGroups) { group in
+                        let isExpanded = expandedGroupIds.contains(group.id)
+                        let hasMembers = !group.memberEntryIds.isEmpty
                         groupRow(group)
-                            .codyGroupedRow()
-                        if expandedGroupIds.contains(group.id) {
+                            .modelPickerRow(settings: usesSettingsChrome,
+                                            position: isExpanded && hasMembers ? .first : .only)
+                        if isExpanded {
                             groupMemberRows(group)
-                                .codyGroupedRow()
                         }
                     }
                 } header: {
                     HStack {
                         Text("Model Groups")
-                            .codySectionHeaderText()
+                            .modelPickerSectionHeader(settings: usesSettingsChrome)
                         Spacer()
                         Button {
                             showGroupsManager = true
@@ -733,7 +750,7 @@ struct UnifiedModelPicker: View {
                         .font(CodyTypography.bodySmall.monospacedDigit())
                         .foregroundStyle(CodyColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .codyGroupedRow()
+                        .modelPickerRow(settings: usesSettingsChrome)
                 }
             }
 
@@ -752,7 +769,7 @@ struct UnifiedModelPicker: View {
                         Spacer()
                     }
                     .padding(.vertical, CodySpacing.sm)
-                    .codyGroupedRow()
+                    .modelPickerRow(settings: usesSettingsChrome)
                 }
             } else if visibleGroups.isEmpty && cappedEntriesByInstance.isEmpty {
                 emptySection
@@ -767,11 +784,11 @@ struct UnifiedModelPicker: View {
                             .font(CodyTypography.bodyMedium.weight(.medium))
                             .foregroundStyle(CodyColors.textAccent)
                     }
-                    .codyGroupedRow()
+                    .modelPickerRow(settings: usesSettingsChrome)
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .modifier(ModelPickerCanvasChrome(settings: usesSettingsChrome))
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search models")
         // [T-picker-search-debounce] Drive the debounced query (GH#271).
         //
@@ -1198,25 +1215,43 @@ struct UnifiedModelPicker: View {
                 .foregroundStyle(.secondary)
                 .padding(.leading, 30)
                 .padding(.vertical, 4)
+                .modelPickerRow(settings: usesSettingsChrome, position: .only)
         } else {
-            ForEach(group.memberEntryIds, id: \.self) { entryId in
+            let memberIds = renderedGroupMemberIds(group)
+            ForEach(Array(memberIds.enumerated()), id: \.element) { index, entryId in
                 // System member ids never resolve via store.entry — in a voice
                 // context (audio preference active) render the virtual System
                 // entry (selectable) instead of "Model not found". In non-voice
                 // contexts (e.g. the session picker listing a voice group) fall
                 // through to the unavailable row so System can't be bound as a
                 // chat model.
-                if VoiceProviderResolver.isSystemEntry(entryId), config.effectivePreferModality != nil {
-                    expandedEntryRow(systemVirtualEntry(forMemberId: entryId), parentGroup: group)
-                        .padding(.leading, 30)
-                } else if let reason = memberUnavailableReason(entryId) {
-                    unavailableMemberRow(entryId: entryId, reason: reason, group: group)
-                        .padding(.leading, 30)
-                } else if let entry = store.entry(for: entryId) {
-                    expandedEntryRow(entry, parentGroup: group)
-                        .padding(.leading, 30)
+                Group {
+                    if VoiceProviderResolver.isSystemEntry(entryId), config.effectivePreferModality != nil {
+                        expandedEntryRow(systemVirtualEntry(forMemberId: entryId), parentGroup: group)
+                            .padding(.leading, 30)
+                    } else if let reason = memberUnavailableReason(entryId) {
+                        unavailableMemberRow(entryId: entryId, reason: reason, group: group)
+                            .padding(.leading, 30)
+                    } else if let entry = store.entry(for: entryId) {
+                        expandedEntryRow(entry, parentGroup: group)
+                            .padding(.leading, 30)
+                    }
                 }
+                .modelPickerRow(settings: usesSettingsChrome,
+                                position: settingsPosition(index, of: memberIds.count))
             }
+        }
+    }
+
+    /// The member ids `groupMemberRows` will actually draw, so the last visible
+    /// row is the one that closes the card's outline.
+    private func renderedGroupMemberIds(_ group: ModelGroup) -> [String] {
+        group.memberEntryIds.filter { entryId in
+            if VoiceProviderResolver.isSystemEntry(entryId), config.effectivePreferModality != nil {
+                return true
+            }
+            if memberUnavailableReason(entryId) != nil { return true }
+            return store.entry(for: entryId) != nil
         }
     }
 
@@ -1449,12 +1484,15 @@ struct UnifiedModelPicker: View {
             return Array(item.entries.prefix(1))
         }()
         let visibleEntries = isCollapsed ? collapsedEntry : item.entries
+        let showsExpandButton = isCollapsed && item.entries.count > 1
+        let rowCount = visibleEntries.count + (showsExpandButton ? 1 : 0)
         Section {
-            ForEach(visibleEntries) { entry in
+            ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { index, entry in
                 entryRow(entry)
-                    .codyGroupedRow()
+                    .modelPickerRow(settings: usesSettingsChrome,
+                                    position: settingsPosition(index, of: rowCount))
             }
-            if isCollapsed && item.entries.count > 1 {
+            if showsExpandButton {
                 Button {
                     withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
                         _ = collapsedInstanceIds.remove(item.instance.id)
@@ -1469,7 +1507,8 @@ struct UnifiedModelPicker: View {
                     }
                     .foregroundStyle(CodyColors.textAccent)
                 }
-                .codyGroupedRow()
+                .modelPickerRow(settings: usesSettingsChrome,
+                                position: settingsPosition(visibleEntries.count, of: rowCount))
             }
         } header: {
             HStack(spacing: 8) {
@@ -1478,7 +1517,7 @@ struct UnifiedModelPicker: View {
                 Text(item.instance.label)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .codySectionHeaderText()
+                    .modelPickerSectionHeader(settings: usesSettingsChrome)
                 // [T-provider-quota P2] The account's balance / quota, the only
                 // place a shared pool is shown in the picker. Empty without data.
                 QuotaSectionHeaderBadge(instanceId: item.instance.id) {
@@ -1677,7 +1716,7 @@ struct UnifiedModelPicker: View {
                     ? "Configure providers in Settings to see models here."
                     : "Try a different search term."
             )
-            .codyGroupedRow()
+            .modelPickerRow(settings: usesSettingsChrome)
         }
     }
 
@@ -1782,5 +1821,156 @@ struct UnifiedModelPicker: View {
             ids.insert(item.instance.id)
         }
         collapsedInstanceIds = ids
+    }
+}
+
+// MARK: - Settings-style chrome
+
+/// Where a row sits inside its outlined Settings card, so each row can draw
+/// only its share of the 27pt capsule outline.
+enum SettingsCardPosition {
+    case only, first, middle, last
+}
+
+/// The composer sheet sits on a shaped panel whose surface is painted by
+/// `ComposerModelFloatingSheetSurfaceModifier`, so its List must not paint a
+/// second, square canvas over the panel's rounded bottom corners.
+private struct ModelPickerCanvasChrome: ViewModifier {
+    let settings: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if settings {
+            content
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .background(Color.clear)
+        } else {
+            content.codyGroupedListCanvas()
+        }
+    }
+}
+
+/// Rows use the Settings page's outlined capsule surface: pure card fill with a
+/// crisp hairline edge. The fill/stroke is drawn per row with only the outer
+/// edges of the section, so the card keeps its shape while the List stays lazy.
+private struct ModelPickerRowChrome: ViewModifier {
+    let settings: Bool
+    var position: SettingsCardPosition = .only
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if settings {
+            content
+                .listRowBackground(SettingsCardRowBackground(position: position))
+                .listRowSeparatorTint(CodySettingsHairline.dividerColor)
+        } else {
+            content.codyGroupedRow()
+        }
+    }
+}
+
+/// One row's contribution to a Settings card. First/last rows round the outer
+/// corners; middle rows draw only the left and right hairline edges.
+private struct SettingsCardRowBackground: View {
+    let position: SettingsCardPosition
+
+    var body: some View {
+        GeometryReader { proxy in
+            let rect = CGRect(origin: .zero, size: proxy.size).insetBy(dx: 0.5, dy: 0.5)
+            let radius = min(CodySettingsHairline.capsuleRadius,
+                             min(rect.width, rect.height) / 2)
+            ZStack {
+                fillPath(in: rect, radius: radius)
+                    .fill(CodySettingsHairline.cardFill)
+                strokePath(in: rect, radius: radius)
+                    .stroke(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+            }
+        }
+    }
+
+    private func fillPath(in rect: CGRect, radius: CGFloat) -> Path {
+        switch position {
+        case .only:
+            return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+        case .first:
+            return UnevenRoundedRectangle(topLeadingRadius: radius,
+                                          bottomLeadingRadius: 0,
+                                          bottomTrailingRadius: 0,
+                                          topTrailingRadius: radius,
+                                          style: .continuous).path(in: rect)
+        case .middle:
+            return Path(rect)
+        case .last:
+            return UnevenRoundedRectangle(topLeadingRadius: 0,
+                                          bottomLeadingRadius: radius,
+                                          bottomTrailingRadius: radius,
+                                          topTrailingRadius: 0,
+                                          style: .continuous).path(in: rect)
+        }
+    }
+
+    private func strokePath(in rect: CGRect, radius: CGFloat) -> Path {
+        guard position != .only else {
+            return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+        }
+        var path = Path()
+        let minX = rect.minX, maxX = rect.maxX
+        let minY = rect.minY, maxY = rect.maxY
+        let drawsTop = position == .first
+        let drawsBottom = position == .last
+        let drawsSides = position == .middle
+
+        if drawsTop {
+            path.move(to: CGPoint(x: minX, y: maxY))
+            path.addLine(to: CGPoint(x: minX, y: minY + radius))
+            path.addQuadCurve(to: CGPoint(x: minX + radius, y: minY),
+                              control: CGPoint(x: minX, y: minY))
+            path.addLine(to: CGPoint(x: maxX - radius, y: minY))
+            path.addQuadCurve(to: CGPoint(x: maxX, y: minY + radius),
+                              control: CGPoint(x: maxX, y: minY))
+            path.addLine(to: CGPoint(x: maxX, y: maxY))
+        } else if drawsBottom {
+            path.move(to: CGPoint(x: minX, y: minY))
+            path.addLine(to: CGPoint(x: minX, y: maxY - radius))
+            path.addQuadCurve(to: CGPoint(x: minX + radius, y: maxY),
+                              control: CGPoint(x: minX, y: maxY))
+            path.addLine(to: CGPoint(x: maxX - radius, y: maxY))
+            path.addQuadCurve(to: CGPoint(x: maxX, y: maxY - radius),
+                              control: CGPoint(x: maxX, y: maxY))
+            path.addLine(to: CGPoint(x: maxX, y: minY))
+        } else if drawsSides {
+            path.move(to: CGPoint(x: minX, y: minY))
+            path.addLine(to: CGPoint(x: minX, y: maxY))
+            path.move(to: CGPoint(x: maxX, y: minY))
+            path.addLine(to: CGPoint(x: maxX, y: maxY))
+        }
+        return path
+    }
+}
+
+private struct ModelPickerSectionHeaderChrome: ViewModifier {
+    let settings: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if settings {
+            content
+                .font(CodyTypography.bodyMedium.weight(.medium))
+                .foregroundStyle(CodyColors.textSecondary)
+        } else {
+            content.codySectionHeaderText()
+        }
+    }
+}
+
+private extension View {
+    func modelPickerRow(settings: Bool,
+                        position: SettingsCardPosition = .only) -> some View {
+        modifier(ModelPickerRowChrome(settings: settings, position: position))
+    }
+
+    func modelPickerSectionHeader(settings: Bool) -> some View {
+        modifier(ModelPickerSectionHeaderChrome(settings: settings))
     }
 }

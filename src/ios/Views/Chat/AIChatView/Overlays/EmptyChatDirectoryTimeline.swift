@@ -19,7 +19,11 @@ struct NovaChatGreeting: View {
     var body: some View {
         GeometryReader { viewport in
             ScrollView(.vertical, showsIndicators: false) {
-                GreetingDeckLayout(viewportHeight: viewport.size.height, progress: expanded ? 1 : 0) {
+                GreetingDeckLayout(
+                    viewportHeight: viewport.size.height,
+                    progress: expanded ? 1 : 0,
+                    contentKey: deckContentKey
+                ) {
                     VStack(spacing: 4) {
                         Text(AppLocalized("Welcome to Cody 👋"))
                             .font(.title3.weight(.medium))
@@ -57,9 +61,8 @@ struct NovaChatGreeting: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .foregroundStyle(CodyColors.textPrimary)
-                            .opacity(expanded || index == 0 ? 1 : 0)
                             .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 12)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             .background {
                                 RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -68,7 +71,7 @@ struct NovaChatGreeting: View {
                             }
                             .overlay {
                                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                                    .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
                             }
                         }
                         .buttonStyle(.plain)
@@ -101,9 +104,23 @@ struct NovaChatGreeting: View {
     }
 
     private func toggleDeck() {
-        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.89)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 1.0)) {
             expanded.toggle()
         }
+    }
+
+    /// Changes only when the deck's text changes, so the layout can reuse its
+    /// measured subview sizes for every animation frame instead of re-measuring
+    /// text 60 times a second.
+    private var deckContentKey: Int {
+        var hasher = Hasher()
+        hasher.combine(soul.name)
+        hasher.combine(starters.count)
+        for starter in starters {
+            hasher.combine(starter.title)
+            hasher.combine(starter.subtitle)
+        }
+        return hasher.finalize()
     }
 
     private var starters: [NovaChatStarter] {
@@ -154,18 +171,39 @@ struct NovaChatGreeting: View {
 private struct GreetingDeckLayout: Layout {
     let viewportHeight: CGFloat
     var progress: CGFloat
+    let contentKey: Int
 
     var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
     }
 
-    private func frames(width: CGFloat, subviews: Subviews) -> [CGRect] {
-        let proposed = ProposedViewSize(width: width, height: nil)
-        let sizes = subviews.map { $0.sizeThatFits(proposed) }
+    private struct Cache {
+        var width: CGFloat = -1
+        var contentKey: Int = .min
+        var sizes: [CGSize] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    /// Text measurement is the expensive part of this layout. Measure once per
+    /// (width, content) pair and reuse the sizes for every animation frame —
+    /// otherwise `sizeThatFits` and `placeSubviews` each re-measure every label
+    /// on the way to 120 fps.
+    private func measuredSizes(width: CGFloat, subviews: Subviews, cache: inout Cache) -> [CGSize] {
+        if cache.width != width || cache.contentKey != contentKey || cache.sizes.count != subviews.count {
+            let proposed = ProposedViewSize(width: width, height: nil)
+            cache.sizes = subviews.map { $0.sizeThatFits(proposed) }
+            cache.width = width
+            cache.contentKey = contentKey
+        }
+        return cache.sizes
+    }
+
+    private func frames(width: CGFloat, sizes: [CGSize]) -> [CGRect] {
         guard let header = sizes.first, let footer = sizes.last, sizes.count > 2 else { return [] }
         let cards = sizes.dropFirst().dropLast()
-        let height = max(64, cards.map(\.height).max() ?? 0)
+        let height = max(88, cards.map(\.height).max() ?? 0)
         let peek: CGFloat = 4
         let closedHeight = header.height + 20 + height + peek * CGFloat(cards.count - 1)
         let top = max(8, (viewportHeight - closedHeight) / 2)
@@ -181,15 +219,17 @@ private struct GreetingDeckLayout: Layout {
         return result
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         let width = proposal.width ?? 320
-        let boxes = frames(width: width, subviews: subviews)
+        let boxes = frames(width: width, sizes: measuredSizes(width: width, subviews: subviews, cache: &cache))
         let bottom = boxes.last.map { $0.minY + progress * ($0.height + 8) } ?? 0
         return CGSize(width: width, height: max(viewportHeight, bottom))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (view, rect) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        let boxes = frames(width: bounds.width,
+                           sizes: measuredSizes(width: bounds.width, subviews: subviews, cache: &cache))
+        for (view, rect) in zip(subviews, boxes) {
             view.place(at: CGPoint(x: bounds.midX, y: bounds.minY + rect.minY), anchor: .top,
                        proposal: ProposedViewSize(rect.size))
         }
