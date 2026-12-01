@@ -87,3 +87,6 @@
 - [x] `fromSystemName("speaker.wave.2")` → `.speakerQuiet`（消息“朗读”按钮）
 - [ ] CI 构建 + 出包
 - [x] 菜单/上下文菜单：`Label(image:)` 里的旧资源统一换成新绘（compose→chatAdd/pencilLine、storage→navStorage、globe→navBrowser、mc_files→navFiles、mc_terminal→navTerminal、mc_mcp→navModelGroups、speaker→speakerQuiet、branch→routeSplit、undo→restore、pencil→pencilLine、旧 sync→cloudSync/cycle），共 21 文件 39 处
+- [x] CI 构建：run **46592740373**（commit `6bbb8b4`）通过
+- [x] IPA：`artifacts/ipa/Cody-0.1.0-6bbb8b4-unsigned.ipa`（92,880,058 bytes），SHA-256 `b5997856d6429f1f0f7bd740125e6d84fe6977b0692656561e04ee26d30a6a7d`
+- [x] 旧包 `Cody-0.1.0-37e3347-unsigned.ipa` 已删除
