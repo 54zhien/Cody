@@ -230,7 +230,7 @@ extension SelectableMarkdownView {
                 let copyAction = UIAction(title: AppLocalized("Copy Link"), image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
                     UIPasteboard.general.string = url.absoluteString
                 }
-                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: CodyIcon.uiImage(for: "safari", pointSize: 17)) { _ in
+                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: CodyIcon.navOpenBrowser.uiImage(pointSize: 17)) { _ in
                     UIApplication.shared.open(url)
                 }
                 let menu = UIMenu(children: [copyAction, openAction])

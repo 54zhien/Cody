@@ -407,7 +407,7 @@ private struct ChatTrailingMenu: View, Equatable {
             }
 
             Button { onOpenBrowser() } label: {
-                Label(AppLocalized("Open Browser"), image: "cody_globe")
+                Label(AppLocalized("Open Browser"), image: CodyIcon.navBrowser.rawValue)
             }
 
             Button { onBrowseFiles() } label: {
@@ -737,7 +737,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             UIAction(title: AppLocalized("Open Terminal"),
                      image: CodyIcon.uiImage(for: "terminal", pointSize: 17)) { _ in coordinator.parent.onOpenTerminal() },
             UIAction(title: AppLocalized("Open Browser"),
-                     image: CodyIcon.uiImage(for: "globe", pointSize: 17)) { _ in coordinator.parent.onOpenBrowser() },
+                     image: CodyIcon.navBrowser.uiImage(pointSize: 17)) { _ in coordinator.parent.onOpenBrowser() },
             UIAction(title: AppLocalized("Browse Chat Files"),
                      image: CodyIcon.uiImage(for: "folder", pointSize: 17)) { _ in coordinator.parent.onBrowseFiles() },
         ]))

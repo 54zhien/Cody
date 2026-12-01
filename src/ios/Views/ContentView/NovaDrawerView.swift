@@ -211,12 +211,12 @@ extension ContentView {
 
     func novaDrawerDestination(
         _ title: LocalizedStringKey,
-        icon: String,
+        icon: CodyIcon,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 20) {
-                CodyIconView(systemName: icon, size: 28)
+                CodyIconView(icon, size: 28)
                     .frame(width: 30, height: 30, alignment: .center)
                     .accessibilityHidden(true)
                 Text(title)
@@ -236,7 +236,7 @@ extension ContentView {
                 Button {
                     selectNovaDestination(destination)
                 } label: {
-                    CodyIconView(systemName: destination.novaIcon, size: 24)
+                    CodyIconView(destination.novaIcon, size: 24)
                         .foregroundStyle(CodyColors.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(isSelected ? CodyColors.interactiveSecondaryBg : .clear, in: Capsule())
@@ -359,11 +359,11 @@ private extension CodyNovaDestination {
         }
     }
 
-    var novaIcon: String {
+    var novaIcon: CodyIcon {
         switch self {
-        case .home: "house"
-        case .tool(let tool): tool.iconName
-        case .more: "square.grid.2x2"
+        case .home: .home
+        case .tool(let tool): tool.navigationIcon
+        case .more: .more
         }
     }
 }

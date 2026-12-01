@@ -40,37 +40,20 @@ enum CodyNovaPinnedTool: String, CaseIterable, Identifiable, Hashable, Codable {
         }
     }
 
-    var iconName: String {
+    var navigationIcon: CodyIcon {
         switch self {
-        case .files: "folder"
-        case .terminal: "terminal"
-        case .skills: "puzzlepiece.extension"
-        case .mcp: "square.stack.3d.up"
-        case .browser: "safari"
-        case .agentTools: "wrench.and.screwdriver"
-        case .subAgents: "sparkles.rectangle.stack"
-        case .soul: "sparkles"
-        case .memory: "brain.head.profile"
-        case .providers: "cpu"
-        case .usage: "chart.line.uptrend.xyaxis"
-        case .alarms: "alarm"
-        }
-    }
-
-    var selectedIconName: String {
-        switch self {
-        case .files: "folder.fill"
-        case .terminal: "terminal.fill"
-        case .skills: "puzzlepiece.extension.fill"
-        case .mcp: "square.stack.3d.up.fill"
-        case .browser: "safari.fill"
-        case .agentTools: "wrench.and.screwdriver.fill"
-        case .subAgents: "sparkles.rectangle.stack.fill"
-        case .soul: "sparkles"
-        case .memory: "brain.head.profile.fill"
-        case .providers: "cpu.fill"
-        case .usage: "chart.line.uptrend.xyaxis"
-        case .alarms: "alarm.fill"
+        case .files: .navFiles
+        case .terminal: .navTerminal
+        case .skills: .navSkills
+        case .mcp: .navMcp
+        case .browser: .navBrowser
+        case .agentTools: .navTools
+        case .subAgents: .navSubAgents
+        case .soul: .navSoul
+        case .memory: .navMemory
+        case .providers: .navProviders
+        case .usage: .navUsage
+        case .alarms: .navAlarms
         }
     }
 
@@ -398,7 +381,7 @@ final class CodyNovaPinDragState: ObservableObject {
     private func fly(tool: CodyNovaPinnedTool, from start: CGPoint, to end: CGPoint, in window: UIWindow) {
         let duration = 0.70
         let handoff = duration * 0.84
-        let image = CodyIcon.uiImage(for: tool.iconName, pointSize: 27)
+        let image = tool.navigationIcon.uiImage(pointSize: 27)
         let view = UIImageView(image: image?.withRenderingMode(.alwaysTemplate))
         view.tintColor = .label
         view.contentMode = .center

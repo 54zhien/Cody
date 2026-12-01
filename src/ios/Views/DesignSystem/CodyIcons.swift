@@ -177,6 +177,28 @@ enum CodyIcon: String, CaseIterable {
     case barChart = "cody_bar_chart"
     case keyOff = "cody_key_off"
 
+    case navFiles = "cody_nav_files"
+    case navTerminal = "cody_nav_terminal"
+    case navSkills = "cody_nav_skills"
+    case navMcp = "cody_nav_mcp"
+    case navBrowser = "cody_nav_browser"
+    case navTools = "cody_nav_tools"
+    case navSubAgents = "cody_nav_sub_agents"
+    case navSoul = "cody_nav_soul"
+    case navMemory = "cody_nav_memory"
+    case navProviders = "cody_nav_providers"
+    case navUsage = "cody_nav_usage"
+    case navAlarms = "cody_nav_alarms"
+    case navCustomize = "cody_nav_customize"
+    case navAppearance = "cody_nav_appearance"
+    case navModelGroups = "cody_nav_model_groups"
+    case navEnvironment = "cody_nav_environment"
+    case navCloudSync = "cody_nav_cloud_sync"
+    case navBackup = "cody_nav_backup"
+    case navStorage = "cody_nav_storage"
+    case navFeedback = "cody_nav_feedback"
+    case navOpenBrowser = "cody_nav_open_browser"
+
     /// Maps an existing SF Symbol name to its matching self-drawn vector SVG asset, if available.
     static func fromSystemName(_ systemName: String) -> CodyIcon? {
         switch systemName {

@@ -225,7 +225,7 @@ struct SettingsSheet: View {
 
     private var customizeSection: some View {
         CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Customize Cody", subtitle: "Soul, Memory, Skills & MCP", systemImage: "slider.horizontal.3") {
+            CodySettingsNovaNavRow("Customize Cody", subtitle: "Soul, Memory, Skills & MCP", icon: .navCustomize) {
                 SoulSettingsView()
             }
         }
@@ -233,41 +233,41 @@ struct SettingsSheet: View {
 
     private var capabilitiesSection: some View {
         CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Appearance", systemImage: "gearshape") {
+            CodySettingsNovaNavRow("Appearance", icon: .navAppearance) {
                 value(Text(appearanceLabel))
             } destination: {
                 AppearanceSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Model Groups", systemImage: "square.3.layers.3d") {
+            CodySettingsNovaNavRow("Model Groups", icon: .navModelGroups) {
                 ModelGroupsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Token Usage", systemImage: "chart.line.uptrend.xyaxis") {
+            CodySettingsNovaNavRow("Token Usage", icon: .navUsage) {
                 UsageStatsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Agent Tools", systemImage: "wrench.and.screwdriver") {
+            CodySettingsNovaNavRow("Agent Tools", icon: .navTools) {
                 ToolsSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Sub Agents", systemImage: "sparkles") {
+            CodySettingsNovaNavRow("Sub Agents", icon: .navSubAgents) {
                 HelperSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Skills", systemImage: "puzzlepiece.extension") {
+            CodySettingsNovaNavRow("Skills", icon: .navSkills) {
                 SkillsManagementView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Memory", systemImage: "brain.head.profile") {
+            CodySettingsNovaNavRow("Memory", icon: .navMemory) {
                 MemoryManagementView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("MCP Integrations", systemImage: "square.stack.3d.up") {
+            CodySettingsNovaNavRow("MCP Integrations", icon: .navMcp) {
                 MCPIntegrationsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Environment Variables", systemImage: "terminal") {
+            CodySettingsNovaNavRow("Environment Variables", icon: .navEnvironment) {
                 EnvironmentVariablesView()
             }
         }
@@ -276,16 +276,16 @@ struct SettingsSheet: View {
     private var dataSection: some View {
         CodySettingsNovaSection {
             if #available(iOS 17.0, *) {
-                CodySettingsNovaNavRow("iCloud Sync", systemImage: "icloud") {
+                CodySettingsNovaNavRow("iCloud Sync", icon: .navCloudSync) {
                     CloudSyncSettingsV2View()
                 }
                 CodySettingsNovaDivider(leadingInset: 54)
             }
-            CodySettingsNovaNavRow("Backup & Restore", systemImage: "arrow.triangle.2.circlepath") {
+            CodySettingsNovaNavRow("Backup & Restore", icon: .navBackup) {
                 BackupAndRestoreView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Storage", systemImage: "externaldrive") {
+            CodySettingsNovaNavRow("Storage", icon: .navStorage) {
                 StorageManagementView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
@@ -327,7 +327,7 @@ struct SettingsSheet: View {
 
     private var feedbackSection: some View {
         CodySettingsNovaSection {
-            CodySettingsNovaActionRow("Feedback", systemImage: "bubble.left.and.bubble.right") {
+            CodySettingsNovaActionRow("Feedback", icon: .navFeedback) {
                 showFeedbackDialog = true
             }
             .confirmationDialog("Feedback", isPresented: $showFeedbackDialog, titleVisibility: .visible) {
