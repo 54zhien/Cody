@@ -120,6 +120,11 @@
   包已换为 `artifacts/ipa/Cody-0.1.0-8ce2de2-unsigned.ipa`，
   SHA-256 `3c88d3e8354d850354e7f296109ebf5e8ba61e7b4c96b092c1725ae11504f477`（92,863,049 B）。
 
+- [x] 尖端 b282a29（含 e257703/adc93b6 集成）构建：dispatch run 46626394253 `success`。
+  包 `artifacts/ipa/Cody-0.1.0-b282a29-unsigned.ipa`（92,871,133 B，0.1.0 build 100），
+  SHA-256 `91beda7b266688559c0c5c15bc7800ecff90cde4411f1aeb9d6beede54d049bb`；旧包已删除。
+  注：push 触发的 46626227067 被随后多余的 dispatch 按 concurrency 取消，勿在 push 构建进行中再 dispatch。
+
 待真机确认：① 点击加号是否立即转成叉（45°，spring 0.30/0.825）；
 ② 点输入框时输入条抬升是否与键盘同帧起步；
 ③ 长按输入框的模型面板是否为固定高度、不可放大、原生悬浮玻璃。
