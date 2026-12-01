@@ -63,7 +63,10 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
 
     var raisedAnimation: Animation {
         guard let timing = keyboardTiming, CACurrentMediaTime() - timing.time < 0.12 else {
-            return .easeInOut(duration: 0.25)
+            // The raise starts on the touch-down edge, before UIKit posts the
+            // keyboard timing. Ease-in's slow start reads as latency, so the
+            // fallback leads with the motion instead.
+            return .easeOut(duration: 0.22)
         }
         // Same UIKit-to-SwiftUI curve mapping as Zen's ComposerInputAnimation.
         switch timing.curve {
@@ -71,7 +74,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         case .easeOut: return .easeOut(duration: timing.duration)
         case .linear: return .linear(duration: timing.duration)
         case .easeInOut: return .easeInOut(duration: timing.duration)
-        @unknown default: return .easeInOut(duration: timing.duration)
+        @unknown default: return .easeOut(duration: timing.duration)
         }
     }
 
