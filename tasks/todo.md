@@ -99,3 +99,23 @@
 - [x] 固定尺寸、不可全屏：单一 `.fraction(0.68)` detent + `.presentationContentInteraction(.scrolls)`，没有 `.large` 可扩展；隐藏 grabber
 - [x] 清理：删除 `ComposerModelFloatingSheetShape` / `ComposerModelFloatingSheetMaskAnchor`（207 行）及 `UnifiedModelPicker` 里的旧注释
 - [ ] CI 构建 + 出包
+
+## 构建修订（2026-12-01）：iOS 16.4 可用性
+
+- [x] 上一次 CI（run 46601727993 / 08b0df1）唯一编译错误：
+  `AIChatView.swift:989 'presentationContentInteraction' is only available in iOS 16.4 or newer`；
+  工程部署目标是 iOS 16.0。
+- [x] 把 sheet 的呈现策略收进 `ComposerModelSheetPresentationModifier`：
+  16.4+ 用 `[.fraction(0.68)]` + `.presentationContentInteraction(.scrolls)` + 隐藏拖拽条；
+  16.0–16.3 用 `[.fraction(0.68)]` + 隐藏拖拽条。单一固定 detent、无 `.large`，依旧不可放大成全屏。
+
+### 构建记录（2026-12-01，c177a55）
+
+- [x] CI run 46603387872：`success`（macos-26 / Xcode 26），产物 `Cody-0.1.0-Release-unsigned-ipa`。
+- [x] 包：`artifacts/ipa/Cody-0.1.0-c177a55-unsigned.ipa`（92,863,088 B，旧 6bbb8b4 包已删除）。
+  SHA-256 `95f7a76290737fb7adb9a50e29460cbc4f0bd1e32ecdb9ed3a2a58ca9c60c9fd`。
+- [x] 校验：`com.imzhien.cody` 0.1.0 (95)，MinimumOSVersion 16.0，Payload/Cody.app 完整。
+
+待真机确认：① 点击加号是否立即转成叉（45°，spring 0.30/0.825）；
+② 点输入框时输入条抬升是否与键盘同帧起步；
+③ 长按输入框的模型面板是否为固定高度、不可放大、原生悬浮玻璃。
