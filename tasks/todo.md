@@ -1,0 +1,60 @@
+# Cody 2026-12-01 — 上下文满误报 + 空白页卡片堆叠
+
+## 任务
+
+- [x] 修复新会话首条消息误报 "Context Full"
+  - [x] `isFirstRequestOfSession`（无 assistant 轮）作为结构性判据
+  - [x] `checkContextBeforeSend` 对首条请求放行 `.needsCompact` / `.exhausted`
+  - [x] 循环内 `trimmedOverHard` / trim 升级不再拦截首条请求
+- [x] 重写 `NovaChatGreeting`：单视图树卡片堆叠，点击向下展开
+- [x] 删除问候语上方的图标
+- [x] Swift 语法检查（Docker swift 6.2）
+- [x] 运行 `ContextMeasureOutboundTests`（1 个既存失败：dispatch 站点计数 7≠6，与本改动无关）
+- [x] 提交（[skip ci]）→ 推送 ui-refresh → 合并 main
+- [x] workflow_dispatch 出包，IPA 放入 `artifacts/ipa`，删除旧 IPA
+- [x] 记录 review
+
+## 关于 DeepSeek 未合并改动
+
+- 唯一未提交内容：`vendor/zen-composer/`（Zen 输入框移植的暂存副本，未加入 app target、未参与编译）
+- Codex 会话在 03:41 的 `af43d68` 中把这批暂存源码提交进 `main`（用户要求"带上他的改动"），并重写了空白页卡片
+- 其余 DeepSeek/Codex 改动已在 `e5e2de9` / `fcc5a02`，并已由 PR #2 合并进 `main`
+
+## Review
+
+- 并行会话：Codex 在 03:41/03:42 提交 `af43d68`、`335090c`（含 Zen 源码、`canTryFirstRequest` 细化、测试计数修正），并用 `335090c` 成功出包 `Cody-0.1.0-335090c-unsigned.ipa`（run 46498321252，已核对 SHA-256 与 Actions artifact 一致）
+- 该包里的卡片是 Codex 版本（emoji 图标、plain 按钮、系统字体），与用户"用你自己的"及项目自绘图标规范不一致
+- 用户最终选择 Codex 版卡片：`dfae1a8` 恢复 `335090c` 的 `GreetingDeckLayout`，树与 `335090c` 完全一致
+- 最终 IPA：`Cody-0.1.0-dfae1a8-unsigned.ipa`（= 已验证的 run 46498321252 / `335090c` artifact，SHA-256 `b074fabf…a98`），旧 `a9fdc4b` 包已删除
+- 工作区仍有并行会话未提交的导航图标改动，未触碰
+- 回归检查：`ContextMeasureOutboundTests`、`ContextTrimWiringTests` 均 ALL PASSED
+- 构建队列多次在 15 分钟未分配 runner 时被取消，已用重试脚本反复 dispatch；最终依赖缓存未命中，完整重建后成功
+- 真机动画手感未验证（本机无 iOS 设备）
+
+## 追加诊断（Provider 400，2026-12-01）
+
+- 现象：聊天回复 `Provider error: [400] Model does not support this protocol.`
+- 结论：非源码回归。协议选择相关文件（`OpenAIProvider`、`LLMProviderFactory`、`OpenCodeChannel`、`ProviderTypes`、`AIChatViewModel+ProviderFactory`）最后改动均为初始提交 `ff532b9`，两个工作区无 provider 未提交改动
+- 根因：OpenCode Go 的 `/models` 按模型标注协议（chat-completions / responses / messages / generate-content）；Cody 自定义 base 的模型列表不过滤，且一个 provider 实例固定一种协议，选到异构协议模型即每条消息 400
+- 处理：切到与实例协议一致的模型；messages / generate-content 模型当前 Cody 无法通过 OpenCode 使用（Anthropic 通道不带 `x-opencode-session`）
+
+## 追加（2026-12-01）：模型菜单面板 + 引导卡片
+
+- [x] 面板圆角改到面板层：`presentationBackground(Color.clear)`，面板自身用 `ComposerModelFloatingSheetShape` 填充 + 描边，底部设备圆角由 presented view 蒙版决定
+- [x] 固定高度：只保留 `.fraction(0.78)` detent，隐藏拖拽指示器，保留 zoom 转场
+- [x] 菜单内容切到设置页风格（仅 composer picker）：纯画布、27pt 描边卡片、hairline 分隔线、设置页标题字体
+  - 行背景按 first/middle/last 分段绘制，List 仍保持懒加载，未引入整段物化
+- [x] 引导卡片：纵向最小高度 64→88，`CodySettingsHairline.strokeColor` 细描边，去掉堆叠卡片 opacity 淡入
+- [x] 展开动效：`GreetingDeckLayout` 增加 (width, contentKey) 尺寸缓存，动画帧不再重新测量文本；弹簧改为 response 0.38 / damping 1.0
+- [x] Docker `swiftc -parse` 通过
+- [ ] CI 构建（run 46561768533）验证类型检查
+- [ ] 出包并放入 `artifacts/ipa`（待构建成功后）
+
+### 构建与产物（2026-12-01）
+
+- 首次 CI（46561768533）失败：`GreetingDeckLayout.Cache` 为 `private`，不满足 `Layout` 关联类型可见性；改为 `fileprivate` 并把三个协议方法标为 `fileprivate` 后通过
+- 成功构建：run **46564009123**（commit `988e6b1`，含 Codex 图标提交 `23e8cba`/`7503697`、Lady Serene App 图标、`branding/`）
+- IPA：`artifacts/ipa/Cody-0.1.0-988e6b1-unsigned.ipa`（92,887,649 bytes）
+- SHA-256：`96889720221428aeff6522cfd6f18506ec682280002372f1ab92424d84e6feb9`
+- 旧包 `Cody-0.1.0-dfae1a8-unsigned.ipa` 已删除
+- 主工作区未提交的 App 图标文件是较早的重复版本（HEAD 已用 Lavender/halo 资源），未覆盖；仅补交 `branding/` 源文件
