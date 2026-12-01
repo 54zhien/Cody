@@ -193,6 +193,7 @@ struct CodySettingsNovaNavRow<Destination: View, Trailing: View>: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey?
     let systemImage: String?
+    let icon: CodyIcon?
     let tint: CodyCategoryTint?
     let showsDisclosure: Bool
     @ViewBuilder let destination: () -> Destination
@@ -202,6 +203,7 @@ struct CodySettingsNovaNavRow<Destination: View, Trailing: View>: View {
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         systemImage: String? = nil,
+        icon: CodyIcon? = nil,
         tint: CodyCategoryTint? = nil,
         showsDisclosure: Bool = true,
         @ViewBuilder trailing: @escaping () -> Trailing,
@@ -210,6 +212,7 @@ struct CodySettingsNovaNavRow<Destination: View, Trailing: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.systemImage = systemImage
+        self.icon = icon
         self.tint = tint
         self.showsDisclosure = showsDisclosure
         self.trailing = trailing
@@ -223,6 +226,7 @@ struct CodySettingsNovaNavRow<Destination: View, Trailing: View>: View {
                 subtitle: subtitle,
                 systemImage: systemImage,
                 tint: tint,
+                icon: icon,
                 showsDisclosure: showsDisclosure,
                 trailing: trailing
             )
@@ -236,6 +240,7 @@ extension CodySettingsNovaNavRow where Trailing == EmptyView {
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         systemImage: String? = nil,
+        icon: CodyIcon? = nil,
         tint: CodyCategoryTint? = nil,
         showsDisclosure: Bool = true,
         @ViewBuilder destination: @escaping () -> Destination
@@ -244,6 +249,7 @@ extension CodySettingsNovaNavRow where Trailing == EmptyView {
             title,
             subtitle: subtitle,
             systemImage: systemImage,
+            icon: icon,
             tint: tint,
             showsDisclosure: showsDisclosure,
             trailing: { EmptyView() },
@@ -257,6 +263,7 @@ struct CodySettingsNovaActionRow<Trailing: View>: View {
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey?
     let systemImage: String?
+    let icon: CodyIcon?
     let tint: CodyCategoryTint?
     let isDestructive: Bool
     let showsDisclosure: Bool
@@ -267,6 +274,7 @@ struct CodySettingsNovaActionRow<Trailing: View>: View {
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         systemImage: String? = nil,
+        icon: CodyIcon? = nil,
         tint: CodyCategoryTint? = nil,
         isDestructive: Bool = false,
         showsDisclosure: Bool = false,
@@ -276,6 +284,7 @@ struct CodySettingsNovaActionRow<Trailing: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.systemImage = systemImage
+        self.icon = icon
         self.tint = tint
         self.isDestructive = isDestructive
         self.showsDisclosure = showsDisclosure
@@ -290,6 +299,7 @@ struct CodySettingsNovaActionRow<Trailing: View>: View {
                 subtitle: subtitle,
                 systemImage: systemImage,
                 tint: isDestructive ? .red : tint,
+                icon: icon,
                 titleColor: isDestructive ? CodyColors.statusErrorText : CodyColors.textPrimary,
                 showsDisclosure: showsDisclosure,
                 trailing: trailing
@@ -304,6 +314,7 @@ extension CodySettingsNovaActionRow where Trailing == EmptyView {
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         systemImage: String? = nil,
+        icon: CodyIcon? = nil,
         tint: CodyCategoryTint? = nil,
         isDestructive: Bool = false,
         showsDisclosure: Bool = false,
@@ -313,6 +324,7 @@ extension CodySettingsNovaActionRow where Trailing == EmptyView {
             title,
             subtitle: subtitle,
             systemImage: systemImage,
+            icon: icon,
             tint: tint,
             isDestructive: isDestructive,
             showsDisclosure: showsDisclosure,
@@ -383,14 +395,20 @@ struct CodySettingsNovaRowContent<Trailing: View>: View {
     let subtitle: LocalizedStringKey?
     let systemImage: String?
     let tint: CodyCategoryTint?
+    var icon: CodyIcon? = nil
     var titleColor: Color = CodyColors.textPrimary
     var showsDisclosure: Bool = true
     @ViewBuilder let trailing: () -> Trailing
 
+    private var leadingIcon: CodyIconView? {
+        if let icon { return CodyIconView(icon, size: 25) }
+        return systemImage.map { CodyIconView(systemName: $0, size: 25) }
+    }
+
     var body: some View {
         HStack(spacing: 14) {
-            if let systemImage {
-                CodyIconView(systemName: systemImage, size: 25)
+            if let leadingIcon {
+                leadingIcon
                     .foregroundStyle(titleColor == CodyColors.statusErrorText ? CodyColors.statusErrorText : CodyColors.iconPrimary)
                     .frame(width: 26, height: 26, alignment: .center)
                     .accessibilityHidden(true)

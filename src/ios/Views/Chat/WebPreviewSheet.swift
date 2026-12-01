@@ -334,7 +334,7 @@ struct WebPreviewMoreMenu: View {
                 Button {
                     UIApplication.shared.open(url)
                 } label: {
-                    Label(AppLocalized("Open in Safari"), image: "cody_globe")
+                    Label(AppLocalized("Open in Safari"), image: CodyIcon.navOpenBrowser.rawValue)
                 }
             }
             Button {

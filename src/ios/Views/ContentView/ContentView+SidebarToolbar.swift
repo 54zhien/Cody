@@ -398,7 +398,7 @@ extension ContentView {
                     Button {
                         activeToolSheet = .browser
                     } label: {
-                        Label("Open Browser", image: "cody_globe")
+                        Label("Open Browser", image: CodyIcon.navBrowser.rawValue)
                     }
                     Button {
                         activeToolSheet = .browserManagement

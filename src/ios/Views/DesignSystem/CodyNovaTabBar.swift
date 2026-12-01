@@ -418,7 +418,7 @@ struct CodyNovaTabBar: View {
         case .home:
             CodyIconView(selected ? .homeFilled : .home, size: 29)
         case .tool(let tool):
-            CodyIconView(systemName: selected ? tool.selectedIconName : tool.iconName, size: 29)
+            CodyIconView(tool.navigationIcon, size: 29)
         case .more:
             CodyIconView(selected ? .moreFilled : .more, size: 28)
         }
