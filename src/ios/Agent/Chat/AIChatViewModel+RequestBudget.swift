@@ -484,46 +484,68 @@ extension AIChatViewModel {
     /// the `activeSessionId` fallback tracks the session whose UI is
     /// frontmost, which is the wrong scope whenever another session is
     /// processing concurrently in the background.
-    nonisolated static func resolveCodyURL(_ url: URL, sessionId: String? = nil) -> URL? {
-        guard url.scheme == "cody", let host = url.host else { return nil }
+    ///
+    /// [T-ios-codyurl-cross-session-isolation] Scope is now explicit:
+    ///  - `allowActiveSessionFallback`: use `activeSessionId` when `sessionId`
+    ///    is nil (UI-triggered links). Web-content callers pass `false`.
+    ///  - `allowGlobalDirs`: permit `cody://skills|memory|shared/...`.
+    ///  - `allowCrossSessionFallback`: the old "scan every session directory"
+    ///    behavior. Off by default; a scheme handler must NEVER turn it on.
+    /// Every candidate is checked with `CodyURLScope`, which standardizes and
+    /// resolves symlinks before the containment test and hands back the
+    /// resolved URL — that is what rejects `../` traversal and links that
+    /// point out of the scoped root.
+    nonisolated static func resolveCodyURL(
+        _ url: URL,
+        sessionId: String? = nil,
+        allowActiveSessionFallback: Bool = true,
+        allowGlobalDirs: Bool = true,
+        allowCrossSessionFallback: Bool = false
+    ) -> URL? {
+        guard url.scheme == "cody", let host = url.host,
+              CodyURLScope.isSafeHostSegment(host) else { return nil }
         // Tolerate double-encoded links (%25E6…) alongside the correct
         // single-encoded form. [T-fix-double-encoding]
         let subPaths = CodyURLPathDecoding.subPathCandidates(for: url)
         let fm = FileManager.default
 
-        // Primary: resolve via the owning session (explicit), else frontmost
-        if let sid = sessionId ?? activeSessionId {
-            for subPath in subPaths {
-                let candidate = codyPersistentBase
-                    .appendingPathComponent(sid, isDirectory: true)
-                    .appendingPathComponent(host, isDirectory: true)
-                    .appendingPathComponent(subPath)
-                if fm.fileExists(atPath: candidate.path) { return candidate }
+        // Primary: resolve via the owning session (explicit), else frontmost.
+        let scopedSessionId: String? = sessionId ?? (allowActiveSessionFallback ? activeSessionId : nil)
+        if let sid = scopedSessionId, CodyURLScope.isSafeHostSegment(sid) {
+            let sessionRoot = codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+            if let found = CodyURLScope.firstExisting(host: host, subPaths: subPaths, under: sessionRoot) {
+                return found
             }
         }
 
         // Global directories (skills, memory, shared)
-        let globalDirs: [(String, URL)] = [
-            ("skills", codySkillsPersistentDir),
-            ("memory", codyMemoryPersistentDir),
-            ("shared", codySharedPersistentDir),
-        ]
-        for (subdir, dir) in globalDirs where host == subdir {
-            for subPath in subPaths {
-                let candidate = dir.appendingPathComponent(subPath)
-                if fm.fileExists(atPath: candidate.path) { return candidate }
+        if allowGlobalDirs, CodyURLScope.globalHosts.contains(host) {
+            let globalDirs: [(String, URL)] = [
+                ("skills", codySkillsPersistentDir),
+                ("memory", codyMemoryPersistentDir),
+                ("shared", codySharedPersistentDir),
+            ]
+            for (subdir, dir) in globalDirs where host == subdir {
+                for subPath in subPaths {
+                    let candidate = dir.appendingPathComponent(subPath)
+                    // [T-codyurl-symlink-scope] Containment is judged on the
+                    // symlink-resolved path, and the resolved URL is returned
+                    // so the read follows exactly what was checked.
+                    if let found = CodyURLScope.resolvedExisting(candidate, under: dir, fileManager: fm) {
+                        return found
+                    }
+                }
             }
         }
 
-        // Scan all sessions
-        if let sessions = try? fm.contentsOfDirectory(atPath: codyPersistentBase.path) {
-            for sid in sessions {
-                for subPath in subPaths {
-                    let candidate = codyPersistentBase
-                        .appendingPathComponent(sid, isDirectory: true)
-                        .appendingPathComponent(host, isDirectory: true)
-                        .appendingPathComponent(subPath)
-                    if fm.fileExists(atPath: candidate.path) { return candidate }
+        // Legacy cross-session scan. Only reachable from an explicit opt-in;
+        // never enable it for web content.
+        if allowCrossSessionFallback,
+           let sessions = try? fm.contentsOfDirectory(atPath: codyPersistentBase.path) {
+            for sid in sessions where CodyURLScope.isSafeHostSegment(sid) {
+                let sessionRoot = codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+                if let found = CodyURLScope.firstExisting(host: host, subPaths: subPaths, under: sessionRoot) {
+                    return found
                 }
             }
         }

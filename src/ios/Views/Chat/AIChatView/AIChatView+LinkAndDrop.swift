@@ -53,6 +53,26 @@ extension AIChatView {
         if fullBrowserURL != nil { fullBrowserURL = nil }
         if showTerminal { showTerminal = false }
         if showCamera { showCamera = false }
+        // [T-applock-cover-bypass] The app lock posts the same notification
+        // when it engages, and every one of these is a presentation layer the
+        // lock overlay (a ZStack sibling in CodyApp) cannot cover. Clearing
+        // them is what keeps a returning-to-foreground lock from leaving a
+        // file preview / browser / picker interactive above the lock screen.
+        if previewAudioFile != nil { previewAudioFile = nil }
+        if previewTextFile != nil { previewTextFile = nil }
+        if previewMarkdownFile != nil { previewMarkdownFile = nil }
+        if previewHTMLFile != nil { previewHTMLFile = nil }
+        if previewDocumentFile != nil { previewDocumentFile = nil }
+        if shareFile != nil { shareFile = nil }
+        if safariURL != nil { safariURL = nil }
+        if shareRequest != nil { shareRequest = nil }
+        if showFileBrowser { showFileBrowser = false }
+        if showBrowserSheet { showBrowserSheet = false }
+        if showModelPicker { showModelPicker = false }
+        if showTokenUsage { showTokenUsage = false }
+        if showPhotoPicker { showPhotoPicker = false }
+        if showDocumentPicker { showDocumentPicker = false }
+        if titlePillEditSession != nil { titlePillEditSession = nil }
     }
 
     func handleMarkdownImageTap(_ note: Notification) {

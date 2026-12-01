@@ -4323,7 +4323,7 @@ static int healthkit_handler(int argc, char **argv,
 }
 
 void healthkit_offload_register(void) {
-    int err = native_offload_add_handler("apple-healthkit", healthkit_handler);
+    int err = noff_add_gated_handler("apple-healthkit", healthkit_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-healthkit");
         NSLog(@"NativeOffloads: apple-healthkit handler registered");

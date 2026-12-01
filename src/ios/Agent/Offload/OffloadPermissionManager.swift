@@ -154,7 +154,13 @@ final class OffloadPermissionManager: ObservableObject {
     private let defaults = UserDefaults.standard
     private let logger = AppLogger(category: "OffloadPermission")
 
-    private init() {}
+    /// [T-offload-dispatch-gate] One-shot marker for the default-level
+    /// migration. See `migrateUnsetDefaultsIfNeeded()`.
+    private static let defaultsMigrationKey = "offloadPermission.defaultsMigratedToAskOnce"
+
+    private init() {
+        migrateUnsetDefaultsIfNeeded()
+    }
 
     // MARK: - Storage
 
@@ -162,9 +168,41 @@ final class OffloadPermissionManager: ObservableObject {
         "offloadPermission.\(command)"
     }
 
+    /// The level a privacy-sensitive command starts at when the user has never
+    /// chosen one. [T-offload-dispatch-gate] This used to be `.bypass` for
+    /// everything, so an unconfigured install let any command read HealthKit /
+    /// Photos / Location / clipboard with no prompt. Privacy commands now start
+    /// at `.askOnce`; media/system commands keep `.bypass` (they carry no
+    /// personal data and were never surfaced in Settings), and unknown
+    /// offloads (cody-config, ffmpeg, debug helpers) stay `.bypass`.
+    static func defaultLevel(for command: String) -> OffloadPermissionLevel {
+        guard let info = allCommands.first(where: { $0.name == command }) else {
+            return .bypass
+        }
+        return info.showInSettings ? .askOnce : .bypass
+    }
+
     func permissionLevel(for command: String) -> OffloadPermissionLevel {
-        let raw = defaults.integer(forKey: defaultsKey(for: command))
-        return OffloadPermissionLevel(rawValue: raw) ?? .bypass
+        // An explicit choice always wins — including an explicit Bypass.
+        if let raw = defaults.object(forKey: defaultsKey(for: command)) as? Int,
+           let level = OffloadPermissionLevel(rawValue: raw) {
+            return level
+        }
+        return Self.defaultLevel(for: command)
+    }
+
+    /// Existing installs never wrote a value for commands the user left alone,
+    /// so the new `.askOnce` default applies to them without touching an
+    /// explicit choice. Persisting it once also keeps the Settings picker and
+    /// the runtime decision provably identical afterwards.
+    private func migrateUnsetDefaultsIfNeeded() {
+        guard !defaults.bool(forKey: Self.defaultsMigrationKey) else { return }
+        for cmd in Self.allCommands where cmd.showInSettings {
+            if defaults.object(forKey: defaultsKey(for: cmd.name)) == nil {
+                defaults.set(OffloadPermissionLevel.askOnce.rawValue, forKey: defaultsKey(for: cmd.name))
+            }
+        }
+        defaults.set(true, forKey: Self.defaultsMigrationKey)
     }
 
     func setPermissionLevel(_ level: OffloadPermissionLevel, for command: String) {
@@ -204,13 +242,29 @@ final class OffloadPermissionManager: ObservableObject {
     ///
     /// Scope: this closes path-based spellings (absolute, `./`, `../`, any
     /// prefix). It does NOT cover indirection where the first token is a
-    /// different program — `sh -c '…'`, `env …`, a script, a subprocess — for
-    /// which the name never appears as argv[0] here. Those need the check to
-    /// move to the dispatch site itself; see the issue.
+    /// different program — `sh -c '…'`, `env …`, a script, a subprocess —
+    /// because the name never appears as argv[0] here. [T-offload-dispatch-gate]
+    /// That gap is closed AT THE DISPATCH SITE: every registered handler now
+    /// runs behind the trampoline in `NativeOffloadUtils.m`, which asks
+    /// `OffloadDispatchGate` with the invoked basename before it dispatches.
+    /// This function is the early hint (prompt before the command starts), not
+    /// the security boundary.
     static func extractOffloadCommand(from shellCommand: String) -> String? {
         let trimmed = shellCommand.trimmingCharacters(in: .whitespacesAndNewlines)
         let firstToken = trimmed.split(separator: " ", maxSplits: 1).first.map(String.init) ?? trimmed
-        let basename = (firstToken as NSString).lastPathComponent
+        return dispatchCommandName(fromArgv0: firstToken)
+    }
+
+    /// The registered offload a dispatch of `argv[0]` runs, or nil.
+    ///
+    /// [T-offload-dispatch-gate] This is the rule the guest kernel applies
+    /// (`offload_find` basenames the guest path), and the dispatch-time gate in
+    /// `NativeOffloadUtils.m` passes the handler's real `argv[0]` through it.
+    /// The tool-path check above uses it too, but only as an early hint.
+    static func dispatchCommandName(fromArgv0 argv0: String) -> String? {
+        let trimmed = argv0.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let basename = (trimmed as NSString).lastPathComponent
         // Return the REGISTERED name, not the caller's spelling: every consumer
         // (permissionLevel, sessionGrants, the prompt's display label) keys off
         // the registry, and handing back "/usr/local/bin/apple-healthkit" would

@@ -13,6 +13,13 @@ import XCTest
 /// reached HealthKit / HomeKit / Photos / Location regardless of the
 /// configured level, including Not Allowed.
 ///
+/// [T-offload-dispatch-gate] Indirection (`sh -c`, `env`, scripts, `;`/`&&`,
+/// `exec`) cannot be seen by any first-token rule. The security boundary now
+/// lives at the dispatch site: `NativeOffloadUtils.m` registers every handler
+/// behind a trampoline that asks `OffloadDispatchGate` with the real argv[0]
+/// basename before dispatching. `extractOffloadCommand` is the early hint that
+/// lets the prompt appear before the command starts.
+///
 /// These tests pin BOTH directions: every spelling of a registered command is
 /// recognised, and nothing else becomes one by accident — a basename rule
 /// applied carelessly could match `/opt/evil/apple-photos`, which is correct
@@ -110,17 +117,59 @@ final class OffloadPermissionBypassTests: XCTestCase {
         }
     }
 
-    // MARK: - Known remaining gap
+    // MARK: - Dispatch-site gate
 
-    /// Indirection is explicitly NOT covered: the registered name is not
-    /// argv[0] here, so no first-token rule can see it. Pinned as a test so
-    /// the limitation is recorded rather than assumed fixed — closing it means
-    /// moving the check to the dispatch site (see GH#242).
-    func testIndirectInvocationRemainsUndetected() {
+    /// [T-offload-dispatch-gate] The gate is handed the handler's real argv[0];
+    /// this is the helper that turns it into the registered name.
+    func testDispatchCommandNameUsesBasename() {
+        for argv0 in ["apple-healthkit",
+                      "/usr/local/bin/apple-healthkit",
+                      "/tmp/anything/apple-healthkit",
+                      "/bin/../usr/local/bin/apple-healthkit",
+                      "./apple-healthkit"] {
+            XCTAssertEqual(OffloadPermissionManager.dispatchCommandName(fromArgv0: argv0),
+                           "apple-healthkit",
+                           "gate must recognise \(argv0.debugDescription)")
+        }
+    }
+
+    func testDispatchCommandNameRejectsUnrelatedBasenames() {
+        for argv0 in ["ls", "apple-healthkit-helper", "not-apple-photos", "", "   "] {
+            XCTAssertNil(OffloadPermissionManager.dispatchCommandName(fromArgv0: argv0))
+        }
+    }
+
+    /// [T-offload-dispatch-gate] Unconfigured privacy commands must not start
+    /// at Bypass: `integer(forKey:)` returning 0 used to map to `.bypass`.
+    func testUnsetPrivacyCommandsDefaultToAskOnce() {
+        for cmd in OffloadPermissionManager.allCommands where cmd.showInSettings {
+            XCTAssertEqual(OffloadPermissionManager.defaultLevel(for: cmd.name), .askOnce,
+                           "\(cmd.name) is privacy-sensitive and must default to Ask Once")
+        }
+    }
+
+    /// Media/system commands carry no personal data and were never surfaced in
+    /// Settings; they keep working without a prompt.
+    func testUnsetNonPrivacyCommandsKeepBypass() {
+        for cmd in OffloadPermissionManager.allCommands where !cmd.showInSettings {
+            XCTAssertEqual(OffloadPermissionManager.defaultLevel(for: cmd.name), .bypass)
+        }
+        for unknown in ["ffmpeg", "cody-config", "cody-debug"] {
+            XCTAssertEqual(OffloadPermissionManager.defaultLevel(for: unknown), .bypass)
+        }
+    }
+
+    // MARK: - Early hint only
+
+    /// The first-token hint cannot see through indirection — pinned so the
+    /// limitation is documented. This is NOT the security boundary: the
+    /// dispatch-site trampoline in NativeOffloadUtils.m checks the real
+    /// argv[0] basename regardless of how the guest reached it.
+    func testFirstTokenHintCannotSeeIndirection() {
         for cmd in ["sh -c 'apple-healthkit read steps'",
                     "env apple-photos list"] {
             XCTAssertNil(OffloadPermissionManager.extractOffloadCommand(from: cmd),
-                         "documented gap: first-token analysis cannot see through indirection")
+                         "early hint only — the dispatch gate is what blocks this")
         }
     }
 }

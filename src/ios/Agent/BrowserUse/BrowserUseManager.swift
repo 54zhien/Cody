@@ -124,14 +124,22 @@ final class BrowserUseManager: NSObject, ObservableObject {
     /// rebuilds the webView via `setViewport(...)` when a custom size is set.
     private(set) var currentViewport: (width: Int, height: Int) = (390, 844)
 
+    /// [T-ios-codyurl-cross-session-isolation] This tab's `cody://` handler.
+    /// Reused across viewport/UA rebuilds so the scope survives a webView swap.
+    let codySchemeHandler: CodyURLSchemeHandler
+
     init(profile: UserAgentProfile = .mobileSafari, customString: String? = nil,
          viewportWidth: Int? = nil, viewportHeight: Int? = nil) {
         self.currentProfile = profile
         let vp = Self.resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
         self.currentViewport = vp
+        let handler = Self.makeCodySchemeHandler()
+        self.codySchemeHandler = handler
         self.webView = Self.makeWebView(profile: profile, customString: customString,
-                                        viewportWidth: vp.width, viewportHeight: vp.height)
+                                        viewportWidth: vp.width, viewportHeight: vp.height,
+                                        codyHandler: handler)
         super.init()
+        handler.setSessionIdProvider { [weak self] in self?.sessionIdProvider?() }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         registerPrintHandler(on: webView)
@@ -147,6 +155,9 @@ final class BrowserUseManager: NSObject, ObservableObject {
         self.currentProfile = profile
         let vp = Self.resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
         self.currentViewport = vp
+        // The passed configuration already carries the opener's handler, so
+        // this instance only needs a placeholder (it is never registered).
+        self.codySchemeHandler = Self.makeCodySchemeHandler()
         let wv = WKWebView(frame: CGRect(x: 0, y: 0, width: vp.width, height: vp.height), configuration: configuration)
         wv.customUserAgent = Self.resolveUA(profile: profile, customString: customString)
         wv.allowsBackForwardNavigationGestures = true
@@ -167,12 +178,12 @@ final class BrowserUseManager: NSObject, ObservableObject {
 
     // MARK: - WebView Factory
 
-    /// Shared scheme handler for `cody://` URLs across all browser tabs
-    /// and in-app previews that embed a WKWebView.
-    nonisolated(unsafe) static let sharedCodySchemeHandler = CodyURLSchemeHandler()
+    /// [T-ios-codyurl-cross-session-isolation] `cody://` must be served by a
+    /// handler bound to the tab's owning session. Each tab builds its own
+    /// handler; there is deliberately no process-wide shared instance (one
+    /// shared handler had no session context and resolved across every chat).
+    static func makeCodySchemeHandler() -> CodyURLSchemeHandler { CodyURLSchemeHandler() }
 
-    /// Resolve the effective UA string. For `.custom` with an empty custom string,
-    /// fall back to mobile Safari so WebKit never reverts to its default UA.
     private static func resolveUA(profile: UserAgentProfile, customString: String?) -> String {
         if let custom = customString, !custom.isEmpty {
             return custom
@@ -183,12 +194,13 @@ final class BrowserUseManager: NSObject, ObservableObject {
     private static func makeWebView(profile: UserAgentProfile,
                                     customString: String? = nil,
                                     viewportWidth: Int? = nil,
-                                    viewportHeight: Int? = nil) -> WKWebView {
+                                    viewportHeight: Int? = nil,
+                                    codyHandler: CodyURLSchemeHandler) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.processPool = sharedProcessPool
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
-        config.setURLSchemeHandler(Self.sharedCodySchemeHandler, forURLScheme: "cody")
+        config.setURLSchemeHandler(codyHandler, forURLScheme: "cody")
 
         // Bridge JS window.print() to the native iOS print dialog. Injected on
         // every page (cody:// and external http/https) at document start so a
@@ -1874,7 +1886,8 @@ final class BrowserUseManager: NSObject, ObservableObject {
         // custom viewport survives an agent-driven UA flip.
         let vp = currentViewport
         let newView = Self.makeWebView(profile: newProfile, customString: customString,
-                                       viewportWidth: vp.width, viewportHeight: vp.height)
+                                       viewportWidth: vp.width, viewportHeight: vp.height,
+                                       codyHandler: codySchemeHandler)
         newView.navigationDelegate = self
         newView.uiDelegate = self
 
@@ -1900,7 +1913,8 @@ final class BrowserUseManager: NSObject, ObservableObject {
         currentViewport = (width, height)
 
         let newView = Self.makeWebView(profile: profile, customString: customUA,
-                                       viewportWidth: width, viewportHeight: height)
+                                       viewportWidth: width, viewportHeight: height,
+                                       codyHandler: codySchemeHandler)
         newView.navigationDelegate = self
         newView.uiDelegate = self
 
@@ -2820,12 +2834,52 @@ extension BrowserUseManager: WKScriptMessageHandler {
 final class CodyURLSchemeHandler: NSObject, WKURLSchemeHandler {
     private let logger = AppLogger(category: "CodyScheme")
 
+    /// [T-ios-codyurl-cross-session-isolation] The session this handler may
+    /// read. `nil` means "no session scope": only explicitly whitelisted
+    /// global hosts would resolve, and this handler has none — an unbound
+    /// handler serves nothing. Set once at construction or via the provider
+    /// a browser tab installs after its owning session is wired.
+    private let lock = NSLock()
+    private var _sessionId: String?
+    var sessionId: String? {
+        get { lock.lock(); defer { lock.unlock() }; return _sessionId }
+        set { lock.lock(); _sessionId = newValue; lock.unlock() }
+    }
+
+    /// Browser tabs learn their session after construction (BrowserTabPool
+    /// wires `sessionIdProvider`), so the handler asks this every request.
+    private var sessionIdProvider: (() -> String?)?
+
+    init(sessionId: String? = nil) {
+        self._sessionId = sessionId
+        super.init()
+    }
+
+    func setSessionIdProvider(_ provider: @escaping () -> String?) {
+        lock.lock(); sessionIdProvider = provider; lock.unlock()
+    }
+
+    private func currentSessionId() -> String? {
+        lock.lock(); let provider = sessionIdProvider; lock.unlock()
+        return provider?() ?? sessionId
+    }
+
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
         let url = urlSchemeTask.request.url!
         logger.info("[CodyScheme] start \(url.absoluteString)")
 
-        guard let fileURL = AIChatViewModel.resolveCodyURL(url) else {
-            logger.warning("[CodyScheme] not found: \(url.absoluteString)")
+        // Scope is the session that OWNS this web view. No frontmost-session
+        // fallback and no all-sessions scan: a `file://` preview page with JS
+        // enabled must not be able to read another conversation's files.
+        guard let sessionId = currentSessionId(),
+              let fileURL = AIChatViewModel.resolveCodyURL(
+                url,
+                sessionId: sessionId,
+                allowActiveSessionFallback: false,
+                allowGlobalDirs: false,
+                allowCrossSessionFallback: false
+              ) else {
+            logger.warning("[CodyScheme] not found in scope: \(url.absoluteString)")
             urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
             return
         }

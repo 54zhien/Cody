@@ -545,7 +545,7 @@ static int hangtest_handler(int argc, char **argv,
 #endif
 
 void debug_offload_register(void) {
-    int err = native_offload_add_handler("cody-debug", debug_handler);
+    int err = noff_add_gated_handler("cody-debug", debug_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-debug");
         NSLog(@"NativeOffloads: cody-debug handler registered (logs available in all builds; RPC subcommands DEBUG-only)");
@@ -554,7 +554,7 @@ void debug_offload_register(void) {
     }
 
 #if DEBUG
-    if (native_offload_add_handler("cody-hangtest", hangtest_handler) == 0) {
+    if (noff_add_gated_handler("cody-hangtest", hangtest_handler) == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-hangtest");
         native_offload_set_abort_handler("cody-hangtest", hangtest_abort_requested);
         NSLog(@"NativeOffloads: cody-hangtest handler registered (DEBUG only)");

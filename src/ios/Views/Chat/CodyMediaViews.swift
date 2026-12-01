@@ -699,6 +699,12 @@ private struct CodyImageView: View {
                         .fullScreenCover(isPresented: $showFullscreen) {
                             AsyncImagePreviewView(url: url)
                         }
+                        // [T-applock-cover-bypass] Close this child cover when
+                        // the app lock engages; it presents above the lock
+                        // overlay (a ZStack sibling in CodyApp).
+                        .modifier(DismissImmersiveCoversListener {
+                            if showFullscreen { showFullscreen = false }
+                        })
                 case .failure:
                     Label("Image failed to load", image: "cody_file_photo")
                         .foregroundColor(ChatColors.secondaryText)
@@ -727,6 +733,10 @@ private struct CodyImageView: View {
                     // [T-image-save-original] Export the file, not this 2048-px bitmap.
                     ImagePreviewView(image: image, source: .markdown(url.absoluteString))
                 }
+                // [T-applock-cover-bypass] See the AsyncImage preview above.
+                .modifier(DismissImmersiveCoversListener {
+                    if showFullscreen { showFullscreen = false }
+                })
         } else {
             // Fixed-height placeholder prevents layout jumps when LazyVStack recycles
             VStack(spacing: 8) {
@@ -1113,10 +1123,10 @@ struct CodyHTMLPreviewView: View {
 
     @State private var showFullPath = false
 
-    init(fileURL: URL, onExpand: ((WebViewHolder) -> Void)? = nil) {
+    init(fileURL: URL, sessionId: String? = nil, onExpand: ((WebViewHolder) -> Void)? = nil) {
         self.fileURL = fileURL
         self.onExpand = onExpand
-        _holder = StateObject(wrappedValue: WebViewHolder(url: fileURL, localFile: true))
+        _holder = StateObject(wrappedValue: WebViewHolder(url: fileURL, localFile: true, sessionId: sessionId))
     }
 
     var body: some View {

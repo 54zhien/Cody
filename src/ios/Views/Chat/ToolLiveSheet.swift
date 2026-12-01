@@ -1118,7 +1118,7 @@ struct ToolLiveSheet: View {
                     BrowserSheetView(pool: pool, isAgentBusy: false)
                 }
             case .linkPreview(let url):
-                CodyLinkPreviewView(url: url, browserPool: browserPool)
+                CodyLinkPreviewView(url: url, browserPool: browserPool, sessionId: sessionId)
             case .agentTranscript(let target):
                 HelperTranscriptPage(target: target)
                     .helperTranscriptSheetStyle()
@@ -1354,6 +1354,12 @@ struct ToolLiveSheet: View {
                 )
             }
         }
+        // [T-applock-cover-bypass] A tool sheet is a child presentation of the
+        // chat page, so the app lock's dismiss-all must reach this cover too;
+        // otherwise the terminal stays live above the lock screen.
+        .modifier(DismissImmersiveCoversListener {
+            if showTerminal { showTerminal = false }
+        })
     }
 
     /// Command to pre-fill in the terminal when the top-right terminal button

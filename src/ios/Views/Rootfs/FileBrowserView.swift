@@ -649,7 +649,11 @@ private struct HTMLFilePreview: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
-        config.setURLSchemeHandler(BrowserUseManager.sharedCodySchemeHandler, forURLScheme: "cody")
+        // [T-ios-codyurl-cross-session-isolation] Bind cody:// to the session
+        // that owns the previewed file (when it lives under one); there is no
+        // shared handler and no cross-session fallback any more.
+        let sessionId = CodyURLScope.sessionId(containing: url, under: AIChatViewModel.codyPersistentBase)
+        config.setURLSchemeHandler(CodyURLSchemeHandler(sessionId: sessionId), forURLScheme: "cody")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         return webView

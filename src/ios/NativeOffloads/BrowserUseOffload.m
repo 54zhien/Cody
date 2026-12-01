@@ -367,7 +367,7 @@ static int browser_use_handler(int argc, char **argv,
 }
 
 void browser_use_offload_register(void) {
-    int err = native_offload_add_handler("cody-browser-use", browser_use_handler);
+    int err = noff_add_gated_handler("cody-browser-use", browser_use_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-browser-use");
         NSLog(@"NativeOffloads: cody-browser-use handler registered");

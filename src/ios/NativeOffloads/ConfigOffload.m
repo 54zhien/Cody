@@ -458,7 +458,7 @@ static int config_handler(int argc, char **argv,
 }
 
 void config_offload_register(void) {
-    int err = native_offload_add_handler("cody-config", config_handler);
+    int err = noff_add_gated_handler("cody-config", config_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/cody-config");
         NSLog(@"NativeOffloads: cody-config handler registered");

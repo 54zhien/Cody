@@ -273,8 +273,12 @@ struct CodyApp: App {
                 // SwiftUI re-evaluates the sheet when the gate enqueues
                 // a request — a plain `Binding(get:)` on the singleton
                 // would not subscribe to the publisher.
+                // [T-applock-cover-bypass] Also gate the config-confirmation
+                // sheet: like the restore sheet below, it is presented from the
+                // root and would otherwise sit above AppLockOverlay (a ZStack
+                // sibling) while the app is locked.
                 .sheet(item: Binding(
-                    get: { configConfirmGate.pending },
+                    get: { sessionLockStore.appIsLocked ? nil : configConfirmGate.pending },
                     set: { _ in /* dismissal goes through gate.userReject() */ }
                 )) { _ in
                     ConfigConfirmSheet(gate: configConfirmGate)

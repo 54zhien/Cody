@@ -383,11 +383,12 @@ private let logger = AppLogger(category: "ModelUseOffload")
             return try await Self.performRawPassthrough(
                 spec: ptSpec, entry: entry, openAI: openAI,
                 inputJSON: inputJSON, systemPrompt: systemPrompt,
-                maxTokens: maxTokens, outputHostPath: outputHostPath)
+                maxTokens: maxTokens, outputHostPath: outputHostPath,
+                callerSid: callerSid)
         }
 
         // 2. Parse OpenAI-format messages and optional generation config
-        let messages = try parseOpenAIMessages(inputJSON)
+        let messages = try parseOpenAIMessages(inputJSON, sessionId: callerSid)
         let generationConfig = Self.parseGenerationConfig(inputJSON)
 
         // [T-model-use-chat-passthrough GH#72] Standard mode: promote the
@@ -1017,7 +1018,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
 
     // MARK: - OpenAI Message Parsing
 
-    private static func parseOpenAIMessages(_ json: String) throws -> [LLMMessage] {
+    private static func parseOpenAIMessages(_ json: String, sessionId: String?) throws -> [LLMMessage] {
         guard let data = json.data(using: .utf8) else {
             throw ModelUseError.invalidInput("Failed to decode input as UTF-8")
         }
@@ -1083,7 +1084,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
                         // succeed with the image dropped and the model would
                         // hallucinate ("unknown color"). Surface the failure
                         // as a hard input error instead.
-                        let img = try Self.resolveImageURL(url)
+                        let img = try Self.resolveImageURL(url, sessionId: sessionId)
                         images.append(img)
                     } else if partType == "input_audio" {
                         // [GH#67] input_audio was previously skipped with no
@@ -1470,7 +1471,8 @@ private let logger = AppLogger(category: "ModelUseOffload")
         inputJSON: String,
         systemPrompt: String?,
         maxTokens: Int,
-        outputHostPath: String?
+        outputHostPath: String?,
+        callerSid: String?
     ) async throws -> [String: Any] {
         // Baseline body for merge mode: the standard OpenAI-shape conversion
         // of the input (messages + system + max_tokens), so callers add ONLY
@@ -1486,7 +1488,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
             }
         } else {
             var baseline: [String: Any] = ["model": entry.model.id]
-            if let msgs = try? parseOpenAIMessages(inputJSON), !msgs.isEmpty {
+            if let msgs = try? parseOpenAIMessages(inputJSON, sessionId: callerSid), !msgs.isEmpty {
                 var arr: [[String: Any]] = []
                 if let sys = systemPrompt, !sys.isEmpty {
                     arr.append(["role": "system", "content": sys])
@@ -1761,7 +1763,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
     ///     egressing user content; require the caller to download
     ///     explicitly with shell_execute + curl first.
     ///   - Anything else (unknown scheme, relative path).
-    private static func resolveImageURL(_ url: String) throws -> LLMMessage.ImageAttachment {
+    private static func resolveImageURL(_ url: String, sessionId: String?) throws -> LLMMessage.ImageAttachment {
         // data: URL — inline base64.
         if url.hasPrefix("data:") {
             let rest = url.dropFirst(5)
@@ -1782,7 +1784,11 @@ private let logger = AppLogger(category: "ModelUseOffload")
         // knowing host paths.
         if url.hasPrefix("cody://") {
             guard let parsed = URL(string: url),
-                  let resolved = AIChatViewModel.resolveCodyURL(parsed) else {
+                  let resolved = AIChatViewModel.resolveCodyURL(
+                    parsed,
+                    sessionId: sessionId,
+                    allowActiveSessionFallback: false
+                  ) else {
                 throw ModelUseError.invalidInput("Could not resolve cody:// URL '\(url)' — file not found in any session scope. Try /var/cody/<scope>/<path> or file:///<host-path>.")
             }
             guard let data = FileManager.default.contents(atPath: resolved.path) else {
@@ -1807,7 +1813,11 @@ private let logger = AppLogger(category: "ModelUseOffload")
             let sub = parts.count > 1 ? parts[1] : ""
             let codyURLStr = sub.isEmpty ? "cody://\(scope)" : "cody://\(scope)/\(sub)"
             guard let parsed = URL(string: codyURLStr),
-                  let resolved = AIChatViewModel.resolveCodyURL(parsed) else {
+                  let resolved = AIChatViewModel.resolveCodyURL(
+                    parsed,
+                    sessionId: sessionId,
+                    allowActiveSessionFallback: false
+                  ) else {
                 throw ModelUseError.invalidInput("Could not resolve '\(url)' — file not found in scope '\(scope)'. Check the path and that the file exists.")
             }
             guard let data = FileManager.default.contents(atPath: resolved.path) else {
