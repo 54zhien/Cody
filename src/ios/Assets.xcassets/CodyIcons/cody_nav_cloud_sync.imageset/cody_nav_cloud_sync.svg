@@ -1,3 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path transform="translate(1.2 1.2) scale(.9)" d="M4.5 17.1a4.15 4.15 0 0 1 1.25-7.65 5.82 5.82 0 0 1 10.9-1.5 5.05 5.05 0 0 1 .1 10.1H9m2.75-2.75L9 18.05l2.75 2.75"/>
+  <g transform="translate(-1.8721 -2.5901) scale(1.1488)">
+    <path transform="translate(1.2 1.2) scale(.9)" d="M4.5 17.1a4.15 4.15 0 0 1 1.25-7.65 5.82 5.82 0 0 1 10.9-1.5 5.05 5.05 0 0 1 .1 10.1H9m2.75-2.75L9 18.05l2.75 2.75"/>
+  </g>
 </svg>
