@@ -66,7 +66,7 @@
 - [x] 展开延迟：焦点写入时 `expectKeyboard()` 立即抬起（400ms 无键盘事件自动失效）；面板改为与键盘收起同时揭示，不再等 `keyboardDidHide`
 - [x] 加号：浮动路径也调用 `setKeyboardMenuGlyph(true)`；面板改到输入框上方（对齐输入框前缘），移除 `hidesFloatingSource` 与复制加号，X 始终留在原按钮上
 - [x] 键盘状态收尾：`keyboardDidHide` 清 `keyboardVisible`，失效的 `.hidingKeyboard`/watchdog 揭示链路删除
-- [ ] CI 构建验证 + 出包
+- [x] CI 构建验证 + 出包：run 46583956275（commit `37e3347`）通过；IPA `artifacts/ipa/Cody-0.1.0-37e3347-unsigned.ipa`，92,888,306 bytes，SHA-256 `7ea0798403d44252be099459c47ce72e6be9e76e9ea70918c3c5ba20a0fa46e5`
 
 ### 诊断结论
 
