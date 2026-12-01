@@ -428,7 +428,7 @@ struct FileBrowserView: View {
                 )
             }
             Toggle(isOn: $foldersFirst) {
-                Label("Folders First", image: "cody_mc_files")
+                Label("Folders First", image: "cody_nav_files")
             }
             Toggle(isOn: $showHidden) {
                 Label(
@@ -883,7 +883,7 @@ private struct FileBrowserRow: View {
                     Label("Copy to…", image: "cody_copy")
                 }
                 Button { onMove() } label: {
-                    Label("Move to…", image: "cody_mc_files")
+                    Label("Move to…", image: "cody_nav_files")
                 }
                 Divider()
                 if !item.isDirectory {

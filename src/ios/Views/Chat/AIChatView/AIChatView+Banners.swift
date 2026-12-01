@@ -253,7 +253,7 @@ extension AIChatView {
                         }
                     }
                 } label: {
-                    Label("Fork to Continue", image: "cody_branch")
+                    Label("Fork to Continue", image: "cody_route_split")
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.borderedProminent)

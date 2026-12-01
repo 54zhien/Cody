@@ -487,7 +487,7 @@ struct RemoteDeviceSessionsView: View {
                             Button {
                                 forkSession(session)
                             } label: {
-                                Label("Fork", image: "cody_branch")
+                                Label("Fork", image: "cody_route_split")
                                     .font(.caption)
                             }
                             .buttonStyle(.bordered)
@@ -498,7 +498,7 @@ struct RemoteDeviceSessionsView: View {
                         Button {
                             forkSession(session)
                         } label: {
-                            Label("Fork Session", image: "cody_branch")
+                            Label("Fork Session", image: "cody_route_split")
                         }
                     }
                 }

@@ -423,7 +423,7 @@ struct ChatMessageRow: View {
                     Button {
                         onEdit()
                     } label: {
-                        Label("Edit", image: "cody_compose")
+                        Label("Edit", image: "cody_pencil_line")
                     }
                 }
                 if let onRetry {

@@ -1067,7 +1067,7 @@ struct CodyMarkdownPreviewView: View {
                             VoiceOutputPlayer.shared.stopAll()
                             VoiceOutputPlayer.shared.enqueueSegmented(markdownContent, sessionId: VoiceOutputPlayer.manualOwnerId)
                         } label: {
-                            Label(AppLocalized("Read Aloud"), image: "cody_speaker")
+                            Label(AppLocalized("Read Aloud"), image: "cody_speaker_quiet")
                         }
                         .disabled(markdownContent.isEmpty)
                     } label: {

@@ -59,7 +59,7 @@ struct ProviderInstancesView: View {
                                 Button {
                                     editingInstanceId = instance.id
                                 } label: {
-                                    Label("Edit", image: "cody_pencil")
+                                    Label("Edit", image: "cody_pencil_line")
                                 }
                                 .tint(CodyColors.textAccent)
                             }

@@ -611,7 +611,7 @@ struct RcloneFolderBrowser: View {
                                     Task { await list(e.path) }
                                 } label: {
                                     HStack {
-                                        Label(e.name, image: "cody_mc_files")
+                                        Label(e.name, image: "cody_nav_files")
                                         Spacer()
                                         CodyIconView(systemName: "chevron.right")
                                             .font(.caption2).foregroundStyle(.tertiary)

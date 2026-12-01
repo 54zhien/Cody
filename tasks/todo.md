@@ -86,3 +86,4 @@
 - [x] 其余旧资源调用点：`.terminal` → `.navTerminal`（环境变量空态）、`.speaker` → `.speakerPlain`（模型模态）、`.warning` → `.warningCircle`（MCP 错误）、`.undo` → `.restore`（配置回滚）
 - [x] `fromSystemName("speaker.wave.2")` → `.speakerQuiet`（消息“朗读”按钮）
 - [ ] CI 构建 + 出包
+- [x] 菜单/上下文菜单：`Label(image:)` 里的旧资源统一换成新绘（compose→chatAdd/pencilLine、storage→navStorage、globe→navBrowser、mc_files→navFiles、mc_terminal→navTerminal、mc_mcp→navModelGroups、speaker→speakerQuiet、branch→routeSplit、undo→restore、pencil→pencilLine、旧 sync→cloudSync/cycle），共 21 文件 39 处

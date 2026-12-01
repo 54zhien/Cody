@@ -53,7 +53,7 @@ struct AgentLoopModelsSection: View {
                     Button {
                         showAddGroups = true
                     } label: {
-                        Label("Add Group", image: "cody_mc_mcp")
+                        Label("Add Group", image: "cody_nav_model_groups")
                     }
                 }
             } label: {

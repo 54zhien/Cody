@@ -387,12 +387,12 @@ extension ContentView {
                     Button {
                         showTerminal = true
                     } label: {
-                        Label("Shell Terminal", image: "cody_mc_terminal")
+                        Label("Shell Terminal", image: "cody_nav_terminal")
                     }
                     Button {
                         activeToolSheet = .rootfsManagement
                     } label: {
-                        Label("Rootfs Management", image: "cody_storage")
+                        Label("Rootfs Management", image: "cody_nav_storage")
                     }
                     Divider()
                     Button {
@@ -403,7 +403,7 @@ extension ContentView {
                     Button {
                         activeToolSheet = .browserManagement
                     } label: {
-                        Label("Browser Settings", image: "cody_globe")
+                        Label("Browser Settings", image: "cody_nav_browser")
                     }
                     #if DEBUG
                     Divider()

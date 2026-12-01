@@ -163,7 +163,7 @@ struct ConfigAuditView: View {
             }
 
             if entry.status == .reverted {
-                Label("Reverted", image: "cody_undo")
+                Label("Reverted", image: "cody_restore")
                     .font(.caption2)
                     .foregroundStyle(.purple)
                     .padding(.top, 2)

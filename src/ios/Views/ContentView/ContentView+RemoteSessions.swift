@@ -78,7 +78,7 @@ extension ContentView {
                                     }
                                 }
                             } label: {
-                                Label("Fork Session", image: "cody_branch")
+                                Label("Fork Session", image: "cody_route_split")
                             }
                         } preview: {
                             if isWideLayout {

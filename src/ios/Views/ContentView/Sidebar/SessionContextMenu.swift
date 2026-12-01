@@ -63,12 +63,12 @@ struct SessionContextMenu: View, Equatable {
         Button {
             actions.send(.editTitle(key.sid))
         } label: {
-            Label("Edit Title & Category", image: "cody_compose")
+            Label("Edit Title & Category", image: "cody_pencil_line")
         }
         Button {
             actions.send(.regenerateTitle(key.sid))
         } label: {
-            Label("Regenerate Title", image: "cody_sync")
+            Label("Regenerate Title", image: "cody_cycle")
         }
         if BiometricAuth.isAvailable {
             if SessionLockStore.shared.isLocked(key.sid) {

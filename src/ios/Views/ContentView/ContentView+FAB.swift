@@ -127,7 +127,7 @@ extension ContentView {
                                     Button { [fabActions] in
                                         fabActions.send(.newChatInGroup(group.id))
                                     } label: {
-                                        Label(group.name, image: "cody_mc_mcp")
+                                        Label(group.name, image: "cody_nav_model_groups")
                                     }
                                 }
                             }

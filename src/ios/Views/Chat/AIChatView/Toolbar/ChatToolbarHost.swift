@@ -368,7 +368,7 @@ private struct ChatTrailingMenu: View, Equatable {
         #endif
         return Menu {
             Button { onNewChat() } label: {
-                Label(AppLocalized("New Chat"), image: "cody_compose")
+                Label(AppLocalized("New Chat"), image: "cody_chat_add")
             }
 
             Divider()
@@ -434,7 +434,7 @@ private struct ChatTrailingMenu: View, Equatable {
                 get: { speakEnabled },
                 set: { setSpeakEnabled($0) }
             )) {
-                Label(AppLocalized("Speak Responses"), image: "cody_speaker")
+                Label(AppLocalized("Speak Responses"), image: "cody_speaker_quiet")
             }
 
             // [T-keepawake-submenu] One "Keep Screen On" row opening a submenu
@@ -470,7 +470,7 @@ private struct ChatTrailingMenu: View, Equatable {
                         get: { enhancedCacheEnabled },
                         set: { setEnhancedCache($0) }
                     )) {
-                        Label(AppLocalized("Enhanced Cache"), image: "cody_sync")
+                        Label(AppLocalized("Enhanced Cache"), image: "cody_cycle")
                     }
                 }
 

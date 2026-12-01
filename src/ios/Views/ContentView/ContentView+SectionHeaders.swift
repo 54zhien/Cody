@@ -379,7 +379,7 @@ extension ContentView {
                     renameFolderDesc = folder.desc ?? ""
                     folderToRename = folder
                 } label: {
-                    Label("Rename Group", image: "cody_compose")
+                    Label("Rename Group", image: "cody_pencil_line")
                 }
                 Button {
                     newChatInFolder(fid)

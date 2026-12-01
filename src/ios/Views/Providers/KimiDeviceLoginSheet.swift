@@ -127,7 +127,7 @@ struct KimiDeviceLoginSheet: View {
         Button {
             if let u = URL(string: url) { presentSafari(u) }
         } label: {
-            Label(AppLocalized("Open verification page"), image: "cody_globe")
+            Label(AppLocalized("Open verification page"), image: "cody_nav_browser")
                 .font(CodyTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }
