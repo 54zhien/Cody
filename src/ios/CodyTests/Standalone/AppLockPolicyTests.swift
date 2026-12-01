@@ -71,6 +71,32 @@ check("a cancelled biometric never unlocks",
       AppLockPolicyPort.unlocks(succeeded: false) == false)
 check("a successful biometric unlocks", AppLockPolicyPort.unlocks(succeeded: true))
 
+// [T-applock-toggle-intent] Toggle decisions (ported from AppLockPolicy).
+func requiresAuthentication(desired: Bool, current: Bool) -> Bool {
+    desired != current
+}
+func valueAfterAuthentication(desired: Bool, current: Bool, authenticated: Bool) -> Bool? {
+    guard desired != current else { return nil }
+    return authenticated ? desired : nil
+}
+check("a no-op toggle never prompts",
+      !requiresAuthentication(desired: true, current: true)
+      && !requiresAuthentication(desired: false, current: false))
+check("turning the lock off requires authentication",
+      requiresAuthentication(desired: false, current: true))
+check("turning the lock on requires authentication",
+      requiresAuthentication(desired: true, current: false))
+check("a cancelled prompt never writes when disabling",
+      valueAfterAuthentication(desired: false, current: true, authenticated: false) == nil)
+check("a cancelled prompt never writes when enabling",
+      valueAfterAuthentication(desired: true, current: false, authenticated: false) == nil)
+check("a successful prompt disables the lock",
+      valueAfterAuthentication(desired: false, current: true, authenticated: true) == false)
+check("a successful prompt enables the lock",
+      valueAfterAuthentication(desired: true, current: false, authenticated: true) == true)
+check("a no-op toggle writes nothing even after authentication",
+      valueAfterAuthentication(desired: true, current: true, authenticated: true) == nil)
+
 // MARK: - 2. wiring in the shipping source
 print("\n▶️  2. store + UI wiring")
 let store = read("src/ios/Agent/Session/SessionLockStore.swift")
@@ -121,10 +147,19 @@ for (label, path) in [
 
 let settings = read("src/ios/Views/Settings/FaceIDProtectionSettingsView.swift")
 check("disabling app lock requires biometrics",
-      settings.contains("Turn off \\(BiometricAuth.biometryDisplayName) app lock")
-      && settings.contains("guard ok else"))
-check("toggle writes are not re-entrant",
-      settings.contains("adjustingAppLockToggle"))
+      settings.contains("Turn off \\(BiometricAuth.biometryDisplayName) app lock"))
+check("the toggle is driven by a user-intent binding",
+      settings.contains("set: { handleAppLockToggle($0) }")
+      && !settings.contains("onChange(of: appLockEnabled)"))
+check("no timing-dependent suppression flag remains",
+      !settings.contains("adjustingAppLockToggle")
+      && !settings.contains("setAppLockToggle")
+      && !settings.contains("DispatchQueue.main.async { adjustingAppLockToggle"))
+check("writes only happen on a successful authentication",
+      settings.contains("guard let value = AppLockPolicy.appLockValueAfterAuthentication("))
+check("both directions authenticate",
+      settings.contains("Enable \\(BiometricAuth.biometryDisplayName) app lock")
+      && settings.contains("Turn off \\(BiometricAuth.biometryDisplayName) app lock"))
 
 print("")
 if failures == 0 { print("✅ ALL PASSED") } else { print("❌ \(failures) FAILURE(S)") }

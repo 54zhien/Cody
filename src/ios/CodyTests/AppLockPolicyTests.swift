@@ -62,4 +62,35 @@ final class AppLockPolicyTests: XCTestCase {
         XCTAssertFalse(AppLockPolicy.unlocksApp(authenticationSucceeded: false))
         XCTAssertTrue(AppLockPolicy.unlocksApp(authenticationSucceeded: true))
     }
+
+    // MARK: - [T-applock-toggle-intent] Lock App switch
+
+    func testNoOpToggleDoesNotPrompt() {
+        XCTAssertFalse(AppLockPolicy.appLockToggleRequiresAuthentication(desired: true, current: true))
+        XCTAssertFalse(AppLockPolicy.appLockToggleRequiresAuthentication(desired: false, current: false))
+    }
+
+    func testBothDirectionsRequireAuthentication() {
+        XCTAssertTrue(AppLockPolicy.appLockToggleRequiresAuthentication(desired: false, current: true))
+        XCTAssertTrue(AppLockPolicy.appLockToggleRequiresAuthentication(desired: true, current: false))
+    }
+
+    func testCancelledPromptWritesNothing() {
+        XCTAssertNil(AppLockPolicy.appLockValueAfterAuthentication(
+            desired: false, current: true, authenticated: false))
+        XCTAssertNil(AppLockPolicy.appLockValueAfterAuthentication(
+            desired: true, current: false, authenticated: false))
+    }
+
+    func testSuccessfulPromptWritesTheDesiredValue() {
+        XCTAssertEqual(AppLockPolicy.appLockValueAfterAuthentication(
+            desired: false, current: true, authenticated: true), false)
+        XCTAssertEqual(AppLockPolicy.appLockValueAfterAuthentication(
+            desired: true, current: false, authenticated: true), true)
+    }
+
+    func testNoOpToggleWritesNothing() {
+        XCTAssertNil(AppLockPolicy.appLockValueAfterAuthentication(
+            desired: true, current: true, authenticated: true))
+    }
 }

@@ -18,16 +18,24 @@ struct FaceIDProtectionSettingsView: View {
     @AppStorage(SessionLockDefaultsKey.idleSeconds) private var idleSeconds: Int = 300
     @AppStorage(SessionLockDefaultsKey.appLockEnabled) private var appLockEnabled: Bool = false
     @AppStorage(SessionLockDefaultsKey.appLockIdleSeconds) private var appLockIdleSeconds: Int = -1
-    /// [T-applock-cover-bypass] Set while this view itself rewrites the toggle
-    /// (optimistic revert / rollback) so the onChange handler does not treat
-    /// its own write as a new user gesture and prompt again.
-    @State private var adjustingAppLockToggle = false
+    /// [T-applock-toggle-intent] Guards against a second prompt while one is
+    /// already on screen; the binding's `get` keeps the switch on its stored
+    /// value until authentication succeeds.
+    @State private var appLockAuthInFlight = false
 
     var body: some View {
         CodySettingsScrollPage {
             // MARK: - App Lock
             CodySettingsNovaSection(footer: "When enabled, \(BiometricAuth.biometryDisplayName) (or device passcode) is required every time you open the app.") {
-                Toggle(isOn: $appLockEnabled) {
+                // [T-applock-toggle-intent] The user's tap is the only caller of
+                // `set`; programmatic writes to `appLockEnabled` (@AppStorage) or
+                // `store.appLockEnabled` never route through here. Nothing is
+                // persisted until biometrics succeed, so a cancelled prompt
+                // leaves the stored value — and the switch — unchanged.
+                Toggle(isOn: Binding(
+                    get: { appLockEnabled },
+                    set: { handleAppLockToggle($0) }
+                )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Lock App")
                         Text("Require \(BiometricAuth.biometryDisplayName) to cody.")
@@ -36,43 +44,6 @@ struct FaceIDProtectionSettingsView: View {
                     }
                 }
                 .tint(.green)
-                .onChange(of: appLockEnabled) { newValue in
-                    guard !adjustingAppLockToggle else { return }
-                    // [T-applock-cover-bypass] Turning the lock ON and OFF both
-                    // require a successful biometric check. Disabling used to
-                    // write the preference straight through, so anyone holding
-                    // an unlocked-but-now-locked phone could simply switch the
-                    // lock off without authenticating.
-                    if !newValue {
-                        // @AppStorage already persisted `false`; put it back
-                        // while the prompt is up so a cancel leaves the lock
-                        // enabled and the switch shows the truth.
-                        setAppLockToggle(true)
-                    }
-                    Task { @MainActor in
-                        let reason = newValue
-                            ? AppLocalized("Enable \(BiometricAuth.biometryDisplayName) app lock")
-                            : AppLocalized("Turn off \(BiometricAuth.biometryDisplayName) app lock")
-                        let ok = await BiometricAuth.authenticate(reason: reason)
-                        guard ok else {
-                            // Enabling failed/cancelled — reflect it. The
-                            // disable path already reverted optimistically.
-                            if newValue { setAppLockToggle(false) }
-                            return
-                        }
-                        if newValue {
-                            store.appLockEnabled = true
-                            store.noteAppUnlock()
-                        } else {
-                            // Suppress the onChange this write would raise.
-                            adjustingAppLockToggle = true
-                            store.appLockEnabled = false
-                            appLockEnabled = false
-                            DispatchQueue.main.async { adjustingAppLockToggle = false }
-                            store.clearAppUnlock()
-                        }
-                    }
-                }
                 .settingsNovaControlRow()
             }
 
@@ -170,12 +141,32 @@ struct FaceIDProtectionSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// Write the toggle without re-entering the `onChange` handler. The flag is
-    /// cleared on the next runloop hop because `@AppStorage` re-publishes from
-    /// a UserDefaults change notification, which can land after this call.
-    private func setAppLockToggle(_ value: Bool) {
-        adjustingAppLockToggle = true
-        appLockEnabled = value
-        DispatchQueue.main.async { adjustingAppLockToggle = false }
+    /// [T-applock-toggle-intent] Apply a user tap on the "Lock App" switch.
+    /// The decision (prompt or not, write or not) is the pure
+    /// `AppLockPolicy.appLockValueAfterAuthentication`; this only runs it.
+    private func handleAppLockToggle(_ desired: Bool) {
+        let current = appLockEnabled
+        guard AppLockPolicy.appLockToggleRequiresAuthentication(desired: desired, current: current),
+              !appLockAuthInFlight else { return }
+        appLockAuthInFlight = true
+        Task { @MainActor in
+            defer { appLockAuthInFlight = false }
+            let reason = desired
+                ? AppLocalized("Enable \(BiometricAuth.biometryDisplayName) app lock")
+                : AppLocalized("Turn off \(BiometricAuth.biometryDisplayName) app lock")
+            let ok = await BiometricAuth.authenticate(reason: reason)
+            // Cancelled/failed → nil → nothing is written; the switch stays on
+            // its stored value.
+            guard let value = AppLockPolicy.appLockValueAfterAuthentication(
+                desired: desired, current: current, authenticated: ok
+            ) else { return }
+            store.appLockEnabled = value
+            if appLockEnabled != value { appLockEnabled = value }
+            if value {
+                store.noteAppUnlock()
+            } else {
+                store.clearAppUnlock()
+            }
+        }
     }
 }

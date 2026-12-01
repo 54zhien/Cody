@@ -80,4 +80,22 @@ enum AppLockPolicy {
     static func unlocksApp(authenticationSucceeded: Bool) -> Bool {
         authenticationSucceeded
     }
+
+    /// [T-applock-toggle-intent] A tap on the "Lock App" switch must ask for
+    /// biometrics only when it actually changes the setting. A no-op tap (the
+    /// stored value already matches) never prompts.
+    static func appLockToggleRequiresAuthentication(desired: Bool, current: Bool) -> Bool {
+        desired != current
+    }
+
+    /// [T-applock-toggle-intent] The value to persist after the biometric
+    /// prompt, or `nil` to leave the setting untouched. A cancelled or failed
+    /// prompt never writes — for enabling AND disabling alike, so cancelling
+    /// can never flip the switch back on or off behind the user's intent.
+    static func appLockValueAfterAuthentication(desired: Bool,
+                                                current: Bool,
+                                                authenticated: Bool) -> Bool? {
+        guard desired != current else { return nil }
+        return authenticated ? desired : nil
+    }
 }

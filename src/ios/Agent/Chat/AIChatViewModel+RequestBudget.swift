@@ -491,8 +491,10 @@ extension AIChatViewModel {
     ///  - `allowGlobalDirs`: permit `cody://skills|memory|shared/...`.
     ///  - `allowCrossSessionFallback`: the old "scan every session directory"
     ///    behavior. Off by default; a scheme handler must NEVER turn it on.
-    /// Every candidate is checked with `CodyURLScope.isContained`, which is
-    /// what rejects `../` traversal out of the session root.
+    /// Every candidate is checked with `CodyURLScope`, which standardizes and
+    /// resolves symlinks before the containment test and hands back the
+    /// resolved URL — that is what rejects `../` traversal and links that
+    /// point out of the scoped root.
     nonisolated static func resolveCodyURL(
         _ url: URL,
         sessionId: String? = nil,
@@ -526,8 +528,12 @@ extension AIChatViewModel {
             for (subdir, dir) in globalDirs where host == subdir {
                 for subPath in subPaths {
                     let candidate = dir.appendingPathComponent(subPath)
-                    guard CodyURLScope.isContained(candidate, in: dir) else { continue }
-                    if fm.fileExists(atPath: candidate.path) { return candidate }
+                    // [T-codyurl-symlink-scope] Containment is judged on the
+                    // symlink-resolved path, and the resolved URL is returned
+                    // so the read follows exactly what was checked.
+                    if let found = CodyURLScope.resolvedExisting(candidate, under: dir, fileManager: fm) {
+                        return found
+                    }
                 }
             }
         }
