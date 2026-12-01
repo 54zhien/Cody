@@ -178,13 +178,13 @@ private struct GreetingDeckLayout: Layout {
         set { progress = newValue }
     }
 
-    private struct Cache {
+    fileprivate struct Cache {
         var width: CGFloat = -1
         var contentKey: Int = .min
         var sizes: [CGSize] = []
     }
 
-    func makeCache(subviews: Subviews) -> Cache { Cache() }
+    fileprivate func makeCache(subviews: Subviews) -> Cache { Cache() }
 
     /// Text measurement is the expensive part of this layout. Measure once per
     /// (width, content) pair and reuse the sizes for every animation frame —
@@ -219,14 +219,14 @@ private struct GreetingDeckLayout: Layout {
         return result
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+    fileprivate func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
         let width = proposal.width ?? 320
         let boxes = frames(width: width, sizes: measuredSizes(width: width, subviews: subviews, cache: &cache))
         let bottom = boxes.last.map { $0.minY + progress * ($0.height + 8) } ?? 0
         return CGSize(width: width, height: max(viewportHeight, bottom))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+    fileprivate func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
         let boxes = frames(width: bounds.width,
                            sizes: measuredSizes(width: bounds.width, subviews: subviews, cache: &cache))
         for (view, rect) in zip(subviews, boxes) {
