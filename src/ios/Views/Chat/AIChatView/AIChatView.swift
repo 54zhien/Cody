@@ -1462,7 +1462,12 @@ struct AIChatView: View {
                 || keyboardUndocked || composerAttachmentPanel.keyboardReservation > 0) ? .bottom : []
         )
         .onChange(of: inputFocused) { focused in
-            if !focused { composerFocusLossRevision &+= 1 }
+            if focused {
+                composerAttachmentPanel.expectKeyboard()
+            } else {
+                composerAttachmentPanel.cancelKeyboardExpectation()
+                composerFocusLossRevision &+= 1
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             guard UIDevice.current.userInterfaceIdiom == .pad,

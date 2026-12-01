@@ -29,7 +29,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
 @MainActor
 final class ComposerAttachmentPanel: NSObject, ObservableObject {
     @Published private(set) var keyboardReservation: CGFloat = 0
-    @Published private(set) var hidesFloatingSource = false
+    @Published private(set) var keyboardExpected = false
     @Published private(set) var keyboardGlyphExpanded = false
     @Published private(set) var keyboardVisible = false
 
@@ -37,14 +37,14 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     weak var surfaceView: UIView?
     private weak var glyphView: UIImageView?
 
-    private enum Phase { case idle, hidingKeyboard, menu, closingMenu, restoringKeyboard }
+    private enum Phase { case idle, menu, closingMenu, restoringKeyboard }
     private var phase = Phase.idle
     private var presenter: ComposerAttachmentPresenter?
     private var focus: Binding<Bool>?
     private var onAction: ((ComposerAttachmentAction) -> Void)?
     private var keyboardFrame = CGRect.null
     private var keyboardTiming: (time: CFTimeInterval, duration: TimeInterval, curve: UIView.AnimationCurve)?
-    private var returnsToKeyboard = false
+    private var expectationWatchdog: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
 
     override init() {
@@ -76,12 +76,28 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         }
     }
 
-    func toggle(focus: Binding<Bool>, onAction: @escaping (ComposerAttachmentAction) -> Void) {
-        if phase == .hidingKeyboard {
-            returnsToKeyboard = true
-            setKeyboardMenuGlyph(false, animated: true)
-            return
+    /// The composer asked for focus: raise with the tap instead of waiting for
+    /// UIKit's `keyboardWillChangeFrame`, which lands a runloop (and a SwiftUI
+    /// commit) later. The expectation expires on its own if no keyboard event
+    /// follows, e.g. focus was refused because a modal is presented.
+    func expectKeyboard() {
+        guard !keyboardVisible, keyboardReservation == 0 else { return }
+        keyboardExpected = true
+        expectationWatchdog?.cancel()
+        expectationWatchdog = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let self, !self.keyboardVisible else { return }
+            self.keyboardExpected = false
         }
+    }
+
+    func cancelKeyboardExpectation() {
+        expectationWatchdog?.cancel()
+        expectationWatchdog = nil
+        if keyboardExpected { keyboardExpected = false }
+    }
+
+    func toggle(focus: Binding<Bool>, onAction: @escaping (ComposerAttachmentAction) -> Void) {
         if phase == .menu {
             close(restoringKeyboard: keyboardReservation > 0)
             return
@@ -101,22 +117,18 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         let safeBottom = window.safeAreaInsets.bottom
         // The short shortcut bar of a hardware keyboard can't hold the sheet.
         if focus.wrappedValue, physicalKeyboardHeight - safeBottom >= KeyboardDockRules.minFloatingHeight {
-            phase = .hidingKeyboard
             keyboardReservation = physicalKeyboardHeight - safeBottom
             setKeyboardMenuGlyph(true, animated: true)
-            Task { @MainActor [weak self, weak window] in
-                await Task.yield()
-                guard let self, self.phase == .hidingKeyboard, let window else { return }
-                guard self.sourceView?.window === window else { self.cancel(); return }
-                self.focus?.wrappedValue = false
-                let didResign = window.endEditing(true)
-                if !didResign && self.keyboardFrame.isNull {
-                    self.keyboardDidFinishHiding()
-                } else {
-                    self.armWatchdog()
-                }
-            }
+            // Swap the panel in as the keyboard leaves. Revealing only after
+            // `keyboardDidHide` made the menu wait out the whole keyboard
+            // animation before it started to grow.
+            reveal(keyboardHeight: keyboardReservation + safeBottom)
+            focus.wrappedValue = false
+            _ = window.endEditing(true)
         } else {
+            // Same plus→X turn as the keyboard path; the panel now floats
+            // above the composer so the button stays on screen and closes it.
+            setKeyboardMenuGlyph(true, animated: true)
             reveal(keyboardHeight: nil)
         }
     }
@@ -144,6 +156,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
               let window = sourceView?.window,
               let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         keyboardFrame = frame
+        cancelKeyboardExpectation()
         if let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber,
            let curve = notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber {
             keyboardTiming = (CACurrentMediaTime(), duration.doubleValue,
@@ -157,11 +170,8 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     @objc private func keyboardDidHide(_ notification: Notification) {
         guard belongsToWindow(notification) else { return }
         keyboardFrame = .null
-        guard phase == .hidingKeyboard else { return }
-        Task { @MainActor [weak self] in
-            await Task.yield()
-            self?.keyboardDidFinishHiding()
-        }
+        cancelKeyboardExpectation()
+        if keyboardVisible { keyboardVisible = false }
     }
 
     @objc private func keyboardDidShow(_ notification: Notification) {
@@ -177,16 +187,6 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         return true
     }
 
-    private func keyboardDidFinishHiding() {
-        guard phase == .hidingKeyboard, let window = sourceView?.window else { return }
-        watchdog?.cancel()
-        if returnsToKeyboard {
-            restoreKeyboard()
-        } else {
-            reveal(keyboardHeight: keyboardReservation + window.safeAreaInsets.bottom)
-        }
-    }
-
     private func reveal(keyboardHeight: CGFloat?) {
         guard let sourceView, let window = sourceView.window else { cancel(); return }
         let overlay = ComposerAttachmentPresenter(source: sourceView, surface: surfaceView, keyboardHeight: keyboardHeight,
@@ -195,7 +195,6 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
             onInvalidated: { [weak self] in self?.cancel() })
         phase = .menu
         presenter = overlay
-        hidesFloatingSource = keyboardHeight == nil
         overlay.show(in: window)
     }
 
@@ -235,26 +234,21 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         watchdog = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled, let self else { return }
-            if self.phase == .hidingKeyboard,
-               let window = self.sourceView?.window,
-               window.keyboardLayoutGuide.layoutFrame.height <= window.safeAreaInsets.bottom + 1 {
-                self.keyboardDidFinishHiding()
-            } else {
-                self.cancel()
-            }
+            if self.phase == .restoringKeyboard { self.finish() }
         }
     }
 
     private func finish() {
         watchdog?.cancel()
         watchdog = nil
+        expectationWatchdog?.cancel()
+        expectationWatchdog = nil
         presenter = nil
         phase = .idle
         focus = nil
         onAction = nil
-        returnsToKeyboard = false
         keyboardReservation = 0
-        hidesFloatingSource = false
+        keyboardExpected = false
         setKeyboardMenuGlyph(false, animated: false)
     }
 
@@ -350,7 +344,6 @@ private final class ComposerAttachmentPresenter: UIViewController {
     private let onInvalidated: () -> Void
     private let outside = UIControl()
     private let glass = UIVisualEffectView(effect: nil)
-    private let sourceIcon = UIImageView()
     private var material: UIVisualEffect?
     private var host: UIHostingController<ComposerAttachmentRows>?
     private var animator: UIViewPropertyAnimator?
@@ -375,10 +368,10 @@ private final class ComposerAttachmentPresenter: UIViewController {
 
     override func loadView() {
         let overlay = ComposerAttachmentOverlay()
-        if keyboardHeight != nil {
-            overlay.source = source
-            overlay.passthroughControl = outside
-        }
+        // Both layouts leave the source button live so the plus→X turn stays
+        // on screen and closes the menu; only the panel's position differs.
+        overlay.source = source
+        overlay.passthroughControl = outside
         overlay.onEscape = { [weak self] in self?.onOutside(false) }
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         overlay.accessibilityViewIsModal = true
@@ -417,14 +410,24 @@ private final class ComposerAttachmentPresenter: UIViewController {
         let screenRadius = CodyDisplayGeometry.displayCornerRadius
         let inset = keyboardHeight == nil ? min(8, screenRadius) : 6
         let keyboardSheet = keyboardHeight != nil
+        // The floating panel hangs above the composer, aligned to its leading
+        // edge, so the plus/X below it reads as the menu's anchor.
+        let surfaceFrame = surface.flatMap { $0.window === window ? window.convert($0.bounds, from: $0) : nil }
         let availableWidth = max(1, window.bounds.width - 2 * inset)
-        let width = keyboardSheet ? availableWidth : min(availableWidth,
+        let floatingWidth = min(availableWidth, surfaceFrame?.width ?? availableWidth)
+        let width = keyboardSheet ? availableWidth : min(floatingWidth,
             UIFontMetrics(forTextStyle: .body).scaledValue(for: 300, compatibleWith: source?.traitCollection))
+        let leading = keyboardSheet ? inset : (surfaceFrame?.minX ?? inset)
         let availableHeight = max(1, window.bounds.height - window.safeAreaInsets.top - inset)
+        let floatingBottom = (surfaceFrame?.minY ?? (window.bounds.height - window.safeAreaInsets.bottom)) - inset
         let maxHeight = keyboardHeight.map { min(availableHeight, max(1, $0 - inset)) }
-            ?? min(availableHeight, window.bounds.height * 0.65)
+            ?? max(1, min(availableHeight, floatingBottom - window.safeAreaInsets.top - inset))
         let maximum = CGSize(width: width, height: maxHeight)
-        openedRadius = max(0, screenRadius - inset)
+        // The keyboard sheet owns the device's bottom corners; the floating
+        // panel sits above the composer and borrows the composer's radius.
+        openedRadius = keyboardSheet
+            ? max(0, screenRadius - inset)
+            : min(max(0, screenRadius - inset), CodyRaisedComposerGeometry.cornerRadius)
 
         if UIAccessibility.isReduceTransparencyEnabled {
             glass.backgroundColor = .systemBackground
@@ -444,7 +447,8 @@ private final class ComposerAttachmentPresenter: UIViewController {
         content.didMove(toParent: self)
         contentSize = CGSize(width: width, height: keyboardSheet ? maxHeight :
             min(maxHeight, ceil(content.sizeThatFits(in: maximum).height)))
-        panelFrame = CGRect(x: inset, y: window.bounds.height - inset - contentSize.height,
+        let bottom = keyboardSheet ? window.bounds.height - inset : floatingBottom
+        panelFrame = CGRect(x: leading, y: bottom - contentSize.height,
                             width: width, height: contentSize.height)
         beginAppearanceTransition(true, animated: false)
         window.addSubview(view)
@@ -461,18 +465,9 @@ private final class ComposerAttachmentPresenter: UIViewController {
             let origin = sourceFrame
             let radius = min(origin.width, origin.height) / 2
             place(origin, radius: radius, alpha: 0, scale: contentScale(fitting: origin))
-            sourceIcon.image = CodyIcon.plus.uiImage(pointSize: 25)
-            sourceIcon.tintColor = .label
-            sourceIcon.contentMode = .center
-            sourceIcon.frame = origin
-            sourceIcon.isUserInteractionEnabled = false
-            sourceIcon.accessibilityElementsHidden = true
-            view.addSubview(sourceIcon)
             animate(duration: 0.44, timing: UISpringTimingParameters(dampingRatio: 0.72)) {
                 self.glass.effect = self.material
                 self.place(self.panelFrame, radius: self.openedRadius)
-                self.sourceIcon.frame = origin.offsetBy(dx: origin.width / 2, dy: -origin.height / 2)
-                self.sourceIcon.alpha = 0
             } completion: { [weak self] in self?.didReveal() }
         }
     }
@@ -490,8 +485,6 @@ private final class ComposerAttachmentPresenter: UIViewController {
                 self.place(origin, radius: min(origin.width, origin.height) / 2,
                            alpha: 0, scale: self.contentScale(fitting: origin))
                 self.glass.effect = nil
-                self.sourceIcon.frame = origin
-                self.sourceIcon.alpha = 1
             } completion: { [weak self] in self?.removeFromWindow(); completion() }
         }
     }

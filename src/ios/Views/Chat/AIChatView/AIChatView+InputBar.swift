@@ -95,7 +95,9 @@ extension AIChatView {
     var inputBar: some View {
         let compact = usesCompactSingleRowComposer
         let raised = !voiceInputActive && speechManager.state != .recording
-            && ((inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
+            && ((inputFocused && (composerAttachmentPanel.keyboardVisible
+                    || composerAttachmentPanel.keyboardExpected
+                    || GCKeyboard.coalesced != nil))
                 || composerAttachmentPanel.keyboardReservation > 0)
         let restingInsets = CodyRaisedComposerGeometry.restingInsets(
             compact: compact, edgeToEdge: UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil

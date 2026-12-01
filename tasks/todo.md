@@ -58,3 +58,18 @@
 - SHA-256：`96889720221428aeff6522cfd6f18506ec682280002372f1ab92424d84e6feb9`
 - 旧包 `Cody-0.1.0-dfae1a8-unsigned.ipa` 已删除
 - 主工作区未提交的 App 图标文件是较早的重复版本（HEAD 已用 Lavender/halo 资源），未覆盖；仅补交 `branding/` 源文件
+
+## 追加（2026-12-01）：图标接线 + 输入框展开/加号修复
+
+- [x] 图标：`fromSystemName` 把工具语义映射到 Codex 新绘的 `cody_nav_*`（terminal/browser/skills/tools/sub-agents/memory/usage/alarms/storage/cloud-sync/files），一处生效约 70 个调用点
+- [x] 设置页剩余行改走 `icon:`：Manage Providers / Shared Folders / Mount External / Linux Terminal
+- [x] 展开延迟：焦点写入时 `expectKeyboard()` 立即抬起（400ms 无键盘事件自动失效）；面板改为与键盘收起同时揭示，不再等 `keyboardDidHide`
+- [x] 加号：浮动路径也调用 `setKeyboardMenuGlyph(true)`；面板改到输入框上方（对齐输入框前缘），移除 `hidesFloatingSource` 与复制加号，X 始终留在原按钮上
+- [x] 键盘状态收尾：`keyboardDidHide` 清 `keyboardVisible`，失效的 `.hidingKeyboard`/watchdog 揭示链路删除
+- [ ] CI 构建验证 + 出包
+
+### 诊断结论
+
+- 图标资源本身在 IPA 内（`Assets.car` 含全部 `cody_nav_*`，解包 SVG 为新路径）；换不上是接线覆盖问题：约 350 处 `CodyIconView(systemName:)` 仍映射到旧资源，Explore 彩色 `cody_mc_*` 与输入框 plus/mic/send 未被重绘
+- 展开慢：`f97e18f` 把 `raised` 改成依赖 `keyboardVisible`，而它要等 UIKit 键盘通知 + SwiftUI 提交
+- 加号消失：只有键盘路径旋转 glyph；浮动路径直接 `hidesFloatingSource = true`（无动画）且面板覆盖按钮

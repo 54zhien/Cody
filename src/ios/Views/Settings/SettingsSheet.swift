@@ -214,7 +214,7 @@ struct SettingsSheet: View {
             }
             .buttonStyle(CodyPressableButtonStyle())
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Manage Providers", systemImage: "plus") {
+            CodySettingsNovaNavRow("Manage Providers", icon: .navProviders) {
                 value(Text(providers.instances.count, format: .number))
                     .accessibilityLabel(Text("\(providers.instances.count) providers"))
             } destination: {
@@ -289,11 +289,11 @@ struct SettingsSheet: View {
                 StorageManagementView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Shared Folders", systemImage: "folder") {
+            CodySettingsNovaNavRow("Shared Folders", icon: .navFiles) {
                 SharedFoldersSettingsView()
             }
             CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Mount External Folders", systemImage: "externaldrive.badge.plus") {
+            CodySettingsNovaNavRow("Mount External Folders", icon: .navStorage) {
                 MountedFoldersSettingsView()
             }
         }
@@ -315,7 +315,7 @@ struct SettingsSheet: View {
             CodySettingsNovaDivider(leadingInset: 54)
             CodySettingsNovaActionRow(
                 "Linux Terminal",
-                systemImage: "terminal"
+                icon: .navTerminal
             ) {
                 dismiss()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {

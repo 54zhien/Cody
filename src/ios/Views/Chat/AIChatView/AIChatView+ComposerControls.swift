@@ -55,7 +55,6 @@ extension AIChatView {
                 .frame(width: 25, height: 25)
                 .modifier(ComposerSecondaryControlSurface())
                 .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
-                .opacity(composerAttachmentPanel.hidesFloatingSource ? 0 : 1)
         }
         .buttonStyle(CodyPressableButtonStyle())
         .accessibilityLabel(menuExpanded ? Text("Close menu") : Text("Add attachment"))

@@ -206,20 +206,20 @@ enum CodyIcon: String, CaseIterable {
         case "house.fill": return .homeFilled
         case "square.grid.2x2": return .more
         case "square.grid.2x2.fill": return .moreFilled
-        case "folder", "folder.fill": return .folder
+        case "folder", "folder.fill": return .navFiles
         case "externaldrive.badge.plus", "folder.badge.plus": return .folderPlus
-        case "terminal", "terminal.fill", "apple.terminal": return .terminal
-        case "puzzlepiece.extension", "puzzlepiece.extension.fill", "puzzlepiece", "puzzlepiece.fill": return .skills
+        case "terminal", "terminal.fill", "apple.terminal": return .navTerminal
+        case "puzzlepiece.extension", "puzzlepiece.extension.fill", "puzzlepiece", "puzzlepiece.fill": return .navSkills
         case "square.stack.3d.up", "square.stack.3d.up.fill": return .mcp
         case "square.3.layers.3d": return .layers
-        case "safari", "safari.fill", "globe", "globe.americas.fill", "globe.badge.chevron.backward": return .globe
-        case "wrench.and.screwdriver", "wrench.and.screwdriver.fill": return .wrench
-        case "sparkles.rectangle.stack", "sparkles.rectangle.stack.fill": return .bot
+        case "safari", "safari.fill", "globe", "globe.americas.fill", "globe.badge.chevron.backward": return .navBrowser
+        case "wrench.and.screwdriver", "wrench.and.screwdriver.fill": return .navTools
+        case "sparkles.rectangle.stack", "sparkles.rectangle.stack.fill": return .navSubAgents
         case "sparkles": return .sparkles
-        case "brain.head.profile", "brain.head.profile.fill": return .brain
+        case "brain.head.profile", "brain.head.profile.fill": return .navMemory
         case "cpu", "cpu.fill": return .cpu
-        case "chart.line.uptrend.xyaxis": return .chart
-        case "alarm", "alarm.fill": return .alarm
+        case "chart.line.uptrend.xyaxis": return .navUsage
+        case "alarm", "alarm.fill": return .navAlarms
         case "gearshape", "gearshape.fill", "gear": return .settings
         case "slider.horizontal.3": return .sliders
         case "square.and.pencil": return .compose
@@ -239,8 +239,8 @@ enum CodyIcon: String, CaseIterable {
         case "square.and.arrow.up": return .share
         case "trash": return .trash
         case "pin", "pin.fill": return .pin
-        case "icloud", "icloud.fill": return .cloud
-        case "externaldrive", "externaldrive.fill", "externaldrive.badge.timemachine", "externaldrive.badge.questionmark": return .storage
+        case "icloud", "icloud.fill": return .navCloudSync
+        case "externaldrive", "externaldrive.fill", "externaldrive.badge.timemachine", "externaldrive.badge.questionmark": return .navStorage
         case "moon", "moon.stars": return .moon
         case "checkmark.shield", "checkmark.shield.fill": return .shieldCheck
         case "doc.text", "doc.text.fill", "doc", "arrow.down.doc.fill", "doc.fill", "doc.plaintext": return .doc
