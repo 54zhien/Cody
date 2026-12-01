@@ -116,6 +116,10 @@
   SHA-256 `95f7a76290737fb7adb9a50e29460cbc4f0bd1e32ecdb9ed3a2a58ca9c60c9fd`。
 - [x] 校验：`com.imzhien.cody` 0.1.0 (95)，MinimumOSVersion 16.0，Payload/Cody.app 完整。
 
+- [x] 最新提交 8ce2de2 复跑 run 46607588984：`success`，同一份代码（仅 todo.md 变更）。
+  包已换为 `artifacts/ipa/Cody-0.1.0-8ce2de2-unsigned.ipa`，
+  SHA-256 `3c88d3e8354d850354e7f296109ebf5e8ba61e7b4c96b092c1725ae11504f477`（92,863,049 B）。
+
 待真机确认：① 点击加号是否立即转成叉（45°，spring 0.30/0.825）；
 ② 点输入框时输入条抬升是否与键盘同帧起步；
 ③ 长按输入框的模型面板是否为固定高度、不可放大、原生悬浮玻璃。
