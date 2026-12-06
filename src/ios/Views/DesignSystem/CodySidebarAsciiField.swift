@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// Rasterizes the Code Lady ("Lady Serene") silhouette and generates a
-/// left-to-right diminishing ASCII character field for the Cody sidebar
-/// backdrop. Pure CoreGraphics + Foundation so it is testable standalone.
+/// Rasterizes the Code Lady silhouette and generates a left-to-right diminishing
+/// ASCII character field woven with Lady's questions to Master, praises, and
+/// expressive interjections / exclamations.
 struct CodySidebarAsciiField: Sendable {
     struct Cell: Sendable, Equatable {
         let col: Int
@@ -16,10 +16,14 @@ struct CodySidebarAsciiField: Sendable {
         let glyphIndex: UInt8
         /// Index into `CodySidebarAsciiField.precursorPalette` used during gradual reveal.
         let precursorIndex: UInt8
+        /// True for full-width CJK characters spanning two columns.
+        let isWide: Bool
         /// Target opacity at `visibility == 1` (`0...1`).
         let baseAlpha: Float
         /// `0` = neutral ink, `1` = Code Lady lavender accent.
         let lavenderMix: Float
+        /// Smooth spatial + phrase hue bias (`0...1`) across Lady color stops.
+        let colorBias: Float
         /// Progress threshold (`0...1`) where this cell starts materializing.
         let revealStart: Float
         /// Progress span over which this cell fades & resolves to its final glyph.
@@ -30,16 +34,96 @@ struct CodySidebarAsciiField: Sendable {
         let isCodeLady: Bool
     }
 
-    /// Character palette ordered from faintest/lightest to boldest/brand glyphs.
-    static let glyphPalette: [String] = [
-        ".", "·", ",", "-", ";", ":", "~", "=", "+", "*",
-        "&", "%", "#", "@",
-        "c", "o", "d", "e", "l", "a", "y",
-        "C", "O", "D", "E", "L", "A", "Y"
-    ]
+    private struct TokenSlot {
+        let glyphIndex: UInt8
+        let isWide: Bool
+        let isPhraseChar: Bool
+    }
+
+    /// Character palette combining ASCII luminance glyphs, punctuation, English
+    /// letters, and curated CJK characters for Lady's dialogue with Master.
+    static let glyphPalette: [String] = {
+        var list: [String] = [
+            // 0...21: ASCII luminance + expressive punctuation
+            ".", "·", ",", "-", ";", ":", "~", "=", "+", "*",
+            "/", "\\", "^", "(", ")", "?", "!", "&", "%", "$",
+            "#", "@"
+        ]
+        let existing = Set(list)
+        var seen = existing
+        for phrase in ladyPhrases {
+            for ch in phrase {
+                let s = String(ch)
+                if seen.insert(s).inserted {
+                    list.append(s)
+                }
+            }
+        }
+        return list
+    }()
 
     /// Precursor glyphs shown transiently as a cell materializes during reveal.
-    static let precursorPalette: [String] = [".", "·", ":", "+"]
+    static let precursorPalette: [String] = [".", "·", ":", "?", "!", "+"]
+
+    /// Lady's questions to Master, praises, and playful interjections/exclamations.
+    static let ladyPhrases: [String] = [
+        // Asking Master
+        "MASTER?",
+        "NEED·ME,MASTER?",
+        "WHAT'S·NEXT?",
+        "READY,MASTER?",
+        "HOW·CAN·I·HELP?",
+        "TELL·ME?",
+        "ANYTHING·ELSE?",
+        "SHALL·WE?",
+        "主人?",
+        "在忙吗,主人?",
+        "需要帮忙吗?",
+        "在想什么呀?",
+        "接下来做什么?",
+        // Praising Master
+        "GENIUS·MASTER!",
+        "SO·SMART,MASTER!",
+        "WELL·DONE!",
+        "BRILLIANT!",
+        "IMPRESSIVE!",
+        "NAILED·IT!",
+        "THE·BEST!",
+        "SO·COOL!",
+        "主人好棒!",
+        "主人最棒!",
+        "真聪明!",
+        "太强了!",
+        "好厉害!",
+        "交给我吧!",
+        // Interjections, question words & exclamations
+        "OH!",
+        "WOW!",
+        "AHA!",
+        "WHOA!",
+        "YAY!",
+        "OOH~",
+        "HEHE~",
+        "HMM?",
+        "EH?!",
+        "ARA?",
+        "HUH?",
+        "嗯?",
+        "欸?!",
+        "哇哦!",
+        "呀~",
+        "嘻嘻~",
+        "?!",
+        "!!"
+    ]
+
+    private static let glyphLookup: [String: UInt8] = {
+        var map: [String: UInt8] = [:]
+        for (idx, glyph) in glyphPalette.enumerated() where idx <= Int(UInt8.max) {
+            map[glyph] = UInt8(idx)
+        }
+        return map
+    }()
 
     static let cellWidth: CGFloat = 8.4
     static let cellHeight: CGFloat = 13.0
@@ -60,12 +144,65 @@ struct CodySidebarAsciiField: Sendable {
     }
 
     /// Horizontal left-to-right density falloff.
-    /// Keeps rich ASCII presence along the left side and steadily thins out to zero
-    /// before the far right edge (`u >= 0.90`).
+    /// Keeps rich ASCII character density on the left side and steadily thins
+    /// out to zero before the far right edge (`u >= 0.90`).
     static func horizontalFalloff(u: Float) -> Float {
         let clamped = min(max((u - 0.06) / 0.84, 0), 1)
         let smooth = clamped * clamped * (3 - 2 * clamped)
-        return pow(1 - smooth, 1.38)
+        return pow(1 - smooth, 1.32)
+    }
+
+    private static func isWideScalar(_ s: String) -> Bool {
+        guard let scalar = s.unicodeScalars.first else { return false }
+        let v = scalar.value
+        return (0x2E80...0x9FFF).contains(v)
+            || (0xF900...0xFAFF).contains(v)
+            || (0xFF00...0xFFEF).contains(v)
+    }
+
+    private static func buildRowStream(row: Int, cols: Int) -> [TokenSlot?] {
+        var slots = [TokenSlot?](repeating: nil, count: cols)
+        let separatorIndices: [UInt8] = [1, 5, 6, 9, 15, 16] // · : ~ * ? !
+        var cursor = Int(hash01(col: 0, row: row, salt: 0x517C_C1B7) * 4)
+
+        var step = 0
+        while cursor < cols {
+            let pickHash = hash01(col: cursor, row: row + step * 7, salt: 0xA24B_AED4)
+            let phrase = ladyPhrases[Int(pickHash * Float(ladyPhrases.count)) % ladyPhrases.count]
+            let usePhrase = (row + step) % 3 != 2
+
+            if usePhrase {
+                for ch in phrase {
+                    let str = String(ch)
+                    let wide = isWideScalar(str)
+                    guard let gIdx = glyphLookup[str] else { continue }
+                    if wide {
+                        guard cursor + 1 < cols else { break }
+                        slots[cursor] = TokenSlot(glyphIndex: gIdx, isWide: true, isPhraseChar: true)
+                        // Reserve the second half of the wide character's 2-column slot.
+                        slots[cursor + 1] = nil
+                        cursor += 2
+                    } else {
+                        guard cursor < cols else { break }
+                        slots[cursor] = TokenSlot(glyphIndex: gIdx, isWide: false, isPhraseChar: true)
+                        cursor += 1
+                    }
+                }
+                let gapLen = 1 + Int(hash01(col: cursor, row: row, salt: 0x1B87_3593) * 3)
+                for _ in 0..<gapLen where cursor < cols {
+                    let sepIdx = separatorIndices[Int(hash01(col: cursor, row: row, salt: 0x85EB_CA6B) * Float(separatorIndices.count)) % separatorIndices.count]
+                    slots[cursor] = TokenSlot(glyphIndex: sepIdx, isWide: false, isPhraseChar: false)
+                    cursor += 1
+                }
+            } else {
+                let runLen = 3 + Int(hash01(col: cursor, row: row, salt: 0xC2B2_AE35) * 4)
+                for _ in 0..<runLen where cursor < cols {
+                    cursor += 1
+                }
+            }
+            step += 1
+        }
+        return slots
     }
 
     private static func generateCells(size: CGSize, cols: Int, rows: Int) -> [Cell] {
@@ -78,21 +215,21 @@ struct CodySidebarAsciiField: Sendable {
         let centerY = size.height * 0.49
         let halfPortrait = max(1, portraitSize * 0.5)
 
-        // Repeating "CODE LADY · CODY" character tapes for brand-woven cells.
-        let upperTape: [UInt8] = [21, 22, 23, 24, 1, 25, 26, 23, 27, 1, 21, 22, 23, 27, 1] // "CODE·LADY·CODY·"
-        let lowerTape: [UInt8] = [14, 15, 16, 17, 1, 18, 19, 16, 20, 1, 14, 15, 16, 20, 1] // "code·lady·cody·"
-        // Classic luminance ramp indices into `glyphPalette`: . · , - ; : ~ = + * & % # @
-        let rampIndices: [UInt8] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        // Luminance ramp indices in `glyphPalette`: . · , - ; : ~ = + * / \ ? ! & % $ # @
+        let rampIndices: [UInt8] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21]
 
         var result: [Cell] = []
-        result.reserveCapacity((cols * rows) / 2)
+        result.reserveCapacity((cols * rows * 2) / 3)
 
         for row in 0..<rows {
             let y = (CGFloat(row) + 0.5) * cellHeight
             let v = Float(y / size.height)
             let my = Float((y - (centerY - halfPortrait)) / portraitSize)
+            let rowStream = buildRowStream(row: row, cols: cols)
 
-            for col in 0..<cols {
+            var col = 0
+            while col < cols {
+                defer { col += 1 }
                 let x = (CGFloat(col) + 0.5) * cellWidth
                 let u = Float(x / size.width)
                 let mx = Float((x - (centerX - halfPortrait)) / portraitSize)
@@ -105,88 +242,114 @@ struct CodySidebarAsciiField: Sendable {
                 let jitter = hash01(col: col, row: row, salt: 0x9E37_79B9)
 
                 // Interior facial cutouts (serene eyes & smile): surrounded by cloud halo
-                // while fill itself is near zero. Leave clean negative space so Code Lady's
+                // while fill itself is near zero. Leave clean negative space so the
                 // expression reads unmistakably in ASCII without clipping exterior aura.
                 let isFacialCutout = sample.fill < 0.14 && sample.halo > 0.55
                 if isFacialCutout {
-                    // Occasionally allow a single whisper-faint dot on large screens, mostly clear.
                     continue
                 }
 
                 // Spatial thinning gate: directly reduces the number of ASCII characters
                 // from left to right rather than just fading alpha uniformly.
-                let portraitPresence = sample.fill * 0.42 + sample.edge * 0.26 + sample.halo * 0.14
-                let keepProbability = min(max(falloff * (0.94 + portraitPresence * 0.35), 0), 1)
+                let portraitPresence = sample.fill * 0.42 + sample.edge * 0.26 + sample.halo * 0.16
+                let keepProbability = min(max(falloff * (1.02 + portraitPresence * 0.36), 0), 1)
                 let threshold = dither * 0.65 + jitter * 0.35
                 guard threshold <= keepProbability else { continue }
 
                 // Combined visual density drives glyph weight & opacity.
-                let ambient = falloff * (0.34 + 0.22 * (1 - abs(v - 0.48) * 1.15))
+                let ambient = falloff * (0.38 + 0.24 * (1 - abs(v - 0.48) * 1.15))
                 let structural = falloff * (sample.fill * 0.52 + sample.edge * 0.42 + sample.halo * 0.18)
                 let energy = min(max(ambient + structural, 0), 1)
 
                 let isCodeLady = sample.fill > 0.22 || sample.edge > 0.24
+                let slot = rowStream[col]
 
-                // Choose glyph: weave "CODE LADY / CODY" letters through Code Lady's body
-                // and periodic horizontal code bands, blended with devault-style ASCII ramp.
+                // If placing a 2-column CJK glyph, ensure the trailing column is also
+                // clear of facial cutouts and still inside the visible horizontal falloff.
+                let canPlaceWide: Bool = {
+                    guard let slot, slot.isWide, col + 1 < cols, falloff > 0.24 else { return false }
+                    let nextX = (CGFloat(col + 1) + 0.5) * cellWidth
+                    let nextMx = Float((nextX - (centerX - halfPortrait)) / portraitSize)
+                    let nextSample = mask.sample(mx: nextMx, my: my)
+                    let nextCutout = nextSample.fill < 0.14 && nextSample.halo > 0.55
+                    return !nextCutout
+                }()
+
                 let glyphIndex: UInt8
-                let tapePos = (col + (row * 5)) % upperTape.count
-                let isWordStreamBand = (row + col / 6) % 3 == 0
+                let isWideCell: Bool
 
-                if isCodeLady && (sample.edge > 0.28 || (row + col) % 2 == 0 || isWordStreamBand) {
-                    if falloff < 0.22 {
-                        glyphIndex = energy > 0.24 ? 5 : 1 // ':' or '·' on sparse right dissolve
-                    } else if sample.edge > 0.32 && jitter > 0.55 {
-                        glyphIndex = energy > 0.68 ? 13 : 12 // '@' or '#' crisp contour accent
+                if let slot, slot.isPhraseChar && (!slot.isWide || canPlaceWide) && falloff > 0.20 {
+                    if slot.isWide {
+                        glyphIndex = slot.glyphIndex
+                        isWideCell = true
+                    } else if sample.edge > 0.34 && jitter > 0.72 {
+                        glyphIndex = energy > 0.65 ? 21 : 20 // '@' or '#' crisp contour accent
+                        isWideCell = false
                     } else {
-                        glyphIndex = upperTape[tapePos]
+                        glyphIndex = slot.glyphIndex
+                        isWideCell = false
                     }
-                } else if isWordStreamBand && energy > 0.32 && falloff > 0.28 {
-                    glyphIndex = lowerTape[tapePos]
+                } else if let slot, !slot.isPhraseChar && falloff > 0.18 && jitter > 0.45 {
+                    glyphIndex = slot.glyphIndex
+                    isWideCell = false
                 } else {
-                    // Map energy to classic luminance ramp, clamping rightward tail to light symbols.
-                    let maxIdx = falloff < 0.28 ? 5 : (rampIndices.count - 1)
+                    let maxIdx = falloff < 0.26 ? 6 : (rampIndices.count - 1)
                     let scaled = Int((energy * Float(maxIdx)).rounded())
                     let idx = min(max(scaled, 0), maxIdx)
                     glyphIndex = rampIndices[idx]
+                    isWideCell = false
                 }
 
-                let precursorIndex = UInt8(min(3, Int(jitter * 4)))
+                let precursorIndex = UInt8(min(precursorPalette.count - 1, Int(jitter * Float(precursorPalette.count))))
 
-                // Target opacity: subtle enough to keep sidebar text crisp, stronger on Code Lady.
+                // Target opacity: subtle enough to keep sidebar text crisp, stronger on Code Lady
+                // and slightly boosted on Lady dialogue glyphs.
+                let phraseBoost: Float = (slot?.isPhraseChar == true) ? 0.06 : 0
                 let baseAlpha: Float
                 if isCodeLady {
-                    baseAlpha = min(max(0.18 + energy * 0.56, 0.12), 0.78) * min(1, falloff * 1.35 + 0.15)
+                    baseAlpha = min(max(0.20 + energy * 0.56 + phraseBoost, 0.14), 0.80) * min(1, falloff * 1.35 + 0.15)
                 } else {
-                    baseAlpha = min(max(0.06 + energy * 0.30, 0.04), 0.38) * falloff
+                    baseAlpha = min(max(0.08 + energy * 0.32 + phraseBoost, 0.05), 0.44) * falloff
                 }
 
-                // Lavender tint concentrates on Code Lady's body, contour, and inner halo.
+                // Lavender tint concentrates on Code Lady's body, contour, and phrase accents.
                 let lavenderMix = min(max(sample.fill * 0.85 + sample.edge * 0.95 + sample.halo * 0.45, 0), 1)
+                let spatialMix: Float = u * 0.55 + v * 0.45 + jitter * 0.18
+                let waveBias: Float = spatialMix.truncatingRemainder(dividingBy: 1.0)
+                let punctuationBoost: Float = (glyphIndex == 15 || glyphIndex == 16) ? 0.22 : 0
+                let colorBias = min(max(waveBias + punctuationBoost, 0), 1)
 
-                // Gradual reveal ordering: left & Code Lady core emerge earliest,
-                // trailing rightward particles materialize slightly later.
                 let coreLead = isCodeLady ? Float(0.14) : Float(0)
                 let startRaw = u * 0.44 + (1 - energy) * 0.16 + jitter * 0.16 - coreLead
                 let revealStart = min(max(startRaw, 0.0), 0.70)
                 let revealSpan: Float = isCodeLady ? 0.26 : 0.30
                 let shimmerSeed = UInt8(truncatingIfNeeded: Int(jitter * 255))
 
+                let drawX = isWideCell ? (x + cellWidth * 0.5) : x
+
                 result.append(Cell(
                     col: col,
                     row: row,
-                    x: x,
+                    x: drawX,
                     y: y,
                     u: u,
                     glyphIndex: glyphIndex,
                     precursorIndex: precursorIndex,
+                    isWide: isWideCell,
                     baseAlpha: baseAlpha,
                     lavenderMix: lavenderMix,
+                    colorBias: colorBias,
                     revealStart: revealStart,
                     revealSpan: revealSpan,
                     shimmerSeed: shimmerSeed,
                     isCodeLady: isCodeLady
                 ))
+
+                if isWideCell {
+                    // Advance past the second half of the 2-column CJK cell so the next
+                    // glyph never overlaps it.
+                    col += 1
+                }
             }
         }
 
@@ -251,7 +414,7 @@ private final class CodeLadyMask: Sendable {
             ctx.setAllowsAntialiasing(true)
             ctx.setShouldAntialias(true)
             // Flip CG user space vertically so SVG coordinates (y-down) map right-side up
-            // to buffer row 0 = top of the Code Lady portrait.
+            // to buffer row 0 = top of the portrait.
             ctx.translateBy(x: 0, y: CGFloat(dim))
             ctx.scaleBy(x: 1, y: -1)
 

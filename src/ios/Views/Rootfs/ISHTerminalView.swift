@@ -32,52 +32,51 @@ struct ISHTerminalView: View {
     private var isSheetPresented: Bool { showFileBrowser || showRootfsManagement }
 
     var body: some View {
-        ZStack {
-            TerminalCanvasView(
-                emulator: viewModel.emulator,
-                onResize: { cols, rows in
-                    viewModel.handleResize(cols: cols, rows: rows)
-                },
-                onPaste: { data in
-                    viewModel.sendInput(data)
-                },
-                onTap: {
-                    // Toggle the keyboard. Mirrors TerminalKeyboardAccessory's
-                    // Show/Hide button: if visible, hide; if hidden but input
-                    // view is still first responder (external keyboard / user
-                    // swiped it away), toggle off-then-on to force a fresh
-                    // becomeFirstResponder cycle; otherwise just activate.
-                    if softwareKeyboardVisible {
-                        keyboardActive = false
-                    } else if keyboardActive {
-                        keyboardActive = false
-                        DispatchQueue.main.async { keyboardActive = true }
-                    } else {
-                        keyboardActive = true
+        ZStack(alignment: .bottom) {
+            ZStack {
+                TerminalCanvasView(
+                    emulator: viewModel.emulator,
+                    onResize: { cols, rows in
+                        viewModel.handleResize(cols: cols, rows: rows)
+                    },
+                    onPaste: { data in
+                        viewModel.sendInput(data)
+                    },
+                    onTap: {
+                        // Toggle the keyboard. Mirrors TerminalKeyboardAccessory's
+                        // Show/Hide button: if visible, hide; if hidden but input
+                        // view is still first responder (external keyboard / user
+                        // swiped it away), toggle off-then-on to force a fresh
+                        // becomeFirstResponder cycle; otherwise just activate.
+                        if softwareKeyboardVisible {
+                            keyboardActive = false
+                        } else if keyboardActive {
+                            keyboardActive = false
+                            DispatchQueue.main.async { keyboardActive = true }
+                        } else {
+                            keyboardActive = true
+                        }
+                    },
+                    onDoubleTap: {
+                        viewModel.sendInput(Data([0x09]))
                     }
-                },
-                onDoubleTap: {
-                    viewModel.sendInput(Data([0x09]))
-                }
-            )
+                )
 
-            // Invisible keyboard input capture
-            TerminalInputView(
-                onInput: { data in viewModel.sendInput(data) },
-                applicationCursorKeys: viewModel.emulator.applicationCursorKeys,
-                isActive: $keyboardActive,
-                ctrlActive: $ctrlActive,
-                isTerminalVisible: !isSheetPresented
-            )
-            .frame(width: 1, height: 1)
-            .opacity(0)
-        }
-        // Terminal fills the full screen — keyboard floats on top.
-        // This prevents bounds changes from triggering terminal resize (SIGWINCH).
-        .ignoresSafeArea(.keyboard)
-        // Accessory bar is pinned above the keyboard via safeAreaInset.
-        // It moves with the keyboard but does NOT affect the terminal's frame.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Invisible keyboard input capture
+                TerminalInputView(
+                    onInput: { data in viewModel.sendInput(data) },
+                    applicationCursorKeys: viewModel.emulator.applicationCursorKeys,
+                    isActive: $keyboardActive,
+                    ctrlActive: $ctrlActive,
+                    isTerminalVisible: !isSheetPresented
+                )
+                .frame(width: 1, height: 1)
+                .opacity(0)
+            }
+            // Terminal fills behind the keyboard so bounds changes never trigger SIGWINCH.
+            .ignoresSafeArea(.keyboard)
+
+            // Shortcut capsules float directly over the terminal canvas without a backing bar.
             TerminalKeyboardAccessory(
                 onInput: { data in viewModel.sendInput(data) },
                 ctrlActive: $ctrlActive,
@@ -92,7 +91,7 @@ struct ISHTerminalView: View {
                 }
             )
         }
-        .background(Color.black)
+        .background(Color.black.ignoresSafeArea())
         .navigationTitle("Cody Shell")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -508,17 +507,53 @@ struct QuickCommandButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.caption)
+                    .font(.system(size: 12, weight: .semibold))
                 Text(label)
-                    .font(.caption)
+                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(isActive ? Color.blue : Color(white: 0.25))
-            .foregroundColor(isActive ? .white : .green)
-            .cornerRadius(6)
+            .foregroundStyle(isActive ? Color.white : Color(red: 0.56, green: 0.94, blue: 0.68))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 34)
+            .modifier(QuickCommandCapsuleSurface(isActive: isActive))
+        }
+        .buttonStyle(CodyPressableButtonStyle())
+    }
+}
+
+private struct QuickCommandCapsuleSurface: ViewModifier {
+    let isActive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            content
+                .glassEffect(isActive ? .regular.tint(.blue).interactive() : .regular.interactive(), in: .capsule)
+                .contentShape(Capsule())
+        } else {
+            content
+                .background {
+                    if reduceTransparency {
+                        Capsule().fill(isActive ? Color.blue : Color(white: 0.22))
+                    } else {
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                Capsule().fill(isActive ? Color.blue.opacity(0.65) : Color.white.opacity(0.08))
+                            }
+                    }
+                }
+                .overlay {
+                    Capsule()
+                        .strokeBorder(isActive ? Color.blue.opacity(0.75) : Color.white.opacity(0.18), lineWidth: CodySpacing.px)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(0.28), radius: 6, y: 2)
+                .contentShape(Capsule())
         }
     }
 }

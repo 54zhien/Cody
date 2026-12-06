@@ -250,7 +250,7 @@ extension ContentView {
         }
         .font(.system(size: 19, weight: .regular))
         .foregroundStyle(CodyColors.textPrimary)
-        .padding(.trailing, CodySpacing.sm)
+        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
         .frame(minHeight: 52)
         .background {
             if dropTargetFolderId == group.folderId {

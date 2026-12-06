@@ -11,6 +11,54 @@
 
 import SwiftUI
 
+/// Individual frosted blur backdrop placed beneath each clickable option row
+/// in the compact drawer so labels stay crisp over the ASCII art backdrop
+/// while letting the ASCII characters show through the gaps between items.
+struct SidebarDrawerRowBackdrop: View {
+    var isHighlighted: Bool = false
+    var leadingInset: CGFloat = 0
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        Group {
+            if reduceTransparency {
+                shape.fill(isHighlighted ? CodyColors.bgSecondary : CodyColors.bgElevatedPrimary.opacity(0.94))
+            } else {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        shape.fill(scrimColor)
+                    }
+                    .overlay {
+                        shape.strokeBorder(borderColor, lineWidth: CodySpacing.px)
+                            .allowsHitTesting(false)
+                    }
+            }
+        }
+        .padding(.leading, CodySpacing.xsPlus + leadingInset)
+        .padding(.trailing, CodySpacing.xsPlus)
+        .padding(.vertical, 3)
+        .allowsHitTesting(false)
+    }
+
+    private var scrimColor: Color {
+        if isHighlighted {
+            return colorScheme == .dark ? CodyColors.bgSecondary.opacity(0.62) : Color.white.opacity(0.68)
+        }
+        return colorScheme == .dark ? Color.black.opacity(0.34) : Color.white.opacity(0.54)
+    }
+
+    private var borderColor: Color {
+        if colorScheme == .dark {
+            return Color.white.opacity(isHighlighted ? 0.16 : 0.08)
+        }
+        return Color.black.opacity(isHighlighted ? 0.12 : 0.06)
+    }
+}
+
 struct SidebarListCanvas: ViewModifier {
     func body(content: Content) -> some View {
         content

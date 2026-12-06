@@ -56,7 +56,7 @@ struct SessionStackRow: View {
         menuRow
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
+        .listRowBackground(SidebarDrawerRowBackdrop(isHighlighted: isHighlighted, leadingInset: inFolder ? 18 : 0))
     }
 
     private var menuRow: some View {

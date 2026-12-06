@@ -34,7 +34,7 @@ struct TerminalKeyboardAccessory: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 // Keyboard toggle — shows/hides the software keyboard.
                 // The label reflects actual software keyboard visibility.
                 // When keyboard is hidden but input view is first responder
@@ -126,9 +126,11 @@ struct TerminalKeyboardAccessory: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 4)
+            .padding(.vertical, 8)
         }
-        .background(Color(white: 0.12))
+        .scrollContentBackground(.hidden)
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.colorScheme, .dark)
     }
 
     private func sendArrow(_ direction: ArrowDirection) {

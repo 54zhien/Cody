@@ -33,14 +33,50 @@ extension AIChatView {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    /// Detached leading `+` half-capsule button.
-    func attachmentSplitButton(edgeToEdge: Bool) -> some View {
+    /// Detached leading half-capsule: `+` when resting, and model picker stacked
+    /// above `+` while matching the expanded input capsule's height.
+    func leadingSplitCapsule(isExpanded: Bool, raised: Bool, edgeToEdge: Bool) -> some View {
+        VStack(spacing: 0) {
+            if isExpanded {
+                modelPickerSplitButton(edgeToEdge: edgeToEdge)
+                    .frame(maxWidth: .infinity, minHeight: 38, maxHeight: 56)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                Spacer(minLength: 0)
+            }
+            attachmentSplitGlyphButton(isExpanded: isExpanded, edgeToEdge: edgeToEdge)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: isExpanded ? 38 : CodySplitComposerGeometry.restingHeight,
+                    maxHeight: isExpanded ? 56 : .infinity
+                )
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(ComposerLeadingCapsuleSurface(isRaised: raised, edgeToEdge: edgeToEdge))
+    }
+
+    private func modelPickerSplitButton(edgeToEdge: Bool) -> some View {
+        let modelDisabled = voiceInputActive || speechManager.state == .recording
+        return Button {
+            openComposerModelSheet()
+        } label: {
+            CodyIconView(.cpu, size: 22)
+                .foregroundStyle(CodyColors.iconPrimary)
+                .padding(.leading, edgeToEdge ? 4 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(CodyPressableButtonStyle())
+        .disabled(modelDisabled)
+        .opacity(modelDisabled ? CodyMotion.disabledOpacity : 1)
+        .accessibilityLabel(Text("Switch model"))
+    }
+
+    private func attachmentSplitGlyphButton(isExpanded: Bool, edgeToEdge: Bool) -> some View {
         let menuExpanded = composerAttachmentPanel.keyboardGlyphExpanded
         let focus = $inputFocused
         let camera = $showCamera
         let photos = $showPhotoPicker
         let files = $showDocumentPicker
-        let width = edgeToEdge ? CodySplitComposerGeometry.leadingPillWidth : CodySplitComposerGeometry.restingHeight
         return Button {
             composerAttachmentPanel.toggle(focus: focus) { [vm] action in
                 switch action {
@@ -56,8 +92,8 @@ extension AIChatView {
             ComposerAttachmentGlyph(panel: composerAttachmentPanel)
                 .foregroundStyle(CodyColors.iconPrimary)
                 .padding(.leading, edgeToEdge ? 4 : 0)
-                .frame(width: width, height: CodySplitComposerGeometry.restingHeight)
-                .modifier(ComposerLeadingCapsuleSurface(edgeToEdge: edgeToEdge))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
                 .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
         }
         .buttonStyle(CodyPressableButtonStyle())

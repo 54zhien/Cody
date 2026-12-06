@@ -132,7 +132,7 @@ extension ContentView {
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    .listRowBackground(SidebarDrawerRowBackdrop(isHighlighted: novaDestination == destination))
                     .modifier(SelectionDisabledIfAvailable())
                 }
             } header: {

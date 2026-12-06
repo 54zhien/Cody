@@ -39,10 +39,10 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 10
-    static let leadingPillWidth: CGFloat = 64
-    static let restingHeight: CGFloat = 58
-    static let trailingEndInset: CGFloat = 12
+    static let splitGap: CGFloat = 12
+    static let leadingPillWidth: CGFloat = 76
+    static let restingHeight: CGFloat = 66
+    static let trailingEndInset: CGFloat = 14
 }
 
 /// Composer geometry from Zen's ComposerGeometry and ComposerShapeToken.
@@ -78,8 +78,9 @@ enum CodyRaisedComposerGeometry {
     }
 }
 
-func composerLeadingHalfCapsuleShape(edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
-    let radius = CodySplitComposerGeometry.restingHeight / 2
+func composerLeadingHalfCapsuleShape(compact: Bool = true, raised: Bool = false, edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
+    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
+        : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
     let outerRadius: CGFloat = edgeToEdge ? 0 : radius
     return UnevenRoundedRectangle(
         topLeadingRadius: outerRadius,
@@ -291,18 +292,55 @@ struct FloatingCircleButtonSurface: ViewModifier {
 ///
 /// Liquid Glass draws its own edge and shadow. The opaque surface keeps a
 /// border and lift on earlier systems and when Reduce Transparency is enabled.
-/// Liquid Glass surface for the detached leading `+` half-capsule.
+/// Places the detached leading half-capsule and trailing input half-capsule
+/// side-by-side while syncing the leading capsule's height to the input box
+/// across resting, multiline, attachment, and keyboard-raised states.
+struct SplitComposerRowLayout: Layout {
+    let leadingWidth: CGFloat
+    let gap: CGFloat
+    let minHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let totalWidth = proposal.width ?? (leadingWidth + gap + 200)
+        let trailingWidth = max(0, totalWidth - leadingWidth - gap)
+        let trailingSize = subviews[1].sizeThatFits(ProposedViewSize(width: trailingWidth, height: nil))
+        let height = max(minHeight, trailingSize.height)
+        return CGSize(width: totalWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let trailingWidth = max(0, bounds.width - leadingWidth - gap)
+        let trailingSize = subviews[1].sizeThatFits(ProposedViewSize(width: trailingWidth, height: nil))
+        let height = max(minHeight, trailingSize.height)
+
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY),
+            anchor: .topLeading,
+            proposal: ProposedViewSize(width: leadingWidth, height: height)
+        )
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + leadingWidth + gap, y: bounds.minY),
+            anchor: .topLeading,
+            proposal: ProposedViewSize(width: trailingWidth, height: height)
+        )
+    }
+}
+
+/// Liquid Glass surface for the detached leading half-capsule (`+` and, when expanded, model picker).
 struct ComposerLeadingCapsuleSurface: ViewModifier {
+    var isRaised: Bool = false
     var edgeToEdge: Bool = true
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.isCompactComposer) private var isCompact
 
     func body(content: Content) -> some View {
-        let shape = composerLeadingHalfCapsuleShape(edgeToEdge: edgeToEdge)
+        let compact = isCompact && !isRaised
+        let shape = composerLeadingHalfCapsuleShape(compact: isCompact, raised: isRaised, edgeToEdge: edgeToEdge)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
             content
                 .contentShape(shape)
                 .clipShape(shape)
-                .glassEffect(.regular.interactive(), in: shape)
+                .glassEffect(compact ? .regular.interactive() : .regular, in: shape)
         } else {
             content
                 .background {

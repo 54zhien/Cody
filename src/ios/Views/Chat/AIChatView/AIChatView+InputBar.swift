@@ -126,8 +126,14 @@ extension AIChatView {
             // [T-ios-chat-body-stack-erase] Same as body: erase the composer
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
-            HStack(alignment: .bottom, spacing: CodySplitComposerGeometry.splitGap) {
-                attachmentSplitButton(edgeToEdge: edgeToEdge)
+            let isExpanded = raised || !compact
+            let leadingWidth = edgeToEdge ? CodySplitComposerGeometry.leadingPillWidth : CodySplitComposerGeometry.restingHeight
+            SplitComposerRowLayout(
+                leadingWidth: leadingWidth,
+                gap: CodySplitComposerGeometry.splitGap,
+                minHeight: CodySplitComposerGeometry.restingHeight
+            ) {
+                leadingSplitCapsule(isExpanded: isExpanded, raised: raised, edgeToEdge: edgeToEdge)
 
                 AnyView(VStack(spacing: CodySpacing.xs) {
                     // [T-paste-placeholder] Stashed long pastes referenced by the
@@ -204,8 +210,8 @@ extension AIChatView {
                             openComposerModelSheet()
                         }
                 )
-                .modifier(ComposerZoomSourceModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
             }
+            .modifier(ComposerZoomSourceModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
                 // Append only the new delta to preserve existing input text

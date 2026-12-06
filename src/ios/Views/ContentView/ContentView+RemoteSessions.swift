@@ -57,10 +57,18 @@ extension ContentView {
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(
-                            RoundedRectangle(cornerRadius: CodyRadius.control)
-                                .fill(novaDestination == .home && isSessionHighlighted(route)
-                                      ? CodyColors.interactiveSecondaryBg : .clear)
-                                .padding(.horizontal, isWideLayout ? CodySpacing.xsPlus : 0)
+                            Group {
+                                if isWideLayout {
+                                    RoundedRectangle(cornerRadius: CodyRadius.control)
+                                        .fill(novaDestination == .home && isSessionHighlighted(route)
+                                              ? CodyColors.interactiveSecondaryBg : .clear)
+                                        .padding(.horizontal, CodySpacing.xsPlus)
+                                } else {
+                                    SidebarDrawerRowBackdrop(
+                                        isHighlighted: novaDestination == .home && isSessionHighlighted(route)
+                                    )
+                                }
+                            }
                         )
                         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
                         .contextMenu {

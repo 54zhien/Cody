@@ -1091,9 +1091,8 @@ final class MessageListViewController: UIViewController {
     private var composerBlurView: CodyVariableBlurView?
 
     /// Extra vertical distance below the navigation bar that Apple's native
-    /// iOS 26 `.soft` scroll-edge host covers (at least the default extension
-    /// below the top bar controls, expanding further if top banners are taller).
-    var topScrollEdgeExtensionHeight: CGFloat = CodyMetrics.Conversation.topFadeExtraHeight {
+    /// iOS 26 `.hard` top scroll-edge host covers when top banners are visible.
+    var topScrollEdgeExtensionHeight: CGFloat = 0 {
         didSet {
             guard abs(oldValue - topScrollEdgeExtensionHeight) > 0.5 else { return }
             updateTopScrollEdgeHostFrame()
@@ -1188,12 +1187,12 @@ final class MessageListViewController: UIViewController {
         blur.isHidden = height <= 0
     }
 
-    /// Extends Apple's native iOS 26 `.soft` top and bottom scroll-edge effects
-    /// by registering pass-through `UIScrollEdgeElementContainerInteraction` host
-    /// views sized to the top navigation controls band and bottom bar/composer band.
+    /// Configures Apple's native iOS 26 `.hard` top and `.soft` bottom
+    /// scroll-edge effects, plus pass-through `UIScrollEdgeElementContainerInteraction`
+    /// hosts when extra banner/composer bands extend beyond the bars.
     private func installTopScrollEdgeHostIfAvailable() {
         guard #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive else { return }
-        collectionView.topEdgeEffect.style = .soft
+        collectionView.topEdgeEffect.style = .hard
         collectionView.bottomEdgeEffect.style = .soft
         collectionView.bottomEdgeEffect.isHidden = composerBlurHeight != nil
         setContentScrollView(collectionView, for: .top)
@@ -1245,7 +1244,11 @@ final class MessageListViewController: UIViewController {
 
     private func updateTopScrollEdgeHostFrame() {
         guard let host = topScrollEdgeHostView else { return }
-        let extra = max(CodyMetrics.Conversation.topFadeExtraHeight, topScrollEdgeExtensionHeight)
+        let extra = max(0, topScrollEdgeExtensionHeight)
+        guard extra > 0.5 else {
+            host.isHidden = true
+            return
+        }
         let height = view.safeAreaInsets.top + extra
         let frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: max(0, height))
         if host.frame != frame {

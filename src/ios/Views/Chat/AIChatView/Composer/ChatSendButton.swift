@@ -34,7 +34,7 @@ private let codyLogger = AppLogger(category: "CodyURL")
 /// idle composer there tells the user it is finished when it is not, and takes
 /// away the control that stops it.
 struct ChatSendButton: View {
-    nonisolated static let visualSize: CGFloat = 34
+    nonisolated static let visualSize: CGFloat = CodyMetrics.Composer.buttonVisualSize
 
     @ObservedObject var vm: AIChatViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -116,19 +116,15 @@ struct ChatSendButton: View {
             // nothing to press, so nothing to press twice. Same footprint as
             // the glyphs below, so the row does not move.
             if isWaitingToSendVoice {
-                ZStack {
-                    Circle()
-                        .fill(CodyColors.interactiveControlDefault)
-                        .frame(width: Self.visualSize, height: Self.visualSize)
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(CodyColors.iconPrimary)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Transcribing, then sending…", comment: "Voice input: status while a tapped Send waits for speech recognition to finish"))
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(CodyColors.iconPrimary)
+                    .frame(width: Self.visualSize, height: Self.visualSize)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Transcribing, then sending…", comment: "Voice input: status while a tapped Send waits for speech recognition to finish"))
             } else if vm.isProcessing && canEnqueue {
                 returnModeMenu(primaryAction: onEnqueue) {
-                    actionGlyph("arrow.up")
+                    actionGlyph(.arrowUp)
                 }
                 .accessibilityLabel(Text("Add to queue", comment: "VoiceOver label for the send button while a reply is generating"))
                 .accessibilityHint(Text("Queues this message to send after the current reply finishes", comment: "VoiceOver hint for the queue button"))
@@ -160,7 +156,7 @@ struct ChatSendButton: View {
                         vm.stopByUser()
                     }
                 }) {
-                    actionGlyph("stop.fill")
+                    actionGlyph(.stop)
                 }
                 // Hosted here rather than on the chat root: this button owns the
                 // decision, and the existing "Task Running" alert up there belongs
@@ -200,9 +196,8 @@ struct ChatSendButton: View {
                 // Typing while a sub agent runs must still be sendable: the user
                 // may want to redirect it, and the parent loop is free to answer.
                 returnModeMenu(primaryAction: { if canSend { onSend() } }) {
-                    actionGlyph("arrow.up", enabled: canSend)
+                    actionGlyph(.arrowUp, enabled: canSend)
                 }
-                .disabled(!canSend)
                 .accessibilityLabel(Text("Send", comment: "VoiceOver label for the send button"))
             }
         }
@@ -243,11 +238,10 @@ struct ChatSendButton: View {
     /// uses a Button + context menu instead, because the Menu's tap is broken
     /// there (see below). ⌘Return keeps sending: through a hidden button on
     /// iOS 26, since a keyboard shortcut on a Menu would open the menu.
-    private func actionGlyph(_ systemImage: String, enabled: Bool = true) -> some View {
-        CodyIconView(systemName: systemImage, size: systemImage == "stop.fill" ? 15 : 20, fallbackWeight: .semibold)
-            .foregroundStyle(enabled ? CodyColors.interactivePrimaryLabel : CodyColors.iconSecondary)
+    private func actionGlyph(_ icon: CodyIcon, enabled: Bool = true) -> some View {
+        CodyIconView(icon, size: 25)
+            .foregroundStyle(enabled ? CodyColors.iconPrimary : CodyColors.iconTertiary.opacity(0.65))
             .frame(width: Self.visualSize, height: Self.visualSize)
-            .background(Circle().fill(enabled ? CodyColors.interactivePrimaryBg : CodyColors.interactiveControlDefault))
             .contentShape(ComposerControlHitShape())
     }
 

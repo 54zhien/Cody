@@ -4,6 +4,9 @@ import Foundation
 @main
 enum CodySidebarAsciiFieldTests {
     static func main() {
+        // 0. Palette fits inside UInt8 indexing.
+        assert(CodySidebarAsciiField.glyphPalette.count <= Int(UInt8.max) + 1)
+
         // 1. Horizontal falloff monotonically decreases from left to right and hits 0 by u >= 0.90.
         var prev = CodySidebarAsciiField.horizontalFalloff(u: 0)
         assert(prev > 0.99)
@@ -27,15 +30,25 @@ enum CodySidebarAsciiFieldTests {
         assert(midCount > rightCount, "Expected more ASCII cells in the middle (\(midCount)) than right (\(rightCount))")
         assert(field.cells.allSatisfy { $0.u < 0.92 }, "Expected trailing right edge to clear cleanly")
 
-        // 3. Code Lady silhouette & CODE LADY / CODY glyph tape are represented.
-        let ladyCells = field.cells.filter { $0.isCodeLady }
-        assert(!ladyCells.isEmpty, "Expected Code Lady silhouette cells")
+        // 3. Expressive Lady phrases (questions, praises, interjections) are present.
+        let renderedGlyphs = Set(field.cells.map { CodySidebarAsciiField.glyphPalette[Int($0.glyphIndex)] })
+        let expectedPunctuationAndLetters: Set<String> = ["?", "!", "M", "A", "S", "T", "E", "R"]
+        assert(expectedPunctuationAndLetters.isSubset(of: renderedGlyphs),
+               "Expected Master/question/exclamation glyphs in field")
+        assert(field.cells.contains { $0.isWide }, "Expected wide CJK Lady phrase cells")
 
-        let expectedLetters: Set<String> = ["C", "O", "D", "E", "L", "A", "Y"]
-        let renderedGlyphs = Set(ladyCells.map { CodySidebarAsciiField.glyphPalette[Int($0.glyphIndex)] })
-        assert(expectedLetters.isSubset(of: renderedGlyphs), "Expected CODE LADY letters inside silhouette")
+        // 4. Wide cells reserve the trailing column so adjacent characters never overlap.
+        var occupied = Set<Int>()
+        for cell in field.cells {
+            let key = cell.row * 10_000 + cell.col
+            assert(!occupied.contains(key), "Overlapping ASCII cell at row=\(cell.row) col=\(cell.col)")
+            occupied.insert(key)
+            if cell.isWide {
+                occupied.insert(cell.row * 10_000 + (cell.col + 1))
+            }
+        }
 
-        // 4. Bounds sanity for reveal timing and opacity.
+        // 5. Bounds sanity for reveal timing and opacity.
         for cell in field.cells {
             assert(cell.baseAlpha > 0 && cell.baseAlpha <= 1)
             assert(cell.revealStart >= 0 && cell.revealStart <= 0.70)
@@ -44,6 +57,6 @@ enum CodySidebarAsciiFieldTests {
             assert(Int(cell.precursorIndex) < CodySidebarAsciiField.precursorPalette.count)
         }
 
-        print("CodySidebarAsciiFieldTests passed (\(field.cells.count) cells, \(ladyCells.count) Code Lady cells).")
+        print("CodySidebarAsciiFieldTests passed (\(field.cells.count) cells).")
     }
 }

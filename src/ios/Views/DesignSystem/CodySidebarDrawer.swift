@@ -175,7 +175,7 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
                 }
                 .modifier(CodySidebarBackdropOpacity(motion: motion))
 
-                CodySidebarAsciiMotionLayer(motion: motion, isOpen: isOpen)
+                CodySidebarAsciiMotionLayer(motion: motion, isOpen: isOpen, isDragging: isDragging)
             }
         }
     }
@@ -233,9 +233,10 @@ private struct CodySidebarBackdropOpacity: ViewModifier {
 private struct CodySidebarAsciiMotionLayer: View {
     @ObservedObject var motion: CodySidebarMotion
     let isOpen: Bool
+    let isDragging: Bool
 
     var body: some View {
-        CodySidebarAsciiBackdrop(visibility: motion.visibility, isOpen: isOpen)
+        CodySidebarAsciiBackdrop(visibility: motion.visibility, isOpen: isOpen, isDragging: isDragging)
     }
 }
 
@@ -335,7 +336,11 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
     private var springStartTime: CFTimeInterval = 0
     private var start: CGFloat = 0
     private var target: CGFloat = 0
-    private let settleDuration: CFTimeInterval = 0.30
+    private let openSettleDuration: CFTimeInterval = 0.30
+    private let closeSettleDuration: CFTimeInterval = 0.38
+    private var activeSettleDuration: CFTimeInterval {
+        target < start ? closeSettleDuration : openSettleDuration
+    }
 
     func synchronize(open: Bool) {
         interrupt()
@@ -413,15 +418,16 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
             }
             return
         }
+        let duration = activeSettleDuration
         let elapsed = max(0, link.targetTimestamp - springStartTime)
-        guard elapsed < settleDuration else {
+        guard elapsed < duration else {
             updateProgress(target)
             setActionsVisible(target >= 1)
             interrupt()
             return
         }
-        // Critically damped, with the reference's time-scaled natural frequency.
-        let phase = elapsed * 31.416
+        // Critically damped, scaled to the active open/close duration.
+        let phase = elapsed * (9.4248 / duration)
         updateProgress(target + (start - target) * CGFloat((1 + phase) * exp(-phase)))
     }
 }

@@ -168,7 +168,7 @@ extension ContentView {
         if isWideLayout {
             row.listRowBackground(FolderMemberRowBackground(isLast: true))
         } else {
-            row.listRowBackground(Color.clear)
+            row.listRowBackground(SidebarDrawerRowBackdrop(leadingInset: group.folderId != nil ? 18 : 0))
         }
     }
 
@@ -195,7 +195,7 @@ extension ContentView {
             folderSectionHeader(group, scrollProxy: scrollProxy, frameless: true)
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                .listRowBackground(SidebarDrawerRowBackdrop())
                 .modifier(SelectionDisabledIfAvailable())
         )
     }
@@ -267,13 +267,14 @@ extension ContentView {
                     }
                     .font(.system(size: 16, weight: .regular))
                     .foregroundStyle(CodyColors.textSecondary)
+                    .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(CodyPressableButtonStyle())
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                .listRowBackground(SidebarDrawerRowBackdrop())
             }
         }
     }
@@ -328,7 +329,7 @@ extension ContentView {
                                 .id("select-\(sessionId)")
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
+                                .listRowBackground(SidebarDrawerRowBackdrop())
                         }
                     } else {
                         ForEach(group.ids, id: \.self) { sessionId in
