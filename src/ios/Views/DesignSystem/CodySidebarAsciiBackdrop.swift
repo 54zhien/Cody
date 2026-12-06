@@ -67,55 +67,19 @@ struct CodySidebarAsciiBackdrop: View {
                     let schemeScale: Float = isDark ? 1.0 : 0.72
                     let time = Float(shimmerPhase.truncatingRemainder(dividingBy: 3600))
 
-                    for cell in renderField.cells {
-                        let revealAlpha: Float
-                        let resolveProgress: Float
-
-                        if reduce {
-                            revealAlpha = vis
-                            resolveProgress = 1
-                        } else {
-                            let local = min(max((vis - cell.revealStart) / cell.revealSpan, 0), 1)
-                            guard local > 0.008 else { continue }
-                            revealAlpha = local * local * (3 - 2 * local)
-                            resolveProgress = local
-                        }
-
-                        var shimmerMul: Float = 1.0
-                        var usePrecursorDuringShimmer = false
-                        if animateShimmer {
-                            let wave = sin(time * 1.4 + Float(cell.col) * 0.13 + Float(cell.row) * 0.085 + Float(cell.shimmerSeed) * 0.024)
-                            shimmerMul = 0.88 + 0.16 * (wave * 0.5 + 0.5)
-                            if !cell.isCodeLady && cell.shimmerSeed < 14 && wave > 0.86 {
-                                usePrecursorDuringShimmer = true
-                            }
-                        }
-
-                        let alpha = Double(cell.baseAlpha * revealAlpha * shimmerMul * schemeScale)
-                        guard alpha > 0.01 else { continue }
-
-                        let resolvedText: GraphicsContext.ResolvedText
-                        if !reduce && resolveProgress < 0.58 {
-                            let stepIdx = resolveProgress < 0.26
-                                ? Int(cell.precursorIndex % 2)
-                                : Int(2 + (cell.precursorIndex % 2))
-                            resolvedText = precursorGlyphs[stepIdx]
-                        } else if usePrecursorDuringShimmer {
-                            resolvedText = precursorGlyphs[1]
-                        } else {
-                            let idx = Int(cell.glyphIndex)
-                            if cell.lavenderMix >= 0.70 {
-                                resolvedText = brightLavenderGlyphs[idx]
-                            } else if cell.lavenderMix >= 0.30 {
-                                resolvedText = softLavenderGlyphs[idx]
-                            } else {
-                                resolvedText = neutralGlyphs[idx]
-                            }
-                        }
-
-                        context.opacity = alpha
-                        context.draw(resolvedText, at: CGPoint(x: cell.x, y: cell.y), anchor: .center)
-                    }
+                    Self.drawCells(
+                        in: &context,
+                        cells: renderField.cells,
+                        vis: vis,
+                        reduceMotion: reduce,
+                        animateShimmer: animateShimmer,
+                        time: time,
+                        schemeScale: schemeScale,
+                        neutralGlyphs: neutralGlyphs,
+                        softLavenderGlyphs: softLavenderGlyphs,
+                        brightLavenderGlyphs: brightLavenderGlyphs,
+                        precursorGlyphs: precursorGlyphs
+                    )
                 }
             }
             .onAppear { updateFieldIfNeeded(for: currentSize) }
@@ -123,6 +87,75 @@ struct CodySidebarAsciiBackdrop: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private static func drawCells(
+        in context: inout GraphicsContext,
+        cells: [CodySidebarAsciiField.Cell],
+        vis: Float,
+        reduceMotion: Bool,
+        animateShimmer: Bool,
+        time: Float,
+        schemeScale: Float,
+        neutralGlyphs: [GraphicsContext.ResolvedText],
+        softLavenderGlyphs: [GraphicsContext.ResolvedText],
+        brightLavenderGlyphs: [GraphicsContext.ResolvedText],
+        precursorGlyphs: [GraphicsContext.ResolvedText]
+    ) {
+        let timeAngle: Float = time * 1.4
+        for cell in cells {
+            let revealAlpha: Float
+            let resolveProgress: Float
+
+            if reduceMotion {
+                revealAlpha = vis
+                resolveProgress = 1
+            } else {
+                let local = min(max((vis - cell.revealStart) / cell.revealSpan, 0), 1)
+                guard local > 0.008 else { continue }
+                revealAlpha = local * local * (3 - 2 * local)
+                resolveProgress = local
+            }
+
+            var shimmerMul: Float = 1.0
+            var usePrecursorDuringShimmer = false
+            if animateShimmer {
+                let colPhase: Float = Float(cell.col) * 0.13
+                let rowPhase: Float = Float(cell.row) * 0.085
+                let seedPhase: Float = Float(cell.shimmerSeed) * 0.024
+                let angle: Float = timeAngle + colPhase + rowPhase + seedPhase
+                let wave: Float = sin(angle)
+                shimmerMul = 0.88 + 0.16 * (wave * 0.5 + 0.5)
+                if !cell.isCodeLady && cell.shimmerSeed < 14 && wave > 0.86 {
+                    usePrecursorDuringShimmer = true
+                }
+            }
+
+            let alpha = Double(cell.baseAlpha * revealAlpha * shimmerMul * schemeScale)
+            guard alpha > 0.01 else { continue }
+
+            let resolvedText: GraphicsContext.ResolvedText
+            if !reduceMotion && resolveProgress < 0.58 {
+                let stepIdx = resolveProgress < 0.26
+                    ? Int(cell.precursorIndex % 2)
+                    : Int(2 + (cell.precursorIndex % 2))
+                resolvedText = precursorGlyphs[stepIdx]
+            } else if usePrecursorDuringShimmer {
+                resolvedText = precursorGlyphs[1]
+            } else {
+                let idx = Int(cell.glyphIndex)
+                if cell.lavenderMix >= 0.70 {
+                    resolvedText = brightLavenderGlyphs[idx]
+                } else if cell.lavenderMix >= 0.30 {
+                    resolvedText = softLavenderGlyphs[idx]
+                } else {
+                    resolvedText = neutralGlyphs[idx]
+                }
+            }
+
+            context.opacity = alpha
+            context.draw(resolvedText, at: CGPoint(x: cell.x, y: cell.y), anchor: .center)
+        }
     }
 
     private func resolvedField(for size: CGSize) -> CodySidebarAsciiField? {
