@@ -125,14 +125,18 @@ extension ContentView {
         if !isSelecting && !showSearchBar {
             Section {
                 ForEach(novaPrimaryDestinations) { destination in
-                    novaDrawerDestination(destination.novaTitle, icon: destination.novaIcon) {
+                    novaDrawerDestination(
+                        destination.novaTitle,
+                        icon: destination.novaIcon,
+                        isSelected: novaDestination == destination
+                    ) {
                         selectNovaDestination(destination)
                     }
                     .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
-                    .listRowBackground(SidebarDrawerRowBackdrop(isHighlighted: novaDestination == destination))
+                    .listRowBackground(Color.clear)
                     .modifier(SelectionDisabledIfAvailable())
                 }
             } header: {
@@ -213,6 +217,7 @@ extension ContentView {
     func novaDrawerDestination(
         _ title: LocalizedStringKey,
         icon: CodyIcon,
+        isSelected: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -224,6 +229,7 @@ extension ContentView {
                     .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
             }
             .foregroundStyle(CodyColors.textPrimary)
+            .modifier(SidebarContentSoftMask(isHighlighted: isSelected))
             .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }

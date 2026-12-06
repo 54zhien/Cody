@@ -30,10 +30,10 @@ struct CodySidebarAsciiBackdrop: View {
             let isSpringClosing = !isOpen && !isDragging
             let vis: Float = isSpringClosing && !reduce ? pow(rawVis, Float(0.52)) : rawVis
 
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !animateShimmer)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: !animateShimmer)) { timeline in
                 let shimmerPhase = animateShimmer ? timeline.date.timeIntervalSinceReferenceDate : 0
 
-                Canvas { context, size in
+                Canvas(rendersAsynchronously: animateShimmer) { context, size in
                     guard vis > 0.004, size.width > 1, size.height > 1 else { return }
 
                     let renderField: CodySidebarAsciiField
@@ -126,7 +126,7 @@ struct CodySidebarAsciiBackdrop: View {
         glyphCache.reserveCapacity(140)
 
         func resolvedGlyph(index: Int, tier: Int) -> GraphicsContext.ResolvedText {
-            let key = (tier << 10) | index
+            let key = (tier << 12) | index
             if let cached = glyphCache[key] { return cached }
             let ch = CodySidebarAsciiField.glyphPalette[index]
             let useFont: Font = (tier == 0) ? font : boldFont

@@ -32,9 +32,22 @@ struct TerminalKeyboardAccessory: View {
     /// (clears selection before feeding bytes to the emulator).
     var onPaste: () -> Void = {}
 
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            quickCommandRow
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+        }
+        .scrollContentBackground(.hidden)
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder
+    private var quickCommandRow: some View {
+        let pills = HStack(spacing: 6) {
                 // Keyboard toggle — shows/hides the software keyboard.
                 // The label reflects actual software keyboard visibility.
                 // When keyboard is hidden but input view is first responder
@@ -125,12 +138,13 @@ struct TerminalKeyboardAccessory: View {
                     onShowRootfsManagement()
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            GlassEffectContainer(spacing: 16) {
+                pills
+            }
+        } else {
+            pills
         }
-        .scrollContentBackground(.hidden)
-        .fixedSize(horizontal: false, vertical: true)
-        .environment(\.colorScheme, .dark)
     }
 
     private func sendArrow(_ direction: ArrowDirection) {

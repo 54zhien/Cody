@@ -241,6 +241,7 @@ struct SessionRow: View, Equatable {
                 }
             }
             .modifier(LockedRowEffect(isLocked: isVisuallyLocked))
+            .modifier(SidebarContentSoftMask(isHighlighted: isHighlighted))
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
 
@@ -558,6 +559,7 @@ private struct LockedRowEffect: ViewModifier {
 /// Row for a session synced from another device.
 struct RemoteSessionRow: View {
     let session: ChatSession
+    var isHighlighted = false
     var isFrameless = false
     @ObservedObject private var fontSettings = FontSettings.shared
 
@@ -568,6 +570,7 @@ struct RemoteSessionRow: View {
                     .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
                     .foregroundStyle(CodyColors.textPrimary)
                     .lineLimit(1)
+                    .modifier(SidebarContentSoftMask(isHighlighted: isHighlighted))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 CodyIconView(systemName: "icloud")
                     .font(.system(size: 12))

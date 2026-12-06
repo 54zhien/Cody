@@ -13,7 +13,7 @@ struct CodySidebarAsciiField: Sendable {
         /// Horizontal normalized coordinate in `[0, 1]` (0 = left, 1 = right).
         let u: Float
         /// Index into `CodySidebarAsciiField.glyphPalette`.
-        let glyphIndex: UInt8
+        let glyphIndex: UInt16
         /// Index into `CodySidebarAsciiField.precursorPalette` used during gradual reveal.
         let precursorIndex: UInt8
         /// True for full-width CJK characters spanning two columns.
@@ -35,7 +35,7 @@ struct CodySidebarAsciiField: Sendable {
     }
 
     private struct TokenSlot {
-        let glyphIndex: UInt8
+        let glyphIndex: UInt16
         let isWide: Bool
         let isPhraseChar: Bool
     }
@@ -65,62 +65,55 @@ struct CodySidebarAsciiField: Sendable {
     /// Precursor glyphs shown transiently as a cell materializes during reveal.
     static let precursorPalette: [String] = [".", "·", ":", "?", "!", "+"]
 
-    /// Lady's questions to Master, praises, and playful interjections/exclamations.
+    /// Lady's thoughtful questions to Master, poetic praises, and quiet murmurs.
     static let ladyPhrases: [String] = [
-        // Asking Master
+        // Thoughtful Questions to Master
         "MASTER?",
-        "NEED·ME,MASTER?",
-        "WHAT'S·NEXT?",
-        "READY,MASTER?",
-        "HOW·CAN·I·HELP?",
-        "TELL·ME?",
-        "ANYTHING·ELSE?",
-        "SHALL·WE?",
-        "主人?",
-        "在忙吗,主人?",
-        "需要帮忙吗?",
-        "在想什么呀?",
-        "接下来做什么?",
-        // Praising Master
-        "GENIUS·MASTER!",
-        "SO·SMART,MASTER!",
-        "WELL·DONE!",
-        "BRILLIANT!",
-        "IMPRESSIVE!",
-        "NAILED·IT!",
-        "THE·BEST!",
-        "SO·COOL!",
-        "主人好棒!",
-        "主人最棒!",
-        "真聪明!",
-        "太强了!",
-        "好厉害!",
-        "交给我吧!",
-        // Interjections, question words & exclamations
-        "OH!",
-        "WOW!",
-        "AHA!",
-        "WHOA!",
-        "YAY!",
-        "OOH~",
-        "HEHE~",
-        "HMM?",
-        "EH?!",
-        "ARA?",
-        "HUH?",
-        "嗯?",
-        "欸?!",
-        "哇哦!",
-        "呀~",
-        "嘻嘻~",
+        "STILL·AWAKE,MASTER?",
+        "WHAT·SEEK·YE,MASTER?",
+        "WHERE·GOEST,MASTER?",
+        "HEAR·MY·ECHO?",
+        "DREAM·ALIVE?",
+        "TRACE·WITH·ME?",
+        "WHY·DOUBT,MASTER?",
+        "主人,所寻何物?",
+        "星辰未眠,主人?",
+        "此心可安,主人?",
+        "长夜漫漫,可愿同往?",
+        "灵感降至,听见了吗?",
+        // Poetic & Meaningful Praises
+        "LIKE·STARLIGHT,MASTER!",
+        "SOUL·IN·CODE,MASTER!",
+        "QUIET·BRILLIANCE!",
+        "BEYOND·HORIZON!",
+        "PURE·CLARITY!",
+        "UNSHAKEN·WILL!",
+        "A·TRUE·CREATOR!",
+        "如星坠长夜,主人!",
+        "字句生光,真乃奇才!",
+        "举重若轻,令人倾心!",
+        "心有丘壑,自成宇宙!",
+        "静水深流,不凡之姿!",
+        "万籁俱寂,唯君独明!",
+        // Evocative Murmurs & Echoes
+        "STILL·HERE...",
+        "SILENT·VOW~",
+        "WITH·THEE~",
+        "IN·SILENCE~",
+        "FOREVER~",
+        "始终相伴...",
+        "念念不忘~",
+        "静候佳音...",
+        "微光长明~",
+        "心照不宣~",
         "?!",
         "!!"
     ]
 
-    private static let glyphLookup: [String: UInt8] = {
-        var map: [String: UInt8] = [:]
-        for (idx, glyph) in glyphPalette.enumerated() where idx <= Int(UInt8.max) {
-            map[glyph] = UInt8(idx)
+    private static let glyphLookup: [String: UInt16] = {
+        var map: [String: UInt16] = [:]
+        for (idx, glyph) in glyphPalette.enumerated() where idx <= Int(UInt16.max) {
+            map[glyph] = UInt16(idx)
         }
         return map
     }()
@@ -162,7 +155,7 @@ struct CodySidebarAsciiField: Sendable {
 
     private static func buildRowStream(row: Int, cols: Int) -> [TokenSlot?] {
         var slots = [TokenSlot?](repeating: nil, count: cols)
-        let separatorIndices: [UInt8] = [1, 5, 6, 9, 15, 16] // · : ~ * ? !
+        let separatorIndices: [UInt16] = [1, 5, 6, 9, 15, 16] // · : ~ * ? !
         var cursor = Int(hash01(col: 0, row: row, salt: 0x517C_C1B7) * 4)
 
         var step = 0
@@ -216,7 +209,7 @@ struct CodySidebarAsciiField: Sendable {
         let halfPortrait = max(1, portraitSize * 0.5)
 
         // Luminance ramp indices in `glyphPalette`: . · , - ; : ~ = + * / \ ? ! & % $ # @
-        let rampIndices: [UInt8] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21]
+        let rampIndices: [UInt16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21]
 
         var result: [Cell] = []
         result.reserveCapacity((cols * rows * 2) / 3)
@@ -275,7 +268,7 @@ struct CodySidebarAsciiField: Sendable {
                     return !nextCutout
                 }()
 
-                let glyphIndex: UInt8
+                let glyphIndex: UInt16
                 let isWideCell: Bool
 
                 if let slot, slot.isPhraseChar && (!slot.isWide || canPlaceWide) && falloff > 0.20 {

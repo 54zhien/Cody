@@ -9,53 +9,100 @@
 //  Map of the ContentView files: ContentView/ContentView.swift.
 //
 
+import CoreImage
 import SwiftUI
+import UIKit
 
-/// Individual frosted blur backdrop placed beneath each clickable option row
-/// in the compact drawer so labels stay crisp over the ASCII art backdrop
-/// while letting the ASCII characters show through the gaps between items.
-struct SidebarDrawerRowBackdrop: View {
+@MainActor
+private enum SidebarSoftMistAssets {
+    static let templateImage: Image? = buildTemplateImage()
+
+    private static func buildTemplateImage() -> Image? {
+        let size = CGSize(width: 96, height: 96)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+
+        let raw = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let rect = CGRect(x: 24, y: 24, width: 48, height: 48)
+            UIColor.white.setFill()
+            UIBezierPath(roundedRect: rect, cornerRadius: 16).fill()
+        }
+
+        guard let ciInput = CIImage(image: raw),
+              let blur = CIFilter(name: "CIGaussianBlur") else {
+            return nil
+        }
+        blur.setValue(ciInput.clampedToExtent(), forKey: kCIInputImageKey)
+        blur.setValue(10.5, forKey: kCIInputRadiusKey)
+
+        guard let output = blur.outputImage?.cropped(to: CGRect(origin: .zero, size: size)) else {
+            return nil
+        }
+
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        guard let cgBlurred = context.createCGImage(output, from: CGRect(origin: .zero, size: size)) else {
+            return nil
+        }
+
+        let feathered = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let cgCtx = ctx.cgContext
+            cgCtx.draw(cgBlurred, in: CGRect(origin: .zero, size: size))
+            cgCtx.setBlendMode(.destinationIn)
+            let colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.clear.cgColor] as CFArray
+            let locations: [CGFloat] = [0.0, 0.72, 1.0]
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors,
+                locations: locations
+            ) {
+                let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
+                cgCtx.drawRadialGradient(
+                    gradient,
+                    startCenter: center,
+                    startRadius: 0,
+                    endCenter: center,
+                    endRadius: size.width * 0.5,
+                    options: []
+                )
+            }
+        }
+
+        let resizable = feathered
+            .resizableImage(withCapInsets: UIEdgeInsets(top: 47, left: 47, bottom: 47, right: 47), resizingMode: .stretch)
+            .withRenderingMode(.alwaysTemplate)
+        return Image(uiImage: resizable)
+    }
+}
+
+/// Borderless, content-hugging Gaussian soft mist placed tightly behind each
+/// drawer option's icon + text so labels read crisply over the ASCII backdrop
+/// without rectangular boxes or live per-row blur passes during scroll.
+struct SidebarContentSoftMask: ViewModifier {
     var isHighlighted: Bool = false
-    var leadingInset: CGFloat = 0
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-        Group {
-            if reduceTransparency {
-                shape.fill(isHighlighted ? CodyColors.bgSecondary : CodyColors.bgElevatedPrimary.opacity(0.94))
-            } else {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        shape.fill(scrimColor)
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if let mist = SidebarSoftMistAssets.templateImage {
+                    ZStack {
+                        mist
+                            .foregroundStyle(CodyColors.bgCanvas)
+                            .opacity(reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.86 : 0.90))
+                        if isHighlighted {
+                            mist
+                                .foregroundStyle(Color(red: 0.66, green: 0.65, blue: 0.96))
+                                .opacity(colorScheme == .dark ? 0.22 : 0.16)
+                        }
                     }
-                    .overlay {
-                        shape.strokeBorder(borderColor, lineWidth: CodySpacing.px)
-                            .allowsHitTesting(false)
-                    }
+                    .padding(.horizontal, -18)
+                    .padding(.vertical, -10)
+                    .allowsHitTesting(false)
+                }
             }
-        }
-        .padding(.leading, CodySpacing.xsPlus + leadingInset)
-        .padding(.trailing, CodySpacing.xsPlus)
-        .padding(.vertical, 3)
-        .allowsHitTesting(false)
-    }
-
-    private var scrimColor: Color {
-        if isHighlighted {
-            return colorScheme == .dark ? CodyColors.bgSecondary.opacity(0.62) : Color.white.opacity(0.68)
-        }
-        return colorScheme == .dark ? Color.black.opacity(0.34) : Color.white.opacity(0.54)
-    }
-
-    private var borderColor: Color {
-        if colorScheme == .dark {
-            return Color.white.opacity(isHighlighted ? 0.16 : 0.08)
-        }
-        return Color.black.opacity(isHighlighted ? 0.12 : 0.06)
     }
 }
 

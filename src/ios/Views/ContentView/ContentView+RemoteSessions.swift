@@ -50,7 +50,11 @@ extension ContentView {
                         Button {
                             switchToSession(route)
                         } label: {
-                            RemoteSessionRow(session: session, isFrameless: !isWideLayout)
+                            RemoteSessionRow(
+                                session: session,
+                                isHighlighted: novaDestination == .home && isSessionHighlighted(route),
+                                isFrameless: !isWideLayout
+                            )
                         }
                         .buttonStyle(SessionRowPressStyle())
                         .accessibilityAddTraits(isSessionHighlighted(route) ? .isSelected : [])
@@ -64,9 +68,7 @@ extension ContentView {
                                               ? CodyColors.interactiveSecondaryBg : .clear)
                                         .padding(.horizontal, CodySpacing.xsPlus)
                                 } else {
-                                    SidebarDrawerRowBackdrop(
-                                        isHighlighted: novaDestination == .home && isSessionHighlighted(route)
-                                    )
+                                    Color.clear
                                 }
                             }
                         )

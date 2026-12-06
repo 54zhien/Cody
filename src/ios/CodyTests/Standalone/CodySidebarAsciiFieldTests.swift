@@ -4,8 +4,8 @@ import Foundation
 @main
 enum CodySidebarAsciiFieldTests {
     static func main() {
-        // 0. Palette fits inside UInt8 indexing.
-        assert(CodySidebarAsciiField.glyphPalette.count <= Int(UInt8.max) + 1)
+        // 0. Palette fits inside UInt16 indexing.
+        assert(CodySidebarAsciiField.glyphPalette.count <= Int(UInt16.max) + 1)
 
         // 1. Horizontal falloff monotonically decreases from left to right and hits 0 by u >= 0.90.
         var prev = CodySidebarAsciiField.horizontalFalloff(u: 0)

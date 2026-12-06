@@ -39,7 +39,7 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 12
+    static let splitGap: CGFloat = 10
     static let leadingPillWidth: CGFloat = 76
     static let restingHeight: CGFloat = 66
     static let trailingEndInset: CGFloat = 14
@@ -323,6 +323,25 @@ struct SplitComposerRowLayout: Layout {
             anchor: .topLeading,
             proposal: ProposedViewSize(width: trailingWidth, height: height)
         )
+    }
+}
+
+/// Groups sibling Liquid Glass composer halves inside one `GlassEffectContainer`
+/// so Apple's iOS 26 renderer merges their neighboring edges with native liquid
+/// adhesion (`splitGap < spacing`) instead of drawing two disconnected plates.
+struct SplitComposerGlassContainer<Content: View>: View {
+    var spacing: CGFloat = 22
+    @ViewBuilder let content: () -> Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
     }
 }
 

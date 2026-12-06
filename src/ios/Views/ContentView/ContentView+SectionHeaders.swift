@@ -223,17 +223,20 @@ extension ContentView {
     }
 
     private func novaFolderLabel(_ group: SidebarGroup) -> some View {
-        HStack(spacing: 16) {
-            CodyIconView(.navFiles, size: 24)
-                .accessibilityHidden(true)
-            if searchResultsActive {
-                Text(SessionRow.highlightedAttributedString(
-                    text: group.label, query: searchQuery, baseColor: CodyColors.textPrimary))
-                    .lineLimit(1)
-            } else {
-                Text(verbatim: group.label)
-                    .lineLimit(1)
+        HStack(spacing: 0) {
+            HStack(spacing: 16) {
+                CodyIconView(.navFiles, size: 24)
+                    .accessibilityHidden(true)
+                if searchResultsActive {
+                    Text(SessionRow.highlightedAttributedString(
+                        text: group.label, query: searchQuery, baseColor: CodyColors.textPrimary))
+                        .lineLimit(1)
+                } else {
+                    Text(verbatim: group.label)
+                        .lineLimit(1)
+                }
             }
+            .modifier(SidebarContentSoftMask())
             Spacer(minLength: CodySpacing.sm)
             if group.isCollapsed && group.anyActive {
                 SidebarRowActivity(isSuspended: false, tint: CodyColors.textAccent)

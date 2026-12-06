@@ -147,12 +147,15 @@ extension ContentView {
                 searchFolderPages[fid, default: 1] += 1
             }
         } label: {
-            HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                CodyIconView(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
-                    .font(CodyTypography.bodyMedium.weight(.medium))
+            HStack(spacing: 0) {
+                HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
+                    CodyIconView(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
+                        .font(CodyTypography.bodyMedium.weight(.medium))
+                }
+                .modifier(SidebarContentSoftMask())
                 Spacer(minLength: 0)
             }
             .foregroundStyle(CodyColors.textAccent)
@@ -168,7 +171,7 @@ extension ContentView {
         if isWideLayout {
             row.listRowBackground(FolderMemberRowBackground(isLast: true))
         } else {
-            row.listRowBackground(SidebarDrawerRowBackdrop(leadingInset: group.folderId != nil ? 18 : 0))
+            row.listRowBackground(Color.clear)
         }
     }
 
@@ -195,7 +198,7 @@ extension ContentView {
             folderSectionHeader(group, scrollProxy: scrollProxy, frameless: true)
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-                .listRowBackground(SidebarDrawerRowBackdrop())
+                .listRowBackground(Color.clear)
                 .modifier(SelectionDisabledIfAvailable())
         )
     }
@@ -267,6 +270,7 @@ extension ContentView {
                     }
                     .font(.system(size: 16, weight: .regular))
                     .foregroundStyle(CodyColors.textSecondary)
+                    .modifier(SidebarContentSoftMask())
                     .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
@@ -274,7 +278,7 @@ extension ContentView {
                 .buttonStyle(CodyPressableButtonStyle())
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-                .listRowBackground(SidebarDrawerRowBackdrop())
+                .listRowBackground(Color.clear)
             }
         }
     }
@@ -329,7 +333,7 @@ extension ContentView {
                                 .id("select-\(sessionId)")
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
-                                .listRowBackground(SidebarDrawerRowBackdrop())
+                                .listRowBackground(Color.clear)
                         }
                     } else {
                         ForEach(group.ids, id: \.self) { sessionId in
