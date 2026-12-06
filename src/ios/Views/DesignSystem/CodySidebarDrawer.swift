@@ -34,7 +34,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
             CodySidebarPresentation(
                 motion: motion,
                 content: content.environment(\.codySidebarMotion, motion),
-                drawer: drawer,
+                drawer: drawer.environment(\.codySidebarMotion, motion),
                 isOpen: isOpen,
                 isDragging: dragStart != nil,
                 hasMountedDrawer: hasMountedDrawer || isOpen,
@@ -48,6 +48,7 @@ struct CodySidebarDrawer<Content: View, Drawer: View>: View {
                     onEligibleEdgeTouch: prepareDrawer,
                     onBegin: {
                         motion.interrupt()
+                        if isOpen { motion.hideActions() }
                         dragStart = motion.visibility
                         prepareDrawer()
                     },
@@ -149,26 +150,32 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
     private var backdrop: some View {
         if reduceTransparency {
             CodyColors.bgPrimary
+                .modifier(CodySidebarBackdropOpacity(motion: motion))
         } else {
             ZStack {
-                CodySidebarBlurSurface(radius: backdropRadius)
-                    .id(backdropRadius)
-                LinearGradient(
-                    stops: [
-                        .init(color: colorScheme == .dark ? .black.opacity(0.30) : .white.opacity(0.24), location: 0),
-                        .init(color: colorScheme == .dark ? .black.opacity(0.20) : .white.opacity(0.12), location: 0.80),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .leading, endPoint: .trailing
-                )
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.80),
-                        .init(color: CodyColors.bgCanvas.opacity(0.06), location: 0.95),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .leading, endPoint: .trailing
-                )
+                ZStack {
+                    CodySidebarBlurSurface(radius: backdropRadius)
+                        .id(backdropRadius)
+                    LinearGradient(
+                        stops: [
+                            .init(color: colorScheme == .dark ? .black.opacity(0.42) : .white.opacity(0.38), location: 0),
+                            .init(color: colorScheme == .dark ? .black.opacity(0.24) : .white.opacity(0.18), location: 0.78),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.80),
+                            .init(color: CodyColors.bgCanvas.opacity(0.06), location: 0.95),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .leading, endPoint: .trailing
+                    )
+                }
+                .modifier(CodySidebarBackdropOpacity(motion: motion))
+
+                CodySidebarAsciiMotionLayer(motion: motion, isOpen: isOpen)
             }
         }
     }
@@ -185,10 +192,15 @@ private struct CodySidebarConversationMotion: ViewModifier {
     func body(content: Content) -> some View {
         let visibility = motion.visibility
         let showingDrawer = isOpen || visibility > 0
+        let blurBleed = CodyDisplayGeometry.bottomSafeAreaInset + 16
         return content
             // Keep the exposed right edge aligned as the conversation recedes.
             .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: UnitPoint(x: 1, y: 0))
+            // Expand the blur canvas past the bottom safe area so negative-inset
+            // composer overhangs are not clipped along the safe-area edge while blurred.
+            .padding(.bottom, blurBleed)
             .blur(radius: reduceTransparency ? 0 : visibility * 8)
+            .padding(.bottom, -blurBleed)
             .allowsHitTesting(!showingDrawer && !isDragging)
             .accessibilityHidden(showingDrawer)
     }
@@ -202,12 +214,28 @@ private struct CodySidebarBackdropMotion: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .opacity(motion.visibility)
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture(perform: onTap)
             .allowsHitTesting((isOpen || motion.visibility > 0) && !isDragging)
             .accessibilityHidden(true)
+    }
+}
+
+private struct CodySidebarBackdropOpacity: ViewModifier {
+    @ObservedObject var motion: CodySidebarMotion
+
+    func body(content: Content) -> some View {
+        content.opacity(motion.visibility)
+    }
+}
+
+private struct CodySidebarAsciiMotionLayer: View {
+    @ObservedObject var motion: CodySidebarMotion
+    let isOpen: Bool
+
+    var body: some View {
+        CodySidebarAsciiBackdrop(visibility: motion.visibility, isOpen: isOpen)
     }
 }
 
@@ -242,6 +270,35 @@ struct DrawerComposerVisibility: ViewModifier {
     }
 }
 
+struct DrawerActionsVisibility: ViewModifier {
+    @Environment(\.codySidebarMotion) private var motion
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let motion {
+            content.modifier(Fade(motion: motion, reduceMotion: reduceMotion))
+        } else {
+            content
+        }
+    }
+
+    private struct Fade: ViewModifier {
+        @ObservedObject var motion: CodySidebarMotion
+        let reduceMotion: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .opacity(motion.actionsVisible ? 1 : 0)
+                .allowsHitTesting(motion.actionsVisible)
+                .accessibilityHidden(!motion.actionsVisible)
+                .animation(
+                    reduceMotion ? nil : .easeInOut(duration: motion.actionsVisible ? 0.22 : 0.16),
+                    value: motion.actionsVisible
+                )
+        }
+    }
+}
+
 private struct CodySidebarPanelMotion: ViewModifier {
     @ObservedObject var motion: CodySidebarMotion
     let travelWidth: CGFloat
@@ -270,6 +327,7 @@ private struct CodySidebarBlurSurface: UIViewRepresentable {
 @MainActor
 fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
     @Published private(set) var progress: CGFloat = 0
+    @Published private(set) var actionsVisible = false
     var visibility: CGFloat { min(1, max(0, progress)) }
     private var displayLink: CADisplayLink?
     private var isTracking = false
@@ -282,12 +340,18 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
     func synchronize(open: Bool) {
         interrupt()
         updateProgress(open ? 1 : 0)
+        setActionsVisible(open)
+    }
+
+    func hideActions() {
+        setActionsVisible(false)
     }
 
     func drag(to rawProgress: CGFloat) {
         let boundary = min(1, max(0, rawProgress))
         let excess = rawProgress - boundary
         let sample = boundary + excess * 0.10 / (0.25 + abs(excess))
+        if sample < 0.999 { setActionsVisible(false) }
         if isTracking {
             pendingDrag = sample
         } else {
@@ -307,6 +371,10 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
         if progress != value { progress = value }
     }
 
+    private func setActionsVisible(_ visible: Bool) {
+        if actionsVisible != visible { actionsVisible = visible }
+    }
+
     func interrupt() {
         displayLink?.invalidate()
         displayLink = nil
@@ -316,6 +384,7 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
 
     func settle(open: Bool, immediate: Bool) {
         finishDrag()
+        if !open { setActionsVisible(false) }
         let destination: CGFloat = open ? 1 : 0
         if immediate || abs(progress - destination) < 0.001 {
             synchronize(open: open)
@@ -347,6 +416,7 @@ fileprivate final class CodySidebarMotion: NSObject, ObservableObject {
         let elapsed = max(0, link.targetTimestamp - springStartTime)
         guard elapsed < settleDuration else {
             updateProgress(target)
+            setActionsVisible(target >= 1)
             interrupt()
             return
         }

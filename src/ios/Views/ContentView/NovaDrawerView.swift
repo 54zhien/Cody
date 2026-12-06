@@ -42,6 +42,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
             .overlay(alignment: .bottom) {
                 if showsActions {
                     actions
+                        .modifier(DrawerActionsVisibility())
                         .padding(.horizontal, concentricEdgeInset)
                         .offset(y: concentricBottomOffsetY)
                 }

@@ -87,7 +87,7 @@ struct MicButton: View {
             .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isVoiceActive)
             .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isHoldingDictation)
             .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: holdTarget)
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .topLeading) {
                 if isHoldingDictation {
                     holdStatusBadge
                         .fixedSize()

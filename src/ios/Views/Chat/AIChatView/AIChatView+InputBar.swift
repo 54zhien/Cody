@@ -98,8 +98,9 @@ extension AIChatView {
             && (composerAttachmentPanel.keyboardExpected
                 || (inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
                 || composerAttachmentPanel.keyboardReservation > 0)
+        let edgeToEdge = UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
         let restingInsets = CodyRaisedComposerGeometry.restingInsets(
-            compact: compact, edgeToEdge: UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
+            compact: compact, edgeToEdge: edgeToEdge
         )
         return VStack(spacing: 0) {
             if vm.isSuspended {
@@ -125,36 +126,85 @@ extension AIChatView {
             // [T-ios-chat-body-stack-erase] Same as body: erase the composer
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
-            AnyView(VStack(spacing: CodySpacing.xs) {
-                // [T-paste-placeholder] Stashed long pastes referenced by the
-                // draft. Removal also strips the literal from the input text.
-                if !vm.pastedTexts.isEmpty {
-                    PastedTextChipRow(pastedTexts: vm.pastedTexts) { id in
-                        vm.removePastedText(id: id)
-                    }
-                }
-                // Attachment preview chips — 3 per row
-                if !vm.attachments.isEmpty || vm.loadingVideoCount > 0 {
-                    ScrollView(.vertical, showsIndicators: true) {
-                        inputAttachmentGrid
-                            .background(GeometryReader { geo in
-                                Color.clear.preference(key: AttachmentGridHeightKey.self, value: geo.size.height)
-                            })
-                    }
-                    .frame(height: min(attachmentGridHeight, 160))
-                    .onPreferenceChange(AttachmentGridHeightKey.self) { attachmentGridHeight = $0 }
-                    .padding(.top, 8)
-                }
+            HStack(alignment: .bottom, spacing: CodySplitComposerGeometry.splitGap) {
+                attachmentSplitButton(edgeToEdge: edgeToEdge)
 
-                composerRows(compact: compact, raised: raised)
-            })
-            .contentShape(composerShape(compact: compact, raised: raised))
-            .onTapGesture {
-                // Start the raise with the tap, not with the focus binding's
-                // async round-trip: the composer morph then runs alongside the
-                // keyboard animation instead of a frame behind it.
-                composerAttachmentPanel.expectKeyboard()
-                inputFocused = true
+                AnyView(VStack(spacing: CodySpacing.xs) {
+                    // [T-paste-placeholder] Stashed long pastes referenced by the
+                    // draft. Removal also strips the literal from the input text.
+                    if !vm.pastedTexts.isEmpty {
+                        PastedTextChipRow(pastedTexts: vm.pastedTexts) { id in
+                            vm.removePastedText(id: id)
+                        }
+                    }
+                    // Attachment preview chips — 3 per row
+                    if !vm.attachments.isEmpty || vm.loadingVideoCount > 0 {
+                        ScrollView(.vertical, showsIndicators: true) {
+                            inputAttachmentGrid
+                                .background(GeometryReader { geo in
+                                    Color.clear.preference(key: AttachmentGridHeightKey.self, value: geo.size.height)
+                                })
+                        }
+                        .frame(height: min(attachmentGridHeight, 160))
+                        .onPreferenceChange(AttachmentGridHeightKey.self) { attachmentGridHeight = $0 }
+                        .padding(.top, 8)
+                    }
+
+                    composerRows(compact: compact, raised: raised, edgeToEdge: edgeToEdge)
+                })
+                .frame(maxWidth: .infinity)
+                .contentShape(composerTrailingHalfCapsuleShape(compact: compact, raised: raised, edgeToEdge: edgeToEdge))
+                .onTapGesture {
+                    // Start the raise with the tap, not with the focus binding's
+                    // async round-trip: the composer morph then runs alongside the
+                    // keyboard animation instead of a frame behind it.
+                    composerAttachmentPanel.expectKeyboard()
+                    inputFocused = true
+                }
+                .overlay(alignment: .topTrailing) {
+                    // Only offer "Move to…" when there is actually something to
+                    // move. hasInjectedShareContent is flipped true after EVERY
+                    // share ingestion, even when the share produced no text and no
+                    // attachments (e.g. an unrecognized item, or all items diverted
+                    // to Provider-import). Gate on real movable content so the pill
+                    // doesn't linger over an empty composer. [T-ios-moveto-empty-content]
+                    if hasInjectedShareContent && hasMovableShareContent {
+                        Button { showMoveToSheet = true } label: {
+                            Label("Move to…", systemImage: "arrow.right.circle")
+                                .font(CodyTypography.labelMedium)
+                                .foregroundStyle(CodyColors.textSecondary)
+                                .padding(.horizontal, CodySpacing.sm)
+                                .padding(.vertical, CodySpacing.xs)
+                                .background {
+                                    RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
+                                        .fill(CodyColors.interactiveSecondaryBg)
+                                }
+                        }
+                        .buttonStyle(CodyPressableButtonStyle())
+                        .padding(.top, CodySpacing.xsPlus)
+                        .padding(.trailing, CodyMetrics.Composer.paddingH)
+                    }
+                }
+                .modifier(ComposerSurface(isRaised: raised, edgeToEdge: edgeToEdge))
+                // [T-ios-context-usage-hint] Inner glow along the glass wall.
+                // An overlay ABOVE the material (so the Liquid Glass backdrop
+                // sampler never sees it) that clips itself to the same shape, so
+                // it cannot spill past the outline (see ComposerContextGlow).
+                .overlay {
+                    ComposerContextGlow(tier: vm.contextUsage?.tier ?? .normal, isRaised: raised, edgeToEdge: edgeToEdge)
+                }
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.45)
+                        .onEnded { _ in
+                            guard !voiceInputActive,
+                                  speechManager.state != .recording,
+                                  !inputHasSelection,
+                                  !vm.showSlashMenu,
+                                  !vm.showMentionMenu else { return }
+                            openComposerModelSheet()
+                        }
+                )
+                .modifier(ComposerZoomSourceModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
             }
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
@@ -166,55 +216,11 @@ extension AIChatView {
                 }
                 lastRecognizedLength = newLength
             }
-            .overlay(alignment: .topTrailing) {
-                // Only offer "Move to…" when there is actually something to
-                // move. hasInjectedShareContent is flipped true after EVERY
-                // share ingestion, even when the share produced no text and no
-                // attachments (e.g. an unrecognized item, or all items diverted
-                // to Provider-import). Gate on real movable content so the pill
-                // doesn't linger over an empty composer. [T-ios-moveto-empty-content]
-                if hasInjectedShareContent && hasMovableShareContent {
-                    Button { showMoveToSheet = true } label: {
-                        Label("Move to…", systemImage: "arrow.right.circle")
-                            .font(CodyTypography.labelMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
-                            .padding(.horizontal, CodySpacing.sm)
-                            .padding(.vertical, CodySpacing.xs)
-                            .background {
-                                RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                    .fill(CodyColors.interactiveSecondaryBg)
-                            }
-                    }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .padding(.top, CodySpacing.xsPlus)
-                    .padding(.trailing, CodyMetrics.Composer.paddingH)
-                }
-            }
-            .modifier(ComposerSurface(isRaised: raised))
             .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel, isSurface: true) }
-            // [T-ios-context-usage-hint] Inner glow along the glass wall.
-            // An overlay ABOVE the material (so the Liquid Glass backdrop
-            // sampler never sees it) that clips itself to the same shape, so
-            // it cannot spill past the outline (see ComposerContextGlow).
-            .overlay {
-                ComposerContextGlow(tier: vm.contextUsage?.tier ?? .normal, isRaised: raised)
-            }
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.45)
-                    .onEnded { _ in
-                        guard !voiceInputActive,
-                              speechManager.state != .recording,
-                              !inputHasSelection,
-                              !vm.showSlashMenu,
-                              !vm.showMentionMenu else { return }
-                        openComposerModelSheet()
-                    }
-            )
-            .modifier(ComposerZoomSourceModifier(id: "composerModelSheet", namespace: composerSheetNamespace))
             .environment(\.isCompactComposer, compact)
             .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: compact)
             .frame(maxWidth: maxContentWidth)
-            .padding(.horizontal, raised ? CodyRaisedComposerGeometry.edgeInset : restingInsets.leading)
+            .padding(.horizontal, edgeToEdge ? 0 : (raised ? CodyRaisedComposerGeometry.edgeInset : restingInsets.leading))
             .padding(.top, CodySpacing.xs)
             .padding(.bottom, raised ? CodyRaisedComposerGeometry.bottomSpacing : restingInsets.bottom)
             .animation(reduceMotion ? nil : composerAttachmentPanel.raisedAnimation, value: raised)

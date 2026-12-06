@@ -33,12 +33,14 @@ extension AIChatView {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    private var attachmentMenuButton: some View {
+    /// Detached leading `+` half-capsule button.
+    func attachmentSplitButton(edgeToEdge: Bool) -> some View {
         let menuExpanded = composerAttachmentPanel.keyboardGlyphExpanded
         let focus = $inputFocused
         let camera = $showCamera
         let photos = $showPhotoPicker
         let files = $showDocumentPicker
+        let width = edgeToEdge ? CodySplitComposerGeometry.leadingPillWidth : CodySplitComposerGeometry.restingHeight
         return Button {
             composerAttachmentPanel.toggle(focus: focus) { [vm] action in
                 switch action {
@@ -52,8 +54,10 @@ extension AIChatView {
             }
         } label: {
             ComposerAttachmentGlyph(panel: composerAttachmentPanel)
-                .frame(width: 25, height: 25)
-                .modifier(ComposerSecondaryControlSurface())
+                .foregroundStyle(CodyColors.iconPrimary)
+                .padding(.leading, edgeToEdge ? 4 : 0)
+                .frame(width: width, height: CodySplitComposerGeometry.restingHeight)
+                .modifier(ComposerLeadingCapsuleSurface(edgeToEdge: edgeToEdge))
                 .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
         }
         .buttonStyle(CodyPressableButtonStyle())
@@ -61,10 +65,10 @@ extension AIChatView {
     }
 
     /// Erase the rows before applying the input bar's modifier chain.
-    func composerRows(compact: Bool, raised: Bool) -> AnyView {
-        let spacing = CodyMetrics.Composer.buttonSpacing
-        return AnyView(ComposerRowsLayout(compact: compact, raised: raised) {
-            attachmentMenuButton
+    /// Inside the right input capsule: leading = mic, field, center, trailing = send.
+    func composerRows(compact: Bool, raised: Bool, edgeToEdge: Bool = true) -> AnyView {
+        return AnyView(ComposerRowsLayout(compact: compact, raised: raised, edgeToEdge: edgeToEdge) {
+            micButtonContainer
             inputFieldOrWaveform(raised: raised)
             ZStack {
                 Color.clear.frame(width: 0, height: 0)
@@ -75,10 +79,7 @@ extension AIChatView {
                     readAloudToolbarToggle
                 }
             }
-            HStack(spacing: spacing) {
-                micButtonContainer
-                sendButton
-            }
+            sendButton
         }
         // [T-ios-de-voice-toolbar] Observe the usable control row width.
         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -89,10 +90,10 @@ extension AIChatView {
         })
     }
 
-    /// Width occupied by the attachment, microphone, send and their spacing.
+    /// Width occupied by the microphone, send and their spacing inside the input capsule.
     private static let readAloudRowFixedWidth: CGFloat =
-        CodyMetrics.Composer.buttonVisualSize * 2 + ChatSendButton.visualSize
-        + CodyMetrics.Composer.buttonSpacing * 3
+        CodyMetrics.Composer.buttonVisualSize + ChatSendButton.visualSize
+        + CodyMetrics.Composer.buttonSpacing * 2
 
     /// Free width below which the toggle drops its text and becomes icon-only.
     ///

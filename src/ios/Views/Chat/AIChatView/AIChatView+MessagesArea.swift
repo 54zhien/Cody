@@ -148,28 +148,11 @@ extension AIChatView {
             )
             .ignoresSafeArea(.container, edges: .bottom)
             // Empty/loading overlay for tap-to-dismiss-keyboard.
-            // Placed BEFORE the directory timeline in the ZStack so the
-            // timeline can sit on top and receive its own taps (folder-card
-            // arrow buttons). Taps that miss the timeline content fall
-            // through to this background overlay.
             if vm.messages.isEmpty || vm.isLoadingSession {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture { inputFocused = false }
-            }
-            if vm.messages.isEmpty && !vm.isLoadingSession
-                && !titleIsVisuallyLocked && !isChatSearchActive && !isReadOnly {
-                NovaChatGreeting { prompt in
-                    guard vm.editingMessageIndex == nil, !voiceInputActive,
-                          speechManager.state != .recording else { return }
-                    vm.inputText = vm.inputText.isEmpty ? prompt : vm.inputText + "\n" + prompt
-                    inputFocused = true
-                }
-                .disabled(vm.editingMessageIndex != nil || voiceInputActive || speechManager.state == .recording)
-                .padding(.horizontal, CodySpacing.lg)
-                .padding(.top, Self.listTopInset(forTopBanners: topBannersHeight))
-                .padding(.bottom, inputBarHeight)
             }
         }
         .overlay(alignment: .bottom) {
