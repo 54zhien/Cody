@@ -39,7 +39,7 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 10
+    static let splitGap: CGFloat = 14
     static let leadingPillWidth: CGFloat = 76
     static let restingHeight: CGFloat = 66
     static let trailingEndInset: CGFloat = 14
@@ -330,7 +330,7 @@ struct SplitComposerRowLayout: Layout {
 /// so Apple's iOS 26 renderer merges their neighboring edges with native liquid
 /// adhesion (`splitGap < spacing`) instead of drawing two disconnected plates.
 struct SplitComposerGlassContainer<Content: View>: View {
-    var spacing: CGFloat = 22
+    var spacing: CGFloat = 12
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 

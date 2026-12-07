@@ -521,6 +521,7 @@ struct QuickCommandButton: View {
             .modifier(QuickCommandCapsuleSurface(isActive: isActive))
         }
         .buttonStyle(CodyPressableButtonStyle())
+        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 14, maxVertical: 18))
     }
 }
 

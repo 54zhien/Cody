@@ -135,6 +135,7 @@ extension AIChatView {
                     minHeight: CodySplitComposerGeometry.restingHeight
                 ) {
                     leadingSplitCapsule(isExpanded: isExpanded, raised: raised, edgeToEdge: edgeToEdge)
+                        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 20, maxVertical: 14))
 
                     AnyView(VStack(spacing: CodySpacing.xs) {
                         // [T-paste-placeholder] Stashed long pastes referenced by the

@@ -47,7 +47,7 @@ struct TerminalKeyboardAccessory: View {
 
     @ViewBuilder
     private var quickCommandRow: some View {
-        let pills = HStack(spacing: 6) {
+        let pills = HStack(spacing: 10) {
                 // Keyboard toggle — shows/hides the software keyboard.
                 // The label reflects actual software keyboard visibility.
                 // When keyboard is hidden but input view is first responder
@@ -139,7 +139,7 @@ struct TerminalKeyboardAccessory: View {
                 }
             }
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
-            GlassEffectContainer(spacing: 16) {
+            GlassEffectContainer(spacing: 8) {
                 pills
             }
         } else {

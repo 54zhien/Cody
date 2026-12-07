@@ -24,9 +24,9 @@ private enum SidebarSoftMistAssets {
         format.opaque = false
 
         let raw = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let rect = CGRect(x: 24, y: 24, width: 48, height: 48)
+            let rect = CGRect(x: 18, y: 18, width: 60, height: 60)
             UIColor.white.setFill()
-            UIBezierPath(roundedRect: rect, cornerRadius: 16).fill()
+            UIBezierPath(roundedRect: rect, cornerRadius: 18).fill()
         }
 
         guard let ciInput = CIImage(image: raw),
@@ -34,7 +34,7 @@ private enum SidebarSoftMistAssets {
             return nil
         }
         blur.setValue(ciInput.clampedToExtent(), forKey: kCIInputImageKey)
-        blur.setValue(10.5, forKey: kCIInputRadiusKey)
+        blur.setValue(9.0, forKey: kCIInputRadiusKey)
 
         guard let output = blur.outputImage?.cropped(to: CGRect(origin: .zero, size: size)) else {
             return nil
@@ -50,7 +50,7 @@ private enum SidebarSoftMistAssets {
             cgCtx.draw(cgBlurred, in: CGRect(origin: .zero, size: size))
             cgCtx.setBlendMode(.destinationIn)
             let colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.clear.cgColor] as CFArray
-            let locations: [CGFloat] = [0.0, 0.72, 1.0]
+            let locations: [CGFloat] = [0.0, 0.76, 1.0]
             if let gradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: colors,
@@ -75,31 +75,55 @@ private enum SidebarSoftMistAssets {
     }
 }
 
-/// Borderless, content-hugging Gaussian soft mist placed tightly behind each
-/// drawer option's icon + text so labels read crisply over the ASCII backdrop
-/// without rectangular boxes or live per-row blur passes during scroll.
+/// Borderless, content-hugging mist backed by a pre-baked screen-aligned
+/// Gaussian-blurred copy of the ASCII backdrop so option icons & labels stay
+/// clean over a soft-focus同源光雾 without borders or live per-row blur lag.
 struct SidebarContentSoftMask: ViewModifier {
     var isHighlighted: Bool = false
 
+    @ObservedObject private var blurCache = CodySidebarAsciiBlurCache.shared
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content
             .background {
-                if let mist = SidebarSoftMistAssets.templateImage {
-                    ZStack {
-                        mist
-                            .foregroundStyle(CodyColors.bgCanvas)
-                            .opacity(reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.86 : 0.90))
-                        if isHighlighted {
-                            mist
-                                .foregroundStyle(Color(red: 0.66, green: 0.65, blue: 0.96))
-                                .opacity(colorScheme == .dark ? 0.22 : 0.16)
-                        }
+                if let mistMask = SidebarSoftMistAssets.templateImage {
+                    GeometryReader { geo in
+                        let globalFrame = geo.frame(in: .global)
+                        let entry: CodySidebarAsciiBlurCache.Entry? = {
+                            guard let cached = blurCache.entry,
+                                  cached.isDark == (colorScheme == .dark) else {
+                                return nil
+                            }
+                            return cached
+                        }()
+
+                        CodyColors.bgCanvas
+                            .opacity(reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.94 : 0.95))
+                            .overlay(alignment: .topLeading) {
+                                if !reduceTransparency, let entry {
+                                    Image(uiImage: entry.image)
+                                        .resizable()
+                                        .frame(width: entry.size.width, height: entry.size.height, alignment: .topLeading)
+                                        .offset(x: -globalFrame.minX, y: -globalFrame.minY)
+                                        .opacity(colorScheme == .dark ? 0.88 : 0.75)
+                                }
+                            }
+                            .overlay {
+                                if isHighlighted {
+                                    Color(red: 0.66, green: 0.65, blue: 0.96)
+                                        .opacity(colorScheme == .dark ? 0.22 : 0.16)
+                                }
+                            }
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                            .clipped()
+                            .mask {
+                                mistMask
+                            }
                     }
-                    .padding(.horizontal, -18)
-                    .padding(.vertical, -10)
+                    .padding(.horizontal, -20)
+                    .padding(.vertical, -11)
                     .allowsHitTesting(false)
                 }
             }

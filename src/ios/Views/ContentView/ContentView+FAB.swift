@@ -60,28 +60,26 @@ extension ContentView {
 
     @ViewBuilder
     var fabRow: some View {
-        // [T-fab-glass-contextmenu-regression] NO GlassEffectContainer here.
-        //
-        // The row was briefly wrapped in `GlassEffectContainer(spacing: 10)` so the
-        // search FAB and the expanded search bar (which share a `glassEffectID`)
-        // would morph into one another like the system Dock. That container is what
-        // broke the new-chat FAB's long-press "New Chat with Group" menu.
-        //
-        // Verified on device by A/B-ing the view tree with the debug inspector, same
-        // screen both times, looking for views owning a `UIContextMenuInteraction`:
-        //   with the container:  [WKContentView, UpdateCoalescingCollectionView]
-        //   without it:          [WKContentView, HostingView, UpdateCoalescingCollectionView]
-        // The `HostingView` that hosts this row only gets its context-menu
-        // interaction when the container is absent — inside it, SwiftUI never
-        // materialises one, so no long press can ever raise the menu no matter how
-        // the hit region is shaped. (That is why the earlier `.contentShape(.circle)`
-        // fix did not help: it widened a hit region for an interaction that was
-        // never created.)
-        //
-        // Dropping the container costs only the FAB→search-bar morph animation,
-        // which falls back to the scale+opacity transition the row already declares.
-        // Search still uses the standalone glass material.
-        fabRowContent
+        // Wrap draggable FABs in `CodyLiquidGlassContainer` with a `36pt` merge
+        // radius (or `6pt` when search bar is expanded) so the two circular
+        // glass FABs stay distinct on opposite edges at rest and exhibit native
+        // Liquid Glass adhesion only when dragged close together. Long-press
+        // group creation routes through `fabActions.send(.newChatGroupMenu)` +
+        // `.confirmationDialog` outside the container so `UIContextMenuInteraction`
+        // inside `GlassEffectContainer` is never relied upon.
+        CodyLiquidGlassContainer(spacing: showSearchBar ? 6 : 36) {
+            fabRowContent
+        }
+        .confirmationDialog("New Chat with Group", isPresented: $showNewChatGroupDialog, titleVisibility: .visible) {
+            let groups = Array(ProviderConfigStore.shared.config.modelGroups.prefix(10))
+            ForEach(groups) { group in
+                Button { [fabActions] in
+                    fabActions.send(.newChatInGroup(group.id))
+                } label: {
+                    Text(group.name)
+                }
+            }
+        }
     }
 
     var sidebarFABInset: some View {
@@ -119,20 +117,13 @@ extension ContentView {
                     CodyIconView(.chatAdd, size: 22)
                 }
                     .accessibilityLabel(Text("New Chat"))
-                    .contextMenu {
-                        let groups = Array(ProviderConfigStore.shared.config.modelGroups.prefix(10))
-                        if !groups.isEmpty {
-                            Section(AppLocalized("New Chat with Group")) {
-                                ForEach(groups) { group in
-                                    Button { [fabActions] in
-                                        fabActions.send(.newChatInGroup(group.id))
-                                    } label: {
-                                        Label(group.name, image: "cody_nav_model_groups")
-                                    }
-                                }
+                    .simultaneousGesture(
+                        LongPressGesture(minimumDuration: 0.45)
+                            .onEnded { [fabActions] _ in
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                fabActions.send(.newChatGroupMenu)
                             }
-                        }
-                    }
+                    )
             }
 
             // Search FAB or inline search bar (hidden when no sessions)
@@ -228,10 +219,14 @@ private struct FABCircleSurface: ViewModifier {
 
         Group {
             if isPrimary {
-                icon
-                    .background(CodyColors.interactivePrimaryBg, in: Circle())
-                    .shadow(color: .black.opacity(0.2), radius: CodySpacing.sm, y: CodySpacing.xs)
-            } else if #available(iOS 26.0, *), !reduceTransparency {
+                if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+                    icon.glassEffect(.regular.tint(CodyColors.interactivePrimaryBg).interactive(), in: .circle)
+                } else {
+                    icon
+                        .background(CodyColors.interactivePrimaryBg, in: Circle())
+                        .shadow(color: .black.opacity(0.2), radius: CodySpacing.sm, y: CodySpacing.xs)
+                }
+            } else if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
                 icon.glassEffect(.regular.interactive(), in: .circle)
             } else {
                 icon

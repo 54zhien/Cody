@@ -1,4 +1,118 @@
+import CoreImage
 import SwiftUI
+import UIKit
+
+/// Pre-renders a heavily Gaussian-blurred @0.5x copy of the active ASCII field once
+/// per sidebar layout size so drawer option rows can sample localized blurred ASCII mist
+/// without running live per-row `CABackdropLayer` blurs during scrolling.
+@MainActor
+final class CodySidebarAsciiBlurCache: ObservableObject {
+    static let shared = CodySidebarAsciiBlurCache()
+
+    struct Entry {
+        let size: CGSize
+        let isDark: Bool
+        let image: UIImage
+    }
+
+    @Published private(set) var entry: Entry?
+    private var inFlightKey: String?
+
+    func prepareIfNeeded(field: CodySidebarAsciiField, isDark: Bool) {
+        let key = "\(Int(field.size.width.rounded()))x\(Int(field.size.height.rounded()))-\(isDark)"
+        if let entry,
+           abs(entry.size.width - field.size.width) <= 1,
+           abs(entry.size.height - field.size.height) <= 1,
+           entry.isDark == isDark {
+            return
+        }
+        guard inFlightKey != key else { return }
+        inFlightKey = key
+
+        let snapshotField = field
+        Task.detached(priority: .userInitiated) { [weak self] in
+            guard let cgBlurred = Self.renderBlurredAsciiCGImage(field: snapshotField, isDark: isDark) else {
+                await MainActor.run { [weak self] in
+                    guard let self, self.inFlightKey == key else { return }
+                    self.inFlightKey = nil
+                }
+                return
+            }
+            await MainActor.run { [weak self] in
+                guard let self, self.inFlightKey == key else { return }
+                let blurred = UIImage(cgImage: cgBlurred, scale: 0.5, orientation: .up)
+                self.entry = Entry(size: snapshotField.size, isDark: isDark, image: blurred)
+                self.inFlightKey = nil
+            }
+        }
+    }
+
+    nonisolated private static func renderBlurredAsciiCGImage(
+        field: CodySidebarAsciiField,
+        isDark: Bool
+    ) -> CGImage? {
+        let size = field.size
+        guard size.width > 1, size.height > 1 else { return nil }
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 0.5
+        format.opaque = false
+
+        let font = UIFont.monospacedSystemFont(ofSize: CodySidebarAsciiField.fontSize, weight: .semibold)
+        let uiColors: [UIColor] = isDark
+            ? [
+                UIColor(red: 0.90, green: 0.92, blue: 0.98, alpha: 1),
+                UIColor(red: 0.66, green: 0.65, blue: 0.96, alpha: 1),
+                UIColor(red: 0.80, green: 0.62, blue: 0.96, alpha: 1),
+                UIColor(red: 0.95, green: 0.67, blue: 0.82, alpha: 1),
+                UIColor(red: 0.59, green: 0.82, blue: 0.97, alpha: 1),
+                UIColor(red: 0.96, green: 0.88, blue: 0.72, alpha: 1)
+            ]
+            : [
+                UIColor(red: 0.16, green: 0.17, blue: 0.25, alpha: 1),
+                UIColor(red: 0.37, green: 0.35, blue: 0.71, alpha: 1),
+                UIColor(red: 0.50, green: 0.30, blue: 0.68, alpha: 1),
+                UIColor(red: 0.72, green: 0.31, blue: 0.50, alpha: 1),
+                UIColor(red: 0.23, green: 0.48, blue: 0.70, alpha: 1),
+                UIColor(red: 0.58, green: 0.43, blue: 0.22, alpha: 1)
+            ]
+
+        let schemeScale: Float = isDark ? 1.0 : 0.76
+        let palette = CodySidebarAsciiField.glyphPalette
+
+        let raw = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            for cell in field.cells {
+                let tier = CodySidebarAsciiBackdrop.colorTierForPrebake(
+                    lavenderMix: cell.lavenderMix,
+                    colorBias: cell.colorBias
+                )
+                let alpha = CGFloat(min(max(cell.baseAlpha * schemeScale * 1.15, 0.02), 1))
+                let color = uiColors[tier].withAlphaComponent(alpha)
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: color
+                ]
+                let glyph = palette[Int(cell.glyphIndex)] as NSString
+                let glyphSize = glyph.size(withAttributes: attrs)
+                let point = CGPoint(x: cell.x - glyphSize.width * 0.5, y: cell.y - glyphSize.height * 0.5)
+                glyph.draw(at: point, withAttributes: attrs)
+            }
+        }
+
+        guard let ciInput = CIImage(image: raw),
+              let blur = CIFilter(name: "CIGaussianBlur") else {
+            return nil
+        }
+        blur.setValue(ciInput.clampedToExtent(), forKey: kCIInputImageKey)
+        blur.setValue(9.5, forKey: kCIInputRadiusKey)
+
+        guard let output = blur.outputImage?.cropped(to: ciInput.extent) else {
+            return nil
+        }
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        return context.createCGImage(output, from: ciInput.extent)
+    }
+}
 
 /// Renders the gradual-reveal ("渐显") ASCII art backdrop for the Cody sidebar,
 /// weaving Lady's questions to Master, praises, and interjections into a
@@ -61,8 +175,9 @@ struct CodySidebarAsciiBackdrop: View {
                     )
                 }
             }
-            .onAppear { updateFieldIfNeeded(for: currentSize) }
-            .onChange(of: currentSize) { newSize in updateFieldIfNeeded(for: newSize) }
+            .onAppear { updateFieldIfNeeded(for: currentSize, isDark: isDark) }
+            .onChange(of: currentSize) { newSize in updateFieldIfNeeded(for: newSize, isDark: isDark) }
+            .onChange(of: isDark) { newDark in updateFieldIfNeeded(for: currentSize, isDark: newDark) }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -220,7 +335,11 @@ struct CodySidebarAsciiBackdrop: View {
         }
     }
 
-    private static func selectLadyColorTier(
+    nonisolated static func colorTierForPrebake(lavenderMix: Float, colorBias: Float) -> Int {
+        selectLadyColorTier(lavenderMix: lavenderMix, colorBias: colorBias, hueShift: 0, shimmerBoost: 1.0)
+    }
+
+    nonisolated private static func selectLadyColorTier(
         lavenderMix: Float,
         colorBias: Float,
         hueShift: Float,
@@ -254,10 +373,14 @@ struct CodySidebarAsciiBackdrop: View {
         return field
     }
 
-    private func updateFieldIfNeeded(for size: CGSize) {
+    private func updateFieldIfNeeded(for size: CGSize, isDark: Bool) {
         guard size.width > 1, size.height > 1 else { return }
-        if resolvedField(for: size) == nil {
-            field = CodySidebarAsciiField(size: size)
+        if let existing = resolvedField(for: size) {
+            CodySidebarAsciiBlurCache.shared.prepareIfNeeded(field: existing, isDark: isDark)
+        } else {
+            let built = CodySidebarAsciiField(size: size)
+            field = built
+            CodySidebarAsciiBlurCache.shared.prepareIfNeeded(field: built, isDark: isDark)
         }
     }
 }

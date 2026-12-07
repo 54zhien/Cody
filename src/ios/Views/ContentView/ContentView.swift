@@ -422,6 +422,7 @@ struct ContentView: View {
 
     // [T-ios-crash-objectdestroy-fab-uaf] Same, for the draggable FABs.
     @State var fabActions = FABActionChannel()
+    @State var showNewChatGroupDialog = false
 
     // Search
     @State var showSearchBar = false

@@ -17,223 +17,80 @@ struct BrowserSheetView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if !isFullscreen {
-                    // Tab bar
-                    tabBar
-                        .allowsHitTesting(!isAgentBusy)
-
-                    // URL bar
-                    HStack(spacing: CodySpacing.sm) {
-                        BrowserAddressBarIcon(isLoading: manager?.isLoading ?? false)
-
-                        TextField("Search or enter URL", text: $addressText)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .submitLabel(.go)
-                            .focused($addressFocused)
-                            .disabled(isAgentBusy)
-                            .onSubmit {
-                                let trimmed = addressText.trimmingCharacters(in: .whitespacesAndNewlines)
-                                guard !trimmed.isEmpty else { return }
-                                pool.touchActivity()
-                                manager?.loadURL(trimmed)
-                            }
-
-                        if manager?.isLoading ?? false {
-                            Button { manager?.webView.stopLoading() } label: {
-                                CodyIconView(systemName: "xmark")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(CodyColors.iconSecondary)
-                            }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .accessibilityLabel(Text("Stop"))
-                            .transition(.identity)
-                        }
-                    }
-                    .padding(.horizontal, CodySpacing.md)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(
-                        RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                            .fill(CodyColors.bgGroupedSurface)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                            .strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
-                            .allowsHitTesting(false)
-                    }
-                    .padding(.horizontal, CodySpacing.md)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(CodyColors.bgGrouped)
-                    .allowsHitTesting(!isAgentBusy)
-                }
-
-                // Live webview + agent overlay
-                ZStack {
-                    if let manager {
-                        BrowserWebView(manager: manager)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .id(pool.selectedTabId)
-                        // [T-ios-webview-error-ui] Safari-style error overlay for
-                        // agent/manual navigation failures (blank page otherwise).
-                        BrowserLoadErrorOverlay(manager: manager)
-                    } else {
-                        CodyColors.bgCanvas
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-
-                    if isAgentBusy {
-                        AgentBrowsingOverlay(onTakeover: onTakeover)
-                            .transition(reduceMotion ? .identity : .opacity)
-                    }
-
-                    // Fullscreen exit button
-                    if isFullscreen {
-                        VStack {
-                            HStack {
-                                Spacer()
-                                Button {
-                                    withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
-                                        isFullscreen = false
-                                    }
-                                } label: {
-                                    CodyIconView(.collapse, size: 15)
-                                        .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                                        .padding(CodySpacing.sm)
-                                        .background(
-                                            Circle().fill(
-                                                reduceTransparency
-                                                    ? CodyColors.interactivePrimaryBg
-                                                    : CodyColors.interactivePrimaryBg.opacity(0.85)
-                                            )
-                                        )
-                                }
-                                .buttonStyle(CodyPressableButtonStyle())
-                                .accessibilityLabel(Text("Exit Fullscreen"))
-                                .padding(.trailing, CodySpacing.md)
-                                .padding(.top, CodySpacing.sm)
-                            }
-                            Spacer()
-                        }
-                    }
-                }
-                .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isAgentBusy)
-
-                // Download progress banner — visible in both normal and
-                // fullscreen modes so an in-flight download is never silent.
+            ZStack {
+                // Edge-to-edge webview so page content flows beneath the floating glass capsules
                 if let manager {
-                    BrowserDownloadBanner(manager: manager)
+                    BrowserWebView(manager: manager)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .id(pool.selectedTabId)
+                    // [T-ios-webview-error-ui] Safari-style error overlay for
+                    // agent/manual navigation failures (blank page otherwise).
+                    BrowserLoadErrorOverlay(manager: manager)
+                } else {
+                    CodyColors.bgCanvas
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
 
+                if isAgentBusy {
+                    AgentBrowsingOverlay(onTakeover: onTakeover)
+                        .transition(reduceMotion ? .identity : .opacity)
+                }
+
+                // Floating Liquid Glass chrome (top search + tab strip; bottom navigation capsules)
                 if !isFullscreen {
-                    // Separator
-                    Divider()
-                        .overlay(CodyColors.separator)
+                    VStack(spacing: 0) {
+                        topFloatingControls
+                            .padding(.horizontal, 12)
+                            .padding(.top, CodySpacing.sm)
+                            .allowsHitTesting(!isAgentBusy)
 
-                    // Bottom navigation toolbar
-                    HStack(spacing: 0) {
-                        Button { pool.touchActivity(); manager?.goBack() } label: {
-                            CodyIconView(systemName: "chevron.left")
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy || !(manager?.canGoBack ?? false))
-                        .accessibilityLabel(Text("Back"))
+                        Spacer(minLength: 0)
 
-                        Button { pool.touchActivity(); manager?.goForward() } label: {
-                            CodyIconView(systemName: "chevron.right")
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy || !(manager?.canGoForward ?? false))
-                        .accessibilityLabel(Text("Forward"))
-
-                        if manager?.isLoading ?? false {
-                            Button { pool.touchActivity(); manager?.stopLoading() } label: {
-                                CodyIconView(systemName: "xmark")
-                                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
+                        VStack(spacing: CodySpacing.xsPlus) {
+                            if let manager {
+                                BrowserDownloadBanner(manager: manager)
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .disabled(isAgentBusy)
-                            .accessibilityLabel(Text("Stop"))
-                            .transition(.identity)
-                        } else {
-                            Button { pool.touchActivity(); manager?.reload() } label: {
-                                CodyIconView(systemName: "arrow.clockwise")
-                                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                            }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .transition(.identity)
-                            .disabled(isAgentBusy)
-                            .accessibilityLabel(Text("Reload"))
+                            bottomFloatingControls
+                                .padding(.horizontal, CodySpacing.md)
+                                .allowsHitTesting(!isAgentBusy)
                         }
-
-                        Button {
-                            withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
-                                isFullscreen = true
-                            }
-                        } label: {
-                            CodyIconView(.expand, size: 18)
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy)
-                        .accessibilityLabel(Text("Fullscreen"))
+                        .padding(.bottom, CodySpacing.sm)
                     }
-                    .font(.system(size: 18))
-                    .foregroundStyle(CodyColors.iconPrimary)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(CodyColors.bgGrouped)
-                    .allowsHitTesting(!isAgentBusy)
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: CodySpacing.xsPlus) {
-                        // The selected tab's own profile - what the page on
-                        // screen was loaded with - not the global default,
-                        // which only says what the NEXT tab will get.
-                        Image(systemName: UserAgentProfile.panelProfile(
-                            activeTab: pool.activeManager?.currentProfile,
-                            globalDefault: pool.userAgentProfile).icon)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.iconSecondary)
-                            .accessibilityHidden(true)
-                        Text(navigationTitle)
-                            .font(CodyTypography.titleMedium)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .lineLimit(1)
+                    .transition(reduceMotion ? .identity : .opacity)
+                } else {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Spacer()
+                            Button {
+                                withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
+                                    isFullscreen = false
+                                }
+                            } label: {
+                                CodyIconView(.collapse, size: 15)
+                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .frame(width: 40, height: 40)
+                                    .modifier(CodyFloatingGlassSurface(shape: Circle()))
+                            }
+                            .buttonStyle(CodyPressableButtonStyle())
+                            .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 24, maxVertical: 24))
+                            .accessibilityLabel(Text("Exit Fullscreen"))
+                            .padding(.trailing, CodySpacing.md)
+                            .padding(.top, CodySpacing.sm)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        // Keep in-flight download banner visible in fullscreen mode too.
+                        if let manager {
+                            BrowserDownloadBanner(manager: manager)
+                                .padding(.bottom, CodySpacing.sm)
+                        }
                     }
                 }
             }
-            .toolbar(isFullscreen ? .hidden : .visible, for: .navigationBar)
+            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isAgentBusy)
+            .toolbar(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: CodySpacing.md) {
-                        Button {
-                            _ = pool.newTab()
-                        } label: {
-                            CodyIconView(systemName: "plus")
-                        }
-                        .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
-                        .accessibilityLabel(Text("New Tab"))
-
-                        Button {
-                            showHistory = true
-                        } label: {
-                            CodyIconView(systemName: "clock.arrow.circlepath")
-                        }
-                        .disabled(isAgentBusy)
-                        .accessibilityLabel(Text("History"))
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button { addressFocused = false } label: {
@@ -281,34 +138,215 @@ struct BrowserSheetView: View {
         }
     }
 
-    private var navigationTitle: String {
-        let title = manager?.pageTitle ?? ""
-        return title.isEmpty ? "Browser" : title
+    // MARK: - Top Floating Controls (Search Row Above Floating Tab Capsules)
+
+    private var topFloatingControls: some View {
+        CodyLiquidGlassContainer(spacing: 8) {
+            VStack(spacing: 10) {
+                topSearchRow
+                tabBar
+            }
+        }
     }
 
-    // MARK: - Tab Bar
+    private var topSearchRow: some View {
+        CodyLiquidGlassContainer(spacing: 7) {
+            HStack(spacing: 9) {
+                Button {
+                    _ = pool.newTab()
+                } label: {
+                    CodyIconView(systemName: "plus")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(CodyColors.textPrimary)
+                        .frame(width: 38, height: 38)
+                        .modifier(CodyFloatingGlassSurface(shape: Circle()))
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 22, maxVertical: 18))
+                .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                .accessibilityLabel(Text("New Tab"))
+
+                Button {
+                    showHistory = true
+                } label: {
+                    CodyIconView(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(CodyColors.textPrimary)
+                        .frame(width: 38, height: 38)
+                        .modifier(CodyFloatingGlassSurface(shape: Circle()))
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 22, maxVertical: 18))
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("History"))
+
+                searchCapsule
+
+                Button("Done") { dismiss() }
+                    .font(CodyTypography.labelMedium)
+                    .foregroundStyle(CodyColors.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+                    .buttonStyle(CodyPressableButtonStyle())
+                    .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 22, maxVertical: 18))
+            }
+        }
+    }
+
+    private var searchCapsule: some View {
+        HStack(spacing: CodySpacing.xsPlus) {
+            BrowserAddressBarIcon(isLoading: manager?.isLoading ?? false)
+
+            TextField("Search or enter URL", text: $addressText)
+                .font(CodyTypography.code)
+                .foregroundStyle(CodyColors.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .submitLabel(.go)
+                .focused($addressFocused)
+                .disabled(isAgentBusy)
+                .onSubmit {
+                    let trimmed = addressText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { return }
+                    pool.touchActivity()
+                    manager?.loadURL(trimmed)
+                }
+
+            if manager?.isLoading ?? false {
+                Button { manager?.webView.stopLoading() } label: {
+                    CodyIconView(systemName: "xmark")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(CodyColors.iconSecondary)
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .accessibilityLabel(Text("Stop"))
+                .transition(.identity)
+            }
+        }
+        .padding(.horizontal, CodySpacing.smPlus)
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 14, maxVertical: 18))
+    }
+
+    // MARK: - Bottom Floating Capsules
+
+    private var bottomFloatingControls: some View {
+        CodyLiquidGlassContainer(spacing: 36) {
+            HStack(spacing: 0) {
+                bottomBackForwardCapsule
+                Spacer(minLength: 24)
+                bottomReloadFullscreenCapsule
+            }
+        }
+    }
+
+    private var bottomBackForwardCapsule: some View {
+        HStack(spacing: 2) {
+            Button { pool.touchActivity(); manager?.goBack() } label: {
+                CodyIconView(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 42, height: 40)
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+            .disabled(isAgentBusy || !(manager?.canGoBack ?? false))
+            .accessibilityLabel(Text("Back"))
+
+            Capsule()
+                .fill(CodyColors.separator.opacity(0.65))
+                .frame(width: 1, height: 18)
+                .accessibilityHidden(true)
+
+            Button { pool.touchActivity(); manager?.goForward() } label: {
+                CodyIconView(systemName: "chevron.right")
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 42, height: 40)
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+            .disabled(isAgentBusy || !(manager?.canGoForward ?? false))
+            .accessibilityLabel(Text("Forward"))
+        }
+        .foregroundStyle(CodyColors.textPrimary)
+        .padding(.horizontal, 6)
+        .frame(height: 46)
+        .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 185, maxVertical: 36))
+    }
+
+    private var bottomReloadFullscreenCapsule: some View {
+        HStack(spacing: 2) {
+            if manager?.isLoading ?? false {
+                Button { pool.touchActivity(); manager?.stopLoading() } label: {
+                    CodyIconView(systemName: "xmark")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(width: 42, height: 40)
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("Stop"))
+                .transition(.identity)
+            } else {
+                Button { pool.touchActivity(); manager?.reload() } label: {
+                    CodyIconView(systemName: "arrow.clockwise")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(width: 42, height: 40)
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("Reload"))
+                .transition(.identity)
+            }
+
+            Capsule()
+                .fill(CodyColors.separator.opacity(0.65))
+                .frame(width: 1, height: 18)
+                .accessibilityHidden(true)
+
+            Button {
+                withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
+                    isFullscreen = true
+                }
+            } label: {
+                CodyIconView(.expand, size: 17)
+                    .frame(width: 42, height: 40)
+            }
+            .buttonStyle(CodyPressableButtonStyle())
+            .disabled(isAgentBusy)
+            .accessibilityLabel(Text("Fullscreen"))
+        }
+        .foregroundStyle(CodyColors.textPrimary)
+        .padding(.horizontal, 6)
+        .frame(height: 46)
+        .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 185, maxVertical: 36))
+    }
+
+    // MARK: - Floating Tab Bar
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: CodySpacing.xsPlus) {
-                ForEach(pool.tabs) { tab in
-                    tabButton(for: tab)
-                }
+            CodyLiquidGlassContainer(spacing: 8) {
+                HStack(spacing: 10) {
+                    ForEach(pool.tabs) { tab in
+                        tabButton(for: tab)
+                    }
 
-                // Tab count badge
-                Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
-                    .font(CodyTypography.labelSmall)
-                    .monospacedDigit()
-                    .foregroundStyle(CodyColors.textTertiary)
-                    .padding(.leading, CodySpacing.xs)
+                    Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
+                        .font(CodyTypography.labelSmall)
+                        .monospacedDigit()
+                        .foregroundStyle(CodyColors.textSecondary)
+                        .padding(.horizontal, CodySpacing.sm)
+                        .frame(height: 32)
+                        .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
+                        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 16, maxVertical: 20))
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 4)
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.xsPlus)
         }
-        .background(CodyColors.bgGrouped)
-        .overlay(alignment: .bottom) {
-            Divider().overlay(CodyColors.separator)
-        }
+        .scrollContentBackground(.hidden)
     }
 
     private func tabButton(for tab: BrowserTabPool.Tab) -> some View {
@@ -319,7 +357,7 @@ struct BrowserSheetView: View {
             HStack(spacing: CodySpacing.xs) {
                 Text(tabLabel(for: tab))
                     .font(isSelected ? CodyTypography.labelMedium : CodyTypography.bodySmall)
-                    .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textSecondary)
+                    .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: 120)
 
@@ -336,15 +374,14 @@ struct BrowserSheetView: View {
                 }
             }
             .padding(.horizontal, CodySpacing.smPlus)
-            .padding(.vertical, CodySpacing.xsPlus)
-            .background(isSelected ? CodyColors.bgProgressTrack : CodyColors.bgSecondary, in: Capsule())
-            .overlay {
-                Capsule()
-                    .strokeBorder(isSelected ? CodyColors.textAccent.opacity(0.45) : CodyColors.borderLight, lineWidth: CodySpacing.px)
-                    .allowsHitTesting(false)
-            }
+            .frame(height: 34)
+            .modifier(CodyFloatingGlassSurface(
+                shape: Capsule(),
+                tint: isSelected ? CodyColors.textAccent.opacity(0.28) : nil
+            ))
         }
         .buttonStyle(CodyPressableButtonStyle())
+        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 16, maxVertical: 20))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

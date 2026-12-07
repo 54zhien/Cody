@@ -73,6 +73,10 @@ extension ContentView {
                 if !fabDidDrag { switchToSession(Self.makeNewSessionId()) }
             case .newChatInGroup(let groupId):
                 switchToSession(Self.makeNewSessionId(groupId: groupId))
+            case .newChatGroupMenu:
+                if !fabDidDrag, !ProviderConfigStore.shared.config.modelGroups.isEmpty {
+                    showNewChatGroupDialog = true
+                }
             case .openSearch:
                 if !searchDidDrag {
                     withAnimation(.easeInOut(duration: 0.2)) { showSearchBar = true }
