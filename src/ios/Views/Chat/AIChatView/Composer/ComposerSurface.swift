@@ -39,7 +39,7 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 12
+    static let splitGap: CGFloat = 10
     static let outerBleed: CGFloat = 28
     static let leadingPillWidth: CGFloat = 76
     static let restingHeight: CGFloat = 66
@@ -61,12 +61,16 @@ enum CodyRaisedComposerGeometry {
     @MainActor
     static func restingInsets(compact: Bool, edgeToEdge: Bool) -> EdgeInsets {
         if edgeToEdge {
-            // Outer edges bleed flush to the left and right screen edges while
-            // resting cleanly above the bottom safe area / home indicator.
+            // Outer ends protrude off-screen left/right; vertically align resting gap
+            // above the Home Indicator (~8pt) with the distance below it (~8pt).
+            let safeBottom = CodyDisplayGeometry.bottomSafeAreaInset
+            let bottom: CGFloat = safeBottom >= 20
+                ? -(safeBottom - 21)
+                : CodyMetrics.Composer.outerMarginBottom
             return EdgeInsets(
                 top: 0,
                 leading: 0,
-                bottom: CodyMetrics.Composer.outerMarginBottom,
+                bottom: bottom,
                 trailing: 0
             )
         }
