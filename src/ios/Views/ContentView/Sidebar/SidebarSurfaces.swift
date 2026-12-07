@@ -9,7 +9,6 @@
 //  Map of the ContentView files: ContentView/ContentView.swift.
 //
 
-import CoreImage
 import SwiftUI
 import UIKit
 
@@ -18,112 +17,95 @@ private enum SidebarSoftMistAssets {
     static let templateImage: Image? = buildTemplateImage()
 
     private static func buildTemplateImage() -> Image? {
-        let size = CGSize(width: 96, height: 96)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = false
+        let dim = 160
+        var pixels = [UInt8](repeating: 0, count: dim * dim * 4)
+        let center = Float(dim - 1) * 0.5
+        let invRadius = 1.0 / max(center, 1)
 
-        let raw = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let rect = CGRect(x: 18, y: 18, width: 60, height: 60)
-            UIColor.white.setFill()
-            UIBezierPath(roundedRect: rect, cornerRadius: 18).fill()
-        }
-
-        guard let ciInput = CIImage(image: raw),
-              let blur = CIFilter(name: "CIGaussianBlur") else {
-            return nil
-        }
-        blur.setValue(ciInput.clampedToExtent(), forKey: kCIInputImageKey)
-        blur.setValue(9.0, forKey: kCIInputRadiusKey)
-
-        guard let output = blur.outputImage?.cropped(to: CGRect(origin: .zero, size: size)) else {
-            return nil
-        }
-
-        let context = CIContext(options: [.useSoftwareRenderer: false])
-        guard let cgBlurred = context.createCGImage(output, from: CGRect(origin: .zero, size: size)) else {
-            return nil
-        }
-
-        let feathered = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            let cgCtx = ctx.cgContext
-            cgCtx.draw(cgBlurred, in: CGRect(origin: .zero, size: size))
-            cgCtx.setBlendMode(.destinationIn)
-            let colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.clear.cgColor] as CFArray
-            let locations: [CGFloat] = [0.0, 0.76, 1.0]
-            if let gradient = CGGradient(
-                colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                colors: colors,
-                locations: locations
-            ) {
-                let center = CGPoint(x: size.width * 0.5, y: size.height * 0.5)
-                cgCtx.drawRadialGradient(
-                    gradient,
-                    startCenter: center,
-                    startRadius: 0,
-                    endCenter: center,
-                    endRadius: size.width * 0.5,
-                    options: []
-                )
+        for y in 0..<dim {
+            let dy = (Float(y) - center) * invRadius
+            for x in 0..<dim {
+                let dx = (Float(x) - center) * invRadius
+                let r2 = dx * dx + dy * dy
+                if r2 >= 1.0 { continue }
+                let r = sqrt(r2)
+                // Pure continuous radial Gaussian halo tapering smoothly to 0 at r = 1
+                // so stretching horizontally produces an edgeless ellipse with no corners.
+                let t = min(max((r - 0.52) / 0.48, 0), 1)
+                let cutoff = 1.0 - t * t * (3.0 - 2.0 * t)
+                let gaussian = exp(-3.6 * r2)
+                let alpha = UInt8(min(max((gaussian * cutoff * 255.0).rounded(), 0), 255))
+                let offset = (y * dim + x) * 4
+                pixels[offset] = alpha
+                pixels[offset + 1] = alpha
+                pixels[offset + 2] = alpha
+                pixels[offset + 3] = alpha
             }
         }
 
-        let resizable = feathered
-            .resizableImage(withCapInsets: UIEdgeInsets(top: 47, left: 47, bottom: 47, right: 47), resizingMode: .stretch)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        let data = Data(pixels)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cgImage = CGImage(
+                width: dim,
+                height: dim,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: dim * 4,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else {
+            return nil
+        }
+
+        let image = UIImage(cgImage: cgImage, scale: 1, orientation: .up)
+            .resizableImage(withCapInsets: .zero, resizingMode: .stretch)
             .withRenderingMode(.alwaysTemplate)
-        return Image(uiImage: resizable)
+        return Image(uiImage: image)
     }
 }
 
-/// Borderless, content-hugging mist backed by a pre-baked screen-aligned
-/// Gaussian-blurred copy of the ASCII backdrop so option icons & labels stay
-/// clean over a soft-focus同源光雾 without borders or live per-row blur lag.
+/// Edgeless elliptical Gaussian mist placed tightly behind each drawer option's
+/// icon + text so labels stay crisp over the ASCII field without any visible
+/// rectangular edge or per-row live blur overhead.
 struct SidebarContentSoftMask: ViewModifier {
     var isHighlighted: Bool = false
 
-    @ObservedObject private var blurCache = CodySidebarAsciiBlurCache.shared
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content
             .background {
-                if let mistMask = SidebarSoftMistAssets.templateImage {
-                    GeometryReader { geo in
-                        let globalFrame = geo.frame(in: .global)
-                        let entry: CodySidebarAsciiBlurCache.Entry? = {
-                            guard let cached = blurCache.entry,
-                                  cached.isDark == (colorScheme == .dark) else {
-                                return nil
-                            }
-                            return cached
-                        }()
+                if let mist = SidebarSoftMistAssets.templateImage {
+                    let outerOpacity = reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.84 : 0.88)
+                    let innerOpacity = reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.92 : 0.94)
+                    ZStack {
+                        mist
+                            .foregroundStyle(CodyColors.bgCanvas)
+                            .opacity(outerOpacity)
+                            .padding(.horizontal, -32)
+                            .padding(.vertical, -16)
 
-                        CodyColors.bgCanvas
-                            .opacity(reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.94 : 0.95))
-                            .overlay(alignment: .topLeading) {
-                                if !reduceTransparency, let entry {
-                                    Image(uiImage: entry.image)
-                                        .resizable()
-                                        .frame(width: entry.size.width, height: entry.size.height, alignment: .topLeading)
-                                        .offset(x: -globalFrame.minX, y: -globalFrame.minY)
-                                        .opacity(colorScheme == .dark ? 0.88 : 0.75)
-                                }
-                            }
-                            .overlay {
-                                if isHighlighted {
-                                    Color(red: 0.66, green: 0.65, blue: 0.96)
-                                        .opacity(colorScheme == .dark ? 0.22 : 0.16)
-                                }
-                            }
-                            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                            .clipped()
-                            .mask {
-                                mistMask
-                            }
+                        mist
+                            .foregroundStyle(CodyColors.bgCanvas)
+                            .opacity(innerOpacity)
+                            .padding(.horizontal, -14)
+                            .padding(.vertical, -7)
+
+                        if isHighlighted {
+                            mist
+                                .foregroundStyle(Color(red: 0.66, green: 0.65, blue: 0.96))
+                                .opacity(colorScheme == .dark ? 0.22 : 0.16)
+                                .padding(.horizontal, -18)
+                                .padding(.vertical, -9)
+                        }
                     }
-                    .padding(.horizontal, -20)
-                    .padding(.vertical, -11)
                     .allowsHitTesting(false)
                 }
             }

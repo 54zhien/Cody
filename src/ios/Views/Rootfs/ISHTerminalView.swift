@@ -92,24 +92,40 @@ struct ISHTerminalView: View {
             )
         }
         .background(Color.black.ignoresSafeArea())
-        .navigationTitle("Cody Shell")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
                         CodyIconView(systemName: "xmark")
+                            .foregroundStyle(Color.white)
                     }
+                    .environment(\.colorScheme, .dark)
                 }
+            }
+            ToolbarItem(placement: .principal) {
+                Text("Cody Shell")
+                    .font(CodyTypography.labelLarge)
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
+                    .environment(\.colorScheme, .dark)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.clearScreen()
                 } label: {
                     CodyIconView(systemName: "paintbrush")
+                        .foregroundStyle(Color.white)
                 }
+                .environment(\.colorScheme, .dark)
             }
         }
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
         .onAppear {
             viewModel.startShell(sessionId: sessionId, initCommand: initCommand)
             // Claim the broker so AIChatView (which sits beneath our
@@ -521,7 +537,6 @@ struct QuickCommandButton: View {
             .modifier(QuickCommandCapsuleSurface(isActive: isActive))
         }
         .buttonStyle(CodyPressableButtonStyle())
-        .modifier(CodyLiquidGlassProximityDrag(maxHorizontal: 14, maxVertical: 18))
     }
 }
 

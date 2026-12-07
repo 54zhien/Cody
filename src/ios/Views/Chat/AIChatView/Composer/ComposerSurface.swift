@@ -39,7 +39,8 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 14
+    static let splitGap: CGFloat = 12
+    static let outerBleed: CGFloat = 28
     static let leadingPillWidth: CGFloat = 76
     static let restingHeight: CGFloat = 66
     static let trailingEndInset: CGFloat = 14
@@ -81,10 +82,9 @@ enum CodyRaisedComposerGeometry {
 func composerLeadingHalfCapsuleShape(compact: Bool = true, raised: Bool = false, edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
     let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
         : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
-    let outerRadius: CGFloat = edgeToEdge ? 0 : radius
     return UnevenRoundedRectangle(
-        topLeadingRadius: outerRadius,
-        bottomLeadingRadius: outerRadius,
+        topLeadingRadius: radius,
+        bottomLeadingRadius: radius,
         bottomTrailingRadius: radius,
         topTrailingRadius: radius,
         style: .circular
@@ -92,15 +92,14 @@ func composerLeadingHalfCapsuleShape(compact: Bool = true, raised: Bool = false,
 }
 
 func composerTrailingHalfCapsuleShape(compact: Bool, raised: Bool = false, edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
-    let innerRadius = raised ? CodyRaisedComposerGeometry.cornerRadius
+    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
         : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
-    let outerRadius: CGFloat = edgeToEdge ? 0 : innerRadius
-    // One interpolatable outline for the clip, glass and hit test.
+    // One interpolatable full-capsule outline; when edge-to-edge, outer ends bleed off-screen.
     return UnevenRoundedRectangle(
-        topLeadingRadius: innerRadius,
-        bottomLeadingRadius: innerRadius,
-        bottomTrailingRadius: outerRadius,
-        topTrailingRadius: outerRadius,
+        topLeadingRadius: radius,
+        bottomLeadingRadius: radius,
+        bottomTrailingRadius: radius,
+        topTrailingRadius: radius,
         style: .circular
     )
 }
@@ -299,24 +298,25 @@ struct SplitComposerRowLayout: Layout {
     let leadingWidth: CGFloat
     let gap: CGFloat
     let minHeight: CGFloat
+    var outerBleed: CGFloat = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let totalWidth = proposal.width ?? (leadingWidth + gap + 200)
-        let trailingWidth = max(0, totalWidth - leadingWidth - gap)
+        let trailingWidth = max(0, totalWidth - leadingWidth - gap) + outerBleed
         let trailingSize = subviews[1].sizeThatFits(ProposedViewSize(width: trailingWidth, height: nil))
         let height = max(minHeight, trailingSize.height)
         return CGSize(width: totalWidth, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let trailingWidth = max(0, bounds.width - leadingWidth - gap)
+        let trailingWidth = max(0, bounds.width - leadingWidth - gap) + outerBleed
         let trailingSize = subviews[1].sizeThatFits(ProposedViewSize(width: trailingWidth, height: nil))
         let height = max(minHeight, trailingSize.height)
 
         subviews[0].place(
-            at: CGPoint(x: bounds.minX, y: bounds.minY),
+            at: CGPoint(x: bounds.minX - outerBleed, y: bounds.minY),
             anchor: .topLeading,
-            proposal: ProposedViewSize(width: leadingWidth, height: height)
+            proposal: ProposedViewSize(width: leadingWidth + outerBleed, height: height)
         )
         subviews[1].place(
             at: CGPoint(x: bounds.minX + leadingWidth + gap, y: bounds.minY),
@@ -326,26 +326,7 @@ struct SplitComposerRowLayout: Layout {
     }
 }
 
-/// Groups sibling Liquid Glass composer halves inside one `GlassEffectContainer`
-/// so Apple's iOS 26 renderer merges their neighboring edges with native liquid
-/// adhesion (`splitGap < spacing`) instead of drawing two disconnected plates.
-struct SplitComposerGlassContainer<Content: View>: View {
-    var spacing: CGFloat = 12
-    @ViewBuilder let content: () -> Content
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    var body: some View {
-        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
-            GlassEffectContainer(spacing: spacing) {
-                content()
-            }
-        } else {
-            content()
-        }
-    }
-}
-
-/// Liquid Glass surface for the detached leading half-capsule (`+` and, when expanded, model picker).
+/// Liquid Glass surface for the detached leading full capsule (`+` and, when expanded, model picker).
 struct ComposerLeadingCapsuleSurface: ViewModifier {
     var isRaised: Bool = false
     var edgeToEdge: Bool = true

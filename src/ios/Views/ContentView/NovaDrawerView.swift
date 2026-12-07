@@ -56,6 +56,21 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
             content
                 .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodySpacing.lg))
+                .mask(alignment: .top) {
+                    VStack(spacing: 0) {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .white.opacity(0.32), location: 0.42),
+                                .init(color: .white, location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: showsPinnedHeader ? 12 : 44)
+                        Rectangle().fill(.white)
+                    }
+                }
                 .safeAreaBar(edge: .top, spacing: 0) {
                     if showsPinnedHeader { pinnedHeader }
                 }
@@ -67,8 +82,16 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
             content
                 .mask(alignment: .top) {
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .white], startPoint: .top, endPoint: .bottom)
-                            .frame(height: CodySpacing.sm)
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .white.opacity(0.32), location: 0.42),
+                                .init(color: .white, location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: showsPinnedHeader ? CodySpacing.sm : 44)
                         Rectangle().fill(.white)
                     }
                 }

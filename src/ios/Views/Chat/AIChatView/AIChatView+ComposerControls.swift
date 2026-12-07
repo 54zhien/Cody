@@ -50,6 +50,7 @@ extension AIChatView {
                     maxHeight: isExpanded ? 56 : .infinity
                 )
         }
+        .padding(.leading, edgeToEdge ? CodySplitComposerGeometry.outerBleed : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(ComposerLeadingCapsuleSurface(isRaised: raised, edgeToEdge: edgeToEdge))
     }

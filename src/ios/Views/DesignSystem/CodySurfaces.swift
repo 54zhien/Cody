@@ -171,54 +171,6 @@ struct CodyLiquidGlassContainer<Content: View>: View {
     }
 }
 
-/// Interactive rubber-band drag gesture for floating Liquid Glass elements.
-/// Uses `@GestureState` so cancellation never strands a capsule off-center;
-/// dragging closer than the enclosing container's `spacing` pulls a native
-/// Liquid Glass bridge between adjacent shapes and springs back on release.
-struct CodyLiquidGlassProximityDrag: ViewModifier {
-    var maxHorizontal: CGFloat = 28
-    var maxVertical: CGFloat = 24
-    var response: Double = 0.28
-    var dampingFraction: Double = 0.72
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var rawTranslation: CGSize = .zero
-
-    private func clampedOffset(for translation: CGSize) -> CGSize {
-        guard !reduceMotion else { return .zero }
-        func rubber(_ value: CGFloat, limit: CGFloat) -> CGFloat {
-            guard limit > 0 else { return 0 }
-            let sign: CGFloat = value < 0 ? -1 : 1
-            let damped = limit * (1 - exp(-abs(value) / max(limit * 1.15, 1)))
-            return sign * damped
-        }
-        return CGSize(
-            width: rubber(translation.width, limit: maxHorizontal),
-            height: rubber(translation.height, limit: maxVertical)
-        )
-    }
-
-    func body(content: Content) -> some View {
-        let offset = clampedOffset(for: rawTranslation)
-        let isDragging = offset != .zero
-        content
-            .offset(offset)
-            .zIndex(isDragging ? 5 : 0)
-            .animation(
-                reduceMotion ? nil : .spring(response: response, dampingFraction: dampingFraction),
-                value: offset
-            )
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 9)
-                    .updating($rawTranslation) { value, state, _ in
-                        state = value.translation
-                    }
-            )
-    }
-}
-
-/// Shared floating Liquid Glass capsule/circle surface with clean fallback for
-/// older OS versions and Reduce Transparency mode.
 struct CodyFloatingGlassSurface<S: InsettableShape>: ViewModifier {
     let shape: S
     var tint: Color? = nil

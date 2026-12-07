@@ -1353,6 +1353,7 @@ struct ToolLiveSheet: View {
                     initCommand: terminalPrefillCommand
                 )
             }
+            .preferredColorScheme(.dark)
         }
         // [T-applock-cover-bypass] A tool sheet is a child presentation of the
         // chat page, so the app lock's dismiss-all must reach this cover too;

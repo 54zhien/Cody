@@ -113,14 +113,7 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
     let onBackdropTap: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    private var backdropRadius: CGFloat {
-        guard horizontalSizeClass == .compact else { return 32 }
-        return verticalSizeClass == .compact ? 5.5 : 10
-    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -153,26 +146,30 @@ private struct CodySidebarPresentation<Content: View, Drawer: View>: View {
                 .modifier(CodySidebarBackdropOpacity(motion: motion))
         } else {
             ZStack {
-                ZStack {
-                    CodySidebarBlurSurface(radius: backdropRadius)
-                        .id(backdropRadius)
-                    LinearGradient(
-                        stops: [
-                            .init(color: colorScheme == .dark ? .black.opacity(0.42) : .white.opacity(0.38), location: 0),
-                            .init(color: colorScheme == .dark ? .black.opacity(0.24) : .white.opacity(0.18), location: 0.78),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.80),
-                            .init(color: CodyColors.bgCanvas.opacity(0.06), location: 0.95),
-                            .init(color: .clear, location: 1)
-                        ],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                }
+                LinearGradient(
+                    stops: [
+                        .init(
+                            color: colorScheme == .dark
+                                ? Color(red: 0.04, green: 0.04, blue: 0.07).opacity(0.92)
+                                : CodyColors.bgCanvas.opacity(0.94),
+                            location: 0
+                        ),
+                        .init(
+                            color: colorScheme == .dark
+                                ? Color.black.opacity(0.76)
+                                : CodyColors.bgCanvas.opacity(0.84),
+                            location: 0.68
+                        ),
+                        .init(
+                            color: colorScheme == .dark
+                                ? Color.black.opacity(0.45)
+                                : Color.white.opacity(0.45),
+                            location: 1
+                        )
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
                 .modifier(CodySidebarBackdropOpacity(motion: motion))
 
                 CodySidebarAsciiMotionLayer(motion: motion, isOpen: isOpen, isDragging: isDragging)
@@ -187,20 +184,14 @@ private struct CodySidebarConversationMotion: ViewModifier {
     let isDragging: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let visibility = motion.visibility
         let showingDrawer = isOpen || visibility > 0
-        let blurBleed = CodyDisplayGeometry.bottomSafeAreaInset + 16
         return content
-            // Keep the exposed right edge aligned as the conversation recedes.
+            // Keep the exposed right edge aligned as the conversation recedes
+            // using a pure hardware transform (avoids per-frame full-screen blur jank).
             .scaleEffect(reduceMotion ? 1 : 1 - visibility * 0.05, anchor: UnitPoint(x: 1, y: 0))
-            // Expand the blur canvas past the bottom safe area so negative-inset
-            // composer overhangs are not clipped along the safe-area edge while blurred.
-            .padding(.bottom, blurBleed)
-            .blur(radius: reduceTransparency ? 0 : visibility * 8)
-            .padding(.bottom, -blurBleed)
             .allowsHitTesting(!showingDrawer && !isDragging)
             .accessibilityHidden(showingDrawer)
     }
@@ -311,16 +302,6 @@ private struct CodySidebarPanelMotion: ViewModifier {
             .offset(x: reduceMotion ? 0 : (motion.progress - 1) * travelWidth * 2 / 3)
             .opacity(motion.visibility)
     }
-}
-
-private struct CodySidebarBlurSurface: UIViewRepresentable {
-    let radius: CGFloat
-
-    func makeUIView(context: Context) -> CodyVariableBlurView {
-        CodyVariableBlurView(radius: radius, ramp: .sidebar)
-    }
-
-    func updateUIView(_ view: CodyVariableBlurView, context: Context) {}
 }
 
 /// Drives the same displayed progress for the panel and its backdrop. Dragging
