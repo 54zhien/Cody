@@ -1157,6 +1157,9 @@ final class MessageListViewController: UIViewController {
         updateTopScrollEdgeHostFrame()
         updateBottomScrollEdgeHostFrame()
         layoutComposerBlur()
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -1164,6 +1167,9 @@ final class MessageListViewController: UIViewController {
         updateTopScrollEdgeHostFrame()
         updateBottomScrollEdgeHostFrame()
         layoutComposerBlur()
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        }
     }
 
     private func layoutComposerBlur() {
@@ -1240,6 +1246,21 @@ final class MessageListViewController: UIViewController {
         bottomScrollEdgeHostView = bottomHost
         bottomScrollEdgeHostSpacer = bottomSpacer
         updateBottomScrollEdgeHostFrame()
+        updateTopScrollEdgeVisibilityIfNeeded()
+    }
+
+    @available(iOS 26.0, *)
+    func updateTopScrollEdgeVisibilityIfNeeded() {
+        guard !MacOS27GlassWorkaround.isActive, let collectionView else { return }
+        let topThreshold = -collectionView.adjustedContentInset.top + 2
+        let shouldShow = collectionView.contentOffset.y > topThreshold
+        if collectionView.topEdgeEffect.isHidden != !shouldShow {
+            collectionView.topEdgeEffect.isHidden = !shouldShow
+        }
+        if let host = topScrollEdgeHostView {
+            let extra = max(0, topScrollEdgeExtensionHeight)
+            host.isHidden = !shouldShow || extra <= 0.5 || host.frame.isEmpty
+        }
     }
 
     private func updateTopScrollEdgeHostFrame() {
@@ -1255,7 +1276,11 @@ final class MessageListViewController: UIViewController {
             host.frame = frame
             topScrollEdgeHostSpacer?.frame = host.bounds
         }
-        host.isHidden = frame.isEmpty
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        } else {
+            host.isHidden = frame.isEmpty
+        }
     }
 
     private func updateBottomScrollEdgeHostFrame() {

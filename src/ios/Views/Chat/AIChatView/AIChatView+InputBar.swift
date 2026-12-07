@@ -129,7 +129,7 @@ extension AIChatView {
             let isExpanded = raised || !compact
             let leadingWidth = edgeToEdge ? CodySplitComposerGeometry.leadingPillWidth : CodySplitComposerGeometry.restingHeight
             let outerBleed = edgeToEdge ? CodySplitComposerGeometry.outerBleed : 0
-            CodyLiquidGlassContainer(spacing: 20) {
+            CodyLiquidGlassContainer(spacing: 12) {
                 SplitComposerRowLayout(
                     leadingWidth: leadingWidth,
                     gap: CodySplitComposerGeometry.splitGap,

@@ -83,28 +83,20 @@ struct SidebarContentSoftMask: ViewModifier {
         content
             .background {
                 if let mist = SidebarSoftMistAssets.templateImage {
-                    let outerOpacity = reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.84 : 0.88)
-                    let innerOpacity = reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.92 : 0.94)
+                    let outerOpacity = reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.86 : 0.90)
+                    let innerOpacity = reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.94 : 0.95)
                     ZStack {
                         mist
                             .foregroundStyle(CodyColors.bgCanvas)
                             .opacity(outerOpacity)
-                            .padding(.horizontal, -32)
-                            .padding(.vertical, -16)
+                            .padding(.horizontal, -48)
+                            .padding(.vertical, -18)
 
                         mist
                             .foregroundStyle(CodyColors.bgCanvas)
                             .opacity(innerOpacity)
-                            .padding(.horizontal, -14)
-                            .padding(.vertical, -7)
-
-                        if isHighlighted {
-                            mist
-                                .foregroundStyle(Color(red: 0.66, green: 0.65, blue: 0.96))
-                                .opacity(colorScheme == .dark ? 0.22 : 0.16)
-                                .padding(.horizontal, -18)
-                                .padding(.vertical, -9)
-                        }
+                            .padding(.horizontal, -24)
+                            .padding(.vertical, -8)
                     }
                     .allowsHitTesting(false)
                 }

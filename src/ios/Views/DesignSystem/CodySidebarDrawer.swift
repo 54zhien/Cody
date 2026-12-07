@@ -288,14 +288,19 @@ struct DrawerActionsVisibility: ViewModifier {
         let reduceMotion: Bool
 
         func body(content: Content) -> some View {
-            content
-                .opacity(motion.actionsVisible ? 1 : 0)
-                .allowsHitTesting(motion.actionsVisible)
-                .accessibilityHidden(!motion.actionsVisible)
-                .animation(
-                    reduceMotion ? nil : .easeInOut(duration: motion.actionsVisible ? 0.22 : 0.16),
-                    value: motion.actionsVisible
-                )
+            CodyLiquidGlassContainer(spacing: 10) {
+                if motion.actionsVisible {
+                    content
+                        .transition(reduceMotion ? .identity : .opacity)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(motion.actionsVisible)
+            .accessibilityHidden(!motion.actionsVisible)
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86),
+                value: motion.actionsVisible
+            )
         }
     }
 }

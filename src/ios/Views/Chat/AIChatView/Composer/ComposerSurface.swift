@@ -39,7 +39,7 @@ extension EnvironmentValues {
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
 enum CodySplitComposerGeometry {
-    static let splitGap: CGFloat = 10
+    static let splitGap: CGFloat = 11
     static let outerBleed: CGFloat = 28
     static let leadingPillWidth: CGFloat = 76
     static let restingHeight: CGFloat = 66

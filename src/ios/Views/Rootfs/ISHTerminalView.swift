@@ -107,8 +107,8 @@ struct ISHTerminalView: View {
                 Text("Cody Shell")
                     .font(CodyTypography.labelLarge)
                     .foregroundStyle(Color.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 34)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
                     .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
                     .environment(\.colorScheme, .dark)
             }

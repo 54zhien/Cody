@@ -406,6 +406,7 @@ private struct NovaDrawerGlassCapsule: ViewModifier {
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
             content
                 .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectTransition(.materialize)
                 .contentShape(Capsule())
         } else {
             content
@@ -429,6 +430,7 @@ private struct NovaDrawerNewChatGlassCapsule: ViewModifier {
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
             content
                 .glassEffect(.regular.tint(Self.tintBlue).interactive(), in: .capsule)
+                .glassEffectTransition(.materialize)
                 .contentShape(Capsule())
         } else {
             content

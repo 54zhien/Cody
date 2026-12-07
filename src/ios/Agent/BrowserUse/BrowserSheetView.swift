@@ -2,8 +2,9 @@ import SwiftUI
 import UIKit
 
 private enum BrowserGlassMetrics {
-    static let capsuleHeight: CGFloat = 52
-    static let tabCapsuleHeight: CGFloat = 42
+    static let topCapsuleHeight: CGFloat = 40
+    static let bottomCapsuleHeight: CGFloat = 52
+    static let tabCapsuleHeight: CGFloat = 34
 }
 
 private struct SheetCornerRadii: Equatable {
@@ -31,11 +32,11 @@ struct BrowserSheetView: View {
     private var manager: BrowserUseManager? { pool.activeManager }
 
     private var topConcentricInset: CGFloat {
-        max(10, sheetRadii.top - BrowserGlassMetrics.capsuleHeight / 2)
+        max(10, sheetRadii.top - BrowserGlassMetrics.topCapsuleHeight / 2)
     }
 
     private var bottomConcentricInset: CGFloat {
-        max(12, sheetRadii.bottom - BrowserGlassMetrics.capsuleHeight / 2)
+        max(12, sheetRadii.bottom - BrowserGlassMetrics.bottomCapsuleHeight / 2)
     }
 
     var body: some View {
@@ -63,6 +64,19 @@ struct BrowserSheetView: View {
 
                 // Floating Liquid Glass chrome aligned concentrically to the sheet card corners
                 if !isFullscreen {
+                    VStack(spacing: 0) {
+                        CodyEdgeFadeBar(
+                            direction: .top,
+                            height: topConcentricInset + 104,
+                            color: CodyColors.bgCanvas
+                        )
+                        .opacity(0.68)
+                        Spacer(minLength: 0)
+                    }
+                    .ignoresSafeArea(.container, edges: [.top])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+
                     VStack(spacing: 0) {
                         topFloatingControls
                             .padding(.top, topConcentricInset)
@@ -92,9 +106,9 @@ struct BrowserSheetView: View {
                                     isFullscreen = false
                                 }
                             } label: {
-                                CodyIconView(.collapse, size: 18)
+                                CodyIconView(.collapse, size: 16)
                                     .foregroundStyle(CodyColors.textPrimary)
-                                    .frame(width: BrowserGlassMetrics.capsuleHeight, height: BrowserGlassMetrics.capsuleHeight)
+                                    .frame(width: BrowserGlassMetrics.topCapsuleHeight, height: BrowserGlassMetrics.topCapsuleHeight)
                                     .modifier(CodyFloatingGlassSurface(shape: Circle()))
                             }
                             .buttonStyle(CodyPressableButtonStyle())
@@ -172,50 +186,54 @@ struct BrowserSheetView: View {
     // MARK: - Top Floating Controls (Search Row Above Floating Tab Capsules)
 
     private var topFloatingControls: some View {
-        VStack(spacing: 10) {
-            topSearchRow
-            tabBar
+        CodyLiquidGlassContainer(spacing: 5) {
+            VStack(spacing: 4) {
+                topSearchRow
+                tabBar
+            }
         }
     }
 
     private var topSearchRow: some View {
-        let size = BrowserGlassMetrics.capsuleHeight
-        return HStack(spacing: 8) {
-            Button {
-                _ = pool.newTab()
-            } label: {
-                CodyIconView(systemName: "plus")
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .frame(width: size, height: size)
-                    .modifier(CodyFloatingGlassSurface(shape: Circle()))
-            }
-            .buttonStyle(CodyPressableButtonStyle())
-            .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
-            .accessibilityLabel(Text("New Tab"))
-
-            Button {
-                showHistory = true
-            } label: {
-                CodyIconView(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .frame(width: size, height: size)
-                    .modifier(CodyFloatingGlassSurface(shape: Circle()))
-            }
-            .buttonStyle(CodyPressableButtonStyle())
-            .disabled(isAgentBusy)
-            .accessibilityLabel(Text("History"))
-
-            searchCapsule
-
-            Button("Done") { dismiss() }
-                .font(CodyTypography.labelLarge)
-                .foregroundStyle(CodyColors.textPrimary)
-                .padding(.horizontal, 16)
-                .frame(height: size)
-                .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+        let size = BrowserGlassMetrics.topCapsuleHeight
+        return CodyLiquidGlassContainer(spacing: 5) {
+            HStack(spacing: 4) {
+                Button {
+                    _ = pool.newTab()
+                } label: {
+                    CodyIconView(systemName: "plus")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(CodyColors.textPrimary)
+                        .frame(width: size, height: size)
+                        .modifier(CodyFloatingGlassSurface(shape: Circle()))
+                }
                 .buttonStyle(CodyPressableButtonStyle())
+                .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                .accessibilityLabel(Text("New Tab"))
+
+                Button {
+                    showHistory = true
+                } label: {
+                    CodyIconView(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(CodyColors.textPrimary)
+                        .frame(width: size, height: size)
+                        .modifier(CodyFloatingGlassSurface(shape: Circle()))
+                }
+                .buttonStyle(CodyPressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("History"))
+
+                searchCapsule
+
+                Button("Done") { dismiss() }
+                    .font(CodyTypography.labelMedium)
+                    .foregroundStyle(CodyColors.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(height: size)
+                    .modifier(CodyFloatingGlassSurface(shape: Capsule()))
+                    .buttonStyle(CodyPressableButtonStyle())
+            }
         }
     }
 
@@ -242,7 +260,7 @@ struct BrowserSheetView: View {
             if manager?.isLoading ?? false {
                 Button { manager?.webView.stopLoading() } label: {
                     CodyIconView(systemName: "xmark")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(CodyColors.iconSecondary)
                 }
                 .buttonStyle(CodyPressableButtonStyle())
@@ -250,8 +268,8 @@ struct BrowserSheetView: View {
                 .transition(.identity)
             }
         }
-        .padding(.horizontal, CodySpacing.md)
-        .frame(maxWidth: .infinity, minHeight: BrowserGlassMetrics.capsuleHeight)
+        .padding(.horizontal, CodySpacing.smPlus)
+        .frame(maxWidth: .infinity, minHeight: BrowserGlassMetrics.topCapsuleHeight)
         .modifier(CodyFloatingGlassSurface(shape: Capsule()))
     }
 
@@ -292,7 +310,7 @@ struct BrowserSheetView: View {
         }
         .foregroundStyle(CodyColors.textPrimary)
         .padding(.horizontal, 8)
-        .frame(height: BrowserGlassMetrics.capsuleHeight)
+        .frame(height: BrowserGlassMetrics.bottomCapsuleHeight)
         .modifier(CodyFloatingGlassSurface(shape: Capsule()))
     }
 
@@ -339,7 +357,7 @@ struct BrowserSheetView: View {
         }
         .foregroundStyle(CodyColors.textPrimary)
         .padding(.horizontal, 8)
-        .frame(height: BrowserGlassMetrics.capsuleHeight)
+        .frame(height: BrowserGlassMetrics.bottomCapsuleHeight)
         .modifier(CodyFloatingGlassSurface(shape: Capsule()))
     }
 
@@ -347,23 +365,26 @@ struct BrowserSheetView: View {
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(pool.tabs) { tab in
-                    tabButton(for: tab)
-                }
+            CodyLiquidGlassContainer(spacing: 5) {
+                HStack(spacing: 4) {
+                    ForEach(pool.tabs) { tab in
+                        tabButton(for: tab)
+                    }
 
-                Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
-                    .font(CodyTypography.labelMedium)
-                    .monospacedDigit()
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .padding(.horizontal, CodySpacing.smPlus)
-                    .frame(height: 38)
-                    .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
+                    Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
+                        .font(CodyTypography.labelSmall)
+                        .monospacedDigit()
+                        .foregroundStyle(CodyColors.textSecondary)
+                        .padding(.horizontal, CodySpacing.sm)
+                        .frame(height: 30)
+                        .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 2)
-            .padding(.vertical, 2)
         }
         .scrollContentBackground(.hidden)
+        .modifier(BrowserScrollClipDisabledModifier())
     }
 
     private func tabButton(for tab: BrowserTabPool.Tab) -> some View {
@@ -371,26 +392,26 @@ struct BrowserSheetView: View {
         return Button {
             pool.selectedTabId = tab.id
         } label: {
-            HStack(spacing: CodySpacing.xsPlus) {
+            HStack(spacing: CodySpacing.xs) {
                 Text(tabLabel(for: tab))
-                    .font(isSelected ? CodyTypography.labelMedium : CodyTypography.bodyMedium)
+                    .font(isSelected ? CodyTypography.labelMedium : CodyTypography.bodySmall)
                     .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textPrimary)
                     .lineLimit(1)
-                    .frame(maxWidth: 132)
+                    .frame(maxWidth: 120)
 
                 if !isAgentBusy {
                     Button {
                         _ = pool.closeTab(id: tab.id)
                     } label: {
                         CodyIconView(systemName: "xmark")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CodyColors.iconSecondary)
                     }
                     .buttonStyle(CodyPressableButtonStyle())
                     .accessibilityLabel(Text("Close"))
                 }
             }
-            .padding(.horizontal, CodySpacing.md)
+            .padding(.horizontal, CodySpacing.smPlus)
             .frame(height: BrowserGlassMetrics.tabCapsuleHeight)
             .modifier(CodyFloatingGlassSurface(
                 shape: Capsule(),
@@ -407,6 +428,16 @@ struct BrowserSheetView: View {
         let url = tab.manager.currentURL
         if !url.isEmpty { return String(url.prefix(20)) }
         return "Tab \(tab.id)"
+    }
+}
+
+private struct BrowserScrollClipDisabledModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.scrollClipDisabled()
+        } else {
+            content
+        }
     }
 }
 

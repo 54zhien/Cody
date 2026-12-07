@@ -152,6 +152,9 @@ extension CollectionViewMessageListV3.Coordinator {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            if #available(iOS 26.0, *) {
+                viewController?.updateTopScrollEdgeVisibilityIfNeeded()
+            }
             // [T-scroll-sync-defer] Hold back sync refreshes while the user flings.
             if scrollView.isTracking || scrollView.isDecelerating {
                 ChatScrollActivity.noteMoving()

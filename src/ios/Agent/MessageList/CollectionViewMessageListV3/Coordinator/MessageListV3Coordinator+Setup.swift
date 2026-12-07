@@ -39,6 +39,7 @@ extension CollectionViewMessageListV3.Coordinator {
                 collectionView.bottomEdgeEffect.isHidden = vc.composerBlurHeight != nil
                 vc.setContentScrollView(collectionView, for: .top)
                 vc.setContentScrollView(collectionView, for: .bottom)
+                vc.updateTopScrollEdgeVisibilityIfNeeded()
             }
             collectionView.delegate = self
             collectionView.prefetchDataSource = self
