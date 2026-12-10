@@ -107,6 +107,13 @@ final class PsycheFsRouter: @unchecked Sendable {
         return sidToBotBinding[sid]
     }
 
+    /// Testable entry point for the reverse hook. The iSH bridge calls the
+    /// private `reverse` directly on the hot path; unit tests need the same
+    /// normalization without installing the C hook.
+    func guestPath(forHostPath hostPath: String) -> String? {
+        reverse(hostPath: hostPath)
+    }
+
     /// Convenience used by call sites that know the Bot binding: register it
     /// first, then allocate/reuse the fs_context token.
     func context(for sid: String, botId: String?, isPrivate: Bool) -> UInt64 {

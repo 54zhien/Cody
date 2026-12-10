@@ -93,6 +93,11 @@ struct NavTitleKey: Equatable {
     let sessionTitle: String?
     let canEditTitle: Bool
     let soulName: String
+    /// WP-5: identity shown instead of the plain session title when this chat
+    /// belongs to a Bot. Nil for legacy standalone sessions.
+    let botIcon: String?
+    let botName: String?
+    let botSegmentIndex: Int?
     let modelName: String
     let isGroupBound: Bool
     /// [T-codex-fast-mode] Bolt badge before the model name while a faster tier
@@ -180,6 +185,9 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
                 if l.sessionTitle != r.sessionTitle { diffs.append("sessionTitle") }
                 if l.canEditTitle != r.canEditTitle { diffs.append("canEditTitle") }
                 if l.soulName != r.soulName { diffs.append("soulName") }
+                if l.botIcon != r.botIcon { diffs.append("botIcon") }
+                if l.botName != r.botName { diffs.append("botName") }
+                if l.botSegmentIndex != r.botSegmentIndex { diffs.append("botSegmentIndex") }
                 if l.modelName != r.modelName { diffs.append("modelName") }
                 if l.isGroupBound != r.isGroupBound { diffs.append("isGroupBound") }
                 if l.resolvedText != r.resolvedText { diffs.append("resolvedText") }

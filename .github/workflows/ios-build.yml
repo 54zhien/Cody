@@ -61,6 +61,14 @@ jobs:
             -o "$RUNNER_TEMP/psyche-nova-bar-checks"
           "$RUNNER_TEMP/psyche-nova-bar-checks"
 
+      - name: Verify Phase 1 Bot models
+        run: |
+          set -euo pipefail
+          xcrun swiftc src/ios/Agent/Bots/BotModels.swift \
+            src/ios/PsycheTests/Standalone/BotPhase1Checks.swift \
+            -o "$RUNNER_TEMP/psyche-bot-phase1-checks"
+          "$RUNNER_TEMP/psyche-bot-phase1-checks"
+
       - name: Ensure Metal Toolchain
         run: |
           set -euo pipefail

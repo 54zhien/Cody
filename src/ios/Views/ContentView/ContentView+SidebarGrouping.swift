@@ -17,9 +17,15 @@ extension ContentView {
     // MARK: - Display Sessions
 
     /// Sessions filtered by active search query, or all sessions if not searching.
+    ///
+    /// WP-5: outside an active search, Bot segments are owned by the "Bots"
+    /// section (and BotSegmentsSheet for archived parts) and must not appear a
+    /// second time in the date-grouped chat history. Searching still covers
+    /// every session, including Bot history.
     var filteredSessions: [ChatSession] {
-        guard let matchedIds = searchMatchedIds else { return sessions }
-        return sessions.filter { matchedIds.contains($0.id) }
+        let base = isSearching ? sessions : sessions.filter { !$0.isBotSession }
+        guard let matchedIds = searchMatchedIds else { return base }
+        return base.filter { matchedIds.contains($0.id) }
     }
 
     /// Group sessions by date period for section display, with pinned sessions at the top.

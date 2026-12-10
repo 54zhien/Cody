@@ -164,6 +164,9 @@ extension AIChatView {
             sessionTitle: sessionTitle,
             canEditTitle: titlePillSession != nil,
             soulName: soulName,
+            botIcon: vm.activeBotProfile?.displayIcon,
+            botName: vm.activeBotProfile?.name,
+            botSegmentIndex: vm.activeBotSegmentIndex,
             modelName: modelName == AppLocalized("No model selected") ? AppLocalized("Select Model") : modelName,
             isGroupBound: display.isGroupBound(for: vm.sessionId),
             speedBadge: displayedSpeedTier,
@@ -191,17 +194,13 @@ extension AIChatView {
                 titlePillEditSession = titlePillSession
             }
         } label: {
-            Text(displayTitle)
-                .font(PsycheTypography.titleSmall)
-                .foregroundStyle(PsycheColors.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            titleLabel(key: key, displayTitle: displayTitle)
                 .padding(.horizontal, 18)
                 .frame(height: 44)
                 .modifier(NovaModelPillSurface(fallbackPulseOpacity: fallbackPulseOpacity))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(displayTitle))
+        .accessibilityLabel(Text(verbatim: key.botName ?? displayTitle))
         .accessibilityHint(key.canEditTitle ? Text("Edit session title") : Text(""))
         .onChange(of: vm.fallbackTrigger) { _ in
             fallbackPulseOpacity = 0
@@ -225,6 +224,42 @@ extension AIChatView {
         .accessibilityHidden(titleIsVisuallyLocked)
         .animation(PsycheMotion.resolved(.easeInOut(duration: 0.15), reduceMotion: reduceMotion),
                    value: titleIsVisuallyLocked)
+    }
+
+    /// WP-5: a Bot session shows its own identity (icon + Bot name) in the
+    /// navbar principal slot, with a compact Part badge once it has rolled
+    /// past the first continuous segment. Legacy sessions keep the title text.
+    @ViewBuilder
+    private func titleLabel(key: NavTitleKey, displayTitle: String) -> some View {
+        if let botName = key.botName, !botName.isEmpty {
+            HStack(spacing: PsycheSpacing.xsPlus) {
+                SoulIconView(icon: key.botIcon ?? "", size: 20)
+                    .accessibilityHidden(true)
+
+                Text(verbatim: botName)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                if let index = key.botSegmentIndex, index > 1 {
+                    Text(verbatim: "Part \(index)")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(PsycheColors.bgTertiary))
+                        .fixedSize()
+                }
+            }
+            .font(PsycheTypography.titleSmall)
+            .foregroundStyle(PsycheColors.textPrimary)
+            .lineLimit(1)
+        } else {
+            Text(displayTitle)
+                .font(PsycheTypography.titleSmall)
+                .foregroundStyle(PsycheColors.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
     }
 
     private var thinkingLevelBadge: some View {

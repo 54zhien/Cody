@@ -435,6 +435,14 @@ extension AIChatViewModel {
                     guard let self else { return }
                     if let newSession = await BotStore.shared.startNewSegment(for: botId) {
                         self.botSegmentSwitchedSignal.send(newSession)
+                        // WP-5: ContentView listens on this notification and
+                        // swaps the visible conversation in both layouts, so
+                        // `/new-part` navigates on iPhone as well as iPad.
+                        NotificationCenter.default.post(
+                            name: .openBotSegmentSession,
+                            object: nil,
+                            userInfo: ["sessionId": newSession.id]
+                        )
                     }
                 }
             }

@@ -136,6 +136,8 @@ struct ContentView: View {
     // refresh the rows, not the header pass.
     @ObservedObject var sidebarBadgeStore = SessionBadgeStore.shared
     @ObservedObject var sidebarConcurrencyManager = SessionConcurrencyManager.shared
+    /// WP-5: the Bot roster shown between the Nova island and Pinned.
+    @ObservedObject var botStore = BotStore.shared
     /// [T-sidebar-subagent-running] Is this conversation busy, by the same
     /// rule the composer uses (`AIChatView.isBusy`)?
     ///
@@ -201,6 +203,12 @@ struct ContentView: View {
 
     @State var sessions: [ChatSession] = []
     @State var folders: [ChatFolder] = []
+    // WP-5 Bot presentations. The sheets themselves live in
+    // BotSheetsModifier so ContentView.body keeps its type-check budget.
+    @State var showBotEditor = false
+    @State var editingBot: BotProfile? = nil
+    @State var segmentsSheetBot: BotProfile? = nil
+    @State var deletingBot: BotProfile? = nil
     /// Collapsed folder sections. Pure UI view-state: persisted locally, never
     /// synced (like SessionBadgeStore's .unread — cross-device expand state is
     /// noise, not signal).
@@ -975,6 +983,7 @@ struct ContentView: View {
                 }
             }
         ))
+        .modifier(botSheetsModifier)
         .overlay {
             if isExporting {
                 ZStack {
@@ -1012,6 +1021,9 @@ struct ContentView: View {
             }
         }
         .task {
+            // WP-5: seed / load the Bot roster before the first drawer paint,
+            // so "Bots" and its default Main Bot are present with the sessions.
+            await botStore.bootstrapIfNeeded()
             let initialNovaSession = novaActiveSessionId
             // [T-p1-delegate-task] Hidden child sessions never reach the
             // sidebar; they are entered from their parent's helper block.

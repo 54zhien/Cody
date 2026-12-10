@@ -354,6 +354,11 @@ extension ContentView {
         AnyView(
         List {
             novaDrawerPrimaryNavRows
+            // WP-5: Bot roster — one self-contained ViewBuilder helper so the
+            // top-level generic chain stays shallow ([T-ios-stacklist-metadata-explosion]).
+            if !isSelecting && !isSearching {
+                novaBotsSection
+            }
             // [T-ios-session-list-equatable-jank] id-list projection — see splitList.
             // [T-home-list-perf-diag] Times the grouping and opens a pass
             // for the row lookups that follow; see HomeListPerf.
@@ -479,6 +484,11 @@ extension ContentView {
     private var splitList: some View {
         ScrollViewReader { scrollProxy in
         List(selection: splitSessionSelection) {
+            // WP-5: Bot roster at the top of the iPad sidebar, reusing the
+            // same row/section as the compact drawer.
+            if !isSelecting && !isSearching {
+                novaBotsSection
+            }
             // [T-ios-session-list-equatable-jank] Diff a (label, ids) projection
             // so SwiftUI compares a [String] id list, not a [ChatSession] value
             // array. Rows resolve the model via displaySessionsById.
