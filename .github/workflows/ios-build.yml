@@ -154,9 +154,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/SourcePackages
-          key: ios-spm-v1-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('src/ios/Psyche.xcodeproj/project.pbxproj') }}
+          key: ios-spm-v2-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('src/ios/Psyche.xcodeproj/project.pbxproj') }}
           restore-keys: |
-            ios-spm-v1-xcode${{ steps.xcode.outputs.version }}-
+            ios-spm-v2-xcode${{ steps.xcode.outputs.version }}-
 
       - name: Resolve version
         id: version
