@@ -166,7 +166,6 @@ final class PsycheFsRouter: @unchecked Sendable {
             if binding.isPrivate {
                 botBuckets.append(Self.privateSharedBucket)
             }
-            let botRoot = botsRootURL.appendingPathComponent(binding.botId, isDirectory: true)
             for bucket in botBuckets {
                 let prefix = bucket.linuxPrefix
                 guard guestPath.hasPrefix(prefix) else { continue }
@@ -175,7 +174,8 @@ final class PsycheFsRouter: @unchecked Sendable {
                     continue
                 }
                 let tail = String(guestPath[prefixEnd...])
-                return botRoot
+                return botsRootURL
+                    .appendingPathComponent(binding.botId, isDirectory: true)
                     .appendingPathComponent(bucket.hostSubdir, isDirectory: true)
                     .path + tail
             }

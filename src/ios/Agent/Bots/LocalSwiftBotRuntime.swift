@@ -96,16 +96,19 @@ final class LocalSwiftBotRuntime: BotRuntime {
         // The assistant turn this submit produced is the last assistant message
         // appended after the baseline. Its visible answer is the concatenation
         // of `.text` blocks (tool / thinking blocks are not part of the reply).
-        let finalText = vm.messages
+        // Internal role-alternation bridges are assistant-role rows too, and
+        // their text is prompt plumbing — never hand it back as the answer
+        // (same guard as SendPromptIntent.extractResponseText).
+        let lastAssistant = vm.messages
             .dropFirst(baselineCount)
-            .last(where: { $0.role == .assistant })?
-            .blocks
+            .last(where: { $0.role == .assistant && !$0.isInternalBridge })
+        let finalText = (lastAssistant?.blocks ?? [])
             .filter { $0.kind == .text }
             .map(\.content)
-            .joined() ?? ""
+            .joined()
 
-        let errorText = vm.errorMessage?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let errorText = (vm.errorMessage ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         if !errorText.isEmpty,
            finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             continuation.yield(.failed(errorText))

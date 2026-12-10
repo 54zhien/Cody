@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 // MARK: - Slash Commands
@@ -38,6 +39,14 @@ extension AIChatViewModel {
         SlashCommand(id: "memory", icon: "brain.head.profile", title: "Memory", subtitle: "Toggle memory writes on/off (reads unaffected)"),
         SlashCommand(id: "thinking", icon: "lightbulb", title: "Thinking", subtitle: "Toggle deep thinking mode on/off"),
     ]
+
+    /// [WP-4] Bot-only: start the next continuous segment (Part N+1).
+    static let newPartSlashCommand = SlashCommand(
+        id: "new-part",
+        icon: "rectangle.stack.badge.plus",
+        title: "new-part",
+        subtitle: "Start a fresh conversation part for this Bot"
+    )
 
     /// Show slash menu without replacing existing input text.
     ///
@@ -171,6 +180,10 @@ extension AIChatViewModel {
             }
             return cmd
         }
+        // [WP-4] `/new-part` only exists for a first-class Bot session.
+        if activeBotId != nil {
+            commands.append(Self.newPartSlashCommand)
+        }
         // Append enabled skills as slash entries.
         // - id is namespaced ("skill:<uuid>") so it never collides with a
         //   built-in id.
@@ -184,8 +197,11 @@ extension AIChatViewModel {
         // value for draft / not-yet-persisted sessions (sessionId == nil).
         // [T-session-skill-toggle-override-global-ios]
         let currentSessionId = self.sessionId
+        // [WP-4] A Bot's skill allowlist also filters the slash menu.
+        let allowedSkillIds = activeBotProfile?.toolPolicy.allowedSkillIds.map { Set($0) }
         let skillRows: [SlashCommand] = SkillStore.shared.skills
             .filter { skill in
+                if let allowed = allowedSkillIds, !allowed.contains(skill.id) { return false }
                 guard let sid = currentSessionId else { return skill.isEnabled }
                 return SkillStore.shared.isEnabledForSession(skill.id, sessionId: sid)
             }
@@ -219,8 +235,11 @@ extension AIChatViewModel {
         // typing aid (tap fills "/<name>"). ALL configured servers appear (not
         // just the Top-20 prompt-injection set), but session-disabled ones are
         // hidden — respecting the per-session override, mirroring skill rows.
+        // [WP-4] A Bot's MCP allowlist filters these too.
+        let allowedMCPServerIds = activeBotProfile?.toolPolicy.allowedMCPServerIds.map { Set($0) }
         let mcpRows: [SlashCommand] = MCPStore.shared.servers
             .filter { server in
+                if let allowed = allowedMCPServerIds, !allowed.contains(server.id) { return false }
                 guard let sid = currentSessionId else { return server.enabled }
                 return MCPStore.shared.isEnabledForSession(server.id, sessionId: sid)
             }
@@ -325,6 +344,12 @@ extension AIChatViewModel {
         let text = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.hasPrefix("/") else { return false }
         let name = String(text.dropFirst()).lowercased()
+        // [WP-4] `/new-part` is not in availableSlashCommands — it only exists
+        // for a Bot session, so match it separately.
+        if activeBotId != nil && name == "new-part" {
+            executeSlashCommand(Self.newPartSlashCommand)
+            return true
+        }
         guard let cmd = Self.availableSlashCommands.first(where: { $0.title.lowercased() == name }) else {
             return false
         }
@@ -398,6 +423,21 @@ extension AIChatViewModel {
         showSlashMenu = false
         slashMenuSelectedIndex = -1
         switch cmd.id {
+        case "new-part":
+            // [WP-4] Input + menu are already cleared above, matching /clear
+            // and /compact. Never split a live turn into a new segment.
+            if isProcessing || isCompacting {
+                errorMessage = "Wait for the current reply to finish before starting a new part."
+                return
+            }
+            if let botId = activeBotId {
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if let newSession = await BotStore.shared.startNewSegment(for: botId) {
+                        self.botSegmentSwitchedSignal.send(newSession)
+                    }
+                }
+            }
         case "compact":
             compactAll()
         case "memory":

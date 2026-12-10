@@ -604,8 +604,13 @@ final class MCPStore: ObservableObject {
     /// disabled servers, sorted by createdAt DESC (most-recently-added first),
     /// name as tiebreak. Note is truncated to the same cap as Skill descriptions
     /// (200 chars). [T-mcp-review-fixes-ios] Unified with Android on createdAt-desc.
-    func systemPromptSnippet(for sessionId: String) -> String? {
-        let enabled = servers.filter { isEnabledForSession($0.id, sessionId: sessionId) }
+    func systemPromptSnippet(for sessionId: String, allowedServerIds: Set<String>? = nil) -> String? {
+        let enabled = servers.filter { server in
+            guard isEnabledForSession(server.id, sessionId: sessionId) else { return false }
+            // [WP-4] A Bot with an allowlist only ever sees the listed servers.
+            if let allowed = allowedServerIds { return allowed.contains(server.id) }
+            return true
+        }
         guard !enabled.isEmpty else { return nil }
 
         // Sort by createdAt desc, name asc as tiebreak, then take Top-N. Missing

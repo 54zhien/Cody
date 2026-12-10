@@ -113,6 +113,11 @@ extension AIChatViewModel {
         defer { AppLogger(category: "RoundMarker").warning("══════════════ ROUND END \(_diagRound) ════════════════ vm=\(self.vmInstanceId) session=\(self.sessionId ?? "nil") history=\(self.agentHistory.count) estimated ~\(self.estimateContextTokens()) tokens") }
         logger.info("🔄SESSION [vm=\(self.vmInstanceId)] runAgentLoop START session=\(self.sessionId ?? "nil") history=\(self.agentHistory.count) resuming=\(existingMsgIdx != nil)")
         defer { logger.info("🔄SESSION [vm=\(self.vmInstanceId)] runAgentLoop END session=\(self.sessionId ?? "nil") history=\(self.agentHistory.count) estimated ~\(self.estimateContextTokens()) tokens") }
+        // [WP-4] A turn in a Bot's active segment bumps that Bot to the top of
+        // the roster (ChatStore orders by updated_at after Main/pinned).
+        if let botId = activeBotId {
+            Task { await ChatStore.shared.touchBot(botId) }
+        }
         // [T-retry-log-sheet] A fresh run starts an empty retry log; a resume
         // continues the interrupted run's. The log is dropped when the run
         // ends (finished, failed or stopped), so the marker goes with it.
@@ -230,14 +235,18 @@ extension AIChatViewModel {
         // [T-p1-delegate-task] A helper inherits the PARENT session's skill
         // and MCP enablement (the user configured those for the conversation
         // that spawned it; the child session has no overrides of its own).
+        // [WP-4] A Bot may restrict which skills / MCP servers are visible.
+        // The allowlist rides through to the fragment builders; nil = inherit.
+        let allowedSkills = activeBotProfile?.toolPolicy.allowedSkillIds.map { Set($0) }
         if let sid = helperConfig?.parentSessionId ?? sessionId,
-           let skillFragment = SkillStore.shared.skillPromptFragment(for: sid) {
+           let skillFragment = SkillStore.shared.skillPromptFragment(for: sid, allowedSkillIds: allowedSkills) {
             userSystemPrompt += "\n\n" + skillFragment
         }
 
         // [T-mcp-integration-ios] Inject Top-20 enabled MCP server metadata.
+        let allowedMCPs = activeBotProfile?.toolPolicy.allowedMCPServerIds.map { Set($0) }
         if let sid = helperConfig?.parentSessionId ?? sessionId,
-           let mcpFragment = MCPStore.shared.systemPromptSnippet(for: sid) {
+           let mcpFragment = MCPStore.shared.systemPromptSnippet(for: sid, allowedServerIds: allowedMCPs) {
             userSystemPrompt += "\n\n" + mcpFragment
         }
 
@@ -250,13 +259,22 @@ extension AIChatViewModel {
         // value the injection actually keys off. Trace it against the
         // session so a repro shows whether loadSession seeded it from the
         // global default.
-        AppLogger(category: "MemDiag").info("[MemDiag] inject-decision sid=\(self.sessionId?.prefix(8) ?? "nil") vm.memoryEnabled=\(self.memoryEnabled)")
-        if memoryEnabled {
-            if let memoryFragment = Self.loadGlobalMemoryFragment() {
-                userSystemPrompt += "\n\n" + memoryFragment
-            }
-            if let dailyFragment = Self.loadRecentDailyMemoryFragment() {
-                userSystemPrompt += "\n\n" + dailyFragment
+        AppLogger(category: "MemDiag").info("[MemDiag] inject-decision sid=\(self.sessionId?.prefix(8) ?? "nil") vm.memoryEnabled=\(self.memoryEnabled) effective=\(self.effectiveMemoryEnabled)")
+        if effectiveMemoryEnabled {
+            if let bot = activeBotProfile {
+                if let memoryFragment = Self.loadBotMemoryFragment(botId: bot.id, isPrivate: bot.isPrivate) {
+                    userSystemPrompt += "\n\n" + memoryFragment
+                }
+                if let dailyFragment = Self.loadRecentDailyMemoryFragment(botId: bot.id) {
+                    userSystemPrompt += "\n\n" + dailyFragment
+                }
+            } else {
+                if let memoryFragment = Self.loadGlobalMemoryFragment() {
+                    userSystemPrompt += "\n\n" + memoryFragment
+                }
+                if let dailyFragment = Self.loadRecentDailyMemoryFragment() {
+                    userSystemPrompt += "\n\n" + dailyFragment
+                }
             }
         }
         // Authoritative memory-status footer (overrides any earlier
@@ -1078,25 +1096,40 @@ extension AIChatViewModel {
                 // path: a helper uses its PARENT's skill / MCP enablement.
                 // Keying on the child id here made a sub-agent that fell back
                 // lose the parent's skills and MCP servers mid-run.
+                // [WP-4] Same Bot allowlists as the initial build.
+                let allowedSkills = activeBotProfile?.toolPolicy.allowedSkillIds.map { Set($0) }
                 if let sid = helperConfig?.parentSessionId ?? sessionId,
-                   let skillFragment = SkillStore.shared.skillPromptFragment(for: sid) {
+                   let skillFragment = SkillStore.shared.skillPromptFragment(for: sid, allowedSkillIds: allowedSkills) {
                     userSystemPrompt += "\n\n" + skillFragment
                 }
                 // [T-mcp-integration-ios] Inject Top-20 enabled MCP metadata.
+                let allowedMCPs = activeBotProfile?.toolPolicy.allowedMCPServerIds.map { Set($0) }
                 if let sid = helperConfig?.parentSessionId ?? sessionId,
-                   let mcpFragment = MCPStore.shared.systemPromptSnippet(for: sid) {
+                   let mcpFragment = MCPStore.shared.systemPromptSnippet(for: sid, allowedServerIds: allowedMCPs) {
                     userSystemPrompt += "\n\n" + mcpFragment
                 }
                 // [T-memory-toggle-gates-injection-and-tools-ios] Mirror
                 // the gate from the first injection site — fallback to a
                 // new provider must respect the per-session memoryEnabled
                 // toggle the same way the initial system prompt did.
-                if memoryEnabled {
-                    if let memoryFragment = Self.loadGlobalMemoryFragment() {
-                        userSystemPrompt += "\n\n" + memoryFragment
-                    }
-                    if let dailyFragment = Self.loadRecentDailyMemoryFragment() {
-                        userSystemPrompt += "\n\n" + dailyFragment
+                // [WP-4] Per-Bot memory: the Bot's own memory dir replaces
+                // the global one, except for Private Bots which never read
+                // GLOBAL.md.
+                if effectiveMemoryEnabled {
+                    if let bot = activeBotProfile {
+                        if let memoryFragment = Self.loadBotMemoryFragment(botId: bot.id, isPrivate: bot.isPrivate) {
+                            userSystemPrompt += "\n\n" + memoryFragment
+                        }
+                        if let dailyFragment = Self.loadRecentDailyMemoryFragment(botId: bot.id) {
+                            userSystemPrompt += "\n\n" + dailyFragment
+                        }
+                    } else {
+                        if let memoryFragment = Self.loadGlobalMemoryFragment() {
+                            userSystemPrompt += "\n\n" + memoryFragment
+                        }
+                        if let dailyFragment = Self.loadRecentDailyMemoryFragment() {
+                            userSystemPrompt += "\n\n" + dailyFragment
+                        }
                     }
                 }
                 userSystemPrompt += memoryStatusFragment

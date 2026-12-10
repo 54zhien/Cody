@@ -198,7 +198,7 @@ check("no fallback setBinding ignores pendingModelSwitch (unguarded: \(unguarded
 print("\n▶️  C. source: fallback prompt rebuild keys skills/MCP like setup does (helper → parent session)")
 if let apply = body(of: "func applyFallbackSwitch()", in: vm).map(code) {
     check("setup keys skills on helperConfig?.parentSessionId ?? sessionId",
-          vm.contains("if let sid = helperConfig?.parentSessionId ?? sessionId,\n           let skillFragment = SkillStore.shared.skillPromptFragment(for: sid)"))
+          vm.contains("if let sid = helperConfig?.parentSessionId ?? sessionId,\n           let skillFragment = SkillStore.shared.skillPromptFragment(for: sid, allowedSkillIds: allowedSkills)"))
     check("applyFallbackSwitch uses the same key for skills/MCP",
           apply.contains("helperConfig?.parentSessionId ?? sessionId"))
 } else { check("applyFallbackSwitch found", false) }

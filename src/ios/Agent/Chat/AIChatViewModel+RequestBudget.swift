@@ -530,9 +530,7 @@ extension AIChatViewModel {
         if let binding {
             let botRoot = BotDirectoryLayout.botRoot(for: binding.botId)
             if host == "workspace" || host == "memory" || host == "browser" {
-                if let found = PsycheURLScope.firstExisting(host: host,
-                                                            subPaths: subPaths,
-                                                            under: botRoot) {
+                if let found = PsycheURLScope.firstExisting(host: host, subPaths: subPaths, under: botRoot) {
                     return found
                 }
                 // A Private Bot has no path into the global memory tree.

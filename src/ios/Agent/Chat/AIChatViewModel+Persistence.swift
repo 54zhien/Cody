@@ -249,6 +249,12 @@ extension AIChatViewModel {
         // vm.memoryEnabled from the DB/global default, and which session.
         AppLogger(category: "MemDiag").info("[MemDiag] loadSession sid=\(sessionId.prefix(8)) → vm.memoryEnabled=\(self.memoryEnabled)")
 
+        // [WP-4] Bind the Bot BEFORE the empty-session early return below:
+        // a brand-new segment (Part 1, or a `/new-part` segment) has no
+        // messages yet, and still needs its persona, filesystem isolation and
+        // seeded model/thinking config ready before the user's first send.
+        await hydrateBotContext(for: sessionId)
+
         // Clear stale compact/pending state from previous lifecycle
         skipCompactCheck = false
         if isCompacting {
@@ -1264,6 +1270,73 @@ extension AIChatViewModel {
         NotificationCenter.default.post(name: .sessionDidCreate, object: session.id, userInfo: userInfo)
 
         return session.id
+    }
+
+    /// [WP-4] Bind this view model to the Bot that owns `sessionId`.
+    ///
+    /// Runs from `loadSession` before the empty-session early return, so a
+    /// fresh segment is fully configured before its first turn. Seeds only
+    /// values the user has not set explicitly: an existing SessionModelBinding
+    /// or SessionInferenceConfig always wins over the Bot's defaults.
+    func hydrateBotContext(for sessionId: String) async {
+        let session = await ChatStore.shared.getSession(sessionId)
+        guard let botId = session?.botId else {
+            // Legacy standalone session: clear any Bot state inherited from a
+            // previous load of this VM and restore the default filesystem
+            // routing. A helper (`helperConfig != nil`) shares its parent's fs
+            // session and must never unbind the parent's Bot here.
+            activeBotId = nil
+            activeBotProfile = nil
+            activeBotSegmentIndex = nil
+            if helperConfig == nil {
+                PsycheFsRouter.shared.registerBotBinding(sessionId: sessionId, botId: nil, isPrivate: false)
+            }
+            return
+        }
+
+        var bot = BotStore.shared.bot(id: botId)
+        if bot == nil {
+            bot = await ChatStore.shared.getBot(botId)
+        }
+        activeBotId = botId
+        activeBotProfile = bot
+        activeBotSegmentIndex = session?.effectiveSegmentIndex
+        guard let bot else { return }
+
+        PsycheFsRouter.shared.registerBotBinding(
+            sessionId: sessionId,
+            botId: bot.id,
+            isPrivate: bot.isPrivate
+        )
+        if !bot.toolPolicy.memoryEnabled {
+            memoryEnabled = false
+        }
+
+        let store = ProviderConfigStore.shared
+        // Explicit user/model binding wins; seed only when none exists.
+        if store.binding(for: sessionId) == nil {
+            if let groupId = bot.modelGroupId,
+               let group = store.group(for: groupId),
+               let entryId = ModelGroupRouter.resolve(group: group, sessionId: sessionId, store: store) {
+                store.setBinding(
+                    SessionModelBinding(
+                        sessionId: sessionId,
+                        primarySource: .group(groupId: groupId, resolvedEntryId: entryId)
+                    ),
+                    for: sessionId
+                )
+            } else if let modelId = bot.modelIdOverride, !modelId.isEmpty {
+                cachedSessionModelId = modelId
+            }
+        }
+        // Seed the Bot's thinking level only when this session has no explicit
+        // config yet. SessionInferenceConfig has no memberwise init, so build
+        // the default and set the level.
+        if store.inferenceConfig(for: sessionId) == nil, let level = bot.thinkingLevelOverride {
+            var config = SessionInferenceConfig()
+            config.thinkingLevel = level
+            store.setInferenceConfig(config, for: sessionId)
+        }
     }
 
     /// Ensure a SessionModelBinding exists for an already-persisted session

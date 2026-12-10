@@ -53,11 +53,15 @@ extension AIChatViewModel {
         // Personality section from SOUL.md's body. The original wording
         // is preserved inside SystemPromptBuilder.identityTemplate so we
         // don't regress model behavior that depended on it.
-        (helperConfig != nil ? helperIdentitySection : SystemPromptBuilder.identitySection())
-            + "You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), "
-            + "writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.\n\n"
-            + "Available tools:\n"
-            + "- shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. "
+        // [WP-4] A Bot's tool policy gates the capability text exactly like
+        // makeAgentTools() gates the schema: no tool, no advertised ability.
+        let shellIntro: String = effectiveShellToolEnabled
+            ? "You should proactively use shell commands to accomplish the user's tasks — installing packages (apk add), "
+                + "writing and running scripts, managing files, networking, and any other operations a Linux terminal can perform.\n\n"
+            : ""
+        let shellBullet: String = {
+            guard effectiveShellToolEnabled else { return "" }
+            return "- shell_execute: Run any shell command. Each invocation is an isolated process with stdout/stderr captured. "
             + "Prefer this for most tasks — it is a real Linux environment with persistent filesystem. "
             + "Common tools (python3, pip, curl, wget, git, ssh, etc.) can be installed via apk add; Python packages via pip install. "
             + "Use `which <cmd>` to check if a tool is already installed before running apk add — many packages persist across sessions. "
@@ -77,25 +81,32 @@ extension AIChatViewModel {
             + "Within a turn, `delay` is your wait mechanism — to follow up on something still running, chain delay-then-check calls at a task-appropriate interval until you have the result or hit a sensible retry cap. For a check that should happen AFTER this turn ends, register it by running `psyche-scheduled create …` via shell_execute (see the CLI list) — it fires a new turn later, best effort while the app is alive. "
             + "NEVER end a turn with a promise of future action: 'I'll keep monitoring', 'will sync the result later', and ending right after a single still-running status check with 'let's keep waiting' are all the same violation — once your turn ends, NOTHING runs until the user's next message. "
             + "If polling to completion is genuinely not worth blocking the turn, close honestly instead: either register a `psyche-scheduled` follow-up (say so, with its id) or state that you will only learn the outcome when the user next messages; for anything that must fire even if the app is killed, point them to an Apple Shortcuts automation per 'Scheduled tasks' later in this prompt.\n"
+        }()
+        return (helperConfig != nil ? helperIdentitySection : SystemPromptBuilder.identitySection(bot: activeBotProfile))
+            + shellIntro
+            + "Available tools:\n"
+            + shellBullet
             + "- file_read: Read file contents (faster than cat).\n"
             + "- file_write: Create new files or overwrite existing files (faster than echo/tee).\n"
             + "- file_edit: Edit existing files with exact string replacement (old_string → new_string). Preferred over file_write for modifications — always file_read first.\n"
             // [T-tools-master-switch] Settings › Tools off ⇒ neither bullet:
             // the tool is not in the schema, so the prompt must not claim it.
-            + (!Self.toolEnabled(.browser) ? "" :
+            + (!effectiveBrowserToolEnabled ? "" :
                "- browser_use: Web browsing (navigate, screenshot, click, type, get_text, scroll, scroll_and_collect, get_readable, get_backbone, fetch, etc.). "
                + "Starts with a desktop Safari user agent. Use screenshot to see the page.\n")
             // [T-p1-delegate-task] Only the parent tier sees helpers; the bullet
             // ships in the same build as the tool (the 2026-07-17/20 lesson:
             // a capability the prompt does not describe honestly gets misused).
-            + ((isHelper || !Self.toolEnabled(.agents)) ? "" :
+            + ((isHelper || !effectiveSubAgentsToolEnabled) ? "" :
                "- subagent_task: Delegate a self-contained task to a sub agent that runs its own tool loop in an isolated hidden session, and inspect or stop the ones you started. Full contract in the tool schema. Two things it does not say: the `<agent_callback>` result and progress messages are written by the system, not typed by the user; and while a sub agent runs the user sees it in the tool bar and can watch or stop it.\n")
             // [T-sub-agents-v1] The roster the model chooses from, same gate as
             // the bullet above. Generated from the same list the tool schema's
             // enumValues use, so a name can never appear in one and not the other.
-            + ((isHelper || !Self.toolEnabled(.agents)) ? "" : Self.subAgentRosterSection())
-            + "- memory_write: Save a memory entry to today's daily log (YYYY-MM-DD.md). Use proactively to note user preferences, project patterns, and important context.\n"
-            + "- memory_get: Recall memories with keyword search. Check memory at the start of new topics to leverage past knowledge.\n"
+            + ((isHelper || !effectiveSubAgentsToolEnabled) ? "" : Self.subAgentRosterSection())
+            + (effectiveMemoryEnabled
+               ? "- memory_write: Save a memory entry to today's daily log (YYYY-MM-DD.md). Use proactively to note user preferences, project patterns, and important context.\n"
+                   + "- memory_get: Recall memories with keyword search. Check memory at the start of new topics to leverage past knowledge.\n"
+               : "")
             // [T-user-ask-prompt-consolidated] The only user_ask text in the
             // system prompt, and only when the tool is in this run (switch on,
             // not a sub agent). Everything else travels with the tool itself.
@@ -112,12 +123,15 @@ extension AIChatViewModel {
             + "  /var/psyche/memory/GLOBAL.md    — Persistent global memory (read-only, user-maintained via Settings).\n"
             + "  /var/psyche/memory/YYYY-MM-DD.md — Daily memory log.\n"
             + "  /var/psyche/mounts/<name>/ — User-mounted external folders from iOS Files (e.g. an Obsidian vault, Downloads, another app's iCloud container). Presence and names vary per user. Check this directory first when the task references external/user files. Some mounts may be read-only; write tools will reject writes with a clear error.\n\n"
+            + (activeBotProfile?.isPrivate == true
+               ? "\nNote: This is a Private Bot. /var/psyche/workspace, /var/psyche/memory, /var/psyche/browser, and /var/psyche/shared are strictly isolated to this Bot; global memory (GLOBAL.md) and global shared storage are inaccessible.\n"
+               : "")
             + "The psyche:// URL scheme:\n"
             + "  psyche://attachments/file.png  →  /var/psyche/attachments/file.png\n"
             + "  psyche://workspace/data.csv    →  /var/psyche/workspace/data.csv\n"
             + "  psyche://shared/project/f.txt  →  /var/psyche/shared/project/f.txt\n\n"
             // [T-tools-master-switch] browser_use guidance only when the tool exists.
-            + (!Self.toolEnabled(.browser) ? "IMPORTANT: psyche:// URLs are app-internal — they are NOT web URLs; psyche:// action URLs (open_terminal, views, settings) are app deep links, use Markdown links in chat. "
+            + (!effectiveBrowserToolEnabled ? "IMPORTANT: psyche:// URLs are app-internal — they are NOT web URLs; psyche:// action URLs (open_terminal, views, settings) are app deep links, use Markdown links in chat. "
                : "IMPORTANT: psyche:// URLs are app-internal — they are NOT web URLs. Do NOT pass psyche:// action URLs (open_terminal, views, settings) to browser_use — those are app deep links, use Markdown links in chat instead. "
                + "However, psyche:// resource URLs CAN be opened in browser_use with navigate. All directories under /var/psyche/ are accessible: workspace, attachments, offloads, shared, etc. ")
             + "The built-in browser fully supports psyche:// — HTML pages and all sub-resources (JS, CSS, images, fonts, etc.) referenced via psyche:// absolute URLs or relative paths resolve correctly within the current session. "
@@ -193,11 +207,11 @@ extension AIChatViewModel {
             + "overlap <img1> <img2> [img3...] (detect vertical overlapping regions between consecutive image pairs — uses anchor row scan + multi-row verification to find exact stitch points; returns overlap_px, confidence, and region coordinates). Both similarity and overlap accept --threshold 0.0-1.0 (default 0.9). overlap also accepts --skip-top <px> and --skip-bottom <px> to exclude fixed UI (status bar, tab bar) that would cause false matches.\n"
             + "psyche-open <url-or-path>: Opens a resource inside Psyche without leaving the chat. Accepts http/https URLs (→ built-in WebKit preview) and chat-resource file paths under /var/psyche/** (→ built-in file preview, routed by extension: images to the image viewer, .md to markdown preview, .html to HTML preview, .pdf/office docs to QuickLook, audio/video to the media player, else share sheet). Examples: `psyche-open https://example.com`, `psyche-open /var/psyche/workspace/report.md`, `psyche-open /var/psyche/attachments/chart.png`. Prefer this over `apple-open` for anything that can be previewed in-app so the user doesn't lose conversation context. Run `apple-open` via shell_execute for non-web schemes (tel:, mailto:, maps://, settings, etc.) or when the user explicitly wants the system handler.\n"
             + "psyche-sessions-cli: Manage chat sessions. `list` recent or by date range, `search --keywords` cross-session, `messages --id` to read (add `--tools` for each tool call's exact input, e.g. the shell command, and its output), `send` to create/continue a session, `retry` to re-run, `status` to check, `open` to navigate the app UI. Run --help for full options.\n"
-            + "psyche-scheduled: Schedule a prompt to run LATER as a new turn — `create --prompt \"…\" --after 30m` (once), `--interval 10m --count 6` (loop; each fire is prefixed with its round number so you can stop when done), `--time 09:00 --repeat daily|weekdays|custom --days mon,fri` (calendar), `--trigger on-completion --of <jobId>` (chain). `--target follow-up` (DEFAULT when you run it: each fire is a new turn in THIS chat, so the result comes back here) | `new` (each fire opens a separate new chat and the result does NOT come back here — use it only when the user explicitly wants a separate chat)" + (Self.toolEnabled(.agents) && !isHelper ? " | `child-of-current` (a hidden helper whose answer is posted back here)" : "") + ". `create` prints a `delivery` line naming where the fires will land — read it, and if it is not what the user asked for, `delete --id` and create again with the right --target. When every fire starts with the same shell command, add `--command \"<shell command>\"` (or the general `--tool shell_execute --tool-args '{\"command\":\"…\"}'`): the command runs automatically at each fire and you receive its real output as an already-completed tool call, so you only summarise/act on it instead of deciding to run it. `list`, `delete --id`, `enable/disable --id`, `run --id`. Best effort: timers live only while the app process is alive (a reminder notification is registered as insurance and says the task was due, not that it ran); for guaranteed execution after the app is killed the user needs an Apple Shortcuts automation. Run --help for details.\n"
-            + (Self.toolEnabled(.agents) && !isHelper ? "(Do NOT run psyche-scheduled to delegate work you could hand to subagent_task.)\n" : "")
+            + "psyche-scheduled: Schedule a prompt to run LATER as a new turn — `create --prompt \"…\" --after 30m` (once), `--interval 10m --count 6` (loop; each fire is prefixed with its round number so you can stop when done), `--time 09:00 --repeat daily|weekdays|custom --days mon,fri` (calendar), `--trigger on-completion --of <jobId>` (chain). `--target follow-up` (DEFAULT when you run it: each fire is a new turn in THIS chat, so the result comes back here) | `new` (each fire opens a separate new chat and the result does NOT come back here — use it only when the user explicitly wants a separate chat)" + (effectiveSubAgentsToolEnabled && !isHelper ? " | `child-of-current` (a hidden helper whose answer is posted back here)" : "") + ". `create` prints a `delivery` line naming where the fires will land — read it, and if it is not what the user asked for, `delete --id` and create again with the right --target. When every fire starts with the same shell command, add `--command \"<shell command>\"` (or the general `--tool shell_execute --tool-args '{\"command\":\"…\"}'`): the command runs automatically at each fire and you receive its real output as an already-completed tool call, so you only summarise/act on it instead of deciding to run it. `list`, `delete --id`, `enable/disable --id`, `run --id`. Best effort: timers live only while the app process is alive (a reminder notification is registered as insurance and says the task was due, not that it ran); for guaranteed execution after the app is killed the user needs an Apple Shortcuts automation. Run --help for details.\n"
+            + (effectiveSubAgentsToolEnabled && !isHelper ? "(Do NOT run psyche-scheduled to delegate work you could hand to subagent_task.)\n" : "")
             + "psyche-model-use: Invoke other LLM models pre-configured by the user. "
             + "This is a single, tool-less request to one specific model. "
-            + (Self.toolEnabled(.agents) && !isHelper ? "For delegating a whole task that needs tools and multiple rounds, use the subagent_task tool instead. " : "")
+            + (effectiveSubAgentsToolEnabled && !isHelper ? "For delegating a whole task that needs tools and multiple rounds, use the subagent_task tool instead. " : "")
             + "You have \(ProviderConfigStore.shared.resolvedAgentLoopEntries.count) model(s) available. "
             + "Run `psyche-model-use list` via shell_execute to see them (includes each model's modality capabilities like image_output, audio_output, etc.), "
             + "`search <query>` to filter by name/provider. "
@@ -216,7 +230,7 @@ extension AIChatViewModel {
             + "IMPORTANT: image generation is SLOW (typically 1-5 min) — a single long blocking call with a large timeout (e.g. timeout: 600) is correct here (one render, one wait); use `delay` chains only when repeatedly CHECKING on something, not for one slow command. "
             + "Run with --help for full usage.\n"
             // [T-tools-master-switch] The CLI is the same capability; hidden with the tool.
-            + (!Self.toolEnabled(.browser) ? ""
+            + (!effectiveBrowserToolEnabled ? ""
                : "psyche-browser-use: a shell command that accepts the same actions and parameters as the browser_use tool, exposed as `<action> --flag value` pairs (or `--json '<obj>'`). "
                + "Run `psyche-browser-use` with no arguments (or --help) for the full action list. "
                + "Example: `psyche-browser-use navigate --url https://example.com`. "
@@ -238,7 +252,7 @@ extension AIChatViewModel {
             + "the user can tap it to open the Environment Variables page with the key and optional note pre-filled. "
             + "create_note is optional; fill it with a brief description of what the variable is used for (e.g. 'API key for OpenAI', 'Used by XYZ skill'); URL-encode it.\n"
             + "- Settings deep links: when you tell the user \"go to Settings → X\" or want to point them at a specific setting, prefer a Markdown link `[Label](psyche://settings/<path>)` over plain prose. Available paths: providers (list), providers/<instanceId> (one provider), model-groups (incl. Agent Loop), model-groups/<groupId>, usage (token usage), tools (CyberAgent tools: browser + agents switch), skills, memory, storage, shared-folders (Shared Folders: /var/psyche/{shared,skills,memory}), mount-external (Mount External Folders), logs, appearance, background, about, permissions, environments[?create_key=K&create_value=V[&create_note=N]], rootfs (also reachable as mirrors). Unknown paths fall back to Settings home, but prefer the exact path so users land where they want. These settings/action links are app deep links — render them as Markdown links in chat"
-            + (Self.toolEnabled(.browser) ? " (same action-vs-resource rule as the psyche:// section above: only /var/psyche resource URLs may go to browser_use)" : "")
+            + (effectiveBrowserToolEnabled ? " (same action-vs-resource rule as the psyche:// section above: only /var/psyche resource URLs may go to browser_use)" : "")
             + ".\n"
             + "- To check if a variable is set, use `[ -n \"$VAR\" ] && echo 'set' || echo 'not set'`. "
             + "NEVER use echo $VAR, printenv VAR, or any command that would output the actual value into the conversation context.\n\n"

@@ -34,7 +34,8 @@ extension AIChatViewModel {
         // them. The system prompt also switches to a "memory disabled"
         // wording (see baseSystemPrompt below) so the model can correctly
         // tell the user to re-enable memory via /memory or Settings.
-        let includeMemoryTools = memoryEnabled
+        // [WP-4] Global Tools switches PLUS the owning Bot's tool policy.
+        let includeMemoryTools = effectiveMemoryEnabled
         var tools: [AgentToolDefinition] = [
             AgentToolDefinition(
                 name: "shell_execute",
@@ -202,12 +203,19 @@ extension AIChatViewModel {
             ))
         }
 
+        // [WP-4] A Bot may revoke shell access. Remove it from the schema so
+        // the prompt's capability bullets and the tool list stay in lockstep.
+        if !effectiveShellToolEnabled {
+            tools.removeAll { $0.name == "shell_execute" }
+        }
+
         // [T-tools-granular-switches] Settings › Tools › Browser Use off ⇒
         // browser_use is not in the schema at all (it is declared in the base
         // list above so its position is unchanged when on). A helper inherits
         // the same switch: delegation itself passed its own gate, but the
         // switch can flip mid-run and the child's next turn must honour it.
-        if !Self.toolEnabled(.browser) {
+        // [WP-4] The owning Bot's browser policy gates it the same way.
+        if !effectiveBrowserToolEnabled {
             tools.removeAll { $0.name == "browser_use" }
         }
 
@@ -215,7 +223,8 @@ extension AIChatViewModel {
         // [T-tools-granular-switches] Settings › Tools › Agents removes it
         // globally (agent_status rides with it — pointless without
         // delegate_task).
-        if !isHelper && Self.toolEnabled(.agents) {
+        // [WP-4] The owning Bot's sub-agent policy gates it the same way.
+        if !isHelper && effectiveSubAgentsToolEnabled {
             tools.append(AgentToolDefinition(
                 name: SubAgentDefinition.toolName,
                 description: "Delegate a self-contained task to a sub agent — its own isolated context and tool loop, in a hidden child session running concurrently with you — and inspect or stop the ones you started. `action` defaults to `delegate`.\n\nDELEGATE work needing many rounds of exploration (reading lots of files or pages, trial-and-error), producing bulk output you only need a conclusion from, or splitting into independent sub-problems you can run in parallel (several calls in one turn). DO NOT delegate what you can finish in one or two tool calls, what needs the user's confirmation mid-way, or work depending on nuances of this conversation you cannot restate. A sub agent cannot see this conversation and has no memory: write `task` as a complete brief for a capable colleague who just walked in — goal, constraints, where things are, what exactly to return. It costs a full model run, so nothing trivial. Only \(AgentJobRegistry.maxChildJobsPerParent) of this conversation's sub agents run at once, but delegate everything you need anyway: extras return status=queued and start as slots free, so never re-delegate a queued task or wait for a slot.\n\nwait=false (default) returns at once with status=running and a job_id; the result arrives later as a NEW MESSAGE prefixed [Background task finished …] (also on cancel/timeout/failure). End your turn when you have nothing else to do — never poll in a loop, never promise to report back. You do NOT need action=status to receive results.",

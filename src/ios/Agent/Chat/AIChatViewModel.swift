@@ -335,6 +335,9 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// being switched away from. The notification was already being posted by
     /// `SessionModelPicker`; until this, nothing listened to it.
     private var modelBindingChangeObserver: Any?
+    /// [WP-4] Observes `.botsDidChange` so a live Bot profile edit refreshes
+    /// `activeBotProfile` and re-registers the session's filesystem binding.
+    private var botsChangeObserver: Any?
     /// [T-ios-switch-model-next-request] Set when the user picks a different
     /// model while a HEALTHY turn is in flight. The running agent loop checks
     /// it at the top of each iteration — i.e. before its next LLM request —
@@ -467,6 +470,26 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
                   notifSid == sid else { return }
             Task { @MainActor in
                 self.cancelWorkBoundToPreviousModel(reason: "user switched model")
+            }
+        }
+
+        // [WP-4] A Bot profile edited anywhere (sidebar, Settings, sync) must
+        // reach the open session: refresh the live snapshot and re-register the
+        // filesystem binding so a new isPrivate flag takes effect immediately.
+        botsChangeObserver = NotificationCenter.default.addObserver(
+            forName: .botsDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor in
+                guard let botId = self.activeBotId else { return }
+                self.activeBotProfile = BotStore.shared.bot(id: botId)
+                if let sid = self.fsSessionId, let bot = self.activeBotProfile {
+                    PsycheFsRouter.shared.registerBotBinding(
+                        sessionId: sid,
+                        botId: bot.id,
+                        isPrivate: bot.isPrivate
+                    )
+                }
             }
         }
 
@@ -687,6 +710,9 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
             NotificationCenter.default.removeObserver(observer)
         }
         if let observer = modelBindingChangeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = botsChangeObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }
@@ -1895,7 +1921,32 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// Used to replace the token on selection. -1 when inactive.
     var mentionAnchor: Int = -1
 
+    // MARK: - Bot Binding (WP-4)
 
+    /// Non-nil when this session belongs to a first-class Bot.
+    @Published var activeBotId: String? = nil
+    /// Live snapshot of the owning Bot profile, kept current via `.botsDidChange`.
+    @Published var activeBotProfile: BotProfile? = nil
+    /// 1-based continuous segment index for the owning Bot (Part 1, Part 2, …).
+    @Published var activeBotSegmentIndex: Int? = nil
+    /// Fires when `/new-part` creates the Bot's next segment so the host view can navigate to it.
+    let botSegmentSwitchedSignal = PassthroughSubject<ChatSession, Never>()
+
+    /// Effective tool gates: the global Tools switches AND the owning Bot's
+    /// policy, read by the system prompt, tool schema and prompt fragments so
+    /// all three always agree. A legacy session (no Bot) keeps global behaviour.
+    var effectiveShellToolEnabled: Bool {
+        activeBotProfile?.toolPolicy.shellEnabled ?? true
+    }
+    var effectiveBrowserToolEnabled: Bool {
+        Self.toolEnabled(.browser) && (activeBotProfile?.toolPolicy.browserEnabled ?? true)
+    }
+    var effectiveSubAgentsToolEnabled: Bool {
+        Self.toolEnabled(.agents) && (activeBotProfile?.toolPolicy.subAgentsEnabled ?? true)
+    }
+    var effectiveMemoryEnabled: Bool {
+        memoryEnabled && (activeBotProfile?.toolPolicy.memoryEnabled ?? true)
+    }
 
     /// In-memory thinking level for sessions not yet persisted (no sessionId yet).
     /// nil = user hasn't explicitly set one; fall back to the default group's level.

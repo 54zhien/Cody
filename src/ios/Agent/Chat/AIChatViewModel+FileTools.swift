@@ -175,8 +175,7 @@ extension AIChatViewModel {
             // Pass this VM's fs session so a Bot-bound session resolves its
             // own workspace/memory/browser/private_shared instead of the
             // global mounts used by legacy sessions.
-            if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath,
-                                                                           sessionId: fsSessionId) {
+            if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath, sessionId: fsSessionId) {
                 let exists = FileManager.default.fileExists(atPath: resolved.path)
                 logger.notice("📂[RESOLVE] \(linuxPath) → \(resolved.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
                 if exists { return resolved }

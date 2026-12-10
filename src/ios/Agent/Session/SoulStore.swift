@@ -1004,9 +1004,7 @@ enum SoulStore {
         try text.data(using: .utf8)?.write(to: url, options: .atomic)
 
         if let botId {
-            NotificationCenter.default.post(name: .soulMdChanged,
-                                            object: nil,
-                                            userInfo: ["botId": botId])
+            NotificationCenter.default.post(name: .soulMdChanged, object: nil, userInfo: ["botId": botId])
             return
         }
 

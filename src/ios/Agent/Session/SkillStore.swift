@@ -1311,9 +1311,14 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
     /// 1. Bundled skills (always included)
     /// 2. Recently modified/created skills within last 7 days (up to 10)
     /// 3. Frequently used skills by normalized use count (fill remaining slots)
-    func skillPromptFragment(for sessionId: String) -> String? {
+    func skillPromptFragment(for sessionId: String, allowedSkillIds: Set<String>? = nil) -> String? {
         let logger = AppLogger(category: "SkillDisclosure")
-        let enabled = skills.filter { isEnabledForSession($0.id, sessionId: sessionId) }
+        let enabled = skills.filter { skill in
+            guard isEnabledForSession(skill.id, sessionId: sessionId) else { return false }
+            // [WP-4] A Bot with an allowlist only ever sees the listed skills.
+            if let allowed = allowedSkillIds { return allowed.contains(skill.id) }
+            return true
+        }
         guard !enabled.isEmpty else { return nil }
 
         let totalCount = enabled.count

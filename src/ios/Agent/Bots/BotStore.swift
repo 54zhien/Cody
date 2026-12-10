@@ -40,7 +40,7 @@ final class BotStore: ObservableObject {
 
     /// True once the first list load (and possible default-Main creation) has
     /// completed. Callers use this to distinguish "no bots" from "not loaded".
-    @Published private(set) var hasBootstrapped = false
+    @Published private(set) var hasBootstrapped: Bool = false
 
     /// Re-entrancy guard: bootstrap awaits ChatStore, so a second caller can
     /// arrive while the first is suspended.
