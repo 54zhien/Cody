@@ -1,6 +1,6 @@
 //
 //  CollectionViewMessageListV3.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Entry point: the UIViewControllerRepresentable the chat screen embeds, plus
 //  the two Notification.Names the list listens for. Holds the SwiftUI-side
@@ -48,7 +48,7 @@
 //      of +<Concern>" seam of the file that uses them.
 //    - Members used across files are internal (no `private`); keep a helper
 //      `private` only if every caller is in its own file.
-//    - The folder is a synchronized group: new files here join the Cody target
+//    - The folder is a synchronized group: new files here join the Psyche target
 //      with no project.pbxproj edit. Swift file names must stay unique in the
 //      module, hence the MessageListV3 prefixes.
 //    - Tests read the whole folder (messageListV3Source() in each test).
@@ -82,7 +82,7 @@ extension Notification.Name {
     /// stale height for the rest of the turn — the bubble truncates to one
     /// line with the tile seemingly detached above it. The Coordinator's
     /// handler breaks the chain with a TARGETED invalidation of that one cell.
-    static let codyUserAttachmentsMounted = Notification.Name("codyUserAttachmentsMounted")
+    static let psycheUserAttachmentsMounted = Notification.Name("psycheUserAttachmentsMounted")
 }
 
 // MARK: - CollectionViewMessageListV3
@@ -161,7 +161,7 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
         coord.rebindViewModelIfNeeded(vm)
         vc.composerBlurHeight = composerBlurHeight
         coord.composerBlurHeightOffset = (composerBlurHeight ?? 0) > 0
-            ? floatingBarHeight - CodySpacing.sm : nil
+            ? floatingBarHeight - PsycheSpacing.sm : nil
         coord.onRetryMessage = onRetryMessage
         coord.onOpenSoulSettings = onOpenSoulSettings
         coord.onRetryLast = onRetryLast
@@ -269,7 +269,7 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
         // already position content), so this is a no-op there.
         let cvTop = vc.collectionView!
         coord.extraTopInset = extraTopInset
-        vc.topScrollEdgeExtensionHeight = max(CodyMetrics.Conversation.topFadeExtraHeight, extraTopInset)
+        vc.topScrollEdgeExtensionHeight = extraTopInset
         if abs(cvTop.contentInset.top - coord.baseContentInsetTop) > 0.5 {
             cvTop.contentInset.top = coord.baseContentInsetTop
         }

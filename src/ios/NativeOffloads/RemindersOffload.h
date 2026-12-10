@@ -1,6 +1,6 @@
 //
 //  RemindersOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-reminders` — EventKit reminders.
 //

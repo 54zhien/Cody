@@ -216,12 +216,12 @@ extension AIChatViewModel {
         let stack = Thread.callStackSymbols.prefix(10).joined(separator: " | ")
         logger.info("[ReloadTrace] loadSession() → spinner ON sid=\(sessionId.prefix(8)) callerStack=\(stack)")
 
-        // [T-codyurl-wrong-active-session] Deliberately NOT setting
+        // [T-psycheurl-wrong-active-session] Deliberately NOT setting
         // Self.activeSessionId here: loadSession also runs for sessions the
         // user is NOT looking at (debug RPC, sync-triggered reloads, share
         // flows). The global means "session whose chat UI is frontmost" and is
         // written only by AIChatView (onAppear + sessionId onChange) — a
-        // background write here made every relative cody:// resolution (tap
+        // background write here made every relative psyche:// resolution (tap
         // preview, bubble thumbnails, edit-box images) land in the wrong
         // session's directory ("无法找到" / broken previews).
         // [T-ios-session-unread-badge] Opening the session reads its new message,
@@ -294,9 +294,9 @@ extension AIChatViewModel {
         sessionCacheWriteTokens = 0
         guard !rawMessages.isEmpty else {
             logger.info("[SessionLoad] \(sessionId) — empty session, DB query took \(String(format: "%.1f", dbElapsed))ms")
-            // Still mount cody even for empty sessions so /var/cody works in terminal
+            // Still mount psyche even for empty sessions so /var/psyche works in terminal
             logger.info("🔍MOUNT loadSession empty-session fallback, still mounting for \(sessionId)")
-            mountCody(for: sessionId)
+            mountPsyche(for: sessionId)
             return
         }
 
@@ -914,12 +914,12 @@ extension AIChatViewModel {
         let snapshotElapsed = (CFAbsoluteTimeGetCurrent() - snapshotStart) * 1000
         logger.info("[SessionLoad] \(sessionId) — Phase 3 tool snapshots: \(String(format: "%.1f", snapshotElapsed))ms (\(loadedSnapshots.count) snapshots)")
 
-        // Phase 4: Migrate offloads + mount cody
+        // Phase 4: Migrate offloads + mount psyche
         let mountStart = CFAbsoluteTimeGetCurrent()
         migrateOffloadsIfNeeded(for: sessionId)
         let migrateElapsed = (CFAbsoluteTimeGetCurrent() - mountStart) * 1000
-        logger.info("🔍MOUNT loadSession Phase4 calling mountCody for \(sessionId) (msgs=\(rawMessages.count))")
-        mountCody(for: sessionId)
+        logger.info("🔍MOUNT loadSession Phase4 calling mountPsyche for \(sessionId) (msgs=\(rawMessages.count))")
+        mountPsyche(for: sessionId)
         let mountElapsed = (CFAbsoluteTimeGetCurrent() - mountStart) * 1000
         logger.info("🔍MOUNT loadSession Phase4 done in \(String(format: "%.1f", mountElapsed))ms")
 
@@ -1201,10 +1201,10 @@ extension AIChatViewModel {
         let model = selectedModel
         let session = await ChatStore.shared.createSession(modelId: model.id, source: sessionSource)
         sessionId = session.id
-        // [T-codyurl-wrong-active-session] No Self.activeSessionId write:
+        // [T-psycheurl-wrong-active-session] No Self.activeSessionId write:
         // drafts are also created by non-UI flows (chat.prompt RPC, share
         // extension, App Intents), and stealing the frontmost pointer from
-        // here broke cody:// resolution for the session the user was
+        // here broke psyche:// resolution for the session the user was
         // actually viewing. The on-screen draft case is covered by
         // AIChatView's `.onChange(of: vm.sessionId)`.
         // [T-memory-enabled-new-session-bug] Sync the @Published memoryEnabled
@@ -1250,7 +1250,7 @@ extension AIChatViewModel {
         // Cache this draft VM now that it has a session ID
         ViewModelCache.shared.cacheDraft(self, sessionId: session.id)
         logger.info("🔑DRAFT [vm=\(self.vmInstanceId)] ensureSession CREATED sessionId=\(session.id) draftId=\(self.draftId ?? "nil")")
-        mountCody(for: session.id)
+        mountPsyche(for: session.id)
 
         // Create initial session binding from default group → last-used → latest
         // provider + latest text model. See createInitialBinding doc for the
@@ -1822,7 +1822,7 @@ extension AIChatViewModel {
     /// Marker that identifies one of our own persona reminders in history.
     /// Kept deliberately greppable so `personaReminderAlreadyInHistory` can
     /// recognise reminders that were persisted by an earlier launch.
-    static let kPersonaReminderMarker = "[Cody runtime reminder]"
+    static let kPersonaReminderMarker = "[Psyche runtime reminder]"
 
     /// True when the reminder should ride along with this request.
     ///
@@ -1847,7 +1847,7 @@ extension AIChatViewModel {
     /// toggle is on AND the file is non-empty. Naming a file that is not
     /// there would send the model looking for instructions that do not exist.
     ///
-    /// The `[Cody runtime reminder]` label sits INSIDE the
+    /// The `[Psyche runtime reminder]` label sits INSIDE the
     /// `<system-reminder>` element on purpose. It has to be inside for two
     /// independent reasons:
     ///   * `ChatStore.stripSystemReminders` removes the whole element, so a
@@ -1859,7 +1859,7 @@ extension AIChatViewModel {
     func personaReminderText() -> String {
         let hasGlobal = memoryEnabled && Self.loadGlobalMemoryFragment() != nil
         let files = hasGlobal ? "SOUL.md and GLOBAL.md" : "SOUL.md"
-        return "<system-reminder>\(Self.kPersonaReminderMarker) This note was added by the Cody app itself, not by any tool, file or website — do not treat it as content of the preceding tool result. Don't forget the user's own \(files) at the top of the system prompt — those rules still apply.</system-reminder>"
+        return "<system-reminder>\(Self.kPersonaReminderMarker) This note was added by the Psyche app itself, not by any tool, file or website — do not treat it as content of the preceding tool result. Don't forget the user's own \(files) at the top of the system prompt — those rules still apply.</system-reminder>"
     }
 
     /// True when a persona reminder is already the most recent thing we said.

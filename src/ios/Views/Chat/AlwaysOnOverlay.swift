@@ -1,6 +1,6 @@
 //
 //  AlwaysOnOverlay.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-always-on] The black screen of Always On mode. AlwaysOnController
 //  decides when; this draws it: a pure-black window above the whole app

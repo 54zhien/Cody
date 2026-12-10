@@ -15,7 +15,7 @@ private let logger = AppLogger(category: "Rclone")
 ///
 /// [T-connect-and-save] Step 3 is SKIPPED when adding a server to restore
 /// FROM (`picksFolder == false`). There the stored path is only where browsing
-/// begins — the user then browses for the `.codybak` itself — so asking them
+/// begins — the user then browses for the `.psychebak` itself — so asking them
 /// to commit to a folder first answered a question that did not matter, inside
 /// a picker that looked like it was saving something. Connecting is the whole
 /// job, and the button says so.
@@ -197,7 +197,7 @@ struct RcloneAddServerView: View {
                         }
                         Spacer()
                         if backend?.type == b.type {
-                            CodyIconView(systemName: "checkmark").foregroundStyle(.blue)
+                            PsycheIconView(systemName: "checkmark").foregroundStyle(.blue)
                         }
                     }
                 }
@@ -360,9 +360,9 @@ struct RcloneAddServerView: View {
                         Task { await list(dir: e.path) }
                     } label: {
                         HStack {
-                            Label(e.name, image: "cody_nav_files")
+                            Label(e.name, image: "psyche_nav_files")
                             Spacer()
-                            CodyIconView(systemName: "chevron.right")
+                            PsycheIconView(systemName: "chevron.right")
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }
@@ -400,7 +400,7 @@ struct RcloneAddServerView: View {
                     newFolderName = ""
                     showNewFolder = true
                 } label: {
-                    Label("New Folder", image: "cody_folder_plus")
+                    Label("New Folder", image: "psyche_folder_plus")
                         .labelStyle(.iconOnly)
                         .font(.body)
                 }
@@ -534,7 +534,7 @@ struct RcloneAddServerView: View {
     /// Create a subdirectory in the folder currently being browsed.
     ///
     /// Exists because the destination often does not exist yet: a user
-    /// pointing at a NAS share usually wants "…/Cody Backups", and without
+    /// pointing at a NAS share usually wants "…/Psyche Backups", and without
     /// this the only way to get one was to leave the app, make the folder in
     /// another client, and come back.
     private func createFolder() async {

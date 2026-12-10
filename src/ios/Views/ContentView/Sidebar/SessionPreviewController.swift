@@ -1,6 +1,6 @@
 //
 //  SessionPreviewController.swift
-//  Cody
+//  Psyche
 //
 //  Presents the compact sidebar history menu at the pressed row.
 //
@@ -42,7 +42,7 @@ struct SessionPreviewOverlay: View {
         GeometryReader { geo in
             if let presentation = controller.presentation {
                 let metrics = Metrics(anchor: presentation.anchor, size: geo.size,
-                                      bottomInset: max(20, CodyDisplayGeometry.bottomSafeAreaInset))
+                                      bottomInset: max(20, PsycheDisplayGeometry.bottomSafeAreaInset))
 
                 ZStack(alignment: .topLeading) {
                     Color.black.opacity(0.06)
@@ -111,7 +111,7 @@ struct SessionPreviewOverlay: View {
         }
         .overlay {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
+                .strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: 1)
                 .allowsHitTesting(false)
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -137,12 +137,12 @@ struct SessionPreviewOverlay: View {
 private struct SessionPreviewMenuButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(CodyTypography.bodyMedium)
-            .foregroundStyle(CodyColors.textPrimary)
+            .font(PsycheTypography.bodyMedium)
+            .foregroundStyle(PsycheColors.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .background(configuration.isPressed ? CodyColors.bgSecondary : .clear)
+            .background(configuration.isPressed ? PsycheColors.bgSecondary : .clear)
             .contentShape(Rectangle())
     }
 }

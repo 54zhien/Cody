@@ -1,6 +1,6 @@
 //
 //  MarkdownUIKitHelpers.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Small extensions used across the module.
 //

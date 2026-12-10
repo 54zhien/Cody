@@ -1,6 +1,6 @@
 //
 //  ChatStore+Search.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, session search: searchSessions over titles and message text,
 //  and the hit-line / snippet helpers for search results.
@@ -22,7 +22,7 @@ private let logger = AppLogger(category: "ChatStore")
 // exactly as the whole-string search did before.
 // Pure (strings in, strings out) so the split, the escaping, the SQL and the
 // highlight ranges are tested without the store.
-// Kept byte-identical with CodyTests/Standalone/SearchHitLineTests.swift.
+// Kept byte-identical with PsycheTests/Standalone/SearchHitLineTests.swift.
 // BEGIN searchKeywords
 enum SearchKeywords {
     /// Keywords past this many are ignored: each one adds a LIKE per message.
@@ -182,7 +182,7 @@ extension ChatStore {
     // [T-search-multi-keyword] With several keywords the line is the one of
     // the first keyword (in the order typed) that occurs at all; the row then
     // highlights every keyword that falls inside the window.
-    // Kept byte-identical with CodyTests/Standalone/SearchHitLineTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/SearchHitLineTests.swift.
     // BEGIN searchHitLine
     static func searchHitLine(in text: String, terms: [String], maxLength: Int = 90, lead: Int = 18) -> String? {
         guard let found = SearchKeywords.firstHit(in: text, terms: terms) else { return nil }
@@ -256,7 +256,7 @@ extension ChatStore {
     /// [T-search-visible-only] The string values of a tool call's JSON input,
     /// depth-first, keys in sorted order for determinism. Empty when the
     /// input is not JSON.
-    // Kept byte-identical with CodyTests/Standalone/SearchHitLineTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/SearchHitLineTests.swift.
     // BEGIN toolInputStrings
     static func toolInputStrings(_ input: String) -> [String] {
         guard let data = input.data(using: .utf8),

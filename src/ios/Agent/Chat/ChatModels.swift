@@ -8,12 +8,12 @@ import UIKit
 /// Structured metadata for a user-attached file (image, document, etc.).
 struct AttachmentMeta: Identifiable, Equatable {
     let id = UUID()
-    /// Linux path, e.g. `/var/cody/attachments/uploads/photo.jpg`
+    /// Linux path, e.g. `/var/psyche/attachments/uploads/photo.jpg`
     let path: String
     let size: Int
     let modified: Date
     /// Card label override for files whose on-disk name is an opaque UUID
-    /// (pasted-text refs). `path` must keep the REAL name — the cody://
+    /// (pasted-text refs). `path` must keep the REAL name — the psyche://
     /// resolver looks files up by it — so the human-readable name travels
     /// separately. nil = show the path's last component as before.
     var displayName: String? = nil
@@ -25,11 +25,11 @@ struct AttachmentMeta: Identifiable, Equatable {
     var pastedId: Int? = nil
     var pastedCharCount: Int? = nil
 
-    /// Derive a `cody://` URL from the Linux path.
-    var codyURL: String {
-        guard path.hasPrefix("/var/cody/") else { return path }
-        let rel = String(path.dropFirst("/var/cody/".count))
-        return "cody://\(rel)"
+    /// Derive a `psyche://` URL from the Linux path.
+    var psycheURL: String {
+        guard path.hasPrefix("/var/psyche/") else { return path }
+        let rel = String(path.dropFirst("/var/psyche/".count))
+        return "psyche://\(rel)"
     }
 
     var fileName: String {
@@ -220,7 +220,7 @@ struct QueuedPrompt: Identifiable {
     /// exact ids, keeping the birth-time card paths valid.
     var pastePlan: [Int: String] = [:]
     /// [T-p2-gentle-job-injection] True for prompts injected by a background
-    /// job (helper completion, cody-scheduled fire). A user's own follow-up
+    /// job (helper completion, psyche-scheduled fire). A user's own follow-up
     /// interrupts the running plan at the next tool boundary; a job result is
     /// not urgent and must wait until the loop has fully converged.
     var deferUntilIdle: Bool = false

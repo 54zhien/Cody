@@ -153,7 +153,7 @@ final class DebugServer: @unchecked Sendable {
         func schemaJSON() -> String {
             let info = Bundle.main.infoDictionary ?? [:]
             return """
-            {"app":"CodyApp","version":"\(info["CFBundleShortVersionString"] as? String ?? "?")",\
+            {"app":"PsycheApp","version":"\(info["CFBundleShortVersionString"] as? String ?? "?")",\
             "rpc":"jsonrpc-2.0","auth":"\(auth.authRequired ? "v1" : "off")",\
             "pair_path":"/pair","rpc_path":"/rpc","skill_path":"/skill"}
             """
@@ -184,15 +184,15 @@ final class DebugServer: @unchecked Sendable {
                 }
                 close(fd)
                 return
-            case "/skill/examples/python", "/skill/examples/cody_rpc.py":
+            case "/skill/examples/python", "/skill/examples/psyche_rpc.py":
                 sendSkillClient(fd, base64: DebugSkillGenerated.clientPythonB64, contentType: "text/x-python; charset=utf-8")
                 close(fd)
                 return
-            case "/skill/examples/node", "/skill/examples/cody_rpc.mjs":
+            case "/skill/examples/node", "/skill/examples/psyche_rpc.mjs":
                 sendSkillClient(fd, base64: DebugSkillGenerated.clientNodeB64, contentType: "text/javascript; charset=utf-8")
                 close(fd)
                 return
-            case "/skill/examples/bash", "/skill/examples/cody_rpc.sh":
+            case "/skill/examples/bash", "/skill/examples/psyche_rpc.sh":
                 sendSkillClient(fd, base64: DebugSkillGenerated.clientBashB64, contentType: "text/x-shellscript; charset=utf-8")
                 close(fd)
                 return

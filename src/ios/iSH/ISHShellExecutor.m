@@ -1,6 +1,6 @@
 //
 //  ISHShellExecutor.m
-//  CodyApp
+//  PsycheApp
 //
 //  Shell execution implementation with line-by-line output and process completion
 //
@@ -529,8 +529,8 @@ static int32_t _sweptContexts = 0;
     // Python's stdlib `webbrowser` module honours $BROWSER before probing
     // $DISPLAY, so setting it here lets `python -c "import webbrowser;
     // webbrowser.open(...)"` and similar non-login shell invocations reach
-    // /usr/local/bin/cody-open which emits an OSC marker parsed by the host.
-    ENVP_APPEND("BROWSER=/usr/local/bin/cody-open");
+    // /usr/local/bin/psyche-open which emits an OSC marker parsed by the host.
+    ENVP_APPEND("BROWSER=/usr/local/bin/psyche-open");
 
     // Inject device timezone so iSH userspace sees local time.
     // Use POSIX TZ format with a fixed name to avoid abbreviations like "GMT+8"
@@ -794,7 +794,16 @@ static BOOL ISHTaskIsDescendantOf(struct task *t, pid_t_ rootPid) {
     struct task *rootTask = pid_get_task((dword_t)pid);
     pid_t_ pgid = 0;
     if (rootTask) {
-        pgid = rootTask->group->pgid;
+        // [T-ish-killpg-null-group] `task_destroy` zeroes the task struct and
+        // defers its free, but the pid table can still return that task during
+        // the window. Reading `rootTask->group->pgid` here dereferenced a NULL
+        // group (crash-...: killProcessGroup from Stop / the timeout work item
+        // / stopAllNonisolated racing the exit hook). A task that is already on
+        // its way out has no group left to match, so keep pgid at 0 and let the
+        // ancestry sweep below do the rest.
+        if (rootTask->group != NULL) {
+            pgid = rootTask->group->pgid;
+        }
         for (int i = 2; i < MAX_PID; i++) {
             struct task *t = pid_get_task(i);
             if (!t) continue;

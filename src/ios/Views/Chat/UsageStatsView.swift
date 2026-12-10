@@ -217,12 +217,12 @@ struct UsageStatsView: View {
         List {
             if vm.isLoaded && vm.providers.isEmpty {
                 Section {
-                    CodyEmptyStateCard(
+                    PsycheEmptyStateCard(
                         systemImage: "chart.bar",
                         title: "Usage",
                         subtitle: "No usage data yet. Start a conversation to see token statistics here."
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } else if vm.isLoaded {
                 // Grand totals
@@ -238,21 +238,21 @@ struct UsageStatsView: View {
                     }
                     if grandTotalAllInput > 0 && vm.grandTotalCacheRead > 0 {
                         let grandHitRate = Double(vm.grandTotalCacheRead) / Double(grandTotalAllInput)
-                        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                             HStack {
                                 Text("Cache Hit Rate")
-                                    .font(CodyTypography.bodyLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Spacer()
                                 Text(String(format: "%.1f%%", grandHitRate * 100))
-                                    .font(CodyTypography.bodyMedium)
+                                    .font(PsycheTypography.bodyMedium)
                                     .monospacedDigit()
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
-                            CodyProgressBar(progress: grandHitRate)
+                            PsycheProgressBar(progress: grandHitRate)
                         }
-                        .padding(.vertical, CodySpacing.xxs)
-                        .codyGroupedRow()
+                        .padding(.vertical, PsycheSpacing.xxs)
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Total Usage")
@@ -271,33 +271,33 @@ struct UsageStatsView: View {
                             DisclosureGroup {
                                 modelDetailRows(model)
                             } label: {
-                                VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
                                     HStack {
-                                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                             Text(model.displayName)
-                                                .font(CodyTypography.bodyLarge)
-                                                .foregroundStyle(CodyColors.textPrimary)
+                                                .font(PsycheTypography.bodyLarge)
+                                                .foregroundStyle(PsycheColors.textPrimary)
                                             // Say why whenever the number is not a
                                             // straight measurement. Silence is what
                                             // let re-attributed totals pass as fact.
                                             if let caveat = model.attributionCaveat {
                                                 Text(caveat)
-                                                    .font(CodyTypography.labelSmall)
-                                                    .foregroundStyle(CodyColors.textTertiary)
+                                                    .font(PsycheTypography.labelSmall)
+                                                    .foregroundStyle(PsycheColors.textTertiary)
                                             }
                                         }
                                         Spacer()
                                         let totalInputLabel = model.inputTokens + model.cacheReadTokens + model.cacheCreationTokens
                                         Text("\(formatCount(totalInputLabel)) / \(formatCount(model.outputTokens))")
-                                            .font(CodyTypography.bodyMedium)
+                                            .font(PsycheTypography.bodyMedium)
                                             .monospacedDigit()
-                                            .foregroundStyle(CodyColors.textSecondary)
+                                            .foregroundStyle(PsycheColors.textSecondary)
                                     }
-                                    CodyProgressBar(progress: Double(model.totalTokens) / Double(maxModelTokens))
+                                    PsycheProgressBar(progress: Double(model.totalTokens) / Double(maxModelTokens))
                                 }
-                                .padding(.vertical, CodySpacing.xxs)
+                                .padding(.vertical, PsycheSpacing.xxs)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     } header: {
                         HStack {
@@ -305,15 +305,15 @@ struct UsageStatsView: View {
                                 .settingsSectionHeading()
                             Spacer()
                             Text(formatCount(provider.totalTokens))
-                                .font(CodyTypography.labelMedium)
+                                .font(PsycheTypography.labelMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textTertiary)
+                                .foregroundStyle(PsycheColors.textTertiary)
                         }
                     }
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Usage")
         .task {
             await vm.load()
@@ -323,15 +323,15 @@ struct UsageStatsView: View {
     private func statRow(_ label: LocalizedStringKey, value: String) -> some View {
         LabeledContent {
             Text(value)
-                .font(CodyTypography.bodyMedium)
+                .font(PsycheTypography.bodyMedium)
                 .monospacedDigit()
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
         } label: {
             Text(label)
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
         }
-        .codyGroupedRow()
+        .psycheGroupedRow()
     }
 
     @ViewBuilder
@@ -360,13 +360,13 @@ struct UsageStatsView: View {
     private func detailStatRow(_ label: LocalizedStringKey, value: String) -> some View {
         LabeledContent {
             Text(value)
-                .font(CodyTypography.bodyMedium)
+                .font(PsycheTypography.bodyMedium)
                 .monospacedDigit()
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
         } label: {
             Text(label)
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
         }
     }
 

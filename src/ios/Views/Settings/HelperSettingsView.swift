@@ -27,25 +27,25 @@ struct HelperSettingsView: View {
     private var roster: [SubAgentDefinition] { store.subAgents }
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             if showsRunActivity { SubAgentRunActivitySection() }
-            CodySettingsNovaSection(
+            PsycheSettingsNovaSection(
                 footer: "Delegate self-contained sub-tasks to a sub agent that works in its own hidden session and reports back. The same tool also lets the assistant check on or stop what it started. Several agents can run at once, so a large fan-out uses correspondingly more of your quota. On by default; when off, it is not offered to the model at all."
             ) {
                 Toggle(isOn: $agentsEnabled) {
-                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                         Text(AppLocalized("Sub Agents"))
-                            .font(CodyTypography.bodyLarge)
+                            .font(PsycheTypography.bodyLarge)
                         Text(SubAgentDefinition.toolName)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
                 .tint(.green)
-                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
             }
 
-            VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                 rosterSection
                 if !store.canAddSubAgent {
                     Text(String(format: AppLocalized("You can define up to %d sub agents."), SubAgentLimits.maxCount))
@@ -62,22 +62,22 @@ struct HelperSettingsView: View {
     }
 
     private var rosterSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Sub Agents",
             footer: "The assistant picks a sub agent by its description, so write the description as “when to use this”. Order is the order it sees them in."
         ) {
             ForEach(roster) { definition in
                 if definition.id != roster.first?.id {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                 }
                 HStack(spacing: 0) {
                     Button {
                         editorTarget = SubAgentEditorTarget(definition: definition)
                     } label: {
                         row(definition)
-                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                            .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
 
                     if !definition.isBuiltIn {
                         SettingsNovaRowMenu(title: "Actions for \(definition.displayName)") {
@@ -86,12 +86,12 @@ struct HelperSettingsView: View {
                                 store.removeSubAgent(id: definition.id)
                             }
                         }
-                        .padding(.trailing, CodySpacing.sm)
+                        .padding(.trailing, PsycheSpacing.sm)
                     }
                 }
             }
-            if !roster.isEmpty { CodySettingsNovaDivider(leadingInset: 18) }
-            CodySettingsNovaActionRow("Add Sub Agent", systemImage: nil) {
+            if !roster.isEmpty { PsycheSettingsNovaDivider(leadingInset: 18) }
+            PsycheSettingsNovaActionRow("Add Sub Agent", systemImage: nil) {
                 editorTarget = SubAgentEditorTarget(definition: nil)
             }
             .disabled(!store.canAddSubAgent)
@@ -105,30 +105,30 @@ struct HelperSettingsView: View {
                 Button {
                     move(definition, by: -1)
                 } label: {
-                    Label("Move Up", image: "cody_arrow_up")
+                    Label("Move Up", image: "psyche_arrow_up")
                 }
             }
             if index + 1 < roster.endIndex {
                 Button {
                     move(definition, by: 1)
                 } label: {
-                    Label("Move Down", image: CodyIcon.arrowDown.rawValue)
+                    Label("Move Down", image: PsycheIcon.arrowDown.rawValue)
                 }
             }
         }
     }
 
     private func row(_ def: SubAgentDefinition) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(def.displayName)
-                        .font(CodyTypography.titleMedium)
+                        .font(PsycheTypography.titleMedium)
                     if def.isBuiltIn {
                         Text(AppLocalized("Built-in"))
                             .font(.caption2)
                             .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(CodyColors.interactiveSecondaryBg, in: Capsule())
+                            .background(PsycheColors.interactiveSecondaryBg, in: Capsule())
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -142,7 +142,7 @@ struct HelperSettingsView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             SettingsNovaDisclosure()
         }
     }
@@ -174,10 +174,10 @@ private struct SubAgentRunActivitySection: View {
                 && job.runSessionId.flatMap { registry.subAgentActivities[$0] } != nil
         }
         if !jobs.isEmpty || transcript != nil {
-            CodySettingsNovaSection("Activity") {
+            PsycheSettingsNovaSection("Activity") {
                 ForEach(jobs) { job in
                     if let id = job.runSessionId, let activity = registry.subAgentActivities[id] {
-                        CodySettingsNovaActionRow(
+                        PsycheSettingsNovaActionRow(
                             LocalizedStringKey(job.title), subtitle: LocalizedStringKey(activity.title),
                             showsDisclosure: true
                         ) {
@@ -235,7 +235,7 @@ struct SubAgentEditorView: View {
 
     var body: some View {
         NavigationStack {
-            CodySettingsScrollPage {
+            PsycheSettingsScrollPage {
                 // [T-sub-agents-v1] The built-in's name and description are
                 // fixed. They are what the delegating model reads to decide
                 // what to hand over, and it is the fallback every unnamed
@@ -243,11 +243,11 @@ struct SubAgentEditorView: View {
                 // vague would quietly degrade every delegation with no way to
                 // get the original wording back. Model and Instructions stay
                 // editable: those are genuinely the user's call.
-                VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                     if isBuiltIn {
-                        CodySettingsNovaSection("Name") {
+                        PsycheSettingsNovaSection("Name") {
                             Text(existing?.displayName ?? name)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .settingsNovaControlRow()
                         }
                     } else {
@@ -259,19 +259,19 @@ struct SubAgentEditorView: View {
 
                     if nameIsDuplicate {
                         Text(AppLocalized("Another sub agent already uses this name."))
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                             .settingsNovaFooter()
                     }
                 }
 
                 if isBuiltIn {
-                    CodySettingsNovaSection("Description", footer: "The built-in sub agent's name and description are fixed. You can still change its model and instructions.") {
+                    PsycheSettingsNovaSection("Description", footer: "The built-in sub agent's name and description are fixed. You can still change its model and instructions.") {
                         Text(existing?.displayDescription ?? descriptionText)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .settingsNovaControlRow()
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                         TextField(AppLocalized("Description"), text: $descriptionText, axis: .vertical)
                             .lineLimit(2...4)
                             .settingsNovaField("Description")
@@ -281,7 +281,7 @@ struct SubAgentEditorView: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                     TextField(AppLocalized("Instructions"), text: $instructions, axis: .vertical)
                         .lineLimit(4...12)
                         .settingsNovaField("Instructions")
@@ -290,11 +290,11 @@ struct SubAgentEditorView: View {
                         .settingsNovaFooter()
                 }
 
-                CodySettingsNovaSection("Model", footer: "Auto lets the assistant choose per task: the same model as the conversation, your Default group for hard reasoning, or your light group for simple well-defined work. Pick a specific Model Group instead to run this sub agent on it every time.") {
+                PsycheSettingsNovaSection("Model", footer: "Auto lets the assistant choose per task: the same model as the conversation, your Default group for hard reasoning, or your light group for simple well-defined work. Pick a specific Model Group instead to run this sub agent on it every time.") {
                     HStack {
                         Text(AppLocalized("Model"))
-                            .foregroundStyle(CodyColors.textPrimary)
-                        Spacer(minLength: CodySpacing.sm)
+                            .foregroundStyle(PsycheColors.textPrimary)
+                        Spacer(minLength: PsycheSpacing.sm)
                         Picker(AppLocalized("Model"), selection: $modelGroupId) {
                             Text(AppLocalized("Auto")).tag(String?.none)
                             ForEach(providerStore.config.modelGroups) { group in
@@ -303,7 +303,7 @@ struct SubAgentEditorView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .tint(CodyColors.textSecondary)
+                        .tint(PsycheColors.textSecondary)
                     }
                     .settingsNovaControlRow()
                 }
@@ -311,7 +311,7 @@ struct SubAgentEditorView: View {
                 // [T-subagent-thinking-override] Same shape as a Model Group's
                 // own Session Defaults section: a toggle for "set one at all",
                 // and an intensity picker once it is on.
-                CodySettingsNovaSection("Reasoning", footer: thinkingOverride == nil ? "Off: runs use the reasoning level of the Model Group above, or of the conversation that delegated when the model is Auto." : "Every run of this sub agent uses this level, overriding the Model Group's own default. Models that cannot reason this hard are clamped to their own ceiling.") {
+                PsycheSettingsNovaSection("Reasoning", footer: thinkingOverride == nil ? "Off: runs use the reasoning level of the Model Group above, or of the conversation that delegated when the model is Auto." : "Every run of this sub agent uses this level, overriding the Model Group's own default. Models that cannot reason this hard are clamped to their own ceiling.") {
                     Toggle(isOn: Binding(
                         get: { thinkingOverride != nil },
                         set: { thinkingOverride = $0 ? (thinkingOverride ?? .medium) : nil }
@@ -322,7 +322,7 @@ struct SubAgentEditorView: View {
                     .settingsNovaControlRow()
 
                     if thinkingOverride != nil {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                         let levels = overrideThinkingLevels
                         Picker(AppLocalized("Intensity"), selection: Binding(
                             get: {
@@ -385,10 +385,10 @@ struct SubAgentEditorView: View {
             Spacer()
             Text("\(count)/\(limit)")
                 .font(.caption2)
-                .foregroundStyle(count > limit ? CodyColors.statusErrorText : CodyColors.textSecondary)
+                .foregroundStyle(count > limit ? PsycheColors.statusErrorText : PsycheColors.textSecondary)
         }
-        .padding(.horizontal, CodyMetrics.Settings.rowPaddingH)
-        .padding(.bottom, CodySpacing.sm)
+        .padding(.horizontal, PsycheMetrics.Settings.rowPaddingH)
+        .padding(.bottom, PsycheSpacing.sm)
     }
 
     private func seed() {

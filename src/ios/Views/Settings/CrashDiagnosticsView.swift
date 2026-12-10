@@ -83,7 +83,7 @@ enum CrashDiagnostics {
         }()
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("CrashDiagnostics", isDirectory: true)
         try? FileManager.default.removeItem(at: base)
-        let folder = base.appendingPathComponent("Cody-crash-diagnostics-\(stamp)", isDirectory: true)
+        let folder = base.appendingPathComponent("Psyche-crash-diagnostics-\(stamp)", isDirectory: true)
         let all = items()
         var sources: [CrashDiagnosticsExport.Source] = all.map { item in
             let path: String
@@ -107,7 +107,7 @@ enum CrashDiagnostics {
             sources.append(.init(kind: .log, path: "logs/\(log.name)") { CrashDiagnosticsExport.tail(of: log.url) })
         }
         let info = Bundle.main.infoDictionary
-        let header = "Cody crash diagnostics\nApp \(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
+        let header = "Psyche crash diagnostics\nApp \(info?["CFBundleShortVersionString"] ?? "?") (\(info?["CFBundleVersion"] ?? "?"))"
             + "\nSystem \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)\nExported \(stamp)"
         try CrashDiagnosticsExport.writeBundle(sources, into: folder, header: header)
         let zip = base.appendingPathComponent("\(folder.lastPathComponent).zip")
@@ -139,25 +139,25 @@ struct CrashDiagnosticsView: View {
     @State private var exportError: String?
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection(footer: "A zip of the breadcrumbs, crash contexts, MetricKit reports and the last 2 MB of the log. Keys, tokens, URL parameters, e-mail addresses and request bodies are removed first.") {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection(footer: "A zip of the breadcrumbs, crash contexts, MetricKit reports and the last 2 MB of the log. Keys, tokens, URL parameters, e-mail addresses and request bodies are removed first.") {
                 Button {
                     export()
                 } label: {
-                    HStack(spacing: CodySpacing.sm) {
-                        Label("Export Diagnostics", image: "cody_share")
-                            .font(CodyTypography.titleMedium)
+                    HStack(spacing: PsycheSpacing.sm) {
+                        Label("Export Diagnostics", image: "psyche_share")
+                            .font(PsycheTypography.titleMedium)
                         if exporting {
                             ProgressView()
-                                .tint(CodyColors.interactivePrimaryLabel)
+                                .tint(PsycheColors.interactivePrimaryLabel)
                                 .accessibilityHidden(true)
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .disabled(exporting)
-                .padding(.vertical, CodySpacing.xs)
+                .padding(.vertical, PsycheSpacing.xs)
                 .settingsNovaControlRow()
             }
             section("Earlier Runs", kinds: [.breadcrumbs])
@@ -181,33 +181,33 @@ struct CrashDiagnosticsView: View {
     @ViewBuilder
     private func section(_ title: LocalizedStringKey, kinds: Set<CrashDiagnostics.Item.Kind>) -> some View {
         let rows = items.filter { kinds.contains($0.kind) }
-        CodySettingsNovaSection(title) {
+        PsycheSettingsNovaSection(title) {
             if rows.isEmpty {
                 Text("None")
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .settingsNovaControlRow()
             } else {
                 ForEach(rows) { item in
                     if item.id != rows.first?.id {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                     NavigationLink {
                         CrashDiagnosticTextView(id: item.id, title: item.title)
                     } label: {
-                        HStack(spacing: CodySpacing.sm) {
+                        HStack(spacing: PsycheSpacing.sm) {
                             Text(verbatim: item.title)
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .lineLimit(1)
-                            Spacer(minLength: CodySpacing.sm)
+                            Spacer(minLength: PsycheSpacing.sm)
                             Text(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))
-                                .font(CodyTypography.bodySmall.monospacedDigit())
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall.monospacedDigit())
+                                .foregroundStyle(PsycheColors.textSecondary)
                             SettingsNovaDisclosure()
                         }
                         .settingsNovaControlRow()
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                 }
             }
         }
@@ -241,16 +241,16 @@ private struct CrashDiagnosticTextView: View {
     var body: some View {
         ScrollView {
             Text(verbatim: text)
-                .font(CodyTypography.code)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(CodySpacing.lg)
-                .codySettingsCapsulePill()
-                .padding(.horizontal, CodySpacing.lg)
-                .padding(.vertical, CodySpacing.md)
+                .padding(PsycheSpacing.lg)
+                .psycheSettingsCapsulePill()
+                .padding(.horizontal, PsycheSpacing.lg)
+                .padding(.vertical, PsycheSpacing.md)
         }
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -264,7 +264,7 @@ private struct CrashDiagnosticsShareSheet: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController {
         // [T-share-sheet-uti] Same sanitising as the log share sheet.
-        UIActivityViewController(activityItems: [CodyShareSheet.sanitizedShareURL(url) ?? url], applicationActivities: nil)
+        UIActivityViewController(activityItems: [PsycheShareSheet.sanitizedShareURL(url) ?? url], applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

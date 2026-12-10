@@ -1,6 +1,6 @@
 //
 //  ProviderImportPrompt.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Shared / opened Provider-export JSON: ProviderImportPromptModifier presents
 //  ProviderImportSheet, which offers "Import as Provider" or "Add as Chat
@@ -84,73 +84,73 @@ private struct ProviderImportSheet: View {
     @State private var chose = false
 
     var body: some View {
-        let badgeShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-        VStack(spacing: CodySpacing.xl) {
-            VStack(spacing: CodySpacing.smPlus) {
+        let badgeShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+        VStack(spacing: PsycheSpacing.xl) {
+            VStack(spacing: PsycheSpacing.smPlus) {
                 Image(systemName: "doc.badge.gearshape")
                     .font(.title2.weight(.medium))
-                    .foregroundStyle(CodyColors.iconPrimary)
-                    .frame(width: CodySpacing.s56, height: CodySpacing.s56)
-                    .background(badgeShape.fill(CodyColors.bgElevatedPrimary))
+                    .foregroundStyle(PsycheColors.iconPrimary)
+                    .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
+                    .background(badgeShape.fill(PsycheColors.bgElevatedPrimary))
                     .clipShape(badgeShape)
                     .overlay {
-                        badgeShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                        badgeShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
                     .accessibilityHidden(true)
-                    .padding(.top, CodySpacing.sm)
+                    .padding(.top, PsycheSpacing.sm)
                 Text(AppLocalized("Provider Configuration Detected"))
-                    .font(CodyTypography.titleLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Text(AppLocalized("This JSON file looks like an exported provider configuration. Import it as a new provider, or add it to the chat as a file attachment?"))
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(spacing: CodySpacing.smPlus) {
+            VStack(spacing: PsycheSpacing.smPlus) {
                 Button(action: { chose = true; onImport() }) {
                     Text(AppLocalized("Import as Provider"))
-                        .font(CodyTypography.labelLarge)
+                        .font(PsycheTypography.labelLarge)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
 
                 Button(action: { chose = true; onAttach() }) {
                     Text(AppLocalized("Add as Chat Attachment"))
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                        .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
-                        .padding(.horizontal, CodySpacing.lg)
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
+                        .padding(.horizontal, PsycheSpacing.lg)
                         .background(
-                            RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                .fill(CodyColors.interactiveSecondaryBg)
+                            RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                                .fill(PsycheColors.interactiveSecondaryBg)
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                                .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                         .contentShape(Capsule())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
 
                 Button(role: .cancel, action: { chose = true; onCancel() }) {
                     Text(AppLocalized("Cancel"))
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                         .contentShape(Capsule())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
             }
         }
-        .padding(CodySpacing.xxl)
+        .padding(PsycheSpacing.xxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .presentationDetents([.height(390), .medium])
         .presentationDragIndicator(.visible)
         // Swipe-to-dismiss without tapping a button still needs cleanup.

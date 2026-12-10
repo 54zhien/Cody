@@ -1,6 +1,6 @@
 //
 //  FFmpegOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler that routes iSH `ffmpeg` commands to
 //  FFmpeg.framework's ffmpeg_main(). Stdin/stdout/stderr are redirected
@@ -19,6 +19,7 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include "kernel/native_offload.h"
+#import "NativeOffloadUtils.h"   // noff_add_gated_handler [T-offload-dispatch-gate]
 #include <FFmpeg/FFmpeg.h>
 
 // ── Thread-local stdio redirection (defined in fftools_stdio_redirect.c,
@@ -498,7 +499,7 @@ static int ffmpeg_handler(int argc, char **argv,
 }
 
 void ffmpeg_offload_register(void) {
-    int err = native_offload_add_handler("ffmpeg", ffmpeg_handler);
+    int err = noff_add_gated_handler("ffmpeg", ffmpeg_handler);
     if (err == 0) {
         NSLog(@"NativeOffloads: ffmpeg handler registered");
         // [T-ish-offload-signal-forward] Opt in to guest signal delivery, so a

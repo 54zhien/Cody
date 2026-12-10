@@ -1,6 +1,6 @@
 //
 //  MemoryManagementView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Settings-level memory management: unified file list with edit/delete.
 //
@@ -20,18 +20,18 @@ struct MemoryManagementView: View {
     @AppStorage("memory.global.enabled") private var memoryGlobalEnabled: Bool = true
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection(footer: "settings_memory_global_enabled_footer") {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection(footer: "settings_memory_global_enabled_footer") {
                 Toggle(AppLocalized("settings_memory_global_enabled"), isOn: $memoryGlobalEnabled)
                     .tint(.green)
                     .settingsNovaControlRow()
             }
 
             if !memoryFiles.isEmpty {
-                CodySettingsNovaSection {
+                PsycheSettingsNovaSection {
                     ForEach(memoryFiles) { file in
                         if file.id != memoryFiles.first?.id {
-                            CodySettingsNovaDivider(leadingInset: 18)
+                            PsycheSettingsNovaDivider(leadingInset: 18)
                         }
                         HStack(spacing: 0) {
                             NavigationLink {
@@ -39,14 +39,14 @@ struct MemoryManagementView: View {
                             } label: {
                                 memoryRow(file)
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
+                            .buttonStyle(PsychePressableButtonStyle())
                             if !file.isGlobal {
                                 SettingsNovaRowMenu(title: "Actions for \(file.name)") {
                                     Button("Delete", role: .destructive) {
                                         deleteFile(file)
                                     }
                                 }
-                                .padding(.trailing, CodySpacing.sm)
+                                .padding(.trailing, PsycheSpacing.sm)
                             }
                         }
                     }
@@ -72,8 +72,8 @@ struct MemoryManagementView: View {
                                   systemImage: "arrow.triangle.2.circlepath.icloud")
                         }
                     } label: {
-                        CodyIconView(.ellipsisCircle, size: 22)
-                            .foregroundStyle(CodyColors.iconPrimary)
+                        PsycheIconView(.ellipsisCircle, size: 22)
+                            .foregroundStyle(PsycheColors.iconPrimary)
                             .accessibilityLabel(Text("More options"))
                     }
                 }
@@ -82,16 +82,16 @@ struct MemoryManagementView: View {
         .overlay(alignment: .top) {
             if let msg = forceSyncToast {
                 Text(msg)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.top, CodySpacing.sm)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.top, PsycheSpacing.sm)
                     .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
         .onAppear { loadFiles() }
         // Refresh when an inbound iCloud merge / memory_write tool / another
         // view writes a memory file. Cheap operation (directory list +
@@ -120,7 +120,7 @@ struct MemoryManagementView: View {
 
     private func loadFiles() {
         let fm = FileManager.default
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
+        let memDir = AIChatViewModel.psycheMemoryPersistentDir
         try? fm.createDirectory(at: memDir, withIntermediateDirectories: true)
 
         // GLOBAL.md always first
@@ -153,30 +153,30 @@ struct MemoryManagementView: View {
     }
 
     private func memoryRow(_ file: MemoryFileItem) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.md) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(file.name)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text([file.modifiedDate, file.fileSize].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 if !file.preview.isEmpty {
                     Text(file.preview)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             SettingsNovaDisclosure()
         }
-        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
     }
 
     private func deleteFile(_ file: MemoryFileItem) {
         guard !file.isGlobal else { return }
-        let url = AIChatViewModel.codyMemoryPersistentDir.appendingPathComponent(file.name)
+        let url = AIChatViewModel.psycheMemoryPersistentDir.appendingPathComponent(file.name)
         try? FileManager.default.removeItem(at: url)
         loadFiles()
     }
@@ -228,7 +228,7 @@ private struct MemoryFileEditView: View {
     @State private var suppressNextChange = false
 
     private var fileURL: URL {
-        AIChatViewModel.codyMemoryPersistentDir.appendingPathComponent(fileName)
+        AIChatViewModel.psycheMemoryPersistentDir.appendingPathComponent(fileName)
     }
 
     var body: some View {
@@ -252,11 +252,11 @@ private struct MemoryFileEditView: View {
             }
 
             TextEditor(text: $content)
-                .font(CodyTypography.code)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .scrollContentBackground(.hidden)
-                .padding(CodySpacing.md)
-                .codySettingsCapsulePill()
+                .padding(PsycheSpacing.md)
+                .psycheSettingsCapsulePill()
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onChange(of: content) { _ in
@@ -274,7 +274,7 @@ private struct MemoryFileEditView: View {
         // blank pane under "2026-05-21.md" nav title). Anchor the VStack
         // to the available space so the TextEditor has somewhere to live.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(fileName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -320,7 +320,7 @@ private struct MemoryFileEditView: View {
 
     private func save() {
         let fm = FileManager.default
-        try? fm.createDirectory(at: AIChatViewModel.codyMemoryPersistentDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: AIChatViewModel.psycheMemoryPersistentDir, withIntermediateDirectories: true)
         do {
             try content.data(using: .utf8)?.write(to: fileURL)
             hasChanges = false
@@ -328,7 +328,7 @@ private struct MemoryFileEditView: View {
             // [T-toast-feedback] Confirm the save succeeded — the screen
             // doesn't dismiss or change, so without this the user gets no
             // signal that the write landed.
-            CodyToast.show(AppLocalized("Saved"))
+            PsycheToast.show(AppLocalized("Saved"))
             // Enqueue for iCloud v2 sync. GLOBAL.md uses its own singleton
             // record; per-day logs use the dateKey from the filename.
             if isGlobal {
@@ -355,5 +355,5 @@ extension Notification.Name {
     /// locally — either by the user editing in MemoryManagementView, by
     /// memory_write tool, or by an inbound iCloud sync merge. Observers
     /// can use this to refresh their in-memory snapshot of memory files.
-    static let memoryFilesDidChange = Notification.Name("com.cody.app.memoryFilesDidChange")
+    static let memoryFilesDidChange = Notification.Name("com.psyche.app.memoryFilesDidChange")
 }

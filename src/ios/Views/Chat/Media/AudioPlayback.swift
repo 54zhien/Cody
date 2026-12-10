@@ -1,6 +1,6 @@
 //
 //  AudioPlayback.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Global audio player singleton + floating PiP capsule + inline audio
 //  bubble. Extracted from AIChatView.swift.
@@ -275,7 +275,7 @@ struct AudioPiPCapsule: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .sheet(isPresented: $player.showFullPreview) {
                         if let url = player.activeFileURL {
-                            CodyAudioPreviewView(fileURL: url)
+                            PsycheAudioPreviewView(fileURL: url)
                                 .presentationDetents([.large])
                                 .presentationDragIndicator(.hidden)
                         }
@@ -294,7 +294,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.showFullPreview = true
             } label: {
-                CodyIconView(systemName: "waveform")
+                PsycheIconView(systemName: "waveform")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(width: 36, height: 40)
@@ -306,7 +306,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.togglePlayPause()
             } label: {
-                CodyInlineIcon(player.isPlaying ? "pause.fill" : "play.fill", size: 20, relativeTo: .title3)
+                PsycheInlineIcon(player.isPlaying ? "pause.fill" : "play.fill", size: 20, relativeTo: .title3)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 36, height: 40)
@@ -318,7 +318,7 @@ struct AudioPiPCapsule: View {
             Button {
                 player.stop()
             } label: {
-                CodyIconView(systemName: "xmark")
+                PsycheIconView(systemName: "xmark")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 36, height: 40)
@@ -353,7 +353,7 @@ struct AudioPiPCapsule: View {
 
 // MARK: - Inline Audio Bubble
 
-struct CodyAudioPlayerView: View {
+struct PsycheAudioPlayerView: View {
     let url: URL
     let fileURL: URL
     @ObservedObject private var player = GlobalAudioPlayer.shared
@@ -378,7 +378,7 @@ struct CodyAudioPlayerView: View {
     private var audioControls: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                CodyIconView(systemName: "waveform")
+                PsycheIconView(systemName: "waveform")
                     .font(.caption2)
                 Text(url.lastPathComponent)
                     .lineLimit(1)
@@ -387,7 +387,7 @@ struct CodyAudioPlayerView: View {
                 Button {
                     showPreview = true
                 } label: {
-                    CodyIconView(systemName: "arrow.up.left.and.arrow.down.right")
+                    PsycheIconView(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.caption2)
                         .foregroundColor(ChatColors.secondaryText)
                 }
@@ -403,7 +403,7 @@ struct CodyAudioPlayerView: View {
                         player.play(url: fileURL)
                     }
                 } label: {
-                    CodyInlineIcon(isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 22, relativeTo: .title2)
+                    PsycheInlineIcon(isActive && player.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 22, relativeTo: .title2)
                         .font(.title2)
                         .foregroundColor(.accentColor)
                 }
@@ -441,7 +441,7 @@ struct CodyAudioPlayerView: View {
         .background(ChatColors.secondaryBg)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .sheet(isPresented: $showPreview) {
-            CodyAudioPreviewView(fileURL: fileURL)
+            PsycheAudioPreviewView(fileURL: fileURL)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.hidden)
         }

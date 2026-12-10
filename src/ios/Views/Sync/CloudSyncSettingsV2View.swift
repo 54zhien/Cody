@@ -29,7 +29,7 @@ struct CloudSyncSettingsV2View: View {
     private static let refreshIntervalSeconds: UInt64 = 5
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             syncSection
             if v2Enabled {
                 deviceSection
@@ -54,14 +54,14 @@ struct CloudSyncSettingsV2View: View {
 
     private var deviceNameEditor: some View {
         NavigationStack {
-            CodySettingsScrollPage {
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            PsycheSettingsScrollPage {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     TextField("Device name", text: $deviceNameDraft)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit(saveDeviceName)
                         .settingsNovaField("Device Name")
-                    Text("Friendly name shown to your other Cody devices.")
+                    Text("Friendly name shown to your other Psyche devices.")
                         .settingsNovaFooter()
                 }
 
@@ -92,18 +92,18 @@ struct CloudSyncSettingsV2View: View {
                 v2Enabled = newValue
             }
         )
-        return CodySettingsNovaSection(footer: "Toggle takes effect on next app launch.") {
-            CodySettingsNovaToggleRow("Enable iCloud Sync", systemImage: nil, isOn: enabled)
+        return PsycheSettingsNovaSection(footer: "Toggle takes effect on next app launch.") {
+            PsycheSettingsNovaToggleRow("Enable iCloud Sync", systemImage: nil, isOn: enabled)
                 .tint(.green)
                 .accessibilityRepresentation {
                     Toggle("Enable iCloud Sync", isOn: enabled)
                 }
             if !statusText.isEmpty {
-                CodySettingsNovaDivider(leadingInset: 18)
-                CodySettingsNovaNavRow("Status", systemImage: nil) {
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaNavRow("Status", systemImage: nil) {
                     Text(verbatim: AppLocalized(String.LocalizationValue(statusText)))
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 } destination: {
                     SyncMigrationDetailView()
                 }
@@ -112,33 +112,33 @@ struct CloudSyncSettingsV2View: View {
     }
 
     private var deviceSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Upload (This Device)",
             footer: "This device name is broadcast to your other devices in the iCloud Sync zone."
         ) {
-            CodySettingsNovaActionRow("Name", systemImage: nil, showsDisclosure: true, action: {
+            PsycheSettingsNovaActionRow("Name", systemImage: nil, showsDisclosure: true, action: {
                 deviceNameDraft = deviceName
                 showDeviceNameEditor = true
             }) {
                 Text(deviceName)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
     }
 
     private var uploadSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             footer: "Choose which data this device pushes to iCloud. API keys and secrets are synced securely via iCloud Keychain."
         ) {
             ForEach(UploadPolicy.Category.allCases, id: \.self) { category in
                 if category != UploadPolicy.Category.allCases.first {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                 }
                 uploadToggle(category)
             }
             if categoriesEnabled[.sessionFiles] ?? true {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Menu {
                     Picker("Max Per-File Size", selection: $maxFileSizeMB) {
                         Text("256 KB").tag(0)
@@ -153,7 +153,7 @@ struct CloudSyncSettingsV2View: View {
                         value: maxFileSizeMB == 0 ? Text("256 KB") : Text("\(maxFileSizeMB) MB")
                     )
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .onChange(of: maxFileSizeMB) { newValue in
                     UploadPolicy.maxFileSizeBytes = newValue == 0 ? 256 * 1024 : newValue * 1024 * 1024
                 }
@@ -171,7 +171,7 @@ struct CloudSyncSettingsV2View: View {
                 Task { await markDeviceDirty() }
             }
         )
-        return CodySettingsNovaToggleRow(title, systemImage: nil, isOn: enabled)
+        return PsycheSettingsNovaToggleRow(title, systemImage: nil, isOn: enabled)
             .tint(.green)
             .accessibilityRepresentation {
                 Toggle(title, isOn: enabled)
@@ -179,19 +179,19 @@ struct CloudSyncSettingsV2View: View {
     }
 
     private var remoteDevicesSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Other Devices",
             footer: "Devices that are signed in to the same iCloud account and have sync enabled. Last seen reflects the most recent push from that device."
         ) {
             if remoteDevices.isEmpty {
                 Text("No other devices found yet. Devices appear here once they enable iCloud Sync.")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .settingsNovaControlRow()
             } else {
                 ForEach(remoteDevices, id: \.id) { device in
                     if device.id != remoteDevices.first?.id {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                     remoteDeviceRow(device)
                 }
@@ -200,35 +200,35 @@ struct CloudSyncSettingsV2View: View {
     }
 
     private func remoteDeviceRow(_ device: SyncDevice) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             ViewThatFits(in: .horizontal) {
                 HStack {
                     Text(device.deviceName)
                     Spacer()
                     lastSeen(device)
                 }
-                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                     Text(device.deviceName)
                     lastSeen(device)
                 }
             }
-            .font(CodyTypography.bodyLarge)
-            .foregroundStyle(CodyColors.textPrimary)
+            .font(PsycheTypography.bodyLarge)
+            .foregroundStyle(PsycheColors.textPrimary)
 
             if !device.uploadTypes.isEmpty {
                 Text(uploadTypesSummary(device.uploadTypes))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
-        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
     }
 
     private func lastSeen(_ device: SyncDevice) -> some View {
         Text(relativeDate(device.lastSeen))
-            .font(CodyTypography.labelSmall)
+            .font(PsycheTypography.labelSmall)
             .monospacedDigit()
-            .foregroundStyle(CodyColors.textTertiary)
+            .foregroundStyle(PsycheColors.textTertiary)
     }
 
     /// [T-ios-migration-timer-sessionlist-uaf-crash] Self-cancelling 5s refresh loop

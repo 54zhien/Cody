@@ -1,6 +1,6 @@
 //
 //  SpeakOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-speak`.
 //  Subcommands: speak, voices, stop
@@ -116,7 +116,7 @@ static dispatch_queue_t speak_session_queue(void) {
     static dispatch_queue_t q = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        q = dispatch_queue_create("com.cody.speakoffload.session",
+        q = dispatch_queue_create("com.psyche.speakoffload.session",
                                   DISPATCH_QUEUE_SERIAL);
     });
     return q;
@@ -397,7 +397,7 @@ static int speak_handler(int argc, char **argv,
 // ── Registration ──
 
 void speak_offload_register(void) {
-    int err = native_offload_add_handler("apple-speak", speak_handler);
+    int err = noff_add_gated_handler("apple-speak", speak_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-speak");
         NSLog(@"NativeOffloads: apple-speak handler registered");

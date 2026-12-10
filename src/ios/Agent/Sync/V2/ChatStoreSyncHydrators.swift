@@ -397,7 +397,7 @@ enum ChatStoreSyncHydrators {
         let sessionId = String(parts[0])
         let relativePath = String(parts[1])
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let fileURL = library.appendingPathComponent("CodyChat/cody/\(sessionId)/\(relativePath)")
+        let fileURL = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)/\(relativePath)")
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
         let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
         let fileSize = (attrs?[.size] as? Int) ?? 0
@@ -441,7 +441,7 @@ enum ChatStoreSyncHydrators {
             return
         }
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let destURL = library.appendingPathComponent("CodyChat/cody/\(sessionId)/\(relativePath)")
+        let destURL = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)/\(relativePath)")
         let fm = FileManager.default
         let remoteFileUpdatedAt = dateField(record, "updatedAt") ?? record.updatedAt
         // [T-icloud-deleted-session-resurrection] Refuse to recreate a file
@@ -576,7 +576,7 @@ enum ChatStoreSyncHydrators {
 
     private static func buildProviderConfig() async -> PortableRecord? {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let configURL = library.appendingPathComponent("CodyChat/provider-config.json")
+        let configURL = library.appendingPathComponent("PsycheChat/provider-config.json")
         guard let data = try? Data(contentsOf: configURL),
               let json = String(data: data, encoding: .utf8) else { return nil }
         // Reuse v1's export — it already pulls API keys out of the
@@ -730,7 +730,7 @@ enum ChatStoreSyncHydrators {
 
     private static func buildEnvVars() async -> PortableRecord? {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let envURL = library.appendingPathComponent("CodyChat/env-vars.json")
+        let envURL = library.appendingPathComponent("PsycheChat/env-vars.json")
         guard let data = try? Data(contentsOf: envURL),
               let json = String(data: data, encoding: .utf8) else { return nil }
         let secrets: String = {
@@ -909,7 +909,7 @@ enum ChatStoreSyncHydrators {
         let device = SyncDevice(
             id: id,
             deviceName: stringField(record, "deviceName") ?? "Unknown",
-            zoneName: "cody-devices",
+            zoneName: "psyche-devices",
             lastSeen: dateField(record, "lastSeen") ?? Date(),
             osVersion: stringField(record, "osVersion") ?? "",
             uploadTypes: (stringField(record, "uploadTypes") ?? "")
@@ -1017,7 +1017,7 @@ enum ChatStoreSyncHydrators {
     // MARK: - Memory Global (GLOBAL.md singleton)
 
     private static func buildMemoryGlobal() async -> PortableRecord? {
-        let url = AIChatViewModel.codyMemoryPersistentDir
+        let url = AIChatViewModel.psycheMemoryPersistentDir
                     .appendingPathComponent("GLOBAL.md")
         let fm = FileManager.default
         guard fm.fileExists(atPath: url.path),
@@ -1043,7 +1043,7 @@ enum ChatStoreSyncHydrators {
         }
         let remoteUpdatedAt = dateField(record, "updatedAt") ?? record.updatedAt
 
-        let url = AIChatViewModel.codyMemoryPersistentDir
+        let url = AIChatViewModel.psycheMemoryPersistentDir
                     .appendingPathComponent("GLOBAL.md")
         let fm = FileManager.default
 
@@ -1143,7 +1143,7 @@ enum ChatStoreSyncHydrators {
             return nil  // Too old — skip
         }
 
-        let url = AIChatViewModel.codyMemoryPersistentDir
+        let url = AIChatViewModel.psycheMemoryPersistentDir
                     .appendingPathComponent("\(dateKey).md")
         guard let text = try? String(contentsOf: url, encoding: .utf8),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1175,7 +1175,7 @@ enum ChatStoreSyncHydrators {
             return
         }
 
-        let url = AIChatViewModel.codyMemoryPersistentDir
+        let url = AIChatViewModel.psycheMemoryPersistentDir
                     .appendingPathComponent("\(dateKey).md")
         let fm = FileManager.default
 
@@ -1569,7 +1569,7 @@ enum ChatStoreSyncHydrators {
     /// minted on another device points at THAT device's instance UUID. With no
     /// cross-device instance remapping on inbound, those members are permanently
     /// unresolvable here. The UI drops them silently (`compactMap`), which is
-    /// what made Cody#98 hard to characterise — the group just looked
+    /// what made Psyche#98 hard to characterise — the group just looked
     /// short. This logs what was dropped and the distinct peer instance ids
     /// involved, which is the signal that identifies a remap gap vs. a genuine
     /// user deletion.
@@ -1658,7 +1658,7 @@ enum ChatStoreSyncHydrators {
         )
         if applied {
             // [T-icloud-modelgroup-orphan-members] Orphan diagnostic
-            // (Cody#98 defect 1). A group references model ENTRIES, and an
+            // (Psyche#98 defect 1). A group references model ENTRIES, and an
             // entry id embeds the minting device's provider-instance UUID
             // (`<instanceUUID>/<modelId>`, see ModelEntry.compositeKey). Nothing
             // remaps that on inbound, so a group synced from a peer can land

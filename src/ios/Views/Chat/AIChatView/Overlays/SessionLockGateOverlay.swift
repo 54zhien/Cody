@@ -1,6 +1,6 @@
 //
 //  SessionLockGateOverlay.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Face ID gate for locked sessions: its state, overlay and lifecycle observers
 //  in one self-contained view, so AIChatView.body references a single type.
@@ -25,7 +25,7 @@ struct SessionLockGateOverlay: View {
     @ObservedObject private var store = SessionLockStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .title2) private var iconSize = CodySpacing.s48
+    @ScaledMetric(relativeTo: .title2) private var iconSize = PsycheSpacing.s48
     /// True while an LAContext prompt is in flight — suppresses repeated
     /// auto-prompts when the system overlay itself transiently resigns
     /// the chat view.
@@ -75,26 +75,26 @@ struct SessionLockGateOverlay: View {
 
     private var gateView: some View {
         ZStack {
-            CodyColors.bgCanvas
+            PsycheColors.bgCanvas
                 .ignoresSafeArea()
 
-            VStack(spacing: CodySpacing.xxl) {
-                CodyIconView(systemName: "lock.fill")
+            VStack(spacing: PsycheSpacing.xxl) {
+                PsycheIconView(systemName: "lock.fill")
                     .font(.system(size: iconSize, weight: .regular))
-                    .foregroundStyle(CodyColors.iconPrimary)
+                    .foregroundStyle(PsycheColors.iconPrimary)
                     .accessibilityHidden(true)
 
-                VStack(spacing: CodySpacing.sm) {
+                VStack(spacing: PsycheSpacing.sm) {
                     Text("This session is locked")
-                        .font(CodyTypography.headlineSmall)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.headlineSmall)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .accessibilityAddTraits(.isHeader)
 
                     Text(attemptFailed
                          ? "Authentication failed. Tap to try again."
                          : "Tap to unlock with \(BiometricAuth.biometryDisplayName)")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
 
@@ -105,13 +105,13 @@ struct SessionLockGateOverlay: View {
                           ? AppLocalized("Try again")
                           : AppLocalized("Unlock"),
                           systemImage: BiometricAuth.biometryIconName)
-                        .font(CodyTypography.titleMedium)
-                        .padding(.horizontal, CodySpacing.lg)
+                        .font(PsycheTypography.titleMedium)
+                        .padding(.horizontal, PsycheSpacing.lg)
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .disabled(promptInFlight)
             }
-            .padding(CodySpacing.xxxl)
+            .padding(PsycheSpacing.xxxl)
             .multilineTextAlignment(.center)
         }
         .contentShape(Rectangle())

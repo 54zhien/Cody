@@ -1,6 +1,6 @@
 //
 //  CodeBlockAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments.
 //
@@ -62,8 +62,8 @@ final class CodeBlockAttachment: NSTextAttachment {
     static let topMargin: CGFloat = 6
     static let bottomMargin: CGFloat = 4
 
-    private static let headerHeight = CodyMetrics.Conversation.codeHeaderMinHeight
-    private static let bottomPadding = CodySpacing.sm
+    private static let headerHeight = PsycheMetrics.Conversation.codeHeaderMinHeight
+    private static let bottomPadding = PsycheSpacing.sm
     private static let maxCodeHeight = 400 - headerHeight - bottomPadding
     private var languageTitle: String { language?.lowercased() ?? "text" }
 
@@ -182,19 +182,19 @@ final class CodeBlockAttachment: NSTextAttachment {
         container.layer.cornerCurve = .continuous
         container.clipsToBounds = true
 
-        let copyWidth = CodyControlHeight.standard
+        let copyWidth = PsycheControlHeight.standard
         let langLabel = UILabel()
         langLabel.text = languageTitle
-        langLabel.font = .systemFont(ofSize: CodySpacing.md, weight: .medium)
-        langLabel.textColor = CodyUIColors.textSecondary
-        langLabel.frame = CGRect(x: CodySpacing.md, y: 0,
-                                 width: max(0, contentWidth - copyWidth - CodySpacing.md),
+        langLabel.font = .systemFont(ofSize: PsycheSpacing.md, weight: .medium)
+        langLabel.textColor = PsycheUIColors.textSecondary
+        langLabel.frame = CGRect(x: PsycheSpacing.md, y: 0,
+                                 width: max(0, contentWidth - copyWidth - PsycheSpacing.md),
                                  height: Self.headerHeight)
         container.addSubview(langLabel)
 
-        let divider = UIView(frame: CGRect(x: 0, y: Self.headerHeight - CodySpacing.px,
-                                           width: contentWidth, height: CodySpacing.px))
-        divider.backgroundColor = CodyUIColors.borderLight
+        let divider = UIView(frame: CGRect(x: 0, y: Self.headerHeight - PsycheSpacing.px,
+                                           width: contentWidth, height: PsycheSpacing.px))
+        divider.backgroundColor = PsycheUIColors.borderLight
         divider.isUserInteractionEnabled = false
         container.addSubview(divider)
 
@@ -234,7 +234,7 @@ final class CodeBlockAttachment: NSTextAttachment {
         let codeStyle = NSMutableParagraphStyle()
         codeStyle.lineSpacing = 4
         codeStyle.lineBreakMode = .byClipping
-        let codeAttr = CodySyntaxHighlighter.highlight(
+        let codeAttr = PsycheSyntaxHighlighter.highlight(
             code: code,
             language: language,
             font: theme.codeBlockFont,
@@ -272,16 +272,16 @@ final class CodeBlockAttachment: NSTextAttachment {
 
         // Copy button — 44x44 hit area per Apple HIG, icon stays small visually
         let copyButton = UIButton(type: .system)
-        copyButton.setImage(CodyIcon.uiImage(for: "doc.on.doc", pointSize: CodySpacing.mdPlus), for: .normal)
-        copyButton.tintColor = CodyUIColors.iconSecondary
+        copyButton.setImage(PsycheIcon.uiImage(for: "doc.on.doc", pointSize: PsycheSpacing.mdPlus), for: .normal)
+        copyButton.tintColor = PsycheUIColors.iconSecondary
         copyButton.frame = CGRect(x: contentWidth - copyWidth, y: 0, width: copyWidth, height: copyWidth)
         copyButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: copyWidth - Self.headerHeight, right: 0)
         copyButton.accessibilityLabel = AppLocalized("Copy")
-        let pillSize = CGSize(width: CodySpacing.xxxl, height: CodySpacing.xxl)
+        let pillSize = CGSize(width: PsycheSpacing.xxxl, height: PsycheSpacing.xxl)
         let pill = UIView(frame: CGRect(x: (copyWidth - pillSize.width) / 2,
                                         y: (Self.headerHeight - pillSize.height) / 2,
                                         width: pillSize.width, height: pillSize.height))
-        pill.backgroundColor = CodyUIColors.interactiveSecondaryBg
+        pill.backgroundColor = PsycheUIColors.interactiveSecondaryBg
         pill.layer.cornerRadius = pillSize.height / 2
         pill.isUserInteractionEnabled = false
         copyButton.insertSubview(pill, at: 0)
@@ -297,11 +297,11 @@ final class CodeBlockAttachment: NSTextAttachment {
             // Read directly from the UITextView so we always copy the latest
             // content, even after updateExistingView replaced the attributed text.
             UIPasteboard.general.string = codeTextView?.text
-            copyButton?.setImage(CodyIcon.uiImage(for: "checkmark", pointSize: CodySpacing.mdPlus), for: .normal)
-            copyButton?.tintColor = CodyCategoryTint.green.uiColor
+            copyButton?.setImage(PsycheIcon.uiImage(for: "checkmark", pointSize: PsycheSpacing.mdPlus), for: .normal)
+            copyButton?.tintColor = PsycheCategoryTint.green.uiColor
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                copyButton?.setImage(CodyIcon.uiImage(for: "doc.on.doc", pointSize: CodySpacing.mdPlus), for: .normal)
-                copyButton?.tintColor = CodyUIColors.iconSecondary
+                copyButton?.setImage(PsycheIcon.uiImage(for: "doc.on.doc", pointSize: PsycheSpacing.mdPlus), for: .normal)
+                copyButton?.tintColor = PsycheUIColors.iconSecondary
             }
         }
         copyButton.addAction(UIAction { _ in performCopy() }, for: .touchUpInside)
@@ -348,7 +348,7 @@ final class CodeBlockAttachment: NSTextAttachment {
         let codeStyle = NSMutableParagraphStyle()
         codeStyle.lineSpacing = 4
         codeStyle.lineBreakMode = .byClipping
-        let codeAttr = CodySyntaxHighlighter.highlight(
+        let codeAttr = PsycheSyntaxHighlighter.highlight(
             code: code,
             language: language,
             font: theme.codeBlockFont,
@@ -408,7 +408,7 @@ final class CodeBlockAttachment: NSTextAttachment {
 private final class CodeBlockSurface: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
-        layer.borderWidth = CodySpacing.px
+        layer.borderWidth = PsycheSpacing.px
         if #available(iOS 17.0, *) {
             registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) {
                 (view: CodeBlockSurface, _: UITraitCollection) in view.updateBorderColor()
@@ -434,15 +434,15 @@ private final class CodeBlockSurface: UIView {
     }
 
     private func updateBorderColor() {
-        layer.borderColor = CodyUIColors.borderLight.resolvedColor(with: traitCollection).cgColor
+        layer.borderColor = PsycheUIColors.borderLight.resolvedColor(with: traitCollection).cgColor
     }
 }
 
 // MARK: - Lightweight Syntax Highlighter (GitHub Light / One Dark palette)
 
-/// Fast, bounded token highlighter using `CodySyntaxColors` (dynamic Light/Dark UIColors)
+/// Fast, bounded token highlighter using `PsycheSyntaxColors` (dynamic Light/Dark UIColors)
 /// so fenced code blocks render full syntax coloring with zero layout overhead and instant theme updates.
-private enum CodySyntaxHighlighter {
+private enum PsycheSyntaxHighlighter {
     private static let maxHighlightUTF16Length = 40_000
 
     private static let cache: NSCache<NSString, NSAttributedString> = {
@@ -504,7 +504,7 @@ private enum CodySyntaxHighlighter {
         let lang = (language ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let baseAttrs: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: CodySyntaxColors.defaultText,
+            .foregroundColor: PsycheSyntaxColors.defaultText,
             .paragraphStyle: paragraphStyle,
         ]
         let utf16Len = code.utf16.count
@@ -522,32 +522,32 @@ private enum CodySyntaxHighlighter {
         let fullRange = NSRange(location: 0, length: utf16Len)
 
         if lang == "diff" || lang == "patch" {
-            paint(diffAddRegex, color: CodySyntaxColors.addition, in: code, range: fullRange, target: result)
-            paint(diffDelRegex, color: CodySyntaxColors.deletion, in: code, range: fullRange, target: result)
-            paint(diffHunkRegex, color: CodySyntaxColors.meta, in: code, range: fullRange, target: result)
+            paint(diffAddRegex, color: PsycheSyntaxColors.addition, in: code, range: fullRange, target: result)
+            paint(diffDelRegex, color: PsycheSyntaxColors.deletion, in: code, range: fullRange, target: result)
+            paint(diffHunkRegex, color: PsycheSyntaxColors.meta, in: code, range: fullRange, target: result)
         } else if lang == "json" || lang == "jsonc" {
-            paint(numberRegex, color: CodySyntaxColors.number, in: code, range: fullRange, target: result)
-            paint(keywordRegex, color: CodySyntaxColors.keyword, in: code, range: fullRange, target: result)
-            paint(stringRegex, color: CodySyntaxColors.string, in: code, range: fullRange, target: result)
-            paint(jsonKeyRegex, color: CodySyntaxColors.attribute, in: code, range: fullRange, target: result)
-            paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+            paint(numberRegex, color: PsycheSyntaxColors.number, in: code, range: fullRange, target: result)
+            paint(keywordRegex, color: PsycheSyntaxColors.keyword, in: code, range: fullRange, target: result)
+            paint(stringRegex, color: PsycheSyntaxColors.string, in: code, range: fullRange, target: result)
+            paint(jsonKeyRegex, color: PsycheSyntaxColors.attribute, in: code, range: fullRange, target: result)
+            paint(slashCommentRegex, color: PsycheSyntaxColors.comment, in: code, range: fullRange, target: result)
         } else {
-            paint(typeRegex, color: CodySyntaxColors.type, in: code, range: fullRange, target: result)
-            paint(functionRegex, group: 1, color: CodySyntaxColors.function, in: code, range: fullRange, target: result)
-            paint(numberRegex, color: CodySyntaxColors.number, in: code, range: fullRange, target: result)
-            paint(metaRegex, color: CodySyntaxColors.meta, in: code, range: fullRange, target: result)
-            paint(keywordRegex, color: CodySyntaxColors.keyword, in: code, range: fullRange, target: result)
-            paint(stringRegex, color: CodySyntaxColors.string, in: code, range: fullRange, target: result)
+            paint(typeRegex, color: PsycheSyntaxColors.type, in: code, range: fullRange, target: result)
+            paint(functionRegex, group: 1, color: PsycheSyntaxColors.function, in: code, range: fullRange, target: result)
+            paint(numberRegex, color: PsycheSyntaxColors.number, in: code, range: fullRange, target: result)
+            paint(metaRegex, color: PsycheSyntaxColors.meta, in: code, range: fullRange, target: result)
+            paint(keywordRegex, color: PsycheSyntaxColors.keyword, in: code, range: fullRange, target: result)
+            paint(stringRegex, color: PsycheSyntaxColors.string, in: code, range: fullRange, target: result)
 
             let usesHashComments = ["py", "python", "sh", "bash", "zsh", "shell", "yaml", "yml", "toml", "rb", "ruby", "r", "dockerfile", "makefile", "perl"].contains(lang)
             let usesDashComments = ["sql", "lua", "haskell", "hs"].contains(lang)
             if usesHashComments {
-                paint(hashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+                paint(hashCommentRegex, color: PsycheSyntaxColors.comment, in: code, range: fullRange, target: result)
             } else if usesDashComments {
-                paint(dashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
-                paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+                paint(dashCommentRegex, color: PsycheSyntaxColors.comment, in: code, range: fullRange, target: result)
+                paint(slashCommentRegex, color: PsycheSyntaxColors.comment, in: code, range: fullRange, target: result)
             } else {
-                paint(slashCommentRegex, color: CodySyntaxColors.comment, in: code, range: fullRange, target: result)
+                paint(slashCommentRegex, color: PsycheSyntaxColors.comment, in: code, range: fullRange, target: result)
             }
         }
 

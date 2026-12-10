@@ -1,6 +1,6 @@
 //
 //  MessageListV3Coordinator+Snapshot.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  applySnapshot: builds MessageListItems from the messages and applies the
 //  diffable snapshot (ids, reconfigures, height seeding, scroll pinning).
@@ -8,7 +8,7 @@
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +Snapshot" there, or the prelude at the top of the class).
 //
@@ -27,7 +27,7 @@ private typealias Section = CollectionViewMessageListV3.Section
 
 extension CollectionViewMessageListV3.Coordinator {
 
-        /// The actual `.codyAttachmentSizeChanged` work, run at most once per
+        /// The actual `.psycheAttachmentSizeChanged` work, run at most once per
         /// runloop tick with every URL that arrived in that tick.
         private func handleAttachmentSizeChanged(coalescedUrls: [String]) {
             let alog = AppLogger(category: "AttachmentSize")
@@ -159,7 +159,7 @@ extension CollectionViewMessageListV3.Coordinator {
 
             // Subscribe to thinking block toggle notifications (once)
             if attachmentSizeChangedSub == nil {
-                attachmentSizeChangedSub = NotificationCenter.default.publisher(for: .codyAttachmentSizeChanged)
+                attachmentSizeChangedSub = NotificationCenter.default.publisher(for: .psycheAttachmentSizeChanged)
                     .receive(on: DispatchQueue.main)
                     .sink { [weak self] notification in
                         // [T-ios-image-squish-probe §2] Coalesce a same-tick
@@ -186,7 +186,7 @@ extension CollectionViewMessageListV3.Coordinator {
             }
 
             if attachMountSub == nil {
-                attachMountSub = NotificationCenter.default.publisher(for: .codyUserAttachmentsMounted)
+                attachMountSub = NotificationCenter.default.publisher(for: .psycheUserAttachmentsMounted)
                     .receive(on: DispatchQueue.main)
                     .sink { [weak self] notification in
                         let alog = AppLogger(category: "AttachMount")
@@ -587,7 +587,7 @@ extension CollectionViewMessageListV3.Coordinator {
                 // height known now is outgrown by the next chunk, and precalc is
                 // only rewritten when a snapshot applies.
                 let growingIds = Self.liveAssistantMessageIds(messages: messages, isProcessing: vm.isProcessing)
-                layout.turnSpacingAfterIndices.removeAll(keepingCapacity: true)
+                layout.resetTurnSpacingAfterIndices()
                 for (i, item) in newItems.enumerated() {
                     // [T-ios-scroll-decel-height-drift] Register the stable
                     // content key for this index so a later self-size writes the
@@ -635,7 +635,7 @@ extension CollectionViewMessageListV3.Coordinator {
                                messages[nextIndex].role == .user,
                                messages[nextIndex].agentCallback == nil,
                                !messages[nextIndex].isQueued {
-                                layout.turnSpacingAfterIndices.insert(i)
+                                layout.insertTurnSpacingAfter(i)
                             }
                         }
                     }
@@ -1221,7 +1221,7 @@ extension CollectionViewMessageListV3.Coordinator {
                 // which does not change when a block is appended, so the diff is
                 // empty for it and UIKit never re-configures the cell (same
                 // mechanism as gap 1 in cd50865c). The footer therefore keeps the
-                // TALLER height it measured while "Cody is thinking…" was
+                // TALLER height it measured while "Psyche is thinking…" was
                 // showing, and once the first tool block lands the indicator
                 // disappears but the reserved space does not — the blank strip
                 // above the tool row that the user reported. It healed only on

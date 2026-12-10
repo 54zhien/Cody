@@ -126,11 +126,11 @@ struct ThinkingRule: Equatable, Identifiable {
 /// PHASE 1: declared but not yet enforced through the resolver — the live behaviour
 /// still lives in `flattenChatCompletionsMessages`. It is modelled here because the
 /// send-side and echo-side are two halves of ONE vendor contract, and splitting them is
-/// exactly what let Cody#22 be fixed on the OpenAI path while Cody#70 stayed
+/// exactly what let Psyche#22 be fixed on the OpenAI path while Psyche#70 stayed
 /// broken on the Anthropic path.
 struct ReasoningEchoPolicy: Equatable {
     /// `reasoning_content` / `reasoning` / `reasoning_text` — the three spellings observed
-    /// in the wild, sometimes three different ones on a single gateway (Cody#171).
+    /// in the wild, sometimes three different ones on a single gateway (Psyche#171).
     var fieldName: String
     var timing: Timing
 

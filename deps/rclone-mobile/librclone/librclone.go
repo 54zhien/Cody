@@ -25,28 +25,28 @@ import "C"
 import (
 	"unsafe"
 
-	_ "github.com/54zhien/cody-rclone/backends"
+	_ "github.com/54zhien/psyche-rclone/backends"
 	"github.com/rclone/rclone/librclone/librclone"
 )
 
-//export CodyRcloneInitialize
-func CodyRcloneInitialize() {
+//export PsycheRcloneInitialize
+func PsycheRcloneInitialize() {
 	librclone.Initialize()
 }
 
-//export CodyRcloneFinalize
-func CodyRcloneFinalize() {
+//export PsycheRcloneFinalize
+func PsycheRcloneFinalize() {
 	librclone.Finalize()
 }
 
-// CodyRcloneRPC runs one rclone RPC call.
+// PsycheRcloneRPC runs one rclone RPC call.
 //
 // Returns a malloc'd C string the caller MUST release with
-// CodyRcloneFreeString — Go's GC does not own it. `status` is an HTTP-style
+// PsycheRcloneFreeString — Go's GC does not own it. `status` is an HTTP-style
 // code: 200 = OK.
 //
-//export CodyRcloneRPC
-func CodyRcloneRPC(method *C.char, input *C.char, status *C.int) *C.char {
+//export PsycheRcloneRPC
+func PsycheRcloneRPC(method *C.char, input *C.char, status *C.int) *C.char {
 	out, code := librclone.RPC(C.GoString(method), C.GoString(input))
 	if status != nil {
 		*status = C.int(code)
@@ -54,8 +54,8 @@ func CodyRcloneRPC(method *C.char, input *C.char, status *C.int) *C.char {
 	return C.CString(out)
 }
 
-//export CodyRcloneFreeString
-func CodyRcloneFreeString(s *C.char) {
+//export PsycheRcloneFreeString
+func PsycheRcloneFreeString(s *C.char) {
 	C.free(unsafe.Pointer(s))
 }
 

@@ -1,6 +1,6 @@
 //
 //  NativeMediaImageCache.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Media plumbing shared by the renderer and the image / video attachments.
 //
@@ -44,7 +44,7 @@ final class NativeMediaImageCache {
     /// re-entered conversation, or message-list session re-load from disk)
     /// already have the size on the very first attachmentBounds call.
     /// [AttachHang preload-bounds]
-    private static let defaultsKey = "CodyImageSizes_v1"
+    private static let defaultsKey = "PsycheImageSizes_v1"
     private var sizes: [String: CGSize]
     private let sizesLock = NSLock()
     private init() {
@@ -76,7 +76,7 @@ final class NativeMediaImageCache {
     // re-fetches on every recycle. Each failed fetch fires onLoad → updateAttachment
     // Views → re-render → re-fetch, a main-thread storm that shows up as the
     // residual scroll-deceleration jank on image-heavy sessions (device log:
-    // 28 CodyImage + 19 AttachHotPath events on a single 115ms landing frame,
+    // 28 PsycheImage + 19 AttachHotPath events on a single 115ms landing frame,
     // all the same FAILED url). Record failures process-wide with a short TTL
     // so a recycled cell doesn't re-hit the network; the TTL lets a transient
     // network error recover later (a fresh attempt after the window).

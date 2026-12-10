@@ -1,6 +1,6 @@
 //
 //  AudioAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments.
 //
@@ -52,8 +52,8 @@ final class AudioAttachment: NSTextAttachment {
         } else {
             cleanSource = source
         }
-        if let url = URL(string: cleanSource), url.scheme == "cody" {
-            resolvedURL = resolveCodyFileURLForNativeText(url: url)
+        if let url = URL(string: cleanSource), url.scheme == "psyche" {
+            resolvedURL = resolvePsycheFileURLForNativeText(url: url)
         } else if let url = URL(string: cleanSource) {
             resolvedURL = url
         }
@@ -82,7 +82,7 @@ final class AudioAttachment: NSTextAttachment {
         let filename = rawFilename.components(separatedBy: "?").first ?? rawFilename
 
         // Waveform icon + filename
-        let waveIcon = UIImageView(image: CodyIcon.uiImage(for: "waveform", pointSize: 17))
+        let waveIcon = UIImageView(image: PsycheIcon.uiImage(for: "waveform", pointSize: 17))
         waveIcon.tintColor = .secondaryLabel
         waveIcon.frame = CGRect(x: 10, y: 8, width: 14, height: 14)
         bg.addSubview(waveIcon)
@@ -97,7 +97,7 @@ final class AudioAttachment: NSTextAttachment {
 
         // Play button
         let playBtn = UIButton(type: .system)
-        playBtn.setImage(CodyIcon.uiImage(for: "play.circle.fill", pointSize: 22), for: .normal)
+        playBtn.setImage(PsycheIcon.uiImage(for: "play.circle.fill", pointSize: 22), for: .normal)
         playBtn.tintColor = .systemOrange
         playBtn.frame = CGRect(x: 10, y: 30, width: 30, height: 30)
         bg.addSubview(playBtn)
@@ -120,7 +120,7 @@ final class AudioAttachment: NSTextAttachment {
 
         // Expand button (top-right)
         let expandBtn = UIButton(type: .system)
-        expandBtn.setImage(CodyIcon.uiImage(for: "arrow.up.left.and.arrow.down.right", pointSize: 11), for: .normal)
+        expandBtn.setImage(PsycheIcon.uiImage(for: "arrow.up.left.and.arrow.down.right", pointSize: 11), for: .normal)
         expandBtn.tintColor = .secondaryLabel
         expandBtn.frame = CGRect(x: maxW - 28, y: 6, width: 22, height: 22)
         bg.addSubview(expandBtn)
@@ -201,7 +201,7 @@ private final class InlineAudioController: NSObject {
                     guard let self, let url = self.fileURL else { return }
                     let isActive = activeURL == url
                     let icon = isActive && playing ? "pause.circle.fill" : "play.circle.fill"
-                    self.playButton?.setImage(CodyIcon.uiImage(for: icon, pointSize: 22), for: .normal)
+                    self.playButton?.setImage(PsycheIcon.uiImage(for: icon, pointSize: 22), for: .normal)
                 }
                 .store(in: &self.cancellables)
 

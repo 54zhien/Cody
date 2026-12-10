@@ -1,6 +1,6 @@
 //
 //  AppDelegate.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Minimal UIApplicationDelegate stub mounted via
 //  `@UIApplicationDelegateAdaptor` so we can receive
@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // delegate must be in place BEFORE didFinishLaunching returns, or iOS
         // never delivers a cold-launch notification tap to didReceive — the
         // app then falls through to the Launch Session preference and opens
-        // the wrong (new) session. The .onAppear registration in CodyApp
+        // the wrong (new) session. The .onAppear registration in PsycheApp
         // remains as an idempotent backstop.
         ShortcutNotificationDelegate.shared.register()
         // [T-user-ask] Register the answer categories and lifecycle observers
@@ -102,6 +102,40 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         config.delegateClass = SceneDelegate.self
         return config
     }
+
+    /// [T-app-will-terminate-misplaced] UIKit delivers `applicationWillTerminate`
+    /// ONLY to the UIApplicationDelegate — never to a UIWindowSceneDelegate. This
+    /// method used to live on `SceneDelegate`, where it was dead code, so a clean
+    /// foreground exit never removed the launch marker or retracted the background
+    /// location session / Live Activity.
+    ///
+    /// It stays here rather than as a `willTerminateNotification` observer because
+    /// the delegate callback carries the same main-thread guarantee UIKit gives
+    /// `UIApplicationDelegate` methods (this class is `@MainActor` through that
+    /// conformance), needs no object lifetime management, and keeps the call site
+    /// next to `configurationForConnecting`.
+    ///
+    /// Not a substitute for the launch-marker fallback: iOS does NOT call this when
+    /// the user swipes a suspended app out of the app switcher (or on a force-kill),
+    /// so `CrashReporter`'s marker / heartbeat and the cold-start
+    /// `retractOrphanedLocationSession` paths remain the backstop for those exits.
+    func applicationWillTerminate(_ application: UIApplication) {
+        Self.performTerminationCleanup()
+    }
+
+    /// [T-app-will-terminate-misplaced] The one clean-exit cleanup sequence, kept
+    /// separate from the delegate method so a test can pin both calls without a
+    /// live UIApplication. Runs on the main thread: UIKit's termination callback
+    /// is main-thread, and `AppDelegate` is main-actor-isolated by its
+    /// `UIApplicationDelegate` conformance.
+    @MainActor
+    static func performTerminationCleanup() {
+        CrashReporter.shared.onWillTerminate()
+        // [T-ios-bgactivitysession-leak] Retract the background location session
+        // + Live Activity on a clean exit so the system location indicator
+        // doesn't stay pinned to the Dynamic Island after the app is gone.
+        BackgroundKeepAliveManager.shared.prepareForTermination()
+    }
 }
 
 /// Receives Home Screen Quick Action events in a scene-based SwiftUI
@@ -141,7 +175,7 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         }
         // [T-ios-ipad-airdrop-provider-json-no-import] Cold-launch URL
         // delivery. When the app is NOT already running and the user AirDrops
-        // (or "Open in Cody") a file, the file:// URL arrives here in
+        // (or "Open in Psyche") a file, the file:// URL arrives here in
         // `connectionOptions.urlContexts` — NOT via SwiftUI `.onOpenURL`.
         // Providing this custom UIWindowSceneDelegate suppresses SwiftUI's
         // automatic URL-context bridging, so without forwarding these the
@@ -166,19 +200,19 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     // [T-ios-ipad-airdrop-provider-json-no-import] Warm URL delivery. When the
-    // app is ALREADY running, AirDrop / "Open in Cody" delivers the file URL
+    // app is ALREADY running, AirDrop / "Open in Psyche" delivers the file URL
     // here. A custom scene delegate must implement this or the URL is dropped
     // (SwiftUI's `.onOpenURL` no longer auto-receives it). Same pipeline as the
-    // cold-launch path above and as CodyApp's `.onOpenURL`.
+    // cold-launch path above and as PsycheApp's `.onOpenURL`.
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         Self.handleURLContexts(URLContexts, phase: "openURLContexts")
     }
 
     /// Route each opened URL through the shared import pipeline, mirroring
-    /// CodyApp's `.onOpenURL`: a local file goes to `ExternalFileImporter`
+    /// PsycheApp's `.onOpenURL`: a local file goes to `ExternalFileImporter`
     /// (which detects Provider-export JSON and prompts import-vs-attach), and
     /// anything else falls through to `DeepLinkRouter`. Uses
-    /// `ShareCoordinator.shared` — the exact instance CodyApp injects into the
+    /// `ShareCoordinator.shared` — the exact instance PsycheApp injects into the
     /// environment — so `raisePendingShare()` drives the same SwiftUI flow.
     private static func handleURLContexts(_ contexts: Set<UIOpenURLContext>, phase: String) {
         for context in contexts {
@@ -186,7 +220,7 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
             logger.info("[Share] scene \(phase) URL: \(url.absoluteString)")
             Task { @MainActor in
                 let coordinator = ShareCoordinator.shared
-                // A .codybak must reach the restore flow, not the attachment
+                // A .psychebak must reach the restore flow, not the attachment
                 // pipeline — canIngest() accepts any file URL, so this has to
                 // be checked first.
                 if BackupOpenRouter.handle(url) {
@@ -197,16 +231,6 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
                     DeepLinkRouter.handle(url: url, shareCoordinator: coordinator)
                 }
             }
-        }
-    }
-
-    func applicationWillTerminate(_ application: UIApplication) {
-        CrashReporter.shared.onWillTerminate()
-        // [T-ios-bgactivitysession-leak] Retract the background location session
-        // + Live Activity on a clean exit so the system location indicator
-        // doesn't stay pinned to the Dynamic Island after the app is gone.
-        MainActor.assumeIsolated {
-            BackgroundKeepAliveManager.shared.prepareForTermination()
         }
     }
 }

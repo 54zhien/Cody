@@ -2,24 +2,24 @@ import FileProvider
 import UniformTypeIdentifiers
 import os.log
 
-/// Replicated File Provider extension that exposes CodyFileProvider/ to the system Files app.
-/// Structure: Cody → { memory, skills, shared }
+/// Replicated File Provider extension that exposes PsycheFileProvider/ to the system Files app.
+/// Structure: Psyche → { memory, skills, shared }
 /// Uses the modern NSFileProviderReplicatedExtension protocol (iOS 16+).
 final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
 
     let domain: NSFileProviderDomain
 
-    private static let log = OSLog(subsystem: "com.cody.app.FileProvider", category: "Extension")
+    private static let log = OSLog(subsystem: "com.psyche.app.FileProvider", category: "Extension")
 
     /// Root directory for all FileProvider-visible files in the App Group container.
     static var providerRoot: URL {
         let fm = FileManager.default
         let container = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.imzhien.cody"
+            forSecurityApplicationGroupIdentifier: "group.com.imzhien.psyche"
         ) ?? (fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
               ?? fm.urls(for: .libraryDirectory, in: .userDomainMask).first!)
-            .appendingPathComponent("CodyAppGroupFallback", isDirectory: true)
-        let url = container.appendingPathComponent("CodyFileProvider", isDirectory: true)
+            .appendingPathComponent("PsycheAppGroupFallback", isDirectory: true)
+        let url = container.appendingPathComponent("PsycheFileProvider", isDirectory: true)
         try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -71,7 +71,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         // circuit breaker. Reaching this line means the appex bootstrapped —
         // dyld bound the entry stub and our code is running, which is exactly
         // what the pre-main SIGILL launches never achieve. The breaker in
-        // CodyApp arms a pending marker when it registers the domain and
+        // PsycheApp arms a pending marker when it registers the domain and
         // clears it when it sees this heartbeat; registrations that never get
         // one are what trip it. Written for the CURRENT executable generation
         // so a new build always starts from a clean slate.
@@ -86,7 +86,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     /// Two historical locations exist:
     ///   1. `<providerRoot>/logs/` — original buggy location (leaked
     ///      into iOS Files).
-    ///   2. `<App Group>/CodyConfig/logs/` — second iteration; private
+    ///   2. `<App Group>/PsycheConfig/logs/` — second iteration; private
     ///      to the app, but still grew unbounded with one log file
     ///      written per FileProvider invocation.
     /// Both are now dead — the extension no longer writes any file
@@ -101,9 +101,9 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
             try? fm.removeItem(at: inProvider)
         }
 
-        // Location 2: under CodyConfig (private but still pure cruft).
-        if let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.imzhien.cody") {
-            let inConfig = container.appendingPathComponent("CodyConfig/logs", isDirectory: true)
+        // Location 2: under PsycheConfig (private but still pure cruft).
+        if let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.imzhien.psyche") {
+            let inConfig = container.appendingPathComponent("PsycheConfig/logs", isDirectory: true)
             if fm.fileExists(atPath: inConfig.path, isDirectory: &isDir), isDir.boolValue {
                 try? fm.removeItem(at: inConfig)
             }
@@ -111,7 +111,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     }
 
     /// Delete a residual `mounted-folders.json` file that the main app
-    /// already migrated to `CodyConfig/`. If both copies exist the main
+    /// already migrated to `PsycheConfig/`. If both copies exist the main
     /// app prefers the current-location one and drops the legacy one,
     /// but if migration didn't run (e.g. extension launched first on a
     /// cold boot) we should still not expose the stale copy to Files.
@@ -119,10 +119,10 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
         let fm = FileManager.default
         let legacy = root.appendingPathComponent("mounted-folders.json")
         guard fm.fileExists(atPath: legacy.path) else { return }
-        // Only delete if the canonical copy already exists under CodyConfig —
+        // Only delete if the canonical copy already exists under PsycheConfig —
         // otherwise we'd lose the data.
-        guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.imzhien.cody") else { return }
-        let canonical = container.appendingPathComponent("CodyConfig/mounted-folders.json")
+        guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.imzhien.psyche") else { return }
+        let canonical = container.appendingPathComponent("PsycheConfig/mounted-folders.json")
         if fm.fileExists(atPath: canonical.path) {
             try? fm.removeItem(at: legacy)
         }

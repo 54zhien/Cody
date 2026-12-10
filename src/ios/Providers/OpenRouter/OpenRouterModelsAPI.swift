@@ -14,7 +14,7 @@ enum OpenRouterModelsAPI {
             return cached
         }
 
-        // [T-openrouter-voice-catalog] Cody#280. The default list holds
+        // [T-openrouter-voice-catalog] Psyche#280. The default list holds
         // only chat models; speech and transcription models are listed solely
         // by their output_modalities filters. Fetch all three at once and tag
         // each model with the list it came from.
@@ -50,8 +50,8 @@ enum OpenRouterModelsAPI {
         var request = URLRequest(url: URL(string: URLBuilding.join(baseURL, path))!)
         request.httpMethod = "GET"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("https://github.com/54zhien/Cody", forHTTPHeaderField: "HTTP-Referer")
-        request.setValue("Cody App", forHTTPHeaderField: "X-Title")
+        request.setValue("https://github.com/54zhien/Psyche", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("Psyche App", forHTTPHeaderField: "X-Title")
         logger.info("Fetching OpenRouter models \(path)")
 
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -187,7 +187,7 @@ private enum OpenRouterModelsCache {
             // speech / transcription catalogs were merged in hold no voice
             // models and no voiceRole, and would otherwise be served for up to
             // 7 more days — the fix would look like it did nothing.
-            .appendingPathComponent("com.cody.app.openrouter-models-cache-v2", isDirectory: true)
+            .appendingPathComponent("com.psyche.app.openrouter-models-cache-v2", isDirectory: true)
     }
 
     private static func cacheKey(for credential: String) -> String {

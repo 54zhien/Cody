@@ -298,7 +298,7 @@ final class SyncCore {
                 }
             }
         }
-        m.start(queue: DispatchQueue(label: "com.cody.sync.pathMonitor"))
+        m.start(queue: DispatchQueue(label: "com.psyche.sync.pathMonitor"))
         pathMonitor = m
     }
 
@@ -316,7 +316,7 @@ final class SyncCore {
     // MARK: - Zone purge bracket
 
     /// [T-icloud-zone-delete-resurrect] Hold the engine still while the user
-    /// deletes one of the `cody-*` zones from the Zones inventory. The
+    /// deletes one of the `psyche-*` zones from the Zones inventory. The
     /// transport keeps `saveZone` changes pending for all three, so a delete
     /// that is not bracketed like this lands and is then immediately undone by
     /// the engine re-creating the zone.
@@ -425,7 +425,7 @@ final class SyncCore {
         isSending = true; defer { isSending = false }
 
         // Drain any pending file changes recorded by the iSH fakefs
-        // change tracker (shell tools writing under /var/cody/<subdir>)
+        // change tracker (shell tools writing under /var/psyche/<subdir>)
         // and translate them into SessionFile dirty rows. This must run
         // BEFORE loadDirtyRecords so the freshly-marked rows are picked
         // up in this push cycle. Cheap when nothing pending.
@@ -967,7 +967,7 @@ final class SyncCore {
 
     /// Drain pending file changes from `SessionFileChangeTracker` (events
     /// emitted by the iSH fakefs realfs hooks for any shell-tool write,
-    /// truncate, unlink, rename inside `/var/cody/<workspace|attachments|browser|offloads>/...`)
+    /// truncate, unlink, rename inside `/var/psyche/<workspace|attachments|browser|offloads>/...`)
     /// and turn them into SessionFile v2 dirty rows.
     ///
     /// Called from `sendNow` immediately before reading dirty rows so the
@@ -981,9 +981,9 @@ final class SyncCore {
         // process opens write-mode but never writes. Entries whose
         // mtime hasn't caught up yet stay in the tracker for the next
         // push cycle — the actual write may still be in flight.
-        let baseURL = await ChatStore.shared.codyBaseURL
+        let baseURL = await ChatStore.shared.psycheBaseURL
         let snapshot = await SessionFileChangeTracker.shared.drainAllWithMtimeFilter(
-            codyBaseURL: baseURL)
+            psycheBaseURL: baseURL)
         guard !snapshot.isEmpty else { return }
 
         var totalUpsert = 0, totalDelete = 0

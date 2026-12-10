@@ -1,6 +1,6 @@
 //
 //  AOJITSettingsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-ios-aojit] AOJIT: ahead-of-time compiled JIT translations for the Shell
 //  Container. The ARM64 JIT's translations of a few guest programs were
@@ -559,7 +559,7 @@ final class AOJITSettingsModel: ObservableObject {
         let target = image.build.package
         let packages = image.restorePackages.joined(separator: " ")
         Task.detached(priority: .userInitiated) {
-            let stage = "/var/cache/cody-aojit/bundled"
+            let stage = "/var/cache/psyche-aojit/bundled"
             var code: Int32 = -1
             var output = ""
             do {
@@ -584,7 +584,7 @@ final class AOJITSettingsModel: ObservableObject {
                 case 11: self.fixError = AppLocalized("Nothing was changed: the installed build could not be downloaded as a rollback (offline, or the repository has another build). Try again online.")
                 case 12: self.fixError = AppLocalized("Nothing was changed: the dry run would also change other packages.\n\(tail)")
                 case 13: self.fixError = AppLocalized("The install failed and was rolled back to the previous build. Nothing else was changed.\n\(tail)")
-                case 14: self.fixError = AppLocalized("The install and the rollback both failed. The previous packages are kept: run “apk add /var/cache/cody-aojit/rollback/*.apk” in the terminal.\n\(tail)")
+                case 14: self.fixError = AppLocalized("The install and the rollback both failed. The previous packages are kept: run “apk add /var/cache/psyche-aojit/rollback/*.apk” in the terminal.\n\(tail)")
                 default: self.fixError = AppLocalized("Restoring \(target) failed: \(tail)")
                 }
                 self.refresh()
@@ -606,36 +606,36 @@ struct AOJITSettingsSection: View {
             Toggle(isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) })) {
                 Label {
                     Text("AOJIT Optimization")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 } icon: {
-                    CodySettingsIconBadge(systemImage: "bolt.horizontal.circle", tint: .orange)
+                    PsycheSettingsIconBadge(systemImage: "bolt.horizontal.circle", tint: .orange)
                 }
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
             if model.enabled {
                 ForEach(AOJITImage.catalog) { image in
                     row(image)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 }
                 if let error = model.fixError {
                     Text(error)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
+                        .psycheGroupedRow()
                 }
                 if let notice = model.fixNotice {
                     Text(notice)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusSuccessText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusSuccessText)
+                        .psycheGroupedRow()
                 }
             }
         } header: {
             Text("AOJIT")
                 .settingsSectionHeading()
         } footer: {
-            VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
                 Text("Runs JIT code recorded and compiled ahead of time for the libraries below, instead of emulating them instruction by instruction. Shell pipelines typically run 2–4× faster. Applies to commands started after switching.")
                 // [T-aojit-family]
                 Text("Each library has one image, recorded from the build listed: that build runs at full speed. Other versions of the same library still run the code that did not change from the image and emulate the rest, so they get part of the gain.")
@@ -671,81 +671,81 @@ struct AOJITSettingsSection: View {
             Button("Cancel", role: .cancel) {}
         } message: { image in
             Text(image.coreRole ?? "") + Text(verbatim: "\n\n")
-                + Text("This is a core system package: if it breaks, no program in the Shell Container can start. Cody first downloads the installed build for a rollback and does a dry run, stops without changing anything if other packages would be affected, and rolls back if the install fails. Back up files you cannot lose before continuing. The next apk upgrade may replace the restored build again.")
+                + Text("This is a core system package: if it breaks, no program in the Shell Container can start. Psyche first downloads the installed build for a rollback and does a dry run, stops without changing anything if other packages would be affected, and rolls back if the install fails. Back up files you cannot lose before continuing. The next apk upgrade may replace the restored build again.")
         }
     }
 
     @ViewBuilder
     private func row(_ image: AOJITImage) -> some View {
         let state = model.states[image.id] ?? .checking
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: image.name)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 stateBadge(image)
             }
             Text(image.binaries)
-                .font(CodyTypography.code)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textSecondary)
             Text(image.affects)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
             Text("Image recorded from \(image.build.package)")
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textTertiary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textTertiary)
             // [T-aojit-family] What the installed file gets from the image.
             switch state {
             case .matched:
                 Text("Full speed: this is the recorded build.")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             case .family(let file):
                 Text("Another version is installed (\(file)): code unchanged since \(image.build.package) runs from the image, the rest is emulated.")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             case .mismatch:
                 Text("The installed file is not a version this image can serve, so it runs without AOJIT.")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             default:
                 EmptyView()
             }
             if let c = model.runtime.coverage(for: image), c.blocks > 0 {
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     Text("AOT coverage: \(Self.percent(c.hits, of: c.blocks)) of \(c.blocks) blocks")
-                        .font(CodyTypography.labelSmall)
+                        .font(PsycheTypography.labelSmall)
                         .monospacedDigit()
-                        .foregroundStyle(CodyColors.textTertiary)
-                    CodyProgressBar(progress: Double(c.hits) / Double(c.blocks))
+                        .foregroundStyle(PsycheColors.textTertiary)
+                    PsycheProgressBar(progress: Double(c.hits) / Double(c.blocks))
                     if c.moved > 0 {
                         Text("\(c.moved) of them reused from another version by content")
-                            .font(CodyTypography.labelSmall)
+                            .font(PsycheTypography.labelSmall)
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .foregroundStyle(PsycheColors.textTertiary)
                     }
                 }
             }
             // Plan B only when the installed file is not in the family at all.
             if !image.restorePackages.isEmpty, case .mismatch = state {
-                Text("You can put back the build bundled with Cody.")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                Text("You can put back the build bundled with Psyche.")
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Button(role: .destructive) {
                     pendingRestore = image
                 } label: {
                     if model.fixing == image.id {
-                        HStack(spacing: CodySpacing.xsPlus) { ProgressView().controlSize(.small); Text("Restoring…") }
+                        HStack(spacing: PsycheSpacing.xsPlus) { ProgressView().controlSize(.small); Text("Restoring…") }
                     } else {
                         Text("Restore bundled \(image.build.package)")
                     }
                 }
-                .font(CodyTypography.labelMedium)
-                .foregroundStyle(CodyColors.statusErrorText)
-                .padding(.horizontal, CodySpacing.md)
-                .padding(.vertical, CodySpacing.xsPlus)
-                .background(CodyColors.statusErrorBg, in: Capsule())
+                .font(PsycheTypography.labelMedium)
+                .foregroundStyle(PsycheColors.statusErrorText)
+                .padding(.horizontal, PsycheSpacing.md)
+                .padding(.vertical, PsycheSpacing.xsPlus)
+                .background(PsycheColors.statusErrorBg, in: Capsule())
                 .buttonStyle(.borderless)
                 .disabled(model.fixing != nil)
             }
@@ -754,23 +754,23 @@ struct AOJITSettingsSection: View {
                     pendingFix = image
                 } label: {
                     if model.fixing == image.id {
-                        HStack(spacing: CodySpacing.xsPlus) { ProgressView().controlSize(.small); Text("Installing…") }
+                        HStack(spacing: PsycheSpacing.xsPlus) { ProgressView().controlSize(.small); Text("Installing…") }
                     } else if case .family = state {
                         Text("Install \(image.build.package) for full speed")
                     } else {
                         Text("Fix: install \(image.build.package)")
                     }
                 }
-                .font(CodyTypography.labelMedium)
-                .foregroundStyle(CodyColors.textAccent)
-                .padding(.horizontal, CodySpacing.md)
-                .padding(.vertical, CodySpacing.xsPlus)
-                .background(CodyColors.bgSecondary, in: Capsule())
+                .font(PsycheTypography.labelMedium)
+                .foregroundStyle(PsycheColors.textAccent)
+                .padding(.horizontal, PsycheSpacing.md)
+                .padding(.vertical, PsycheSpacing.xsPlus)
+                .background(PsycheColors.bgSecondary, in: Capsule())
                 .buttonStyle(.borderless)
                 .disabled(model.fixing != nil)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 
     /// "87%", never "100%" unless every block hit, never "0%" if any did.
@@ -805,11 +805,11 @@ struct AOJITSettingsSection: View {
     }
 
     private func badge(_ text: LocalizedStringKey, color: Color) -> some View {
-        let tone: CodyStatusPill.Tone
+        let tone: PsycheStatusPill.Tone
         let dotColor: Color?
         if color == .green {
             tone = .success
-            dotColor = CodyColors.connectionReady
+            dotColor = PsycheColors.connectionReady
         } else if color == .blue {
             tone = .accent
             dotColor = nil
@@ -823,6 +823,6 @@ struct AOJITSettingsSection: View {
             tone = .neutral
             dotColor = nil
         }
-        return CodyStatusPill(text, tone: tone, dotColor: dotColor)
+        return PsycheStatusPill(text, tone: tone, dotColor: dotColor)
     }
 }

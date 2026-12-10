@@ -21,20 +21,20 @@ struct ConfigAuditDetailView: View {
     }
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection {
                 LabeledContent("Status") { ConfigAuditStatusBadge(status: status) }
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Changed by") { Text(Self.actorLabel(entry.actor)) }
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Requested") {
                     Text(entry.at.formatted(date: .abbreviated, time: .standard))
                 }
                 .settingsNovaControlRow()
                 if let confirmed = entry.confirmedAt {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     LabeledContent("Resolved") {
                         Text(confirmed.formatted(date: .abbreviated, time: .standard))
                     }
@@ -43,14 +43,14 @@ struct ConfigAuditDetailView: View {
             }
 
             if let caption = entry.caption, !caption.isEmpty {
-                CodySettingsNovaSection("Note from the assistant") {
+                PsycheSettingsNovaSection("Note from the assistant") {
                     Text(verbatim: caption)
                         .textSelection(.enabled)
                         .settingsNovaControlRow()
                 }
             }
 
-            CodySettingsNovaSection("What changed") {
+            PsycheSettingsNovaSection("What changed") {
                 if let readable = entry.readable {
                     Text(verbatim: readable.displayText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -60,33 +60,33 @@ struct ConfigAuditDetailView: View {
                     Label("This record predates readable descriptions, so only the raw change is shown.",
                           systemImage: "clock.arrow.circlepath")
                         .font(.subheadline)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .settingsNovaControlRow()
                 }
             }
 
-            CodySettingsNovaSection("Raw change") {
+            PsycheSettingsNovaSection("Raw change") {
                 rawBlock("Setting", entry.key)
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 rawBlock("Before", Self.prettyJSON(entry.oldValueJSON))
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 rawBlock("After", Self.prettyJSON(entry.newValueJSON))
                     .settingsNovaControlRow()
             }
 
             if status == .applied {
-                CodySettingsNovaSection {
-                    CodySettingsNovaActionRow("Revert This Change", systemImage: nil, isDestructive: true) {
+                PsycheSettingsNovaSection {
+                    PsycheSettingsNovaActionRow("Revert This Change", systemImage: nil, isDestructive: true) {
                         confirmRevert = true
                     }
                     .disabled(reverting)
                 }
             } else if status == .reverted {
-                CodySettingsNovaSection {
-                    Label("Reverted", image: "cody_restore")
-                        .foregroundStyle(CodyCategoryTint.purple.color)
+                PsycheSettingsNovaSection {
+                    Label("Reverted", image: "psyche_restore")
+                        .foregroundStyle(PsycheCategoryTint.purple.color)
                         .settingsNovaControlRow()
                 }
             }

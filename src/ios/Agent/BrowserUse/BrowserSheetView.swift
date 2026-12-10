@@ -1,4 +1,16 @@
 import SwiftUI
+import UIKit
+
+private enum BrowserGlassMetrics {
+    static let topCapsuleHeight: CGFloat = 40
+    static let bottomCapsuleHeight: CGFloat = 52
+    static let tabCapsuleHeight: CGFloat = 34
+}
+
+private struct SheetCornerRadii: Equatable {
+    var top: CGFloat = 38
+    var bottom: CGFloat = 55
+}
 
 /// Sheet view for observing the browser's live WKWebView(s) via a tab pool.
 struct BrowserSheetView: View {
@@ -11,229 +23,119 @@ struct BrowserSheetView: View {
     @State private var addressText: String = ""
     @State private var showHistory = false
     @State private var isFullscreen = false
+    @State private var sheetRadii = SheetCornerRadii(
+        top: 38,
+        bottom: PsycheDisplayGeometry.displayCornerRadius > 0 ? PsycheDisplayGeometry.displayCornerRadius : 38
+    )
     @FocusState private var addressFocused: Bool
 
     private var manager: BrowserUseManager? { pool.activeManager }
 
+    private var topConcentricInset: CGFloat {
+        max(10, sheetRadii.top - BrowserGlassMetrics.topCapsuleHeight / 2)
+    }
+
+    private var bottomConcentricInset: CGFloat {
+        max(12, sheetRadii.bottom - BrowserGlassMetrics.bottomCapsuleHeight / 2)
+    }
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if !isFullscreen {
-                    // Tab bar
-                    tabBar
-                        .allowsHitTesting(!isAgentBusy)
-
-                    // URL bar
-                    HStack(spacing: CodySpacing.sm) {
-                        BrowserAddressBarIcon(isLoading: manager?.isLoading ?? false)
-
-                        TextField("Search or enter URL", text: $addressText)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .submitLabel(.go)
-                            .focused($addressFocused)
-                            .disabled(isAgentBusy)
-                            .onSubmit {
-                                let trimmed = addressText.trimmingCharacters(in: .whitespacesAndNewlines)
-                                guard !trimmed.isEmpty else { return }
-                                pool.touchActivity()
-                                manager?.loadURL(trimmed)
-                            }
-
-                        if manager?.isLoading ?? false {
-                            Button { manager?.webView.stopLoading() } label: {
-                                CodyIconView(systemName: "xmark")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(CodyColors.iconSecondary)
-                            }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .accessibilityLabel(Text("Stop"))
-                            .transition(.identity)
-                        }
-                    }
-                    .padding(.horizontal, CodySpacing.md)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(
-                        RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                            .fill(CodyColors.bgGroupedSurface)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                            .strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
-                            .allowsHitTesting(false)
-                    }
-                    .padding(.horizontal, CodySpacing.md)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(CodyColors.bgGrouped)
-                    .allowsHitTesting(!isAgentBusy)
-                }
-
-                // Live webview + agent overlay
-                ZStack {
-                    if let manager {
-                        BrowserWebView(manager: manager)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .id(pool.selectedTabId)
-                        // [T-ios-webview-error-ui] Safari-style error overlay for
-                        // agent/manual navigation failures (blank page otherwise).
-                        BrowserLoadErrorOverlay(manager: manager)
-                    } else {
-                        CodyColors.bgCanvas
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-
-                    if isAgentBusy {
-                        AgentBrowsingOverlay(onTakeover: onTakeover)
-                            .transition(reduceMotion ? .identity : .opacity)
-                    }
-
-                    // Fullscreen exit button
-                    if isFullscreen {
-                        VStack {
-                            HStack {
-                                Spacer()
-                                Button {
-                                    withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
-                                        isFullscreen = false
-                                    }
-                                } label: {
-                                    CodyIconView(.collapse, size: 15)
-                                        .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                                        .padding(CodySpacing.sm)
-                                        .background(
-                                            Circle().fill(
-                                                reduceTransparency
-                                                    ? CodyColors.interactivePrimaryBg
-                                                    : CodyColors.interactivePrimaryBg.opacity(0.85)
-                                            )
-                                        )
-                                }
-                                .buttonStyle(CodyPressableButtonStyle())
-                                .accessibilityLabel(Text("Exit Fullscreen"))
-                                .padding(.trailing, CodySpacing.md)
-                                .padding(.top, CodySpacing.sm)
-                            }
-                            Spacer()
-                        }
-                    }
-                }
-                .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isAgentBusy)
-
-                // Download progress banner — visible in both normal and
-                // fullscreen modes so an in-flight download is never silent.
+            ZStack {
+                // Edge-to-edge webview so page content flows beneath the floating glass capsules
                 if let manager {
-                    BrowserDownloadBanner(manager: manager)
+                    BrowserWebView(manager: manager)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea(.container, edges: [.top, .bottom])
+                        .id(pool.selectedTabId)
+                    // [T-ios-webview-error-ui] Safari-style error overlay for
+                    // agent/manual navigation failures (blank page otherwise).
+                    BrowserLoadErrorOverlay(manager: manager)
+                } else {
+                    PsycheColors.bgCanvas
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea(.container, edges: [.top, .bottom])
                 }
 
+                if isAgentBusy {
+                    AgentBrowsingOverlay(onTakeover: onTakeover)
+                        .transition(reduceMotion ? .identity : .opacity)
+                }
+
+                // Floating Liquid Glass chrome aligned concentrically to the sheet card corners
                 if !isFullscreen {
-                    // Separator
-                    Divider()
-                        .overlay(CodyColors.separator)
-
-                    // Bottom navigation toolbar
-                    HStack(spacing: 0) {
-                        Button { pool.touchActivity(); manager?.goBack() } label: {
-                            CodyIconView(systemName: "chevron.left")
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy || !(manager?.canGoBack ?? false))
-                        .accessibilityLabel(Text("Back"))
-
-                        Button { pool.touchActivity(); manager?.goForward() } label: {
-                            CodyIconView(systemName: "chevron.right")
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy || !(manager?.canGoForward ?? false))
-                        .accessibilityLabel(Text("Forward"))
-
-                        if manager?.isLoading ?? false {
-                            Button { pool.touchActivity(); manager?.stopLoading() } label: {
-                                CodyIconView(systemName: "xmark")
-                                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                            }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .disabled(isAgentBusy)
-                            .accessibilityLabel(Text("Stop"))
-                            .transition(.identity)
-                        } else {
-                            Button { pool.touchActivity(); manager?.reload() } label: {
-                                CodyIconView(systemName: "arrow.clockwise")
-                                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                            }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .transition(.identity)
-                            .disabled(isAgentBusy)
-                            .accessibilityLabel(Text("Reload"))
-                        }
-
-                        Button {
-                            withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)) {
-                                isFullscreen = true
-                            }
-                        } label: {
-                            CodyIconView(.expand, size: 18)
-                                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.sm)
-                        }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .disabled(isAgentBusy)
-                        .accessibilityLabel(Text("Fullscreen"))
+                    VStack(spacing: 0) {
+                        PsycheEdgeFadeBar(
+                            direction: .top,
+                            height: topConcentricInset + 104,
+                            color: PsycheColors.bgCanvas
+                        )
+                        .opacity(0.68)
+                        Spacer(minLength: 0)
                     }
-                    .font(.system(size: 18))
-                    .foregroundStyle(CodyColors.iconPrimary)
-                    .padding(.vertical, CodySpacing.sm)
-                    .background(CodyColors.bgGrouped)
-                    .allowsHitTesting(!isAgentBusy)
+                    .ignoresSafeArea(.container, edges: [.top])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+
+                    VStack(spacing: 0) {
+                        topFloatingControls
+                            .padding(.top, topConcentricInset)
+                            .padding(.horizontal, topConcentricInset)
+                            .allowsHitTesting(!isAgentBusy)
+
+                        Spacer(minLength: 0)
+
+                        VStack(spacing: PsycheSpacing.xsPlus) {
+                            if let manager {
+                                BrowserDownloadBanner(manager: manager)
+                            }
+                            bottomFloatingControls
+                                .padding(.horizontal, bottomConcentricInset)
+                                .allowsHitTesting(!isAgentBusy)
+                        }
+                        .padding(.bottom, bottomConcentricInset)
+                    }
+                    .ignoresSafeArea(.container, edges: [.top, .bottom])
+                    .transition(reduceMotion ? .identity : .opacity)
+                } else {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Spacer()
+                            Button {
+                                withAnimation(PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: reduceMotion)) {
+                                    isFullscreen = false
+                                }
+                            } label: {
+                                PsycheIconView(.collapse, size: 16)
+                                    .foregroundStyle(PsycheColors.textPrimary)
+                                    .frame(width: BrowserGlassMetrics.topCapsuleHeight, height: BrowserGlassMetrics.topCapsuleHeight)
+                                    .modifier(PsycheFloatingGlassSurface(shape: Circle()))
+                            }
+                            .buttonStyle(PsychePressableButtonStyle())
+                            .accessibilityLabel(Text("Exit Fullscreen"))
+                            .padding(.top, topConcentricInset)
+                            .padding(.trailing, topConcentricInset)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        // Keep in-flight download banner visible in fullscreen mode too.
+                        if let manager {
+                            BrowserDownloadBanner(manager: manager)
+                                .padding(.bottom, bottomConcentricInset)
+                        }
+                    }
+                    .ignoresSafeArea(.container, edges: [.top, .bottom])
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: CodySpacing.xsPlus) {
-                        // The selected tab's own profile - what the page on
-                        // screen was loaded with - not the global default,
-                        // which only says what the NEXT tab will get.
-                        Image(systemName: UserAgentProfile.panelProfile(
-                            activeTab: pool.activeManager?.currentProfile,
-                            globalDefault: pool.userAgentProfile).icon)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.iconSecondary)
-                            .accessibilityHidden(true)
-                        Text(navigationTitle)
-                            .font(CodyTypography.titleMedium)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .lineLimit(1)
-                    }
-                }
+            .background {
+                SheetCornerRadiiProbe(radii: $sheetRadii)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-            .toolbar(isFullscreen ? .hidden : .visible, for: .navigationBar)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: isAgentBusy)
+            .toolbar(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: CodySpacing.md) {
-                        Button {
-                            _ = pool.newTab()
-                        } label: {
-                            CodyIconView(systemName: "plus")
-                        }
-                        .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
-                        .accessibilityLabel(Text("New Tab"))
-
-                        Button {
-                            showHistory = true
-                        } label: {
-                            CodyIconView(systemName: "clock.arrow.circlepath")
-                        }
-                        .disabled(isAgentBusy)
-                        .accessibilityLabel(Text("History"))
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button { addressFocused = false } label: {
@@ -281,34 +183,208 @@ struct BrowserSheetView: View {
         }
     }
 
-    private var navigationTitle: String {
-        let title = manager?.pageTitle ?? ""
-        return title.isEmpty ? "Browser" : title
+    // MARK: - Top Floating Controls (Search Row Above Floating Tab Capsules)
+
+    private var topFloatingControls: some View {
+        PsycheLiquidGlassContainer(spacing: 5) {
+            VStack(spacing: 4) {
+                topSearchRow
+                tabBar
+            }
+        }
     }
 
-    // MARK: - Tab Bar
+    private var topSearchRow: some View {
+        let size = BrowserGlassMetrics.topCapsuleHeight
+        return PsycheLiquidGlassContainer(spacing: 5) {
+            HStack(spacing: 4) {
+                Button {
+                    _ = pool.newTab()
+                } label: {
+                    PsycheIconView(systemName: "plus")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .frame(width: size, height: size)
+                        .modifier(PsycheFloatingGlassSurface(shape: Circle()))
+                }
+                .buttonStyle(PsychePressableButtonStyle())
+                .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                .accessibilityLabel(Text("New Tab"))
+
+                Button {
+                    showHistory = true
+                } label: {
+                    PsycheIconView(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .frame(width: size, height: size)
+                        .modifier(PsycheFloatingGlassSurface(shape: Circle()))
+                }
+                .buttonStyle(PsychePressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("History"))
+
+                searchCapsule
+
+                Button("Done") { dismiss() }
+                    .font(PsycheTypography.labelMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(height: size)
+                    .modifier(PsycheFloatingGlassSurface(shape: Capsule()))
+                    .buttonStyle(PsychePressableButtonStyle())
+            }
+        }
+    }
+
+    private var searchCapsule: some View {
+        HStack(spacing: PsycheSpacing.xsPlus) {
+            BrowserAddressBarIcon(isLoading: manager?.isLoading ?? false)
+
+            TextField("Search or enter URL", text: $addressText)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .submitLabel(.go)
+                .focused($addressFocused)
+                .disabled(isAgentBusy)
+                .onSubmit {
+                    let trimmed = addressText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { return }
+                    pool.touchActivity()
+                    manager?.loadURL(trimmed)
+                }
+
+            if manager?.isLoading ?? false {
+                Button { manager?.webView.stopLoading() } label: {
+                    PsycheIconView(systemName: "xmark")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(PsycheColors.iconSecondary)
+                }
+                .buttonStyle(PsychePressableButtonStyle())
+                .accessibilityLabel(Text("Stop"))
+                .transition(.identity)
+            }
+        }
+        .padding(.horizontal, PsycheSpacing.smPlus)
+        .frame(maxWidth: .infinity, minHeight: BrowserGlassMetrics.topCapsuleHeight)
+        .modifier(PsycheFloatingGlassSurface(shape: Capsule()))
+    }
+
+    // MARK: - Bottom Floating Capsules
+
+    private var bottomFloatingControls: some View {
+        HStack(spacing: 0) {
+            bottomBackForwardCapsule
+            Spacer(minLength: 16)
+            bottomReloadFullscreenCapsule
+        }
+    }
+
+    private var bottomBackForwardCapsule: some View {
+        HStack(spacing: 2) {
+            Button { pool.touchActivity(); manager?.goBack() } label: {
+                PsycheIconView(systemName: "chevron.left")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 48, height: 46)
+            }
+            .buttonStyle(PsychePressableButtonStyle())
+            .disabled(isAgentBusy || !(manager?.canGoBack ?? false))
+            .accessibilityLabel(Text("Back"))
+
+            Capsule()
+                .fill(PsycheColors.separator.opacity(0.65))
+                .frame(width: 1, height: 22)
+                .accessibilityHidden(true)
+
+            Button { pool.touchActivity(); manager?.goForward() } label: {
+                PsycheIconView(systemName: "chevron.right")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 48, height: 46)
+            }
+            .buttonStyle(PsychePressableButtonStyle())
+            .disabled(isAgentBusy || !(manager?.canGoForward ?? false))
+            .accessibilityLabel(Text("Forward"))
+        }
+        .foregroundStyle(PsycheColors.textPrimary)
+        .padding(.horizontal, 8)
+        .frame(height: BrowserGlassMetrics.bottomCapsuleHeight)
+        .modifier(PsycheFloatingGlassSurface(shape: Capsule()))
+    }
+
+    private var bottomReloadFullscreenCapsule: some View {
+        HStack(spacing: 2) {
+            if manager?.isLoading ?? false {
+                Button { pool.touchActivity(); manager?.stopLoading() } label: {
+                    PsycheIconView(systemName: "xmark")
+                        .font(.system(size: 18, weight: .semibold))
+                        .frame(width: 48, height: 46)
+                }
+                .buttonStyle(PsychePressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("Stop"))
+                .transition(.identity)
+            } else {
+                Button { pool.touchActivity(); manager?.reload() } label: {
+                    PsycheIconView(systemName: "arrow.clockwise")
+                        .font(.system(size: 18, weight: .semibold))
+                        .frame(width: 48, height: 46)
+                }
+                .buttonStyle(PsychePressableButtonStyle())
+                .disabled(isAgentBusy)
+                .accessibilityLabel(Text("Reload"))
+                .transition(.identity)
+            }
+
+            Capsule()
+                .fill(PsycheColors.separator.opacity(0.65))
+                .frame(width: 1, height: 22)
+                .accessibilityHidden(true)
+
+            Button {
+                withAnimation(PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: reduceMotion)) {
+                    isFullscreen = true
+                }
+            } label: {
+                PsycheIconView(.expand, size: 19)
+                    .frame(width: 48, height: 46)
+            }
+            .buttonStyle(PsychePressableButtonStyle())
+            .disabled(isAgentBusy)
+            .accessibilityLabel(Text("Fullscreen"))
+        }
+        .foregroundStyle(PsycheColors.textPrimary)
+        .padding(.horizontal, 8)
+        .frame(height: BrowserGlassMetrics.bottomCapsuleHeight)
+        .modifier(PsycheFloatingGlassSurface(shape: Capsule()))
+    }
+
+    // MARK: - Floating Tab Bar
 
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: CodySpacing.xsPlus) {
-                ForEach(pool.tabs) { tab in
-                    tabButton(for: tab)
-                }
+            PsycheLiquidGlassContainer(spacing: 5) {
+                HStack(spacing: 4) {
+                    ForEach(pool.tabs) { tab in
+                        tabButton(for: tab)
+                    }
 
-                // Tab count badge
-                Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
-                    .font(CodyTypography.labelSmall)
-                    .monospacedDigit()
-                    .foregroundStyle(CodyColors.textTertiary)
-                    .padding(.leading, CodySpacing.xs)
+                    Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
+                        .font(PsycheTypography.labelSmall)
+                        .monospacedDigit()
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .padding(.horizontal, PsycheSpacing.sm)
+                        .frame(height: 30)
+                        .modifier(PsycheFloatingGlassSurface(shape: Capsule(), interactive: false))
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.xsPlus)
         }
-        .background(CodyColors.bgGrouped)
-        .overlay(alignment: .bottom) {
-            Divider().overlay(CodyColors.separator)
-        }
+        .scrollContentBackground(.hidden)
+        .modifier(BrowserScrollClipDisabledModifier())
     }
 
     private func tabButton(for tab: BrowserTabPool.Tab) -> some View {
@@ -316,10 +392,10 @@ struct BrowserSheetView: View {
         return Button {
             pool.selectedTabId = tab.id
         } label: {
-            HStack(spacing: CodySpacing.xs) {
+            HStack(spacing: PsycheSpacing.xs) {
                 Text(tabLabel(for: tab))
-                    .font(isSelected ? CodyTypography.labelMedium : CodyTypography.bodySmall)
-                    .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textSecondary)
+                    .font(isSelected ? PsycheTypography.labelMedium : PsycheTypography.bodySmall)
+                    .foregroundStyle(isSelected ? PsycheColors.textAccent : PsycheColors.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: 120)
 
@@ -327,24 +403,22 @@ struct BrowserSheetView: View {
                     Button {
                         _ = pool.closeTab(id: tab.id)
                     } label: {
-                        CodyIconView(systemName: "xmark")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(systemName: "xmark")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(PsycheColors.iconSecondary)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .accessibilityLabel(Text("Close"))
                 }
             }
-            .padding(.horizontal, CodySpacing.smPlus)
-            .padding(.vertical, CodySpacing.xsPlus)
-            .background(isSelected ? CodyColors.bgProgressTrack : CodyColors.bgSecondary, in: Capsule())
-            .overlay {
-                Capsule()
-                    .strokeBorder(isSelected ? CodyColors.textAccent.opacity(0.45) : CodyColors.borderLight, lineWidth: CodySpacing.px)
-                    .allowsHitTesting(false)
-            }
+            .padding(.horizontal, PsycheSpacing.smPlus)
+            .frame(height: BrowserGlassMetrics.tabCapsuleHeight)
+            .modifier(PsycheFloatingGlassSurface(
+                shape: Capsule(),
+                tint: isSelected ? PsycheColors.textAccent.opacity(0.28) : nil
+            ))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -354,6 +428,89 @@ struct BrowserSheetView: View {
         let url = tab.manager.currentURL
         if !url.isEmpty { return String(url.prefix(20)) }
         return "Tab \(tab.id)"
+    }
+}
+
+private struct BrowserScrollClipDisabledModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.scrollClipDisabled()
+        } else {
+            content
+        }
+    }
+}
+
+/// Reads the hosting `.sheet` container's top & bottom corner radii so floating
+/// controls stay concentrically aligned with the sheet's rounded outline.
+private struct SheetCornerRadiiProbe: UIViewRepresentable {
+    @Binding var radii: SheetCornerRadii
+
+    func makeUIView(context: Context) -> ProbeView {
+        ProbeView { updated in
+            if updated != radii {
+                radii = updated
+            }
+        }
+    }
+
+    func updateUIView(_ uiView: ProbeView, context: Context) {}
+
+    final class ProbeView: UIView {
+        private let onUpdate: (SheetCornerRadii) -> Void
+        private var lastReported: SheetCornerRadii?
+
+        init(onUpdate: @escaping (SheetCornerRadii) -> Void) {
+            self.onUpdate = onUpdate
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("Use init(onUpdate:)")
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            measure()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            measure()
+        }
+
+        private func measure() {
+            guard let window else { return }
+            var current: UIView? = superview
+            var sheetContainer: UIView?
+            while let view = current {
+                if view.layer.cornerRadius > 0 {
+                    sheetContainer = view
+                    break
+                }
+                if view === window { break }
+                current = view.superview
+            }
+            let top = sheetContainer?.layer.cornerRadius ?? 38
+            let displayCorner = PsycheDisplayGeometry.displayCornerRadius
+            let bottom: CGFloat
+            if let sheetContainer {
+                let frame = sheetContainer.convert(sheetContainer.bounds, to: window)
+                let reachesBottom = abs(frame.maxY - window.bounds.maxY) <= 4
+                bottom = (reachesBottom && displayCorner > 0) ? displayCorner : top
+            } else {
+                bottom = displayCorner > 0 ? displayCorner : top
+            }
+            let measured = SheetCornerRadii(top: top, bottom: bottom)
+            guard measured != lastReported else { return }
+            lastReported = measured
+            DispatchQueue.main.async { [onUpdate] in
+                onUpdate(measured)
+            }
+        }
     }
 }
 
@@ -367,19 +524,19 @@ private struct BrowserAddressBarIcon: View {
 
     var body: some View {
         ZStack {
-            CodyIconView(systemName: "globe")
+            PsycheIconView(systemName: "globe")
                 .font(.system(size: 14))
-                .foregroundStyle(isLoading ? CodyColors.iconAccent : CodyColors.iconSecondary)
+                .foregroundStyle(isLoading ? PsycheColors.iconAccent : PsycheColors.iconSecondary)
                 .accessibilityHidden(true)
 
             if isLoading {
                 Circle()
                     .trim(from: 0, to: 0.3)
-                    .stroke(CodyColors.iconAccent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .stroke(PsycheColors.iconAccent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                     .frame(width: 22, height: 22)
                     .rotationEffect(.degrees(!reduceMotion && spinning ? 360 : 0))
                     .animation(
-                        CodyMotion.resolved(.linear(duration: 1).repeatForever(autoreverses: false), reduceMotion: reduceMotion),
+                        PsycheMotion.resolved(.linear(duration: 1).repeatForever(autoreverses: false), reduceMotion: reduceMotion),
                         value: spinning
                     )
                     .onAppear { spinning = true }
@@ -404,50 +561,50 @@ private struct AgentBrowsingOverlay: View {
     var body: some View {
         ZStack {
             // Semi-transparent backdrop that blocks touches
-            CodyColors.bgScrim
+            PsycheColors.bgScrim
 
             // Centered indicator with breathing glow
-            HStack(spacing: CodySpacing.md) {
+            HStack(spacing: PsycheSpacing.md) {
                 Circle()
-                    .fill(CodyColors.streamingHighlight)
-                    .frame(width: CodySpacing.sm, height: CodySpacing.sm)
+                    .fill(PsycheColors.streamingHighlight)
+                    .frame(width: PsycheSpacing.sm, height: PsycheSpacing.sm)
                     .opacity(!reduceMotion && breathing ? 1.0 : 0.65)
                     .shadow(
-                        color: CodyColors.streamingHighlight.opacity(!reduceMotion && breathing ? 0.8 : 0),
+                        color: PsycheColors.streamingHighlight.opacity(!reduceMotion && breathing ? 0.8 : 0),
                         radius: !reduceMotion && breathing ? 8 : 0
                     )
                     .accessibilityHidden(true)
 
-                Text("Cody is browsing")
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                Text("Psyche is browsing")
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
 
                 if let onTakeover {
                     Divider()
                         .frame(height: 14)
-                        .overlay(CodyColors.interactivePrimaryLabel.opacity(0.3))
+                        .overlay(PsycheColors.interactivePrimaryLabel.opacity(0.3))
 
                     Button("Takeover") {
                         onTakeover()
                     }
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textAccent)
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textAccent)
+                    .buttonStyle(PsychePressableButtonStyle())
                 }
             }
-            .padding(.horizontal, CodySpacing.xl)
-            .padding(.vertical, CodySpacing.md)
+            .padding(.horizontal, PsycheSpacing.xl)
+            .padding(.vertical, PsycheSpacing.md)
             .background(
                 Capsule()
                     .fill(
                         reduceTransparency
-                            ? CodyColors.interactivePrimaryBg
-                            : CodyColors.interactivePrimaryBg.opacity(0.88)
+                            ? PsycheColors.interactivePrimaryBg
+                            : PsycheColors.interactivePrimaryBg.opacity(0.88)
                     )
             )
             .overlay {
                 Capsule()
-                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                    .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
         }
@@ -475,16 +632,16 @@ struct BrowserDownloadBanner: View {
     var body: some View {
         let items = center.downloads(for: manager.sessionIdProvider?() ?? "")
         if !items.isEmpty {
-            VStack(spacing: CodySpacing.xsPlus) {
+            VStack(spacing: PsycheSpacing.xsPlus) {
                 ForEach(items) { entry in
                     BrowserDownloadCardRow(entry: entry,
                                            onTap: nil,
                                            onDismiss: { center.dismiss(id: entry.id) })
                 }
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.sm)
-            .background(CodyColors.bgGrouped)
+            .padding(.horizontal, PsycheSpacing.md)
+            .padding(.vertical, PsycheSpacing.sm)
+            .background(PsycheColors.bgGrouped)
         }
     }
 }
@@ -515,7 +672,7 @@ struct BrowserDownloadFloatingButton: View {
             let badge = center.badgeCount(for: sessionId)
             let downloading = items.contains { $0.state == .downloading }
             Button(action: action) {
-                CodyIconView(systemName: "arrow.down.circle")
+                PsycheIconView(systemName: "arrow.down.circle")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
                     .modifier(DownloadPulseModifier(active: downloading, legacyPulse: $legacyPulse))
@@ -539,7 +696,7 @@ struct BrowserDownloadFloatingButton: View {
                         }
                     }
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityLabel(Text("Downloads", comment: "Downloads panel title"))
             .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.8)))
         }
@@ -561,7 +718,7 @@ private struct DownloadPulseModifier: ViewModifier {
                 .opacity(active && !reduceMotion && legacyPulse ? 0.35 : 1.0)
                 .animation(
                     active
-                        ? CodyMotion.resolved(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), reduceMotion: reduceMotion)
+                        ? PsycheMotion.resolved(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), reduceMotion: reduceMotion)
                         : nil,
                     value: legacyPulse
                 )
@@ -592,27 +749,27 @@ struct BrowserDownloadPanelSheet: View {
                 let items = center.downloads(for: sessionId)
                     .sorted { $0.startedAt > $1.startedAt }
                 if items.isEmpty {
-                    VStack(spacing: CodySpacing.md) {
-                        CodyIconView(systemName: "arrow.down.circle")
+                    VStack(spacing: PsycheSpacing.md) {
+                        PsycheIconView(systemName: "arrow.down.circle")
                             .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(CodyColors.iconTertiary)
-                            .frame(width: CodySpacing.s56, height: CodySpacing.s56)
+                            .foregroundStyle(PsycheColors.iconTertiary)
+                            .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
                             .background(
-                                CodyColors.bgListIcon,
-                                in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                                PsycheColors.bgListIcon,
+                                in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
                             )
                             .overlay {
-                                RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                                    .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                                RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                                    .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                     .allowsHitTesting(false)
                             }
                             .accessibilityHidden(true)
                         Text("No downloads", comment: "Empty downloads panel")
-                            .font(CodyTypography.titleSmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.titleSmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(CodyColors.bgGrouped)
+                    .background(PsycheColors.bgGrouped)
                 } else {
                     List {
                         ForEach(items) { entry in
@@ -622,10 +779,10 @@ struct BrowserDownloadPanelSheet: View {
                                 onLocate: { onLocate(entry.filename) },
                                 onClear: { center.dismiss(id: entry.id) }
                             )
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     }
-                    .codyGroupedListCanvas()
+                    .psycheGroupedListCanvas()
                 }
             }
             .navigationTitle(Text("Downloads", comment: "Downloads panel title"))
@@ -679,16 +836,16 @@ private struct BrowserDownloadPanelRow: View {
     }
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
+        HStack(spacing: PsycheSpacing.md) {
             stateIcon
                 .font(.system(size: 24))
                 .frame(width: 28)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text(entry.filename)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 switch entry.state {
@@ -698,19 +855,19 @@ private struct BrowserDownloadPanelRow: View {
                     let totalText = progress.total > 0
                         ? " / \(ByteCountFormatter.string(fromByteCount: progress.total, countStyle: .file))" : ""
                     Text("\(pctText)\(done)\(totalText)")
-                        .font(CodyTypography.bodySmall)
+                        .font(PsycheTypography.bodySmall)
                         .monospacedDigit()
-                        .foregroundStyle(CodyColors.textSecondary)
-                    CodyProgressBar(progress: progress.fraction)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                    PsycheProgressBar(progress: progress.fraction)
                 case .completed(let sizeText):
                     Text("\(sizeText) · \(AppLocalized("Show in Files", comment: "Completed download row hint"))")
-                        .font(CodyTypography.bodySmall)
+                        .font(PsycheTypography.bodySmall)
                         .monospacedDigit()
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 case .failed(let reason):
                     Text(reason)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                         .lineLimit(3)
                 }
             }
@@ -719,28 +876,28 @@ private struct BrowserDownloadPanelRow: View {
             switch entry.state {
             case .downloading:
                 Button(action: onCancel) {
-                    CodyIconView(systemName: "xmark.circle.fill")
+                    PsycheIconView(systemName: "xmark.circle.fill")
                         .font(.system(size: 20))
-                        .foregroundStyle(CodyColors.iconSecondary)
+                        .foregroundStyle(PsycheColors.iconSecondary)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Cancel"))
             case .completed:
-                CodyIconView(systemName: "chevron.right")
-                    .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                    .foregroundStyle(CodyColors.iconDisclosure)
+                PsycheIconView(systemName: "chevron.right")
+                    .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                    .foregroundStyle(PsycheColors.iconDisclosure)
                     .accessibilityHidden(true)
             case .failed:
                 Button(action: onClear) {
-                    CodyIconView(systemName: "trash")
+                    PsycheIconView(systemName: "trash")
                         .font(.system(size: 15))
-                        .foregroundStyle(CodyColors.iconSecondary)
+                        .foregroundStyle(PsycheColors.iconSecondary)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Clear", comment: "Downloads panel action"))
             }
         }
-        .padding(.vertical, CodySpacing.xsPlus)
+        .padding(.vertical, PsycheSpacing.xsPlus)
         .contentShape(Rectangle())
         .onTapGesture {
             if case .completed = entry.state { onLocate() }
@@ -748,7 +905,7 @@ private struct BrowserDownloadPanelRow: View {
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             if entry.state != .downloading {
                 Button(role: .destructive, action: onClear) {
-                    Label(AppLocalized("Clear"), image: "cody_trash")
+                    Label(AppLocalized("Clear"), image: "psyche_trash")
                 }
             }
         }
@@ -757,15 +914,15 @@ private struct BrowserDownloadPanelRow: View {
     @ViewBuilder private var stateIcon: some View {
         switch entry.state {
         case .downloading:
-            CodyIconView(systemName: "arrow.down.circle")
-                .foregroundStyle(CodyColors.iconAccent)
+            PsycheIconView(systemName: "arrow.down.circle")
+                .foregroundStyle(PsycheColors.iconAccent)
                 .symbolEffectPulseIfAvailable()
         case .completed:
-            CodyIconView(systemName: "checkmark.circle.fill")
-                .foregroundStyle(CodyColors.connectionReady)
+            PsycheIconView(systemName: "checkmark.circle.fill")
+                .foregroundStyle(PsycheColors.connectionReady)
         case .failed:
-            CodyIconView(systemName: "xmark.circle.fill")
-                .foregroundStyle(CodyColors.statusErrorText)
+            PsycheIconView(systemName: "xmark.circle.fill")
+                .foregroundStyle(PsycheColors.statusErrorText)
         }
     }
 }
@@ -790,49 +947,49 @@ struct BrowserDownloadCardRow: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-        HStack(spacing: CodySpacing.smPlus) {
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+        HStack(spacing: PsycheSpacing.smPlus) {
             stateIcon
                 .font(.system(size: 22))
                 .frame(width: 26)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(entry.filename)
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 subtitle
                 if case .downloading = entry.state {
-                    CodyProgressBar(progress: progress.fraction)
+                    PsycheProgressBar(progress: progress.fraction)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if let onDismiss {
                 Button(action: onDismiss) {
-                    CodyIconView(systemName: "xmark")
+                    PsycheIconView(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(CodyColors.iconSecondary)
-                        .padding(CodySpacing.xsPlus)
+                        .foregroundStyle(PsycheColors.iconSecondary)
+                        .padding(PsycheSpacing.xsPlus)
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel(Text("Dismiss"))
             }
         }
-        .padding(.horizontal, CodySpacing.md)
-        .padding(.vertical, CodySpacing.smPlus)
+        .padding(.horizontal, PsycheSpacing.md)
+        .padding(.vertical, PsycheSpacing.smPlus)
         .background {
             if reduceTransparency {
-                shape.fill(CodyColors.bgElevatedPrimary)
+                shape.fill(PsycheColors.bgElevatedPrimary)
             } else {
                 shape.fill(.regularMaterial)
             }
         }
         .clipShape(shape)
         .overlay {
-            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                 .allowsHitTesting(false)
         }
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
@@ -843,15 +1000,15 @@ struct BrowserDownloadCardRow: View {
     @ViewBuilder private var stateIcon: some View {
         switch entry.state {
         case .downloading:
-            CodyIconView(systemName: "arrow.down.circle")
-                .foregroundStyle(CodyColors.iconAccent)
+            PsycheIconView(systemName: "arrow.down.circle")
+                .foregroundStyle(PsycheColors.iconAccent)
                 .symbolEffectPulseIfAvailable()
         case .completed:
-            CodyIconView(systemName: "checkmark.circle.fill")
-                .foregroundStyle(CodyColors.connectionReady)
+            PsycheIconView(systemName: "checkmark.circle.fill")
+                .foregroundStyle(PsycheColors.connectionReady)
         case .failed:
-            CodyIconView(systemName: "xmark.circle.fill")
-                .foregroundStyle(CodyColors.statusErrorText)
+            PsycheIconView(systemName: "xmark.circle.fill")
+                .foregroundStyle(PsycheColors.statusErrorText)
         }
     }
 
@@ -863,18 +1020,18 @@ struct BrowserDownloadCardRow: View {
             let totalText = progress.total > 0
                 ? " / \(ByteCountFormatter.string(fromByteCount: progress.total, countStyle: .file))" : ""
             Text("\(pctText)\(done)\(totalText)")
-                .font(CodyTypography.bodySmall)
+                .font(PsycheTypography.bodySmall)
                 .monospacedDigit()
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
         case .completed(let sizeText):
             Text("\(sizeText) · \(AppLocalized("Tap to view", comment: "Completed download card"))")
-                .font(CodyTypography.bodySmall)
+                .font(PsycheTypography.bodySmall)
                 .monospacedDigit()
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
         case .failed(let reason):
             Text(reason)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusErrorText)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusErrorText)
                 .lineLimit(2)
         }
     }

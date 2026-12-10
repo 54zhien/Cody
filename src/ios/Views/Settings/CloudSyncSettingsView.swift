@@ -43,7 +43,7 @@ struct CloudSyncSettingsView: View {
                 }
             }
         } message: {
-            Text("This will permanently delete everything Cody has uploaded to your iCloud account, across ALL of your devices:\n\n• Chat sessions & messages\n• Session files & attachments\n• Skills\n• Provider configurations\n• Environment variables\n\nThis device's local data will NOT be deleted — only the cloud copy. After the wipe, this device will re-upload its local content to a fresh iCloud zone.")
+            Text("This will permanently delete everything Psyche has uploaded to your iCloud account, across ALL of your devices:\n\n• Chat sessions & messages\n• Session files & attachments\n• Skills\n• Provider configurations\n• Environment variables\n\nThis device's local data will NOT be deleted — only the cloud copy. After the wipe, this device will re-upload its local content to a fresh iCloud zone.")
         }
         .alert("Are you absolutely sure?", isPresented: $showDeleteCloudStep2) {
             Button("Cancel", role: .cancel) {}
@@ -51,12 +51,12 @@ struct CloudSyncSettingsView: View {
                 performDeleteCloudData()
             }
         } message: {
-            Text("This action cannot be undone. All Cody data stored in iCloud will be erased immediately. Other devices signed into the same iCloud account will lose their synced copies on the next sync.\n\nLocal data on this device is safe.")
+            Text("This action cannot be undone. All Psyche data stored in iCloud will be erased immediately. Other devices signed into the same iCloud account will lose their synced copies on the next sync.\n\nLocal data on this device is safe.")
         }
         .alert("iCloud Data Deleted", isPresented: $showDeleteCloudDone) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("All Cody data has been removed from iCloud. This device is now re-uploading its local content to a fresh iCloud zone.")
+            Text("All Psyche data has been removed from iCloud. This device is now re-uploading its local content to a fresh iCloud zone.")
         }
         .alert("Delete Failed", isPresented: $showDeleteCloudError) {
             Button("OK", role: .cancel) {}
@@ -93,7 +93,7 @@ struct CloudSyncSettingsView: View {
         switch engine.syncStatus {
         case .idle:
             HStack(spacing: 4) {
-                CodyIconView(systemName: "checkmark.circle.fill")
+                PsycheIconView(systemName: "checkmark.circle.fill")
                 Text("Up to date")
             }
             .foregroundStyle(.green)
@@ -108,7 +108,7 @@ struct CloudSyncSettingsView: View {
             }
         case .error(let msg):
             HStack(spacing: 4) {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                 Text(msg)
                     .lineLimit(1)
             }
@@ -116,7 +116,7 @@ struct CloudSyncSettingsView: View {
             .font(.caption)
         case .disabled:
             HStack(spacing: 4) {
-                CodyIconView(systemName: "minus.circle.fill")
+                PsycheIconView(systemName: "minus.circle.fill")
                 Text("Disabled")
             }
             .foregroundStyle(.secondary)
@@ -275,7 +275,7 @@ struct CloudSyncSettingsView: View {
         } header: {
             Text("Danger Zone")
         } footer: {
-            Text("Permanently erase all Cody data from iCloud. Local data on this device is not affected.")
+            Text("Permanently erase all Psyche data from iCloud. Local data on this device is not affected.")
         }
     }
 
@@ -487,7 +487,7 @@ struct RemoteDeviceSessionsView: View {
                             Button {
                                 forkSession(session)
                             } label: {
-                                Label("Fork", image: "cody_route_split")
+                                Label("Fork", image: "psyche_route_split")
                                     .font(.caption)
                             }
                             .buttonStyle(.bordered)
@@ -498,7 +498,7 @@ struct RemoteDeviceSessionsView: View {
                         Button {
                             forkSession(session)
                         } label: {
-                            Label("Fork Session", image: "cody_route_split")
+                            Label("Fork Session", image: "psyche_route_split")
                         }
                     }
                 }
@@ -566,7 +566,7 @@ struct RemoteSkillsListView: View {
                         Spacer()
 
                         if copiedIds.contains(skill.id) {
-                            CodyIconView(systemName: "checkmark.circle.fill")
+                            PsycheIconView(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(.green)
                         } else {
                             Button {
@@ -625,7 +625,7 @@ struct RemoteMemoriesListView: View {
                         Spacer()
 
                         if copiedIds.contains(memory.id) {
-                            CodyIconView(systemName: "checkmark.circle.fill")
+                            PsycheIconView(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(.green)
                         } else {
                             Button {
@@ -694,7 +694,7 @@ struct SyncLogView: View {
                             .lineLimit(1)
                         if let deviceName = entry.deviceName {
                             HStack(spacing: 4) {
-                                CodyIconView(systemName: "iphone")
+                                PsycheIconView(systemName: "iphone")
                                     .font(.system(size: 9))
                                 Text(deviceName)
                             }
@@ -724,11 +724,11 @@ struct SyncLogView: View {
                 Button {
                     let report = store.exportSanitizedReport()
                     let tempURL = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("cody-sync-diagnostic.txt")
+                        .appendingPathComponent("psyche-sync-diagnostic.txt")
                     try? report.write(to: tempURL, atomically: true, encoding: .utf8)
                     shareItem = ShareFileItem(url: tempURL)
                 } label: {
-                    CodyIconView(systemName: "square.and.arrow.up")
+                    PsycheIconView(systemName: "square.and.arrow.up")
                 }
                 .disabled(store.entries.isEmpty)
 
@@ -747,16 +747,16 @@ struct SyncLogView: View {
         Group {
             switch direction {
             case .sent:
-                CodyIconView(systemName: "arrow.up.circle.fill")
+                PsycheIconView(systemName: "arrow.up.circle.fill")
                     .foregroundStyle(.blue)
             case .received:
-                CodyIconView(systemName: "arrow.down.circle.fill")
+                PsycheIconView(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(.green)
             case .conflict:
-                CodyIconView(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                PsycheIconView(systemName: "arrow.triangle.2.circlepath.circle.fill")
                     .foregroundStyle(.yellow)
             case .error:
-                CodyIconView(systemName: "exclamationmark.circle.fill")
+                PsycheIconView(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(.red)
             }
         }
@@ -783,8 +783,8 @@ private struct ShareFileItem: Identifiable {
 private struct SyncLogShareSheet: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        // [T-share-sheet-uti] See CodyShareSheet.sanitizedShareURL.
-        let safeURL = CodyShareSheet.sanitizedShareURL(url) ?? url
+        // [T-share-sheet-uti] See PsycheShareSheet.sanitizedShareURL.
+        let safeURL = PsycheShareSheet.sanitizedShareURL(url) ?? url
         return UIActivityViewController(activityItems: [safeURL], applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}

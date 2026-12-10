@@ -20,7 +20,7 @@ struct ModelGroupsView: View {
         List {
             if store.modelGroups.isEmpty {
                 Section {
-                    CodyEmptyStateCard(
+                    PsycheEmptyStateCard(
                         systemImage: "square.3.layers.3d",
                         title: "No model groups",
                         subtitle: "Groups let you combine models for fallback or load balancing."
@@ -29,12 +29,12 @@ struct ModelGroupsView: View {
                             showCreateGroup = true
                             newGroupName = ""
                         } label: {
-                            Label(AppLocalized("New Group"), image: CodyIcon.plus.rawValue)
-                                .font(CodyTypography.labelLarge)
+                            Label(AppLocalized("New Group"), image: PsycheIcon.plus.rawValue)
+                                .font(PsycheTypography.labelLarge)
                         }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             }
 
@@ -46,7 +46,7 @@ struct ModelGroupsView: View {
                         } label: {
                             GroupRow(group: group)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                         // [T-provider-group-swipe-actions] Explicit swipe
                         // actions REPLACE the previous `.onDelete`, which gave
                         // a swipe-to-delete with NO confirmation: a group can
@@ -60,14 +60,14 @@ struct ModelGroupsView: View {
                             Button(role: .destructive) {
                                 pendingDeleteGroup = group
                             } label: {
-                                Label("Delete", image: CodyIcon.trash.rawValue)
+                                Label("Delete", image: PsycheIcon.trash.rawValue)
                             }
                             Button {
                                 editingGroupId = group.id
                             } label: {
-                                Label("Edit", image: CodyIcon.pencil.rawValue)
+                                Label("Edit", image: PsycheIcon.pencil.rawValue)
                             }
-                            .tint(CodyColors.textAccent)
+                            .tint(PsycheColors.textAccent)
                         }
                     }
                     .onMove(perform: moveGroups)
@@ -78,10 +78,10 @@ struct ModelGroupsView: View {
                 } header: {
                     HStack {
                         Text("Groups")
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                         Spacer()
                         EditButton()
-                            .font(CodyTypography.bodySmall)
+                            .font(PsycheTypography.bodySmall)
                             .textCase(nil)
                     }
                 }
@@ -97,7 +97,7 @@ struct ModelGroupsView: View {
                             set: { store.defaultPrimaryGroupId = $0 }
                         )
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     GroupSlotPicker(
                         label: "Default Sub",
                         selection: Binding(
@@ -105,7 +105,7 @@ struct ModelGroupsView: View {
                             set: { store.defaultSubGroupId = $0 }
                         )
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     GroupSlotPicker(
                         label: "Voice Input",
                         selection: Binding(
@@ -114,7 +114,7 @@ struct ModelGroupsView: View {
                         ),
                         voiceDirection: .input
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     GroupSlotPicker(
                         label: "Voice Output",
                         selection: Binding(
@@ -123,7 +123,7 @@ struct ModelGroupsView: View {
                         ),
                         voiceDirection: .output
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     GroupSlotPicker(
                         label: "Vision Input",
                         selection: Binding(
@@ -132,10 +132,10 @@ struct ModelGroupsView: View {
                         ),
                         isVision: true
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } header: {
                     Text("Defaults")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Primary is used for main agent tasks. Sub is used for lightweight tasks like title generation. Voice Input/Output pick a group whose audio-capable models drive speech-to-text and text-to-speech; if none is set, the offline System voice is used. Vision Input picks a group whose image-capable models describe images when the chat model cannot see them itself; if none is set, models without vision cannot read images at all.")
                 }
@@ -145,7 +145,7 @@ struct ModelGroupsView: View {
             AgentLoopModelsSection(showAddModels: $showAddAgentModels,
                                    showAddGroups: $showAddAgentGroups)
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Model Groups")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showAddAgentModels) {
@@ -165,7 +165,7 @@ struct ModelGroupsView: View {
                         showCreateGroup = true
                         newGroupName = ""
                     } label: {
-                        Label(AppLocalized("New Group"), image: CodyIcon.plus.rawValue)
+                        Label(AppLocalized("New Group"), image: PsycheIcon.plus.rawValue)
                     }
                     if #available(iOS 17.0, *), iCloudSyncEnabled {
                         Divider()
@@ -173,11 +173,11 @@ struct ModelGroupsView: View {
                             Task { await forceSyncGroups() }
                         } label: {
                             Label(AppLocalized("Force iCloud Sync"),
-                                  image: CodyIcon.cloudSync.rawValue)
+                                  image: PsycheIcon.cloudSync.rawValue)
                         }
                     }
                 } label: {
-                    CodyIconView(.plus, size: 17)
+                    PsycheIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("New Group"))
             }
@@ -185,22 +185,22 @@ struct ModelGroupsView: View {
         .overlay(alignment: .top) {
             if let msg = forceSyncToast {
                 Text(msg)
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
                     .overlay {
                         Capsule()
-                            .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                    .padding(.top, CodySpacing.sm)
+                    .padding(.top, PsycheSpacing.sm)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
         // [T-provider-group-swipe-actions] Swipe-Edit reuses the row's own
         // destination.
         //
@@ -341,28 +341,28 @@ private struct GroupRow: View {
     private func modalityIcon(_ modality: ModelModality) -> some View {
         switch modality {
         case .videoOutput:
-            CodyIconView(.videoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
+            PsycheIconView(.videoGenerate, size: modalityIconSize).foregroundStyle(PsycheCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Video generation"))
         case .imageOutput:
-            CodyIconView(.photoGenerate, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
+            PsycheIconView(.photoGenerate, size: modalityIconSize).foregroundStyle(PsycheCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Image generation"))
         case .audioOutput:
-            CodyIconView(.speakerPlain, size: modalityIconSize).foregroundStyle(CodyCategoryTint.blue.color)
+            PsycheIconView(.speakerPlain, size: modalityIconSize).foregroundStyle(PsycheCategoryTint.blue.color)
                 .accessibilityLabel(AppLocalized("Speech output"))
         case .audioInput:
-            CodyIconView(.dictation, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(.dictation, size: modalityIconSize).foregroundStyle(PsycheColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Speech transcription"))
         case .videoInput:
-            CodyIconView(.videoCamera, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(.videoCamera, size: modalityIconSize).foregroundStyle(PsycheColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Video input"))
         case .imageInput:
-            CodyIconView(.photo, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(.photo, size: modalityIconSize).foregroundStyle(PsycheColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Image input"))
         case .pdfInput:
-            CodyIconView(.doc, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(.doc, size: modalityIconSize).foregroundStyle(PsycheColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("PDF input"))
         case .textOutput:
-            CodyIconView(.textAlignLeft, size: modalityIconSize).foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(.textAlignLeft, size: modalityIconSize).foregroundStyle(PsycheColors.iconSecondary)
                 .accessibilityLabel(AppLocalized("Text generation"))
         default:
             EmptyView()
@@ -370,17 +370,17 @@ private struct GroupRow: View {
     }
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(
                 systemImage: group.strategy == .fallback ? "arrow.down.circle" : "arrow.triangle.branch",
                 tint: group.strategy == .fallback ? .blue : .orange
             )
 
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(group.name)
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     // [T-ios-modelgroup-modality-icons] Mark the group's top-2 most
                     // distinctive modalities (inputs + outputs) right after the title,
                     // in priority order, for at-a-glance "what is this group for".
@@ -388,42 +388,42 @@ private struct GroupRow: View {
                         modalityIcon(modality)
                     }
                     Spacer()
-                    // AppLocalized, not a bare literal: `CodyStatusPill` takes a
+                    // AppLocalized, not a bare literal: `PsycheStatusPill` takes a
                     // `String` when using `localized:`.
                     if isPrimaryDefault {
-                        CodyStatusPill(localized: AppLocalized("Primary"), tone: .accent)
+                        PsycheStatusPill(localized: AppLocalized("Primary"), tone: .accent)
                     }
                     if isSubDefault {
-                        CodyStatusPill(localized: AppLocalized("Sub"), tone: .warning)
+                        PsycheStatusPill(localized: AppLocalized("Sub"), tone: .warning)
                     }
                 }
 
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(group.strategy == .fallback ? "Fallback" : "Load Balance")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                     if group.strategy == .fallback {
                         Text("·")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                         Text(group.fallbackStrategy == .always ? AppLocalized("Always") : AppLocalized("Default"))
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(group.fallbackStrategy == .always ? CodyColors.statusWarningText : CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(group.fallbackStrategy == .always ? PsycheColors.statusWarningText : PsycheColors.textSecondary)
                     }
                     Text("·")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                     Text(AppLocalized("\(group.memberEntryIds.count) models"))
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Text(memberSummary)
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
                     .lineLimit(1)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 }

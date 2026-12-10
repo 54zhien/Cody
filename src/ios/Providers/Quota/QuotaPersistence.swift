@@ -1,6 +1,6 @@
 //
 //  QuotaPersistence.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] The store's on-disk shape, its keyed single-flight, the
 //  manual-mapping validity rule, and display formatting. Foundation only: the
@@ -12,7 +12,7 @@ import Foundation
 // MARK: - On-disk file
 
 /// `Application Support/Quota/store.json`. Device-local only: the directory is
-/// excluded from device backup, the Cody backup exporter never reads it, and
+/// excluded from device backup, the Psyche backup exporter never reads it, and
 /// iCloud sync has no record type for it.
 ///
 /// Holds structured, secret-free data only: pools, bindings, subject
@@ -436,7 +436,7 @@ enum QuotaBarRules {
 
 /// [T-quota-low-dot] Whether the model a chat is on is running low, which turns
 /// the nav bar's status dot from green to yellow. Only real, current data from a
-/// vendor Cody can query counts; no data never warns.
+/// vendor Psyche can query counts; no data never warns.
 ///
 /// Low when any pool bound to the model (its own or its account's):
 /// - has a reliable percent and less than `lowRemainingPercent` left;

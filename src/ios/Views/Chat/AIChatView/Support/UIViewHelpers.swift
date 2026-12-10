@@ -1,6 +1,6 @@
 //
 //  UIViewHelpers.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  UIView helper: the nearest view controller in the responder chain (private
 //  to this file).

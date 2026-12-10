@@ -1,6 +1,6 @@
 //
 //  AIChatView+ComposerControls.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, composer controls: the attachments "+" button, the bottom row
 //  (slash, edit-exit, language badge, read-aloud toggle, mic, send), the input
@@ -33,7 +33,46 @@ extension AIChatView {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    private var attachmentMenuButton: some View {
+    /// Detached leading half-capsule: `+` when resting, and model picker stacked
+    /// above `+` while matching the expanded input capsule's height.
+    func leadingSplitCapsule(isExpanded: Bool, raised: Bool, edgeToEdge: Bool) -> some View {
+        VStack(spacing: 0) {
+            if isExpanded {
+                modelPickerSplitButton(edgeToEdge: edgeToEdge)
+                    .frame(maxWidth: .infinity, minHeight: 38, maxHeight: 56)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                Spacer(minLength: 0)
+            }
+            attachmentSplitGlyphButton(isExpanded: isExpanded, edgeToEdge: edgeToEdge)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: isExpanded ? 38 : PsycheSplitComposerGeometry.restingHeight,
+                    maxHeight: isExpanded ? 56 : .infinity
+                )
+        }
+        .padding(.leading, edgeToEdge ? PsycheSplitComposerGeometry.outerBleed : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(ComposerLeadingCapsuleSurface(isRaised: raised, edgeToEdge: edgeToEdge))
+    }
+
+    private func modelPickerSplitButton(edgeToEdge: Bool) -> some View {
+        let modelDisabled = voiceInputActive || speechManager.state == .recording
+        return Button {
+            openComposerModelSheet()
+        } label: {
+            PsycheIconView(.cpu, size: 22)
+                .foregroundStyle(PsycheColors.iconPrimary)
+                .padding(.leading, edgeToEdge ? 4 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PsychePressableButtonStyle())
+        .disabled(modelDisabled)
+        .opacity(modelDisabled ? PsycheMotion.disabledOpacity : 1)
+        .accessibilityLabel(Text("Switch model"))
+    }
+
+    private func attachmentSplitGlyphButton(isExpanded: Bool, edgeToEdge: Bool) -> some View {
         let menuExpanded = composerAttachmentPanel.keyboardGlyphExpanded
         let focus = $inputFocused
         let camera = $showCamera
@@ -52,19 +91,21 @@ extension AIChatView {
             }
         } label: {
             ComposerAttachmentGlyph(panel: composerAttachmentPanel)
-                .frame(width: 25, height: 25)
-                .modifier(ComposerSecondaryControlSurface())
+                .foregroundStyle(PsycheColors.iconPrimary)
+                .padding(.leading, edgeToEdge ? 4 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
                 .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel) }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(menuExpanded ? Text("Close menu") : Text("Add attachment"))
     }
 
     /// Erase the rows before applying the input bar's modifier chain.
-    func composerRows(compact: Bool, raised: Bool) -> AnyView {
-        let spacing = CodyMetrics.Composer.buttonSpacing
-        return AnyView(ComposerRowsLayout(compact: compact, raised: raised) {
-            attachmentMenuButton
+    /// Inside the right input capsule: leading = mic, field, center, trailing = send.
+    func composerRows(compact: Bool, raised: Bool, edgeToEdge: Bool = true) -> AnyView {
+        return AnyView(ComposerRowsLayout(compact: compact, raised: raised, edgeToEdge: edgeToEdge) {
+            micButtonContainer
             inputFieldOrWaveform(raised: raised)
             ZStack {
                 Color.clear.frame(width: 0, height: 0)
@@ -75,24 +116,21 @@ extension AIChatView {
                     readAloudToolbarToggle
                 }
             }
-            HStack(spacing: spacing) {
-                micButtonContainer
-                sendButton
-            }
+            sendButton
         }
         // [T-ios-de-voice-toolbar] Observe the usable control row width.
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width - 2 * CodyMetrics.Composer.paddingH
+            proxy.size.width - 2 * PsycheMetrics.Composer.paddingH
         } action: { w in
             guard w > 0, abs(w - inputBottomRowWidth) > 0.5 else { return }
             inputBottomRowWidth = w
         })
     }
 
-    /// Width occupied by the attachment, microphone, send and their spacing.
+    /// Width occupied by the microphone, send and their spacing inside the input capsule.
     private static let readAloudRowFixedWidth: CGFloat =
-        CodyMetrics.Composer.buttonVisualSize * 2 + ChatSendButton.visualSize
-        + CodyMetrics.Composer.buttonSpacing * 3
+        PsycheMetrics.Composer.buttonVisualSize + ChatSendButton.visualSize
+        + PsycheMetrics.Composer.buttonSpacing * 2
 
     /// Free width below which the toggle drops its text and becomes icon-only.
     ///
@@ -151,7 +189,7 @@ extension AIChatView {
                 VoiceOutputPreferences.isEnabled = true
             }
         } label: {
-            HStack(spacing: CodySpacing.xs) {
+            HStack(spacing: PsycheSpacing.xs) {
                 // Fixed-width icon slot so the size stays constant when the glyph
                 // swaps between wave / slash.
                 // [T-ios-voiceover-labels] The glyph only mirrors the on/off
@@ -159,30 +197,30 @@ extension AIChatView {
                 // and the row carries visible text — so it is pure decoration
                 // for VoiceOver and would otherwise be read as
                 // "speaker wave 2 fill".
-                CodyIconView(on && !muted ? .speaker : .speakerMuted, size: 13)
+                PsycheIconView(on && !muted ? .speaker : .speakerMuted, size: 13)
                     .frame(width: 16)
                     .accessibilityHidden(true)
                 // Scale the label first and use the speaker alone in narrow panes.
                 if showReadAloudLabel {
                     Text("Read replies", comment: "Voice TTS toggle (compact)")
-                        .font(CodyTypography.bodyMedium)
+                        .font(PsycheTypography.bodyMedium)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .layoutPriority(-1)
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(on ? CodyCategoryTint.blue.color : CodyColors.iconSecondary)
-            .padding(.horizontal, showReadAloudLabel ? CodySpacing.smPlus : 0)
-            .frame(minWidth: CodyMetrics.Composer.buttonVisualSize, minHeight: CodyMetrics.Composer.buttonVisualSize)
-            .background(Capsule().fill(on ? CodyColors.bgSecondary : CodyColors.bgListIcon))
+            .foregroundStyle(on ? PsycheCategoryTint.blue.color : PsycheColors.iconSecondary)
+            .padding(.horizontal, showReadAloudLabel ? PsycheSpacing.smPlus : 0)
+            .frame(minWidth: PsycheMetrics.Composer.buttonVisualSize, minHeight: PsycheMetrics.Composer.buttonVisualSize)
+            .background(Capsule().fill(on ? PsycheColors.bgSecondary : PsycheColors.bgListIcon))
             .overlay {
-                Capsule().strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                Capsule().strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .contentShape(ComposerControlHitShape())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         // [T-ios-de-voice-toolbar] Name the control explicitly. It used to be
         // named implicitly by the visible Text, which is exactly what the
         // icon-only fallback removes — and the glyph beside it is
@@ -211,14 +249,14 @@ extension AIChatView {
             vm.cancelEdit()
         } label: {
             Text("Exit Edit Mode", comment: "Cancel message editing")
-                .font(CodyTypography.labelMedium)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelMedium)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(1)
-                .padding(.horizontal, CodySpacing.smPlus)
-                .frame(minHeight: CodyMetrics.Composer.buttonVisualSize)
+                .padding(.horizontal, PsycheSpacing.smPlus)
+                .frame(minHeight: PsycheMetrics.Composer.buttonVisualSize)
                 .background {
-                    RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                        .fill(CodyColors.interactiveSecondaryBg)
+                    RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                        .fill(PsycheColors.interactiveSecondaryBg)
                 }
                 .contentShape(ComposerControlHitShape())
         }
@@ -231,7 +269,7 @@ extension AIChatView {
             speechManager.showLanguagePicker = true
         } label: {
             Text(speechManager.languageLabel)
-                .font(CodyTypography.labelMedium)
+                .font(PsycheTypography.labelMedium)
                 .modifier(ComposerSecondaryControlSurface())
         }
     }
@@ -239,7 +277,7 @@ extension AIChatView {
     /// Mic button plus the attached language-picker sheet.
     private var micButtonContainer: some View {
         MicButton(speechManager: speechManager, inputFocused: $inputFocused, onTap: {
-            let animation = CodyMotion.resolved(CodyMotion.layout, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+            let animation = PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: UIAccessibility.isReduceMotionEnabled)
             if voiceInputActive {
                 // Already in voice mode — the "T" button switches back to text.
                 // [T-ios-voice-keyboard-text-carry] Keep the transcript: the
@@ -294,7 +332,7 @@ extension AIChatView {
         // [T-ios-chat-body-stack-erase] Deepest app frame of the chat page's
         // body; record how much main-thread stack is left here (new lows only).
         MainStackHeadroom.note("chat-input")
-        let topPadding = CodyMetrics.Composer.paddingV + (composerResizeEnabled ? CodySpacing.xsPlus : 0)
+        let topPadding = PsycheMetrics.Composer.paddingV + (composerResizeEnabled ? PsycheSpacing.xsPlus : 0)
         if voiceInputActive {
             return AnyView(
                 // [voice-correction §6] Recent conversation turns, straight from the
@@ -331,8 +369,8 @@ extension AIChatView {
                     ScrollViewReader { proxy in
                         ScrollView(.vertical, showsIndicators: true) {
                             Text(speechManager.recognizedText)
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity)
                                 .background(GeometryReader { geo in
@@ -350,9 +388,9 @@ extension AIChatView {
                     }
                 }
             }
-            .padding(.horizontal, CodyMetrics.Composer.paddingH)
-            .padding(.vertical, CodyMetrics.Composer.paddingV)
-            .frame(minHeight: CodyMetrics.Composer.minHeight)
+            .padding(.horizontal, PsycheMetrics.Composer.paddingH)
+            .padding(.vertical, PsycheMetrics.Composer.paddingV)
+            .frame(minHeight: PsycheMetrics.Composer.minHeight)
             return AnyView(waveform)
         }
         let compact = usesCompactSingleRowComposer
@@ -431,10 +469,10 @@ extension AIChatView {
                 field.fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, padded ? CodyMetrics.Composer.paddingH : 0)
+        .padding(.horizontal, padded ? PsycheMetrics.Composer.paddingH : 0)
         .padding(.top, padded || (raised && composerResizeEnabled) ? topPadding : 0)
-        .padding(.bottom, padded ? CodyMetrics.Composer.paddingV : 0)
-        .frame(minHeight: padded ? CodyMetrics.Composer.minHeight : 0)
+        .padding(.bottom, padded ? PsycheMetrics.Composer.paddingV : 0)
+        .frame(minHeight: padded ? PsycheMetrics.Composer.minHeight : 0)
         .overlay {
             // While unfocused, intercept taps (focus keyboard) and long-presses (expand into
             // the Model & Thinking sheet) above the UIKit UITextView so UITextView never
@@ -457,7 +495,7 @@ extension AIChatView {
     /// translation is negated. Double-tapping toggles between the two extremes.
     private var composerResizeHandle: some View {
         Capsule()
-            .fill(CodyColors.iconSecondary.opacity(0.35))
+            .fill(PsycheColors.iconSecondary.opacity(0.35))
             .frame(width: 36, height: 5)
             .padding(.top, 4)
             .contentShape(Rectangle().inset(by: -12))  // enlarge the hit area

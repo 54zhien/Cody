@@ -1,4 +1,4 @@
-# cody-bonjour: find, publish and reach Bonjour (mDNS / DNS-SD) services
+# psyche-bonjour: find, publish and reach Bonjour (mDNS / DNS-SD) services
 
 Task FEAT-261018-12. **iOS is the reference implementation**
 (`src/ios/NativeOffloads/PeerBridge.swift`, `BonjourOffload.m`). Android and
@@ -20,15 +20,15 @@ and the shell gets plain TCP on `127.0.0.1`.
 ## 1. Commands [same]
 
 ```
-cody-bonjour types     [--category <c>]
-cody-bonjour browse    <type> [--timeout <s>] [--domain <d>] [--p2p-only]
-cody-bonjour advertise <type> <name> <port> [key=value ...]
-cody-bonjour connect   <name> [--type <type>] [--domain <d>] [--p2p-only]
-cody-bonjour connect   --host <addr> --port <n> [--p2p-only]
-cody-bonjour resolve   <name> [--type <type>] [--domain <d>] [--timeout <s>] [--p2p-only]
-cody-bonjour resolve   --host <addr> --port <n> [--timeout <s>] [--p2p-only]
-cody-bonjour list
-cody-bonjour stop      <id> | --all
+psyche-bonjour types     [--category <c>]
+psyche-bonjour browse    <type> [--timeout <s>] [--domain <d>] [--p2p-only]
+psyche-bonjour advertise <type> <name> <port> [key=value ...]
+psyche-bonjour connect   <name> [--type <type>] [--domain <d>] [--p2p-only]
+psyche-bonjour connect   --host <addr> --port <n> [--p2p-only]
+psyche-bonjour resolve   <name> [--type <type>] [--domain <d>] [--timeout <s>] [--p2p-only]
+psyche-bonjour resolve   --host <addr> --port <n> [--timeout <s>] [--p2p-only]
+psyche-bonjour list
+psyche-bonjour stop      <id> | --all
 ```
 
 - No command means `list`.
@@ -60,8 +60,8 @@ cody-bonjour stop      <id> | --all
 All output is the shared native-offload envelope:
 
 ```json
-{ "ok": true,  "tool": "cody-bonjour", "action": "browse", "timestamp": "…", "data": { … } }
-{ "ok": false, "tool": "cody-bonjour", "action": "browse", "timestamp": "…",
+{ "ok": true,  "tool": "psyche-bonjour", "action": "browse", "timestamp": "…", "data": { … } }
+{ "ok": false, "tool": "psyche-bonjour", "action": "browse", "timestamp": "…",
   "error": { "code": "not_declared", "message": "…" } }
 ```
 
@@ -218,7 +218,7 @@ type reads the same everywhere.
 |---|---|---|---|
 | API | Network.framework: `NWBrowser`, `NWListener` + `NWListener.Service`, `NWConnection` | `NsdManager` (discover / resolve / register); Android 14+ `registerServiceInfoCallback` | System `DnsServiceBrowse` and related calls (`windns.h`, Windows 10+, desktop apps only), or a Rust mDNS library in the host |
 | `restricted` | `true`: types must be in Info.plist `NSBonjourServices`, else `not_declared` | `false`: no declaration | `false`: nothing to declare or request |
-| App switch | Settings › Network › Local Discovery, on by default; also `cody-config set network.bonjourEnabled false`. Off → `disabled`. | **to add** with the same default | **to add** with the same default |
+| App switch | Settings › Network › Local Discovery, on by default; also `psyche-config set network.bonjourEnabled false`. Off → `disabled`. | **to add** with the same default | **to add** with the same default |
 | Permissions | Local Network prompt on first use. Denied → `authorization_denied`. | `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`, and a `WifiManager.MulticastLock` held while multicast is needed | none known |
 | `_services._dns-sd._udp` (list every type) | Not available: `NWBrowser` fails with BadParam (measured), so it is not declared, and browsing it gives `not_declared` | **to verify**: whether `NsdManager` can browse it | **to verify** |
 | advertise / connect / resolve | TCP only | TCP; UDP not specified | TCP; UDP not specified |

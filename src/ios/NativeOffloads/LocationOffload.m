@@ -1,6 +1,6 @@
 //
 //  LocationOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-location`.
 //  Subcommands: current, geocode, forward
@@ -122,7 +122,7 @@ static int cmd_current(int argc, char **argv, int stdout_fd, BOOL compact, BOOL 
                                userInfo:@{NSLocalizedDescriptionKey:
                                    @"Location access denied. To grant access, open "
                                     "Settings > Privacy & Security > Location Services "
-                                    "and enable Cody."}];
+                                    "and enable Psyche."}];
             dispatch_semaphore_signal(delegate.semaphore);
         }
     });
@@ -308,7 +308,7 @@ static int location_handler(int argc, char **argv,
 }
 
 void location_offload_register(void) {
-    int err = native_offload_add_handler("apple-location", location_handler);
+    int err = noff_add_gated_handler("apple-location", location_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-location");
         NSLog(@"NativeOffloads: apple-location handler registered");

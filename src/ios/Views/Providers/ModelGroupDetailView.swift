@@ -89,9 +89,9 @@ struct ModelGroupDetailView: View {
                 if let group {
                     Button {
                         UIPasteboard.general.string = "group:\(group.id)"
-                        CodyToast.show(AppLocalized("Copied: \(group.name)"))
+                        PsycheToast.show(AppLocalized("Copied: \(group.name)"))
                     } label: {
-                        Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
+                        Label(AppLocalized("Copy Shortcut Model ID"), image: "psyche_link")
                     }
                 }
             }
@@ -121,14 +121,14 @@ struct ModelGroupDetailView: View {
                             updated.name = editingName.trimmingCharacters(in: .whitespaces)
                             store.updateGroup(updated)
                         }
-                        .font(CodyTypography.labelMedium)
-                        .foregroundStyle(CodyColors.textAccent)
+                        .font(PsycheTypography.labelMedium)
+                        .foregroundStyle(PsycheColors.textAccent)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } header: {
                 Text("Name")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             }
 
             // MARK: Strategy
@@ -141,23 +141,23 @@ struct ModelGroupDetailView: View {
                         store.updateGroup(updated)
                     }
                 )) {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "arrow.down.circle", tint: .blue)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "arrow.down.circle", tint: .blue)
                         Text("Fallback")
                     }
                     .tag(RoutingStrategy.fallback)
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "arrow.triangle.branch", tint: .orange)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "arrow.triangle.branch", tint: .orange)
                         Text("Load Balance")
                     }
                     .tag(RoutingStrategy.loadBalance)
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } header: {
                 Text("Routing Strategy")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             } footer: {
                 if group.strategy == .fallback {
                     Text("Models are tried in order. If one fails, the next is used.")
@@ -177,23 +177,23 @@ struct ModelGroupDetailView: View {
                             store.updateGroup(updated)
                         }
                     )) {
-                        HStack(spacing: CodySpacing.md) {
-                            CodySettingsIconBadge(systemImage: "hand.raised.circle", tint: .blue)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheSettingsIconBadge(systemImage: "hand.raised.circle", tint: .blue)
                             Text("Default")
                         }
                         .tag(FallbackStrategy.limited)
-                        HStack(spacing: CodySpacing.md) {
-                            CodySettingsIconBadge(systemImage: "arrow.2.squarepath", tint: .green)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheSettingsIconBadge(systemImage: "arrow.2.squarepath", tint: .green)
                             Text("Always")
                         }
                         .tag(FallbackStrategy.always)
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } header: {
                     Text("Fallback Strategy")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     if group.fallbackStrategy == .limited {
                         Text("Only switch to the next model on provider-level errors such as rate limiting, invalid API key, or provider rejection. Network and server errors are retried on the current model first.")
@@ -207,9 +207,9 @@ struct ModelGroupDetailView: View {
             Section {
                 if group.memberEntryIds.isEmpty {
                     Text("No models in this group")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .psycheGroupedRow()
                 } else {
                     ForEach(group.memberEntryIds, id: \.self) { entryId in
                         // System engine member ids ("__builtin_system_speech__/…")
@@ -217,13 +217,13 @@ struct ModelGroupDetailView: View {
                         // check them first or they'd render as stale.
                         if let sysEntry = UnifiedModelPicker.systemEntry(for: entryId) {
                             systemMemberRow(entry: sysEntry)
-                                .codyGroupedRow()
+                                .psycheGroupedRow()
                         } else if let entry = store.entry(for: entryId) {
                             memberRow(entry: entry, group: group)
-                                .codyGroupedRow()
+                                .psycheGroupedRow()
                         } else {
                             staleMemberRow(entryId: entryId, group: group)
-                                .codyGroupedRow()
+                                .psycheGroupedRow()
                         }
                     }
                     .onMove { from, to in
@@ -237,22 +237,22 @@ struct ModelGroupDetailView: View {
                 Button {
                     showAddModels = true
                 } label: {
-                    Label("Add Models", image: "cody_plus_circle")
-                        .font(CodyTypography.bodyMedium.weight(.medium))
-                        .foregroundStyle(CodyColors.textAccent)
+                    Label("Add Models", image: "psyche_plus_circle")
+                        .font(PsycheTypography.bodyMedium.weight(.medium))
+                        .foregroundStyle(PsycheColors.textAccent)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } header: {
                 HStack {
                     Text("Models")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                     Spacer()
                     Button(editMode.isEditing ? AppLocalized("Done") : AppLocalized("Edit")) {
-                        withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                             editMode = editMode.isEditing ? .inactive : .active
                         }
                     }
-                    .font(CodyTypography.bodySmall)
+                    .font(PsycheTypography.bodySmall)
                 }
             } footer: {
                 if group.strategy == .fallback {
@@ -271,14 +271,14 @@ struct ModelGroupDetailView: View {
                         store.updateGroup(updated)
                     }
                 )) {
-                    HStack(spacing: CodySpacing.md) {
+                    HStack(spacing: PsycheSpacing.md) {
                         thinkingIconBadge
                         Text("Enable Reasoning")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if group.defaultThinkingLevel != nil {
                     let maxLevel = groupMaxThinkingLevel(group)
@@ -308,7 +308,7 @@ struct ModelGroupDetailView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
 
                 // Context Limit
@@ -333,14 +333,14 @@ struct ModelGroupDetailView: View {
                         store.updateGroup(updated)
                     }
                 )) {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "memorychip", tint: .purple)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "memorychip", tint: .purple)
                         Text("Limit Context Window")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if group.contextLimitTokens != nil {
                     ContextLimitSlider(
@@ -356,11 +356,11 @@ struct ModelGroupDetailView: View {
                             }
                         )
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } header: {
                 Text("Session Defaults")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             } footer: {
                 Text("Applied automatically when a new session is bound to this group.")
             }
@@ -370,11 +370,11 @@ struct ModelGroupDetailView: View {
                 Button("Delete Group", role: .destructive) {
                     showDeleteConfirm = true
                 }
-                .foregroundStyle(CodyColors.statusErrorText)
-                .codyGroupedRow()
+                .foregroundStyle(PsycheColors.statusErrorText)
+                .psycheGroupedRow()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         // [T-ipad-sheet-keyboard-crash] `.immediately`, not `.interactively`:
         // this page lives inside the Settings sheet, where an interactive
         // keyboard drag and the sheet's drag-to-dismiss can share one gesture —
@@ -435,15 +435,15 @@ struct ModelGroupDetailView: View {
     private func memberRow(entry: ModelEntry, group: ModelGroup) -> some View {
         let instance = store.instance(for: entry.providerInstanceId)
         let providerDisabled = instance?.isEnabled == false
-        return HStack(spacing: CodySpacing.smPlus) {
+        return HStack(spacing: PsycheSpacing.smPlus) {
             providerDot(entry)
                 .opacity(providerDisabled ? 0.35 : 1)
 
             VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .quotaCapCenter, spacing: CodySpacing.xs) {
+                HStack(alignment: .quotaCapCenter, spacing: PsycheSpacing.xs) {
                     Text(entry.model.displayName)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(providerDisabled ? CodyColors.textSecondary : CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(providerDisabled ? PsycheColors.textSecondary : PsycheColors.textPrimary)
                         .alignmentGuide(.quotaCapCenter) { $0.quotaCapCenter }
                     // [T-quota-group-member-pill] The model's (or its account's)
                     // quota; this page has no other way to the provider's quota.
@@ -455,16 +455,16 @@ struct ModelGroupDetailView: View {
                     }
                 }
                 if let instance = instance {
-                    HStack(spacing: CodySpacing.xs) {
+                    HStack(spacing: PsycheSpacing.xs) {
                         Text(instance.label)
                         if providerDisabled {
                             Text("·")
                             Text("Provider disabled")
-                                .foregroundStyle(CodyColors.statusWarningText)
+                                .foregroundStyle(PsycheColors.statusWarningText)
                         }
                     }
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
                 }
             }
 
@@ -482,8 +482,8 @@ struct ModelGroupDetailView: View {
                 }
                 return entry.model.provider
             }())
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .opacity(providerDisabled ? 0.5 : 1)
         }
     }
@@ -496,43 +496,43 @@ struct ModelGroupDetailView: View {
         // TTS = the auto default OR any concrete voice (audioOutput); ASR otherwise.
         let isTTS = entry.model.id == "system-tts"
             || (entry.model.modalityOverride?.contains(.audioOutput) ?? false)
-        return HStack(spacing: CodySpacing.smPlus) {
-            CodySettingsIconBadge(
+        return HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheSettingsIconBadge(
                 systemImage: isTTS ? "speaker.wave.2.fill" : "mic.fill",
                 tint: .blue
             )
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.model.displayName)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text("iOS built-in, works offline")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
             }
 
             Spacer()
 
-            CodyStatusPill("System", tone: .neutral)
+            PsycheStatusPill("System", tone: .neutral)
         }
     }
 
     /// Row for a memberEntryId that no longer resolves to a ModelEntry —
     /// typically because the provider's model list changed and dropped this model.
     private func staleMemberRow(entryId: String, group: ModelGroup) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
-            CodyIconView(systemName: "exclamationmark.triangle.fill")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusWarningText)
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: "exclamationmark.triangle.fill")
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Model no longer available")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Text(entryId)
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -542,9 +542,9 @@ struct ModelGroupDetailView: View {
             Button {
                 removeMember(entryId: entryId, from: group)
             } label: {
-                CodyIconView(systemName: "trash")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                PsycheIconView(systemName: "trash")
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
@@ -556,23 +556,23 @@ struct ModelGroupDetailView: View {
     @ViewBuilder
     private func providerDot(_ entry: ModelEntry) -> some View {
         Circle()
-            .fill(CodyProviderVisuals.tint(forProviderName: entry.model.provider).color)
+            .fill(PsycheProviderVisuals.tint(forProviderName: entry.model.provider).color)
             .frame(width: 6, height: 6)
             .accessibilityHidden(true)
     }
 
     private var thinkingIconBadge: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
         return Image("ThinkingIcon")
             .resizable()
             .renderingMode(.template)
-            .foregroundStyle(CodyCategoryTint.purple.color)
+            .foregroundStyle(PsycheCategoryTint.purple.color)
             .frame(width: 13, height: 13)
-            .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
-            .background(shape.fill(CodyColors.bgListIcon))
+            .frame(width: PsycheMetrics.Sidebar.iconSize, height: PsycheMetrics.Sidebar.iconSize)
+            .background(shape.fill(PsycheColors.bgListIcon))
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .accessibilityHidden(true)
@@ -665,15 +665,15 @@ private struct ContextLimitSlider: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
             HStack {
                 Text("Max Context")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 Text(currentLabel)
-                    .font(CodyTypography.labelLarge.monospacedDigit())
-                    .foregroundStyle(CodyColors.textAccent)
+                    .font(PsycheTypography.labelLarge.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textAccent)
             }
             Slider(
                 value: Binding(
@@ -687,14 +687,14 @@ private struct ContextLimitSlider: View {
             )
             HStack {
                 Text(steps.first?.label ?? "32K")
-                    .font(CodyTypography.labelSmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textTertiary)
                 Spacer()
                 Text("Unlimited")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
             }
         }
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 }

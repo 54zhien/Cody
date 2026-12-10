@@ -1,6 +1,6 @@
 //
 //  QuotaStore.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] Owns upstream quota state: resolves provider instances
 //  to quota subjects, runs adapter fetches under the refresh / capability

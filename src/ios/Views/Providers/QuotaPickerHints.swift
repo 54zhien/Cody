@@ -1,6 +1,6 @@
 //
 //  QuotaPickerHints.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota P2] Lightweight quota hints for UnifiedModelPicker
 //  (design §9.5). The rules, from QuotaPickerHintRules:
@@ -67,7 +67,7 @@ struct QuotaSectionHeaderBadge: View {
                         Text(text)
                             .lineLimit(1)
                         if onTap != nil {
-                            CodyIconView(systemName: "chevron.right")
+                            PsycheIconView(systemName: "chevron.right")
                                 .font(.system(size: 8, weight: .semibold))
                                 .accessibilityHidden(true)
                         }
@@ -123,7 +123,7 @@ struct ModelQuotaMemberPill: View {
                         }
                         Text(pill.text)
                             .lineLimit(1)
-                        CodyIconView(systemName: "chevron.right")
+                        PsycheIconView(systemName: "chevron.right")
                             .font(.system(size: 6, weight: .semibold))
                             .accessibilityHidden(true)
                     }

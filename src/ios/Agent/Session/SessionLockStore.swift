@@ -1,6 +1,6 @@
 //
 //  SessionLockStore.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Per-session biometric lock state. Lock metadata lives in a side-channel
 //  (UserDefaults) rather than on `ChatSession`, so the in-DB session model
@@ -76,7 +76,8 @@ final class SessionLockStore: ObservableObject {
     private let defaults: UserDefaults
     private var defaultsObserver: NSObjectProtocol?
 
-    private init(defaults: UserDefaults = .standard) {
+    /// Injectable for tests; production callers use `shared`.
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.lockedSessionIds = Self.loadLocked(from: defaults)
         // Settings UI writes `globalEnabled` / `idleTimeoutSeconds` via
@@ -286,17 +287,31 @@ final class SessionLockStore: ObservableObject {
     /// background spell of at least this long counts as the user actually leaving
     /// and re-locks the app. Shorter blips keep the existing unlock, so the user
     /// isn't re-prompted for Face ID every time a banner flickers the scene phase.
-    static let lockOnExitGraceSeconds: TimeInterval = 15
+    static let lockOnExitGraceSeconds: TimeInterval = AppLockPolicy.lockOnExitGraceSeconds
 
     /// True when the privacy screen should cover content (task switcher).
     /// Cleared automatically by `evaluateAppLock()` on foreground return.
     @Published var showPrivacyScreen: Bool = false
 
     /// True when app should show the lock screen.
+    ///
+    /// [T-applock-cover-bypass] The lock screen is a ZStack sibling of
+    /// `ContentView` in `PsycheApp`, so any fullScreenCover presented by the app
+    /// (Settings, WebApp, the terminal, chat previews) animates OVER it. The
+    /// guest content is unreachable by then but still fully interactive — the
+    /// cover belongs to a different presentation layer than the ZStack. Posting
+    /// the established dismiss-all notification the moment the lock engages
+    /// makes every cover host tear its own presentation down, so the lock
+    /// overlay is what remains on screen.
     @Published private(set) var appIsLocked: Bool = {
         guard UserDefaults.standard.bool(forKey: SessionLockDefaultsKey.appLockEnabled) else { return false }
         return true
-    }()
+    }() {
+        didSet {
+            guard appIsLocked, !oldValue else { return }
+            NotificationCenter.default.post(name: .dismissAllImmersivePresentations, object: nil)
+        }
+    }
 
     /// Call on app launch and foreground return to evaluate lock state.
     func evaluateAppLock() {
@@ -306,42 +321,33 @@ final class SessionLockStore: ObservableObject {
         let backgroundedFor: TimeInterval? = appBackgroundedAt.map { Date().timeIntervalSince($0) }
         appBackgroundedAt = nil
 
-        guard appLockEnabled, BiometricAuth.isAvailable else {
-            appIsLocked = false
-            return
+        let evaluation = AppLockPolicy.evaluate(
+            appLockEnabled: appLockEnabled,
+            biometricsAvailable: BiometricAuth.isAvailable,
+            unlockStamp: appUnlockedAt,
+            idleSeconds: appLockIdleSeconds,
+            now: Date(),
+            backgroundDuration: backgroundedFor
+        )
+        if evaluation.clearUnlockStamp {
+            appUnlockedAt = nil
         }
-        guard let stamp = appUnlockedAt else {
-            // Never unlocked this run (cold launch / unlock was dropped) → lock.
-            appIsLocked = true
-            return
-        }
-        let idle = appLockIdleSeconds
-        if idle < 0 {
-            // [T-applock-repeated-faceid] "Lock on exit": only re-lock when the
-            // app was genuinely backgrounded for >= the grace window. A cold
-            // launch (backgroundedFor == nil) with an existing unlock stamp can
-            // only happen within the same process, so honor the stamp. Short
-            // inactive↔active blips (banners, control center, bg-audio churn)
-            // fall under the grace and keep the unlock — no repeated Face ID.
-            if let bg = backgroundedFor, bg >= Self.lockOnExitGraceSeconds {
-                appUnlockedAt = nil
-                appIsLocked = true
-            } else {
-                appIsLocked = false
-            }
-            return
-        }
-        if idle == 0 {
-            appIsLocked = false
-            return
-        }
-        appIsLocked = Date().timeIntervalSince(stamp) >= TimeInterval(idle)
+        appIsLocked = evaluation.isLocked
     }
 
     /// Record a successful app-level unlock.
     func noteAppUnlock() {
         appUnlockedAt = Date()
         appIsLocked = false
+    }
+
+    /// [T-applock-cover-bypass] Apply the outcome of a lock-screen biometric
+    /// attempt. Only a success unlocks: cancelling the Face ID sheet (or any
+    /// evaluation error) leaves `appIsLocked` true and the content interactive
+    /// only after a real authentication.
+    func completeAppUnlockAttempt(success: Bool) {
+        guard AppLockPolicy.unlocksApp(authenticationSucceeded: success) else { return }
+        noteAppUnlock()
     }
 
     /// [T-applock-repeated-faceid] Note that the app entered background. Records
@@ -475,7 +481,7 @@ enum BiometricAuth {
 
     /// Prompt the user. Tries biometrics first, falls back to passcode if
     /// biometrics is unavailable / not enrolled / locked-out — matches
-    /// the user's intent ("Face ID OR passcode unlocks Cody sessions").
+    /// the user's intent ("Face ID OR passcode unlocks Psyche sessions").
     /// Returns true on success, false on any error/cancellation.
     @MainActor
     static func authenticate(reason: String) async -> Bool {
@@ -486,7 +492,7 @@ enum BiometricAuth {
         // LAError.userFallback (and biometry lockout returns .biometryLockout),
         // so the user taps "Use Passcode" and nothing happens (the reported bug).
         // `.deviceOwnerAuthentication` natively chains biometrics → system-managed
-        // passcode fallback, which is exactly "Face ID OR passcode unlocks Cody".
+        // passcode fallback, which is exactly "Face ID OR passcode unlocks Psyche".
         // Do NOT set localizedFallbackTitle: under this policy the system manages
         // the fallback button; an empty/custom title can suppress the immediate
         // passcode affordance.

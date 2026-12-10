@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+ContextUsage.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, context usage and model capabilities: session token
 //  totals, the composer's context-usage glow / hint (publishContextUsage and

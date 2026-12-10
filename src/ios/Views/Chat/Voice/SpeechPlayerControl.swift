@@ -21,7 +21,7 @@ import UIKit
 struct SpeechPlayerControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// GLOBAL read-replies state — this control is a single app-root instance that
-    /// persists across chat → home (mounted in CodyApp beside AudioPiPCapsule).
+    /// persists across chat → home (mounted in PsycheApp beside AudioPiPCapsule).
     @ObservedObject private var state = VoiceOutputState.shared
     /// Drives the "…" loading animation on the speaker while cloud TTS is
     /// synthesizing (network request in flight, nothing playing yet).
@@ -57,16 +57,16 @@ struct SpeechPlayerControl: View {
     /// Horizontal/vertical inset for the drag bounds — matched to the message
     /// content's distance from the screen edge (the chat list uses 16pt), so the
     /// capsule can't be dragged past the message content's left/right margin.
-    private static let edgeMargin = CodyMetrics.Composer.outerMarginH
+    private static let edgeMargin = PsycheMetrics.Composer.outerMarginH
 
     private var expanded: Bool { expandedState }
 
     private var layoutAnimation: Animation? {
-        CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)
+        PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: reduceMotion)
     }
 
     private var appearanceAnimation: Animation? {
-        CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)
+        PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)
     }
 
     /// Show whenever read-replies is ON (so it can be turned off from anywhere) or
@@ -79,7 +79,7 @@ struct SpeechPlayerControl: View {
     }
 
     /// Default gap from the screen's bottom safe-area edge for the resting capsule.
-    private static let restingBottomGap = CodySpacing.md
+    private static let restingBottomGap = PsycheSpacing.md
 
     /// The avoidance offset currently applied (points the capsule is lifted up).
     @State private var avoidLift: CGFloat = 0
@@ -478,9 +478,9 @@ struct SpeechPlayerControl: View {
     private func speakerGlyph(size: CGFloat, ring: CGFloat) -> some View {
         // Muted → dimmed slashed speaker; otherwise active accent speaker.
         let tint = showFailureFlash
-            ? CodyColors.statusErrorText
-            : (state.isMuted ? CodyColors.iconSecondary : CodyCategoryTint.blue.color)
-        CodyIconView(state.isMuted ? .speakerMuted : .speaker, size: size)
+            ? PsycheColors.statusErrorText
+            : (state.isMuted ? PsycheColors.iconSecondary : PsycheCategoryTint.blue.color)
+        PsycheIconView(state.isMuted ? .speakerMuted : .speaker, size: size)
             .foregroundStyle(tint)
             .overlay {
                 // Rotating 75° blue arc around the icon while synthesizing.
@@ -494,20 +494,20 @@ struct SpeechPlayerControl: View {
     private var compactButton: some View {
         ZStack(alignment: .bottomTrailing) {
             // No shadow — a faint border instead, matching the scroll-to-bottom pill.
-            speakerGlyph(size: 15, ring: CodyControlHeight.md)
-                .frame(width: CodyControlHeight.md, height: CodyControlHeight.md)
+            speakerGlyph(size: 15, ring: PsycheControlHeight.md)
+                .frame(width: PsycheControlHeight.md, height: PsycheControlHeight.md)
                 .modifier(SpeechPlayerSurface(shape: Circle()))
             if state.speechSpeed > 1.0 {
                 Text(Self.speedLabel(state.speechSpeed))
-                    .font(CodyTypography.labelSmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.xs)
-                    .padding(.vertical, CodySpacing.px)
-                    .background(Capsule().fill(CodyColors.interactivePrimaryBg))
+                    .font(PsycheTypography.labelSmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.xs)
+                    .padding(.vertical, PsycheSpacing.px)
+                    .background(Capsule().fill(PsycheColors.interactivePrimaryBg))
                     .offset(x: 6, y: 4)
             }
         }
-        .contentShape(Circle().inset(by: -CodySpacing.xxs))
+        .contentShape(Circle().inset(by: -PsycheSpacing.xxs))
         // Double-tap toggles MUTE (temporary silence; capsule stays visible).
         .onTapGesture(count: 2) { state.isMuted.toggle() }
         // Single-tap always EXPANDS to the controls.
@@ -540,21 +540,21 @@ struct SpeechPlayerControl: View {
 
     private var volumeRow: some View {
         HStack(spacing: 8) {
-            CodyIconView(state.readAloudVolume <= 0 ? .speakerPlain : .speakerQuiet, size: 13)
-                .foregroundStyle(CodyColors.iconSecondary)
-                .frame(width: CodySpacing.lg)
+            PsycheIconView(state.readAloudVolume <= 0 ? .speakerPlain : .speakerQuiet, size: 13)
+                .foregroundStyle(PsycheColors.iconSecondary)
+                .frame(width: PsycheSpacing.lg)
                 .accessibilityHidden(true)
             Slider(value: Binding(
                 get: { Double(state.readAloudVolume) },
                 set: { state.readAloudVolume = Float($0); bumpIdle() }
             ), in: 0...1, step: 0.05)
             .controlSize(.small)
-            .tint(CodyColors.interactivePrimaryBg)
+            .tint(PsycheColors.interactivePrimaryBg)
             .accessibilityLabel(Text("Read-aloud volume"))
             .accessibilityValue(Text(verbatim: "\(ReadAloudVolume.percent(state.readAloudVolume))%"))
             Text(verbatim: "\(ReadAloudVolume.percent(state.readAloudVolume))%")
-                .font(CodyTypography.labelSmall.weight(.semibold).monospacedDigit())
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelSmall.weight(.semibold).monospacedDigit())
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(1)
                 // Large Dynamic Type shrinks the digits instead of truncating
                 // them inside the fixed-width row.
@@ -578,7 +578,7 @@ struct SpeechPlayerControl: View {
             } label: {
                 speakerGlyph(size: 15, ring: 28).frame(width: 28, height: 28)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityLabel(state.isMuted ? Text("Unmute read aloud") : Text("Mute read aloud"))
 
             // Model chip (tap to switch the TTS model).
@@ -586,50 +586,50 @@ struct SpeechPlayerControl: View {
                 showModelSelector = true; bumpIdle()
             } label: {
                 HStack(spacing: 4) {
-                    CodyIconView(systemName: "waveform")
+                    PsycheIconView(systemName: "waveform")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(CodyColors.iconSecondary)
+                        .foregroundStyle(PsycheColors.iconSecondary)
                     Text(modelLabel.isEmpty ? "Voice" : modelLabel)
-                        .font(CodyTypography.labelMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(1)
-                    CodyIconView(systemName: "chevron.up.chevron.down")
+                    PsycheIconView(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(CodyColors.iconDisclosure)
+                        .foregroundStyle(PsycheColors.iconDisclosure)
                 }
                 .frame(maxWidth: 130)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
 
             // Speed chip (tap to cycle 1×→1.25×→1.5×→2×).
             Button {
                 state.nextSpeed(); bumpIdle()
             } label: {
                 Text(Self.speedLabel(state.speechSpeed))
-                    .font(CodyTypography.labelSmall.weight(.bold).monospacedDigit())
+                    .font(PsycheTypography.labelSmall.weight(.bold).monospacedDigit())
                     .lineLimit(1)
-                    .foregroundStyle(state.speechSpeed > 1.0 ? CodyCategoryTint.blue.color : CodyColors.textSecondary)
+                    .foregroundStyle(state.speechSpeed > 1.0 ? PsycheCategoryTint.blue.color : PsycheColors.textSecondary)
                     // Fixed width sized for the widest label ("1.25×") so cycling
                     // through speeds doesn't change the chip width (→ no jitter).
                     .frame(width: 34)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(CodyColors.interactiveSecondaryBg))
+                    .background(Capsule().fill(PsycheColors.interactiveSecondaryBg))
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
 
             // Close (turn read-replies off).
             Button {
                 state.disable()
             } label: {
-                CodyIconView(systemName: "xmark")
+                PsycheIconView(systemName: "xmark")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(CodyColors.iconSecondary)
-                    .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)
+                    .foregroundStyle(PsycheColors.iconSecondary)
+                    .frame(width: PsycheSpacing.xxl, height: PsycheSpacing.xxl)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityLabel(Text("Turn read aloud off"))
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
+        .padding(.horizontal, PsycheSpacing.mdPlus)
         .padding(.vertical, 9)
         // No shadow — a faint border instead, matching the scroll-to-bottom pill.
         .modifier(SpeechPlayerSurface(shape: Capsule()))
@@ -673,13 +673,13 @@ private struct SpeechPlayerSurface<S: InsettableShape>: ViewModifier {
         content
             .background {
                 if reduceTransparency {
-                    shape.fill(CodyColors.bgElevatedPrimary)
+                    shape.fill(PsycheColors.bgElevatedPrimary)
                 } else {
                     shape.fill(.ultraThinMaterial)
                 }
             }
             .overlay {
-                shape.strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderInput, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
@@ -704,7 +704,7 @@ private struct RotatingArc: View {
             let angle = Angle(degrees: (t / period).truncatingRemainder(dividingBy: 1) * 360)
             Circle()
                 .trim(from: 0, to: arcFraction)
-                .stroke(CodyCategoryTint.blue.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                .stroke(PsycheCategoryTint.blue.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                 .frame(width: diameter, height: diameter)
                 .rotationEffect(angle)
         }
@@ -713,7 +713,7 @@ private struct RotatingArc: View {
 
 // BEGIN SpeechCapsuleGeometry
 /// [GH#399] Where the read-replies capsule may sit, as pure math (CoreGraphics
-/// only) so CodyTests/Standalone/SpeechCapsuleGeometryTests.swift compiles it.
+/// only) so PsycheTests/Standalone/SpeechCapsuleGeometryTests.swift compiles it.
 ///
 /// The bug: the drag clamp let the capsule's top reach the nav band
 /// (`safeTop + 52`), while the "no stable place" rule hid it (opacity 0, no hit

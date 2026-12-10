@@ -1,6 +1,6 @@
 //
 //  BridgedAssistantBlockV3.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Cell content for one assistant block (text / thinking / tool / info), wraps
 //  AssistantBlockView, and owns the block's long-press menu (Copy All, Copy as
@@ -60,7 +60,7 @@ struct BridgedAssistantBlockV3: View {
                 Self.isUsageAnchor(block: block, in: message)
             },
             onShareMessages: { bridge.onShareMessages?() },
-            // [T-selection-menu-cody-tts] Selection-menu TTS: whole-reply
+            // [T-selection-menu-psyche-tts] Selection-menu TTS: whole-reply
             // replay is suppressed while this reply is still streaming (same
             // rule as the overlay context menu); Read Selection stays available.
             onReadAloud: bridge.isStreaming ? nil : bridge.onReadAloud,
@@ -83,7 +83,7 @@ struct BridgedAssistantBlockV3: View {
                case .text = block.kind,
                Self.isUsageAnchor(block: block, in: message) {
                 NovaStreamingCursorDot()
-                    .padding(.leading, CodyMetrics.Conversation.rowPaddingH)
+                    .padding(.leading, PsycheMetrics.Conversation.rowPaddingH)
                     .padding(.bottom, 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -102,7 +102,7 @@ struct BridgedAssistantBlockV3: View {
                             .map(\.content).joined(separator: "\n\n")
                         UIPasteboard.general.string = text
                     } label: {
-                        Label(AppLocalized("Copy All"), image: "cody_copy")
+                        Label(AppLocalized("Copy All"), image: "psyche_copy")
                     }
                     Button {
                         let text = message.blocks
@@ -110,13 +110,13 @@ struct BridgedAssistantBlockV3: View {
                             .map(\.content).joined(separator: "\n\n")
                         UIPasteboard.general.string = text
                     } label: {
-                        Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
+                        Label(AppLocalized("Copy as Markdown"), image: "psyche_quote")
                     }
                     if let onReadAloud = bridge.onReadAloud {
                         Button {
                             onReadAloud()
                         } label: {
-                            Label(AppLocalized("Read from Start"), image: "cody_play_circle")
+                            Label(AppLocalized("Read from Start"), image: "psyche_play_circle")
                         }
                         // Greyed out while streaming so it can't clash with the
                         // live streaming TTS of the same reply.
@@ -126,7 +126,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             onShareMessages()
                         } label: {
-                            Label(AppLocalized("Share Chat…"), image: "cody_share")
+                            Label(AppLocalized("Share Chat…"), image: "psyche_share")
                         }
                     }
                     // [T-in-chat-search]
@@ -134,7 +134,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), image: "cody_search")
+                            Label(AppLocalized("Search in Chat"), image: "psyche_search")
                         }
                     }
                     if let onForceSync = bridge.onForceSync {
@@ -142,7 +142,7 @@ struct BridgedAssistantBlockV3: View {
                         Button {
                             onForceSync()
                         } label: {
-                            Label(AppLocalized("Force Sync"), image: "cody_cloud_sync")
+                            Label(AppLocalized("Force Sync"), image: "psyche_cloud_sync")
                         }
                     }
                     // [T-thinking-autoexpand-toggle-longpress] A thinking block's
@@ -162,7 +162,7 @@ struct BridgedAssistantBlockV3: View {
                         Button(role: .destructive) {
                             onCompact()
                         } label: {
-                            Label(AppLocalized("Compact Above"), image: "cody_collapse")
+                            Label(AppLocalized("Compact Above"), image: "psyche_collapse")
                         }
                     }
                 } preview: {
@@ -217,13 +217,13 @@ private struct NovaStreamingCursorDot: View {
 
     var body: some View {
         Circle()
-            .fill(CodyColors.textPrimary)
+            .fill(PsycheColors.textPrimary)
             .frame(width: 7, height: 7)
             .opacity(reduceMotion ? 0.75 : (pulsing ? 0.28 : 0.85))
             .scaleEffect(reduceMotion ? 1.0 : (pulsing ? 0.84 : 1.0))
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: CodyMotion.shimmerCycleSeconds * 0.45).repeatForever(autoreverses: true)) {
+                withAnimation(.easeInOut(duration: PsycheMotion.shimmerCycleSeconds * 0.45).repeatForever(autoreverses: true)) {
                     pulsing = true
                 }
             }

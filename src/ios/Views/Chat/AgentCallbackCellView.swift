@@ -269,7 +269,7 @@ struct AgentCallbackCellView: View {
         HStack(spacing: 10) {
             ZStack {
                 Circle().fill(accent.opacity(0.15))
-                CodyIconView(systemName: icon, size: 14, fallbackWeight: .semibold)
+                PsycheIconView(systemName: icon, size: 14, fallbackWeight: .semibold)
                     .foregroundStyle(accent)
             }
             .frame(width: 30, height: 30)
@@ -287,7 +287,7 @@ struct AgentCallbackCellView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            CodyIconView(systemName: "chevron.right")
+            PsycheIconView(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(ChatColors.tertiaryText)
         }
@@ -303,7 +303,7 @@ struct AgentCallbackCellView: View {
         }
         .contextMenu {
             // [T-scheduled-cancel-from-card] Cancelling a timer required asking
-            // the model to run `cody-scheduled delete --id …`; the card the
+            // the model to run `psyche-scheduled delete --id …`; the card the
             // task fired into had no way to stop it. Shown only while the job is
             // actually still live, so a card scrolled back to from history does
             // not offer to cancel something already finished.

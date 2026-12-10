@@ -1,8 +1,8 @@
 //
 //  SessionsOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-sessions-cli`.
+//  Native offload handler for `psyche-sessions-cli`.
 //  Subcommands: list, search
 //
 //  list   — list recent sessions with metadata
@@ -15,8 +15,8 @@
 #include <unistd.h>
 
 // Swift bridge — generated header
-#if __has_include("Cody-Swift.h")
-#import "Cody-Swift.h"
+#if __has_include("Psyche-Swift.h")
+#import "Psyche-Swift.h"
 #else
 @interface SessionsOffloadBridge : NSObject
 + (NSDictionary * _Nonnull)querySessionsWithSessionIds:(NSArray<NSString *> * _Nullable)sessionIds
@@ -49,13 +49,13 @@
 @end
 #endif
 
-static NSString *const TOOL_NAME = @"cody-sessions-cli";
+static NSString *const TOOL_NAME = @"psyche-sessions-cli";
 
 static NSString *const HELP_TEXT =
-    @"cody-sessions-cli - Query and send Cody chat sessions\n"
+    @"psyche-sessions-cli - Query and send Psyche chat sessions\n"
      "\n"
      "USAGE:\n"
-     "  cody-sessions-cli <command> [options]\n"
+     "  psyche-sessions-cli <command> [options]\n"
      "\n"
      "COMMANDS:\n"
      "  list      List recent sessions (default: 50, max: 100)\n"
@@ -107,16 +107,16 @@ static NSString *const HELP_TEXT =
      "  -q, --quiet              Output only data field\n"
      "\n"
      "EXAMPLES:\n"
-     "  cody-sessions-cli list\n"
-     "  cody-sessions-cli search --keywords \"API error\"\n"
-     "  cody-sessions-cli messages --id <session_id> --full\n"
-     "  cody-sessions-cli messages --id <session_id> --tools --full\n"
-     "  cody-sessions-cli send \"分析我的睡眠数据\"\n"
-     "  cody-sessions-cli send \"继续\" --session <session_id>\n"
-     "  cody-sessions-cli send \"这张图是什么?\" --attach /tmp/photo.png\n"
-     "  cody-sessions-cli retry --session <session_id>\n"
-     "  cody-sessions-cli status --id <session_id>\n"
-     "  cody-sessions-cli open <session_id>\n";
+     "  psyche-sessions-cli list\n"
+     "  psyche-sessions-cli search --keywords \"API error\"\n"
+     "  psyche-sessions-cli messages --id <session_id> --full\n"
+     "  psyche-sessions-cli messages --id <session_id> --tools --full\n"
+     "  psyche-sessions-cli send \"分析我的睡眠数据\"\n"
+     "  psyche-sessions-cli send \"继续\" --session <session_id>\n"
+     "  psyche-sessions-cli send \"这张图是什么?\" --attach /tmp/photo.png\n"
+     "  psyche-sessions-cli retry --session <session_id>\n"
+     "  psyche-sessions-cli status --id <session_id>\n"
+     "  psyche-sessions-cli open <session_id>\n";
 
 // ── Parse helpers ──
 
@@ -191,7 +191,7 @@ static int cmd_send(int argc, char **argv, int stdout_fd, int stderr_fd,
         NSDictionary *err = noff_json_error(TOOL_NAME, @"send",
                                              NOFF_ERR_INVALID_ARGS,
                                              @"send requires a prompt argument. "
-                                              "Example: cody-sessions-cli send \"hello\"");
+                                              "Example: psyche-sessions-cli send \"hello\"");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -265,7 +265,7 @@ static int cmd_status(int argc, char **argv, int stdout_fd, int stderr_fd,
 static int cmd_open(int argc, char **argv, int stdout_fd, int stderr_fd,
                     BOOL compact, BOOL quiet) {
     // Accept either a positional `<session_id>` (preferred, matches the
-    // spec command shape `cody-sessions-cli open <session_id>`) or an
+    // spec command shape `psyche-sessions-cli open <session_id>`) or an
     // explicit `--id <session_id>` for symmetry with `messages`/`status`.
     NSString *sessionId = first_positional(argc, argv);
     if (!sessionId || sessionId.length == 0) {
@@ -276,7 +276,7 @@ static int cmd_open(int argc, char **argv, int stdout_fd, int stderr_fd,
         NSDictionary *err = noff_json_error(TOOL_NAME, @"open",
                                              NOFF_ERR_INVALID_ARGS,
                                              @"open requires a session id. "
-                                              "Example: cody-sessions-cli open <session_id>");
+                                              "Example: psyche-sessions-cli open <session_id>");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -330,7 +330,7 @@ static int cmd_search(int argc, char **argv, int stdout_fd, int stderr_fd,
         NSDictionary *err = noff_json_error(TOOL_NAME, @"search",
                                              NOFF_ERR_INVALID_ARGS,
                                              @"--keywords is required for search. "
-                                              "Example: cody-sessions-cli search --keywords \"API error\"");
+                                              "Example: psyche-sessions-cli search --keywords \"API error\"");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -452,11 +452,11 @@ static int sessions_handler(int argc, char **argv,
 // ── Registration ──
 
 void sessions_offload_register(void) {
-    int err = native_offload_add_handler("cody-sessions-cli", sessions_handler);
+    int err = noff_add_gated_handler("psyche-sessions-cli", sessions_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-sessions-cli");
-        NSLog(@"NativeOffloads: cody-sessions-cli handler registered");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-sessions-cli");
+        NSLog(@"NativeOffloads: psyche-sessions-cli handler registered");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-sessions-cli handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-sessions-cli handler (err=%d)", err);
     }
 }

@@ -1,6 +1,6 @@
 //
 //  ChatSearchBar.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  [T-in-chat-search] The bar "Search in Chat" opens under the navigation
 //  bar: query field, "3/12" counter, previous (older) / next (newer), Done.
@@ -30,16 +30,16 @@ struct ChatSearchBar: View {
     @ScaledMetric(relativeTo: .subheadline) private var searchIconSize: CGFloat = 16
 
     var body: some View {
-        let fieldShape = RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-        HStack(spacing: CodySpacing.xsPlus) {
-            HStack(spacing: CodySpacing.xsPlus) {
-                CodyIconView(.search, size: searchIconSize)
-                    .foregroundStyle(CodyColors.iconSecondary)
+        let fieldShape = RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+        HStack(spacing: PsycheSpacing.xsPlus) {
+            HStack(spacing: PsycheSpacing.xsPlus) {
+                PsycheIconView(.search, size: searchIconSize)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityHidden(true)
                 TextField(AppLocalized("Search this chat"), text: $search.query)
                     .textFieldStyle(.plain)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -57,20 +57,20 @@ struct ChatSearchBar: View {
                         search.query = ""
                         fieldFocused = true
                     } label: {
-                        CodyIconView(.closeCircleFilled, size: searchIconSize)
-                            .foregroundStyle(CodyColors.iconTertiary)
-                            .frame(width: CodySpacing.xxl, height: CodyControlHeight.compact)
-                            .contentShape(Rectangle().inset(by: -CodySpacing.xs))
+                        PsycheIconView(.closeCircleFilled, size: searchIconSize)
+                            .foregroundStyle(PsycheColors.iconTertiary)
+                            .frame(width: PsycheSpacing.xxl, height: PsycheControlHeight.compact)
+                            .contentShape(Rectangle().inset(by: -PsycheSpacing.xs))
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .accessibilityLabel(AppLocalized("Clear"))
                 }
             }
-            .padding(.horizontal, CodySpacing.md)
-            .frame(height: CodyControlHeight.compact)
-            .background(fieldShape.fill(CodyColors.bgTertiary))
+            .padding(.horizontal, PsycheSpacing.md)
+            .frame(height: PsycheControlHeight.compact)
+            .background(fieldShape.fill(PsycheColors.bgTertiary))
             .overlay {
-                fieldShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                fieldShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
 
@@ -88,30 +88,30 @@ struct ChatSearchBar: View {
                 onDone()
             } label: {
                 Text(AppLocalized("Done"))
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .padding(.horizontal, CodySpacing.sm)
-                    .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                    .padding(.horizontal, PsycheSpacing.sm)
+                    .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard)
                     .contentShape(Capsule())
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityIdentifier("chatSearchDone")
         }
-        .padding(.horizontal, CodySpacing.md)
-        .padding(.vertical, CodySpacing.xsPlus)
+        .padding(.horizontal, PsycheSpacing.md)
+        .padding(.vertical, PsycheSpacing.xsPlus)
         .background {
             if reduceTransparency {
-                CodyColors.bgCanvasSubtle
+                PsycheColors.bgCanvasSubtle
             } else {
                 Rectangle().fill(.bar)
             }
         }
         .overlay(alignment: .bottom) {
-            CodyColors.separator.frame(height: CodySpacing.px)
+            PsycheColors.separator.frame(height: PsycheSpacing.px)
         }
-        .overlay(alignment: .bottom) { noticeView.offset(y: CodySpacing.s36) }
-        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: hasQuery)
-        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: search.notice != nil)
+        .overlay(alignment: .bottom) { noticeView.offset(y: PsycheSpacing.s36) }
+        .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: hasQuery)
+        .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: search.notice != nil)
         .onAppear { fieldFocused = true }
         .onChange(of: search.focusRequest) { _ in fieldFocused = true }
         .accessibilityElement(children: .contain)
@@ -123,20 +123,20 @@ struct ChatSearchBar: View {
         if search.isSearching && !hasResults {
             ProgressView()
                 .controlSize(.small)
-                .frame(width: CodySpacing.xl)
+                .frame(width: PsycheSpacing.xl)
         } else if hasResults {
             Text(verbatim: ChatSearchNavigation.counterText(index: search.currentIndex, count: search.matchCount,
                                                             truncated: search.isTruncated))
-                .font(CodyTypography.bodySmall.monospacedDigit())
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall.monospacedDigit())
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(1)
                 .fixedSize()
                 .accessibilityLabel(search.currentIndex.map { AppLocalized("Result \($0 + 1) of \(search.matchCount)") } ?? "")
                 .accessibilityIdentifier("chatSearchCounter")
         } else {
             Text(AppLocalized("No results"))
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(1)
                 .fixedSize()
                 .accessibilityIdentifier("chatSearchCounter")
@@ -145,12 +145,12 @@ struct ChatSearchBar: View {
 
     private func navButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            CodyIconView(systemName: systemName, size: searchIconSize, fallbackWeight: .semibold)
-                .foregroundStyle(hasResults ? CodyColors.iconPrimary : CodyColors.iconTertiary)
-                .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+            PsycheIconView(systemName: systemName, size: searchIconSize, fallbackWeight: .semibold)
+                .foregroundStyle(hasResults ? PsycheColors.iconPrimary : PsycheColors.iconTertiary)
+                .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard)
                 .contentShape(Circle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .disabled(!hasResults)
         .accessibilityLabel(label)
     }
@@ -159,11 +159,11 @@ struct ChatSearchBar: View {
     private var noticeView: some View {
         if let notice = search.notice {
             Text(ChatSearchController.noticeText(notice))
-                .font(CodyTypography.labelMedium)
-                .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                .padding(.horizontal, CodySpacing.md)
-                .padding(.vertical, CodySpacing.xsPlus)
-                .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                .font(PsycheTypography.labelMedium)
+                .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                .padding(.horizontal, PsycheSpacing.md)
+                .padding(.vertical, PsycheSpacing.xsPlus)
+                .background(PsycheColors.interactivePrimaryBg, in: Capsule())
                 .transition(reduceMotion ? .identity : .opacity)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

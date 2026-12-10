@@ -215,7 +215,7 @@ final class ToolLoopDetector {
     }
 
     /// [T-loop-reminder-scheduled-exempt] Called when a scheduled task (a
-    /// `cody-scheduled` timer / loop) fires into this session. Polling on a
+    /// `psyche-scheduled` timer / loop) fires into this session. Polling on a
     /// schedule repeats the same call by design — e.g. reading the iTerm2
     /// screen every 2 minutes — and each fire used to add one identical call,
     /// so ten fires raised "[LOOP WARNING] … identical arguments" (and enough

@@ -1,6 +1,6 @@
 //
 //  VoiceCorrectionContext.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  voiceCorrectionContext(from:viewport:): the conversation context handed to
 //  voice-input correction (recent turns, the on-screen block, the newest

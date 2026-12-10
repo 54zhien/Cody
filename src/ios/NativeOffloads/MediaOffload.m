@@ -1,6 +1,6 @@
 //
 //  MediaOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-media`.
 //  Subcommands: now-playing, play, pause, toggle, next, prev, volume, search, play-search
@@ -63,7 +63,7 @@ static dispatch_queue_t authQueue(void) {
     static dispatch_queue_t q = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        q = dispatch_queue_create("com.cody.media.auth", DISPATCH_QUEUE_SERIAL);
+        q = dispatch_queue_create("com.psyche.media.auth", DISPATCH_QUEUE_SERIAL);
     });
     return q;
 }
@@ -86,7 +86,7 @@ static BOOL requestMediaAccess(NSString **outError) {
         if (outError) {
             *outError = @"Media library access not granted. "
                          "To grant access, open Settings > Privacy & Security > Media & Apple Music "
-                         "and enable Cody.";
+                         "and enable Psyche.";
         }
         return NO;
     }
@@ -503,7 +503,7 @@ static int media_handler(int argc, char **argv,
 }
 
 void media_offload_register(void) {
-    int err = native_offload_add_handler("apple-media", media_handler);
+    int err = noff_add_gated_handler("apple-media", media_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-media");
         NSLog(@"NativeOffloads: apple-media handler registered");

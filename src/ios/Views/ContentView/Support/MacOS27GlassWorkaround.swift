@@ -1,6 +1,6 @@
 //
 //  MacOS27GlassWorkaround.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  macOS 27 (iOS app on Mac) navigation bar workaround. Shipping code - used
 //  by the session list and AIChatView - so it must stay outside `#if DEBUG`.
@@ -63,7 +63,7 @@ enum MacOS27GlassWorkaround {
     /// Scope: running on a Mac, on system 27.
     ///
     /// This app runs on the Mac as "Designed for iPad" (the iOS binary run
-    /// as-is, `Wrapper/Cody.app`, `LSRequiresIPhoneOS=true`) — it is NOT a Mac
+    /// as-is, `Wrapper/Psyche.app`, `LSRequiresIPhoneOS=true`) — it is NOT a Mac
     /// Catalyst build, so `#if targetEnvironment(macCatalyst)` is always false
     /// here and gating on it compiles the whole workaround out as dead code
     /// (already tried once). The only reliable test is the runtime

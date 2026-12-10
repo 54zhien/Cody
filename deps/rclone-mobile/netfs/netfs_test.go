@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/54zhien/cody-rclone/backends"
+	_ "github.com/54zhien/psyche-rclone/backends"
 	"github.com/rclone/rclone/backend/webdav/api"
 	"golang.org/x/net/webdav"
 )

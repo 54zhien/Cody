@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+StreamingUI.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, streaming UI gates: suspending / resuming streaming UI
 //  updates (deferred snapshot reload), the session-switch transition gate

@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView - the app's root view: the session list (sidebar), navigation
 //  into a chat, and the entry points to settings, tools and sync.
@@ -55,7 +55,7 @@
 //  - Add new behaviour to the ContentView+<Concern> file it belongs to, or start
 //    a new one; do not grow `body` - it is already near the type-checker's
 //    budget (see FolderAlertsModifier).
-//  - Source-scanning tests (CodyTests/Standalone) read every file under
+//  - Source-scanning tests (PsycheTests/Standalone) read every file under
 //    Views/ContentView/ plus the two settings files, so code may move between
 //    them freely.
 //
@@ -272,10 +272,10 @@ struct ContentView: View {
     /// (the render pass before its `.onChange` rebuild) without a per-row scan.
     @State var sessionRowLookupMemo = SessionRowLookupMemo()
     /// Soul name shown as the sidebar title. Sourced from SOUL.md, falls
-    /// back to "Cody". Refreshed whenever SoulStore posts .soulMdChanged.
+    /// back to "Psyche". Refreshed whenever SoulStore posts .soulMdChanged.
     @State var soulName: String = SoulStore.cachedMetadata.name.isEmpty
-        ? "Cody" : SoulStore.cachedMetadata.name
-    /// Subtitle state shown under the "Cody" sidebar title. nil hides the
+        ? "Psyche" : SoulStore.cachedMetadata.name
+    /// Subtitle state shown under the "Psyche" sidebar title. nil hides the
     /// row; otherwise it renders as small capsules per type or a single
     /// status string. Refreshed by a 5s timer.
     @State var migrationSubtitle: SyncSubtitleState?
@@ -422,6 +422,7 @@ struct ContentView: View {
 
     // [T-ios-crash-objectdestroy-fab-uaf] Same, for the draggable FABs.
     @State var fabActions = FABActionChannel()
+    @State var showNewChatGroupDialog = false
 
     // Search
     @State var showSearchBar = false
@@ -459,14 +460,14 @@ struct ContentView: View {
     private let isIPad = UIDevice.current.userInterfaceIdiom == .pad
     /// Whether the current window is wide enough for two-column layout.
     @State var isWideLayout = false
-    @State var novaDestination: CodyNovaDestination = .home
-    @State var novaExplorePath: [CodyNovaPinnedTool] = []
+    @State var novaDestination: PsycheNovaDestination = .home
+    @State var novaExplorePath: [PsycheNovaPinnedTool] = []
     @Namespace var novaExploreTransition
-    @StateObject var novaTabStore = CodyNovaTabStore()
+    @StateObject var novaTabStore = PsycheNovaTabStore()
     @State var showsAllNovaPins = false
     @State var isNovaDrawerOpen: Bool = false
     @State var novaActiveSessionId: String = ContentView.makeNewSessionId()
-    @StateObject var novaKeyboard = CodyKeyboardObserver()
+    @StateObject var novaKeyboard = PsycheKeyboardObserver()
     /// Navigation path for stack (compact) layout.
     @State var navigationPath = NavigationPath()
     /// The visible compact conversation, either the Nova root or a pushed chat.
@@ -794,6 +795,7 @@ struct ContentView: View {
             NavigationStack {
                 ISHTerminalView(showCloseButton: true)
             }
+            .preferredColorScheme(.dark)
         }
         // [T-crash-breadcrumbs] Toolbar sheets and the terminal cover: which
         // one is up (an enum name), and when it goes away.
@@ -846,13 +848,18 @@ struct ContentView: View {
     var body: some View {
         contentWithToolPresentations
         // Something else is taking over the screen (an incoming share, a
-        // WebApp deep link, a `.codybak` opened from Files). iOS will not
+        // WebApp deep link, a `.psychebak` opened from Files). iOS will not
         // present a second sheet from the same root while one is up, so a tool
         // sheet left open here silently swallows the new presentation — which
         // is exactly how opening a backup while sitting in Settings did
         // nothing at all. Clearing it lets the incoming content surface.
+        // [T-applock-cover-bypass] Also tear down this view's own
+        // fullScreenCovers, not just the tool sheet: the app-level lock posts
+        // this notification the moment it engages, and a Settings / terminal
+        // cover left up would sit above AppLockOverlay with live controls.
         .onReceive(NotificationCenter.default.publisher(for: .dismissAllImmersivePresentations)) { _ in
             if activeToolSheet != nil { activeToolSheet = nil }
+            if showTerminal { showTerminal = false }
         }
         .sheet(item: $sessionToDelete) { session in
             DeleteConfirmSheet(info: $singleDeleteInfo, isLoading: false) {
@@ -1173,7 +1180,7 @@ struct ContentView: View {
             // the outgoing vm (any @Published delta, scroll signal, etc.)
             // races with `AG::Subgraph::NodeCache::~NodeCache` on the same
             // AsyncRenderer thread → EXC_BAD_ACCESS (build-48 crash
-            // Cody-2026-06-01-134710.ips). Suspend the outgoing vm here,
+            // Psyche-2026-06-01-134710.ips). Suspend the outgoing vm here,
             // then schedule a resume on a short delay so when the user comes
             // back to that session everything catches up. Run before the
             // redirect/tracking-clear logic so we always pin the right id.

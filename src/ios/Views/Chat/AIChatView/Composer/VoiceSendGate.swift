@@ -1,13 +1,13 @@
 //
 //  VoiceSendGate.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  [T-voice-send-lock] The lock behind "Send was tapped while voice input still
 //  owes text": the send button is disabled from the tap until the mic has
 //  stopped, recognition has finished and the message has been handed over - and
 //  for no longer. Pure: it sees attempts and counters only, so the rules are
 //  unit-tested without the microphone
-//  (CodyTests/Standalone/VoiceSendGateTests).
+//  (PsycheTests/Standalone/VoiceSendGateTests).
 //
 //  Map of the AIChatView files: AIChatView/AIChatView.swift.
 //

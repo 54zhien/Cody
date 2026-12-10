@@ -1,6 +1,6 @@
 //
 //  ThematicBreakAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments.
 //

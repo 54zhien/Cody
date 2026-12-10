@@ -1,6 +1,6 @@
 //
 //  ContentView+RemoteSessions.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, remote device sessions: sessions synced from other devices,
 //  shown in their own sections with RemoteSessionRow. Its logger is stored in
@@ -44,25 +44,43 @@ extension ContentView {
         ForEach(deviceSections, id: \.deviceId) { entry in
             let _ = syncLog.info("[iCloud] rendering section for device=\(entry.deviceId) name=\(entry.name) sessions=\(entry.ids.count)")
             Section {
-                ForEach(entry.ids, id: \.self) { sessionId in
+                ForEach(Array(entry.ids.enumerated()), id: \.element) { idx, sessionId in
                     if let session = byId["\(entry.deviceId):\(sessionId)"] {
                         let route = "remote:\(entry.deviceId):\(session.id)"
+                        let isHighlighted = novaDestination == .home && isSessionHighlighted(route)
+                        let segmentKind: DrawerCardSegmentKind = {
+                            if entry.ids.count <= 1 { return .lone }
+                            if idx == 0 { return .top }
+                            if idx == entry.ids.count - 1 { return .bottom }
+                            return .middle
+                        }()
                         Button {
                             switchToSession(route)
                         } label: {
-                            RemoteSessionRow(session: session, isFrameless: !isWideLayout)
+                            RemoteSessionRow(
+                                session: session,
+                                isHighlighted: isHighlighted,
+                                isFrameless: !isWideLayout
+                            )
                         }
-                        .buttonStyle(SessionRowPressStyle())
+                        .buttonStyle(SessionRowPressStyle(
+                            horizontalInset: isWideLayout ? PsycheSpacing.xsPlus : PsycheMetrics.Sidebar.drawerCardMarginH
+                        ))
                         .accessibilityAddTraits(isSessionHighlighted(route) ? .isSelected : [])
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(
-                            RoundedRectangle(cornerRadius: CodyRadius.control)
-                                .fill(novaDestination == .home && isSessionHighlighted(route)
-                                      ? CodyColors.interactiveSecondaryBg : .clear)
-                                .padding(.horizontal, isWideLayout ? CodySpacing.xsPlus : 0)
+                            Group {
+                                if isWideLayout {
+                                    RoundedRectangle(cornerRadius: PsycheRadius.control)
+                                        .fill(isHighlighted ? PsycheColors.interactiveSecondaryBg : .clear)
+                                        .padding(.horizontal, PsycheSpacing.xsPlus)
+                                } else {
+                                    DrawerGlassRowBackground(kind: segmentKind, isHighlighted: isHighlighted)
+                                }
+                            }
                         )
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: PsycheRadius.control))
                         .contextMenu {
                             Button {
                                 // [T-ios-state-publish-offmain-crash] @MainActor
@@ -78,7 +96,7 @@ extension ContentView {
                                     }
                                 }
                             } label: {
-                                Label("Fork Session", image: "cody_route_split")
+                                Label("Fork Session", image: "psyche_route_split")
                             }
                         } preview: {
                             if isWideLayout {
@@ -88,8 +106,18 @@ extension ContentView {
                     }
                 }
             } header: {
-                Label(entry.name, image: "cody_phone")
-                    .modifier(SidebarSectionHeaderStyle())
+                if isWideLayout {
+                    Label(entry.name, image: "psyche_phone")
+                        .modifier(SidebarSectionHeaderStyle())
+                } else {
+                    Label(entry.name, image: "psyche_phone")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .modifier(DrawerSectionLabelBadge())
+                        .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
+                        .padding(.bottom, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 //
 //  SkillStore.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Manages AI skill (SKILL.md) lifecycle: import, storage, session overrides,
 //  and system prompt injection.  All metadata is stored in a SQLite database
@@ -90,7 +90,7 @@ final class SkillStore: ObservableObject {
     private var db: OpaquePointer?
 
     private var skillsDir: URL {
-        AIChatViewModel.codySkillsPersistentDir
+        AIChatViewModel.psycheSkillsPersistentDir
     }
 
     func skillDirectoryURL(for skillId: String) -> URL {
@@ -99,12 +99,12 @@ final class SkillStore: ObservableObject {
 
     private var dbPath: String {
         let library = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        return library.appendingPathComponent("CodyChat/skills.db").path
+        return library.appendingPathComponent("PsycheChat/skills.db").path
     }
 
     private var rootfsSkillsDir: URL {
         let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return documents.appendingPathComponent("alpine-rootfs/data/var/cody/skills")
+        return documents.appendingPathComponent("alpine-rootfs/data/var/psyche/skills")
     }
 
     private init() {
@@ -902,7 +902,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
             try? fm.createDirectory(at: rootfsFile.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? entry.data.write(to: rootfsFile)
 
-            let linuxPath = "/var/cody/skills/\(skill.id)/\(relativePath)"
+            let linuxPath = "/var/psyche/skills/\(skill.id)/\(relativePath)"
             ensureParentDirsInMetaDB(for: linuxPath)
             ensureFakefsMetadata(for: linuxPath, isDirectory: false)
         }
@@ -1023,7 +1023,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
     /// [T-ios-shell-created-skill-not-syncing] Reconcile a skill directory that
     /// exists on disk (`<skillsDir>/<id>/SKILL.md`) but has no skills.db row and
     /// is absent from the in-memory `skills` array — e.g. a skill created purely
-    /// via the iSH shell (`mkdir /var/cody/skills/<id>` + write SKILL.md),
+    /// via the iSH shell (`mkdir /var/psyche/skills/<id>` + write SKILL.md),
     /// bypassing the import UI. Such orphans were registered into the DB by
     /// `discoverNewSkillsOnDisk` at launch but never `markDirty`'d, so the
     /// CloudKit upload builder found the row yet the dirty queue never carried
@@ -1031,7 +1031,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
     ///
     /// Registers the orphan (parse frontmatter → DB row with `.session` source →
     /// in-memory array) AND markDirty so it enters the upload queue. The
-    /// directory name is the id (NOT a re-slugified name) so the `cody://` link
+    /// directory name is the id (NOT a re-slugified name) so the `psyche://` link
     /// keeps resolving. Idempotent: a no-op when the id is already loaded, and
     /// `dbInsertSkill`'s `ON CONFLICT` preserves `use_count`. Returns true if a
     /// new orphan was ingested.
@@ -1141,7 +1141,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
             // meta.db row or the guest cannot see it until the next cold-start
             // mount walk — the same per-file registration importFromArchive
             // and the GitHub importer do. No-op for paths already registered.
-            let linuxPath = "/var/cody/skills/\(skillId)/\(relativePath)"
+            let linuxPath = "/var/psyche/skills/\(skillId)/\(relativePath)"
             ensureParentDirsInMetaDB(for: linuxPath)
             ensureFakefsMetadata(for: linuxPath, isDirectory: false)
 
@@ -1289,10 +1289,10 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
         return .high
     }
 
-    /// Extract skill ID from a Linux path like /var/cody/skills/<skillId>/SKILL.md.
+    /// Extract skill ID from a Linux path like /var/psyche/skills/<skillId>/SKILL.md.
     /// Only matches SKILL.md reads (the trigger for skill usage), not sub-resource reads.
     func skillIdFromPath(_ path: String) -> String? {
-        let prefix = "/var/cody/skills/"
+        let prefix = "/var/psyche/skills/"
         guard path.hasPrefix(prefix) else { return nil }
         let rest = String(path.dropFirst(prefix.count))
         guard let slashIdx = rest.firstIndex(of: "/") else { return nil }
@@ -1397,13 +1397,13 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
             xml += "  <skill>\n"
             xml += "    <name>\(escapedName)</name>\n"
             xml += "    <description>\(escapedDesc)</description>\n"
-            xml += "    <path>/var/cody/skills/\(skill.id)/SKILL.md</path>\n"
+            xml += "    <path>/var/psyche/skills/\(skill.id)/SKILL.md</path>\n"
             xml += "  </skill>\n"
         }
         xml += "</available_skills>"
 
         var fragment = "Skills:\n"
-        fragment += "Reusable instruction sets stored at /var/cody/skills/<name>/SKILL.md. Read the SKILL.md file to load full instructions before using a skill.\n\n"
+        fragment += "Reusable instruction sets stored at /var/psyche/skills/<name>/SKILL.md. Read the SKILL.md file to load full instructions before using a skill.\n\n"
         fragment += xml
 
         if hasMore {
@@ -1412,7 +1412,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
             let undisclosedNames = omitted.prefix(maxUndisclosed).map(\.name).joined(separator: ", ")
             // [T-prompt-search-neutral] Names no search tool: "or grep to search all"
             // was a direct instruction that outweighed the rg guidance.
-            fragment += "\n\n\(omitted.count) more skills not shown above: \(undisclosedNames). List or search /var/cody/skills/ to find the rest."
+            fragment += "\n\n\(omitted.count) more skills not shown above: \(undisclosedNames). List or search /var/psyche/skills/ to find the rest."
         }
 
         return fragment
@@ -1561,7 +1561,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
                     // about.
                     //
                     // How a skill gets stuck: the agent writes
-                    // /var/cody/skills/<name>/SKILL.md from the iSH shell, and
+                    // /var/psyche/skills/<name>/SKILL.md from the iSH shell, and
                     // `discoverNewSkillsOnDisk` → `reconcileOrphanSkill` can
                     // register it while the file is still being written and has
                     // no `description:` line yet. "" is then persisted, and
@@ -1678,7 +1678,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
         let destFile = destDir.appendingPathComponent("SKILL.md")
         try? content.write(to: destFile, atomically: true, encoding: .utf8)
 
-        let linuxSkillDir = "/var/cody/skills/\(skill.id)"
+        let linuxSkillDir = "/var/psyche/skills/\(skill.id)"
         let linuxSkillFile = "\(linuxSkillDir)/SKILL.md"
         ensureParentDirsInMetaDB(for: linuxSkillFile)
         ensureFakefsMetadata(for: linuxSkillDir, isDirectory: true)
@@ -1953,7 +1953,7 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
             outcome.filesWritten += 1
 
             // Ensure fakefs metadata for file and parent dirs
-            let linuxPath = "/var/cody/skills/\(skill.id)/\(relPath)"
+            let linuxPath = "/var/psyche/skills/\(skill.id)/\(relPath)"
             ensureParentDirsInMetaDB(for: linuxPath)
             ensureFakefsMetadata(for: linuxPath, isDirectory: false)
         }
@@ -2262,7 +2262,7 @@ extension SkillStore {
                 try? fm.removeItem(at: libFile)
                 let rootfsFile = rootfsDir.appendingPathComponent(rel)
                 try? fm.removeItem(at: rootfsFile)
-                let linuxPath = "/var/cody/skills/\(skillId)/\(rel)"
+                let linuxPath = "/var/psyche/skills/\(skillId)/\(rel)"
                 removeFakefsPathIfPresent(linuxPath)
                 prunedCount += 1
                 syncLogger.info("[IMPORT] '\(skillId)' pruned stale bundled file: \(rel)")
@@ -2288,7 +2288,7 @@ extension SkillStore {
                 try? fm.createDirectory(at: rootfsFile.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? entry.data.write(to: rootfsFile)
 
-                let linuxPath = "/var/cody/skills/\(skillId)/\(rel)"
+                let linuxPath = "/var/psyche/skills/\(skillId)/\(rel)"
                 ensureParentDirsInMetaDB(for: linuxPath)
                 ensureFakefsMetadata(for: linuxPath, isDirectory: false)
 
@@ -2317,7 +2317,7 @@ extension SkillStore {
 
 // BEGIN SkillZipPackaging
 // [T-skill-zip-off-main] Self-contained on purpose (Foundation + zlib, the
-// exclusion rule and the logger passed in): CodyTests/Standalone/
+// exclusion rule and the logger passed in): PsycheTests/Standalone/
 // SkillZipPackagingTests compiles this block as it ships.
 
 /// Packs a skill directory into a ZIP file for CloudSync, off the main thread.

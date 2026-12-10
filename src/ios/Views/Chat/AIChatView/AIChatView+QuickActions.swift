@@ -1,6 +1,6 @@
 //
 //  AIChatView+QuickActions.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, home-screen Quick Actions: matches a launch action to this page
 //  (draft or session id), opens the camera, and marks a workflow chat ready.
@@ -20,7 +20,7 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-private let codyLogger = AppLogger(category: "CodyURL")
+private let psycheLogger = AppLogger(category: "PsycheURL")
 
 extension AIChatView {
     // MARK: - Home Screen Quick Actions
@@ -48,7 +48,7 @@ extension AIChatView {
     func tryMarkWorkflowChatReady(reason: String) {
         guard let sid = quickActionMatchId, isChatViewVisible else { return }
         if case .waitingForChatMount(_, let target) = QuickActionWorkflow.shared.state, target == sid {
-            codyLogger.info("[QuickAction] tryMarkWorkflowChatReady reason=\(reason) sid=\(sid)")
+            psycheLogger.info("[QuickAction] tryMarkWorkflowChatReady reason=\(reason) sid=\(sid)")
             QuickActionWorkflow.shared.markChatReady(sessionId: sid)
         }
     }
@@ -57,14 +57,14 @@ extension AIChatView {
     /// `chatReady` state. Flips the relevant @State so SwiftUI mounts
     /// the camera sheet / starts speech recognition.
     private func applyQuickAction(_ action: ChatLaunchAction) {
-        codyLogger.info("[QuickAction] applyQuickAction action=\(String(describing: action)) showCamera=\(showCamera) hasOverlay=\(hasOverlayPresented) chatVisible=\(isChatViewVisible)")
+        psycheLogger.info("[QuickAction] applyQuickAction action=\(String(describing: action)) showCamera=\(showCamera) hasOverlay=\(hasOverlayPresented) chatVisible=\(isChatViewVisible)")
         // Guard against late deliveries to a view that already
         // disappeared — workflow re-publishes chatReady on retry and
         // the modifier's onReceive can fire after our onDisappear set
         // isChatViewVisible=false. In that case let the workflow's
         // retry timer re-publish so the next live view picks it up.
         guard isChatViewVisible else {
-            codyLogger.info("[QuickAction] applyQuickAction skipped — view not visible")
+            psycheLogger.info("[QuickAction] applyQuickAction skipped — view not visible")
             return
         }
         switch action {
@@ -97,7 +97,7 @@ extension AIChatView {
             // hop is needed.
             inputFocused = false
             showCamera = true
-            codyLogger.info("[QuickAction] openCamera — showCamera=true")
+            psycheLogger.info("[QuickAction] openCamera — showCamera=true")
         }
     }
 }

@@ -12,7 +12,7 @@ private let logger = AppLogger(category: "SubAgentTermination")
 // empty-assistant filter, its error with it), a request that failed after
 // its retries, a cancel from the parent, the budget cut, the app being
 // killed - left the same transcript: the last message is a tool result.
-// `cody-sessions-cli status` could not tell them apart (field report
+// `psyche-sessions-cli status` could not tell them apart (field report
 // 2026-10-04: 10 of 72 sub agent sessions "ended on a tool result").
 //
 // One record per child session, device-local (not synced: it describes a run

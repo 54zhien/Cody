@@ -1,6 +1,6 @@
 //
 //  QuotaModels.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] Upstream quota / balance domain model (design v3 §4–§5,
 //  plus the confirmed product decisions: manual mappings, daily capability
@@ -8,7 +8,7 @@
 //
 //  "Quota" here means ONLY what the upstream model service itself reports or
 //  enforces: prepaid balances, credits, request/token allowances, subscription
-//  windows, rate limits. Cody's own token telemetry, cost estimates and relay
+//  windows, rate limits. Psyche's own token telemetry, cost estimates and relay
 //  usage logs are NOT quota and have no representation in this file — there is
 //  deliberately no `QuotaSource` case for them.
 //
@@ -177,7 +177,7 @@ enum QuotaSource: String, Codable, Sendable, CaseIterable {
     case compatibleInterface
     /// Relay's own enforced quota for this key (One/New API billing).
     case relayAccountLedger
-    /// Cody-computed from the above (reset passed, etc.).
+    /// Psyche-computed from the above (reset passed, etc.).
     case derived
     // Deliberately absent: any local telemetry / relay usage log / cost estimate.
 }
@@ -419,7 +419,7 @@ struct QuotaPoolBinding: Codable, Sendable, Hashable {
 ///
 /// Stored separately from adapter bindings so it can be edited/deleted without
 /// touching them, and so an adapter refresh can never erase it. Keyed by
-/// instance + Cody model id + target pool key; holds no secret.
+/// instance + Psyche model id + target pool key; holds no secret.
 ///
 /// Invalidation: when the target pool no longer exists for the instance's
 /// subject, or the model is gone from the instance, the mapping is kept but
@@ -428,7 +428,7 @@ struct QuotaPoolBinding: Codable, Sendable, Hashable {
 struct QuotaManualMapping: Codable, Sendable, Identifiable, Equatable {
     let id: UUID
     var instanceId: String
-    /// Cody `ModelEntry.baseModel.id` (the id the user sees).
+    /// Psyche `ModelEntry.baseModel.id` (the id the user sees).
     var modelId: String
     var poolKey: QuotaPoolKey
     var note: String?

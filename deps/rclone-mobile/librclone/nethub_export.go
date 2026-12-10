@@ -3,7 +3,7 @@ package main
 // C entry points for the local network entry (deps/rclone-mobile/nethub):
 // a SOCKS5 server on 127.0.0.1 that routes each connection to the tailnet,
 // an upstream proxy, or direct, by the caller's policy tag. Strings returned
-// are freed with CodyTsFreeString, envelope {"ok":...} as for CodyTs*.
+// are freed with PsycheTsFreeString, envelope {"ok":...} as for PsycheTs*.
 
 /*
 #include <stdlib.h>
@@ -21,8 +21,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/54zhien/cody-rclone/nethub"
-	"github.com/54zhien/cody-rclone/tsnet"
+	"github.com/54zhien/psyche-rclone/nethub"
+	"github.com/54zhien/psyche-rclone/tsnet"
 )
 
 var (
@@ -35,7 +35,7 @@ func theHub() *nethub.Hub {
 	return hub
 }
 
-// CodyNetConfigure applies the routing configuration (nethub.Config as
+// PsycheNetConfigure applies the routing configuration (nethub.Config as
 // JSON, upstream passwords included) and starts the entry if it is not
 // listening yet. Result: {"addr","port","password","httpPort"}. The password
 // changes only when the process restarts. httpPort is the entry's HTTP proxy
@@ -43,8 +43,8 @@ func theHub() *nethub.Hub {
 // HTTP(S)_PROXY: BusyBox wget, apk and Python cannot use socks5h. 0 when it
 // could not listen; the shell then gets no HTTP proxy variables.
 //
-//export CodyNetConfigure
-func CodyNetConfigure(configJSON *C.char) *C.char {
+//export PsycheNetConfigure
+func PsycheNetConfigure(configJSON *C.char) *C.char {
 	var cfg nethub.Config
 	if err := json.Unmarshal([]byte(C.GoString(configJSON)), &cfg); err != nil {
 		return tsResult("", err)
@@ -68,28 +68,28 @@ func CodyNetConfigure(configJSON *C.char) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetStop stops the local entry (clients must fall back to direct).
+// PsycheNetStop stops the local entry (clients must fall back to direct).
 //
-//export CodyNetStop
-func CodyNetStop() *C.char {
+//export PsycheNetStop
+func PsycheNetStop() *C.char {
 	theHub().StopHTTP()
 	theHub().Stop()
 	return tsResult("", nil)
 }
 
-// CodyNetStopHTTP stops only the HTTP front, behind the app's back: the
+// PsycheNetStopHTTP stops only the HTTP front, behind the app's back: the
 // debug fault injection for "iOS reclaimed the front's socket".
 //
-//export CodyNetStopHTTP
-func CodyNetStopHTTP() *C.char {
+//export PsycheNetStopHTTP
+func PsycheNetStopHTTP() *C.char {
 	theHub().StopHTTP()
 	return tsResult("", nil)
 }
 
-// CodyNetStatus: {"listening","addr","httpAddr","connections","failures"}.
+// PsycheNetStatus: {"listening","addr","httpAddr","connections","failures"}.
 //
-//export CodyNetStatus
-func CodyNetStatus() *C.char {
+//export PsycheNetStatus
+func PsycheNetStatus() *C.char {
 	h := theHub()
 	conns, fails := h.Stats()
 	addr := h.Addr()
@@ -98,13 +98,13 @@ func CodyNetStatus() *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetHealth: liveness of the local entry plus Go runtime numbers, for
+// PsycheNetHealth: liveness of the local entry plus Go runtime numbers, for
 // the app's periodic health check and the diagnose screen:
 // {"alive","addr","httpAddr","active","connections","failures","goroutines","heapMB"}.
 // httpAddr is "" when the HTTP front is not listening.
 //
-//export CodyNetHealth
-func CodyNetHealth() *C.char {
+//export PsycheNetHealth
+func PsycheNetHealth() *C.char {
 	h := theHub()
 	conns, fails := h.Stats()
 	var ms runtime.MemStats
@@ -115,14 +115,14 @@ func CodyNetHealth() *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetDiagnose runs every check of the diagnose screen in order: local
+// PsycheNetDiagnose runs every check of the diagnose screen in order: local
 // entry self-test, each upstream proxy (with its credentials), system DNS,
 // a direct connection, then the Tailscale node (state, MagicDNS, ping).
 // Result: {"checks":[{name,status,detail,ms}], "runtime":{...}}. Secrets
 // never appear in it.
 //
-//export CodyNetDiagnose
-func CodyNetDiagnose(timeoutMs C.int) *C.char {
+//export PsycheNetDiagnose
+func PsycheNetDiagnose(timeoutMs C.int) *C.char {
 	timeout := time.Duration(timeoutMs) * time.Millisecond
 	if timeout <= 0 {
 		timeout = 8 * time.Second
@@ -174,23 +174,23 @@ func CodyNetDiagnose(timeoutMs C.int) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetDecide reports where a connection from tag to host would go.
+// PsycheNetDecide reports where a connection from tag to host would go.
 //
-//export CodyNetDecide
-func CodyNetDecide(tag, host *C.char) *C.char {
+//export PsycheNetDecide
+func PsycheNetDecide(tag, host *C.char) *C.char {
 	d := theHub().Decide(C.GoString(tag), C.GoString(host))
 	b, _ := json.Marshal(map[string]any{"kind": d.Kind, "route": d.Route, "rule": d.Rule, "exit": d.Exit()})
 	return tsResult(string(b), nil)
 }
 
-// CodyNetHookRoutes reports which destinations of tag iSH's transparent
+// PsycheNetHookRoutes reports which destinations of tag iSH's transparent
 // forwarding (deps/ish fs/xnet.h) must hand to the entry: nethub.HookSnapshot
 // as JSON, {"route","tailnet","everything","hook","exempt","self"}.
 // localJSON is the device's current networks as a JSON array of CIDRs
 // (e.g. ["10.17.41.0/24"]); entries that do not parse are skipped.
 //
-//export CodyNetHookRoutes
-func CodyNetHookRoutes(tag, localJSON *C.char) *C.char {
+//export PsycheNetHookRoutes
+func PsycheNetHookRoutes(tag, localJSON *C.char) *C.char {
 	var raw []string
 	if s := C.GoString(localJSON); s != "" {
 		if err := json.Unmarshal([]byte(s), &raw); err != nil {
@@ -207,13 +207,13 @@ func CodyNetHookRoutes(tag, localJSON *C.char) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetHookRoutes2 is CodyNetHookRoutes plus iSH's stage 2 fields
+// PsycheNetHookRoutes2 is PsycheNetHookRoutes plus iSH's stage 2 fields
 // ("udpHook", "resolvers", "dnsIntercept"; ish_xnet_set_routes2).
 // resolversJSON is the shell's nameservers as a JSON array of addresses
 // (its /etc/resolv.conf); entries that do not parse are skipped.
 //
-//export CodyNetHookRoutes2
-func CodyNetHookRoutes2(tag, localJSON, resolversJSON *C.char) *C.char {
+//export PsycheNetHookRoutes2
+func PsycheNetHookRoutes2(tag, localJSON, resolversJSON *C.char) *C.char {
 	var rawLocal, rawResolvers []string
 	if s := C.GoString(localJSON); s != "" {
 		if err := json.Unmarshal([]byte(s), &rawLocal); err != nil {
@@ -241,14 +241,14 @@ func CodyNetHookRoutes2(tag, localJSON, resolversJSON *C.char) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetShellProbe checks the iSH shell's UDP and DNS paths from inside
+// PsycheNetShellProbe checks the iSH shell's UDP and DNS paths from inside
 // the app (nethub/shellprobe.go): a UDP round trip through the entry's
 // relay, and each name of namesJSON looked up as the shell's intercepted DNS
 // is answered, with resolver ("ip" or "ip:port", the shell's nameserver).
 // Result: {"udp":{"ms","error"},"dns":[{name,via,rule,rcode,answers,ms,error}]}.
 //
-//export CodyNetShellProbe
-func CodyNetShellProbe(resolver, namesJSON *C.char, timeoutMs C.int) *C.char {
+//export PsycheNetShellProbe
+func PsycheNetShellProbe(resolver, namesJSON *C.char, timeoutMs C.int) *C.char {
 	timeout := time.Duration(timeoutMs) * time.Millisecond
 	if timeout <= 0 {
 		timeout = 5 * time.Second
@@ -278,11 +278,11 @@ func CodyNetShellProbe(resolver, namesJSON *C.char, timeoutMs C.int) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetProbe dials addr for tag exactly as a SOCKS client of the entry
+// PsycheNetProbe dials addr for tag exactly as a SOCKS client of the entry
 // would be routed, closes it, and reports the decision and time taken.
 //
-//export CodyNetProbe
-func CodyNetProbe(tag, addr *C.char, timeoutMs C.int) *C.char {
+//export PsycheNetProbe
+func PsycheNetProbe(tag, addr *C.char, timeoutMs C.int) *C.char {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutMs)*time.Millisecond)
 	defer cancel()
 	t0 := time.Now()
@@ -296,11 +296,11 @@ func CodyNetProbe(tag, addr *C.char, timeoutMs C.int) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyNetTestUpstream connects through one upstream (nethub.Upstream JSON)
+// PsycheNetTestUpstream connects through one upstream (nethub.Upstream JSON)
 // to target ("host:port") and reports the time taken.
 //
-//export CodyNetTestUpstream
-func CodyNetTestUpstream(upstreamJSON, target *C.char, timeoutMs C.int) *C.char {
+//export PsycheNetTestUpstream
+func PsycheNetTestUpstream(upstreamJSON, target *C.char, timeoutMs C.int) *C.char {
 	var u nethub.Upstream
 	if err := json.Unmarshal([]byte(C.GoString(upstreamJSON)), &u); err != nil {
 		return tsResult("", err)
@@ -313,9 +313,9 @@ func CodyNetTestUpstream(upstreamJSON, target *C.char, timeoutMs C.int) *C.char 
 	return tsResult(string(b), nil)
 }
 
-// CodyTsSetExitNode uses the peer with Tailscale IP ip as exit node ("" = none).
+// PsycheTsSetExitNode uses the peer with Tailscale IP ip as exit node ("" = none).
 //
-//export CodyTsSetExitNode
-func CodyTsSetExitNode(ip *C.char) *C.char {
+//export PsycheTsSetExitNode
+func PsycheTsSetExitNode(ip *C.char) *C.char {
 	return tsResult("", tsnet.SetExitNode(C.GoString(ip)))
 }

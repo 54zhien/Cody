@@ -1,4 +1,4 @@
-# cody-sessions-cli: `update`, `groups`, and group/icon in `list` / `status`
+# psyche-sessions-cli: `update`, `groups`, and group/icon in `list` / `status`
 
 Task FEAT-261018-08. **iOS is the reference implementation**; Android follows this
 file. If an implementation and this file disagree, fix the implementation or raise
@@ -9,10 +9,10 @@ The cross-platform test list is in [`sessions-update-cases.md`](sessions-update-
 ## 1. Commands
 
 ```
-cody-sessions-cli update --id <session_id> [--title <text> | --title-auto] [--group <name>] [--icon <icon>]
-cody-sessions-cli groups
-cody-sessions-cli list   [existing options] [--group <name>]
-cody-sessions-cli status --id <session_id>
+psyche-sessions-cli update --id <session_id> [--title <text> | --title-auto] [--group <name>] [--icon <icon>]
+psyche-sessions-cli groups
+psyche-sessions-cli list   [existing options] [--group <name>]
+psyche-sessions-cli status --id <session_id>
 ```
 
 `--compact` (single-line JSON) and `-q` / `--quiet` work as for every other
@@ -91,7 +91,7 @@ but the code and the exit status must match.
 ### 2.3 Success output
 
 ```json
-{ "ok": true, "tool": "cody-sessions-cli", "action": "update", "timestamp": "…",
+{ "ok": true, "tool": "psyche-sessions-cli", "action": "update", "timestamp": "…",
   "data": { "id": "…", "title": "…", "group": "…", "icon": "…", "changed": ["title", "group"],
             "id_source": "explicit" } }
 ```
@@ -199,7 +199,7 @@ CLI's keys differ.
 ## 5. Default session (FEAT-261018-11)
 
 Inside a chat, the session id may be left out. The command then acts on **the
-chat that ran it**. Example: `cody-sessions-cli update --title "x"` run by an
+chat that ran it**. Example: `psyche-sessions-cli update --title "x"` run by an
 agent in chat A renames chat A.
 
 ### 5.1 Which subcommands default
@@ -279,7 +279,7 @@ No existing key changes.
 | CLI parsing and help | `src/ios/NativeOffloads/SessionsOffload.m` (`cmd_update`, `cmd_groups`) | `sandbox/offload/SessionsOffloadHandler.kt` (`cmdUpdate`, `cmdGroups`) |
 | Rules | `SessionsOffloadBridge.swift`, `SessionsUpdateRules` (between `BEGIN/END sessions-update-rules`) | `SessionIcons.kt` and the handler |
 | Writes | `ChatStore.updateSessionTitleAndCategory`, `setFolder`, `createFolder`, `AIChatViewModel.regenerateSessionTitle` | repository equivalents |
-| Unit test | `src/ios/CodyTests/Standalone/SessionsCliUpdateTests.swift` | `SessionsCliUpdateTest` (Android) |
+| Unit test | `src/ios/PsycheTests/Standalone/SessionsCliUpdateTests.swift` | `SessionsCliUpdateTest` (Android) |
 
 ## 7. Open points
 

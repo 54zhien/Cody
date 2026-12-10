@@ -302,30 +302,30 @@ struct HelperBlockInfo {
 
     static func statusColor(_ status: String) -> Color {
         switch status {
-        case "completed": return CodyCategoryTint.green.color
+        case "completed": return PsycheCategoryTint.green.color
         // [T-subagent-no-deliverable-status] Warning, not error: the run is
         // recoverable by re-delegating with a narrower task or a bigger
         // budget — the same "needs attention, nothing is broken" reading as
         // timeout/interrupted, which is the closest existing neighbour.
-        case "no_deliverable": return CodyCategoryTint.orange.color
-        case "cancelled", "timeout", "interrupted": return CodyCategoryTint.orange.color
+        case "no_deliverable": return PsycheCategoryTint.orange.color
+        case "cancelled", "timeout", "interrupted": return PsycheCategoryTint.orange.color
         // Waiting its turn, not a problem — the accent, not a warning colour.
         case "queued": return HelperAccent.color
         // Never ran and never will — the same "needs attention, not broken"
         // warm tint that interrupted uses.
-        case "queue_lost": return CodyCategoryTint.orange.color
+        case "queue_lost": return PsycheCategoryTint.orange.color
         // [T-subagent-error-surface] A run that genuinely failed IS red. It
         // used to fall through to the neutral default below, so a real error
         // looked the same as "the app cannot tell how this ended" — and with
         // an empty result it was reclassified to the warning-coloured "No result", which
         // reads as "nothing to hand back" rather than "something broke".
-        case "failed": return CodyCategoryTint.red.color
+        case "failed": return PsycheCategoryTint.red.color
         // [T-subagent-unknown-status-label] Neutral, not red. Red asserts the
         // run failed; an unrecognised or missing status only says the app does
         // not know how it ended, and the transcript may well be intact. Use
         // the same secondary grey the rest of the card's chrome uses so it
         // reads as "no information" rather than "error".
-        default: return CodyColors.textSecondary
+        default: return PsycheColors.textSecondary
         }
     }
 
@@ -336,7 +336,7 @@ struct HelperBlockInfo {
 
 /// Shared accent for every helper surface (capsule, sheet header, block).
 enum HelperAccent {
-    static let color = CodyCategoryTint.purple.color
+    static let color = PsycheCategoryTint.purple.color
     /// Glyph with its own circular background — for places that draw the
     /// icon bare (detail header, tool sheet nav bar). [T-agent-icon]
     static let icon = "person.2.circle.fill"
@@ -448,11 +448,11 @@ struct HelperBlockView: View {
 
     var body: some View {
         let info = self.info
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
         // [T-agent-block-height] ~25% taller than the first cut (46 → 58 pt)
         // with the extra going into line spacing, not just padding — the
         // two text lines sat too tight against each other.
-        HStack(alignment: .center, spacing: CodySpacing.md) {
+        HStack(alignment: .center, spacing: PsycheSpacing.md) {
             leadingIcon(info)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
@@ -462,12 +462,12 @@ struct HelperBlockView: View {
                     // badge would appear and then change, which reads as a
                     // glitch — HelperRunner sets the name at `markRunning`.
                     Text(badgeLabel(info))
-                        .font(CodyTypography.labelSmall.weight(.semibold))
+                        .font(PsycheTypography.labelSmall.weight(.semibold))
                         .foregroundStyle(HelperAccent.color)
                         .lineLimit(1)
                     SearchHighlightText(info.title, blockId: block.id, field: .title, messageId: searchMessageId)
-                        .font(CodyTypography.sectionHeader.weight(.medium))
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.sectionHeader.weight(.medium))
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(1)
                 }
                 secondLine(info)
@@ -516,28 +516,28 @@ struct HelperBlockView: View {
                 // Stop takes the slot back on its own.
                 Button { resume() } label: {
                     ZStack {
-                        Circle().fill(CodyColors.interactiveSecondaryBg)
+                        Circle().fill(PsycheColors.interactiveSecondaryBg)
                             .frame(width: 24, height: 24)
-                        CodyIconView(systemName: "arrow.clockwise")
+                        PsycheIconView(systemName: "arrow.clockwise")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(HelperAccent.color)
                     }
                     .contentShape(Circle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .disabled(resuming)
                 .accessibilityLabel(AppLocalized("Resume sub agent"))
             }
-            CodyIconView(systemName: "chevron.right")
+            PsycheIconView(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(CodyColors.iconDisclosure)
+                .foregroundStyle(PsycheColors.iconDisclosure)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.md)
-        .background(CodyColors.bgPrimary, in: shape)
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.md)
+        .background(PsycheColors.bgPrimary, in: shape)
         .overlay {
-            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                 .allowsHitTesting(false)
         }
         .contentShape(shape)
@@ -548,9 +548,9 @@ struct HelperBlockView: View {
     @ViewBuilder
     private func leadingIcon(_ info: HelperBlockInfo) -> some View {
         ZStack {
-            let slot = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-            slot.fill(CodyColors.bgListIcon)
-                .overlay { slot.strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px) }
+            let slot = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+            slot.fill(PsycheColors.bgListIcon)
+                .overlay { slot.strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px) }
                 .frame(width: 34, height: 34)
             if info.isRunning {
                 ReattachingSpinner(size: 15, lineWidth: 2, color: HelperAccent.color)
@@ -558,10 +558,10 @@ struct HelperBlockView: View {
                 // Queued is not a failure — it is waiting its turn, and an
                 // exclamation mark read as something having gone wrong. Pause
                 // matches the accent colour `statusColor` already gives it.
-                CodyIconView(systemName: Self.finishedGlyph(status), size: 13, fallbackWeight: .bold)
+                PsycheIconView(systemName: Self.finishedGlyph(status), size: 13, fallbackWeight: .bold)
                     .foregroundStyle(HelperBlockInfo.statusColor(status))
             } else {
-                CodyIconView(systemName: HelperAccent.glyph, size: 13).foregroundStyle(HelperAccent.color)
+                PsycheIconView(systemName: HelperAccent.glyph, size: 13).foregroundStyle(HelperAccent.color)
             }
         }
     }
@@ -590,7 +590,7 @@ struct HelperBlockView: View {
             HStack(spacing: 6) {
                 if let tool {
                     HStack(spacing: 3) {
-                        CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 10, fallbackWeight: .semibold)
+                        PsycheIconView(systemName: HelperAccent.symbol(forTool: tool), size: 10, fallbackWeight: .semibold)
                         Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundStyle(HelperAccent.color)
@@ -655,7 +655,7 @@ struct HelperBlockView: View {
                         .fixedSize()
                 }
                 if escalation {
-                    CodyIconView(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
+                    PsycheIconView(systemName: "arrow.up.circle").font(.system(size: 11)).foregroundStyle(.orange)
                 }
                 if background {
                     Image(systemName: "arrow.turn.down.left").font(.system(size: 10)).foregroundStyle(ChatColors.tertiaryText)
@@ -688,7 +688,7 @@ struct HelperThumbnailView: View {
         }()
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 3) {
-                CodyIconView(systemName: HelperAccent.glyph, size: 7, fallbackWeight: .bold)
+                PsycheIconView(systemName: HelperAccent.glyph, size: 7, fallbackWeight: .bold)
                 Text(AppLocalized("Agent")).font(.system(size: 6, weight: .bold))
             }
             .foregroundStyle(HelperAccent.color)
@@ -701,7 +701,7 @@ struct HelperThumbnailView: View {
             case .running(let tool, let activity, let clock):
                 if let tool {
                     HStack(spacing: 2) {
-                        CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 6, fallbackWeight: .bold)
+                        PsycheIconView(systemName: HelperAccent.symbol(forTool: tool), size: 6, fallbackWeight: .bold)
                         Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 6, weight: .semibold))
                     }
                     .foregroundStyle(HelperAccent.color)
@@ -722,7 +722,7 @@ struct HelperThumbnailView: View {
                 // working one. The detail sheet carries the sentence.
                 HStack(spacing: 2) {
                     if info.model?.modelGroupUnavailable == true {
-                        CodyIconView(systemName: "exclamationmark.triangle.fill")
+                        PsycheIconView(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 6, weight: .bold))
                             .foregroundStyle(.yellow.opacity(0.9))
                     }
@@ -814,7 +814,7 @@ struct HelperDetailCard: View {
                         VStack(alignment: .leading, spacing: 6) {
                             if let tool {
                                 HStack(spacing: 6) {
-                                    CodyIconView(systemName: HelperAccent.symbol(forTool: tool), size: 13, fallbackWeight: .semibold)
+                                    PsycheIconView(systemName: HelperAccent.symbol(forTool: tool), size: 13, fallbackWeight: .semibold)
                                     Text(HelperAccent.displayName(forTool: tool)).font(.system(size: 14, weight: .semibold))
                                 }
                                 .foregroundStyle(HelperAccent.color)
@@ -1246,37 +1246,37 @@ struct AgentDetailCard<Trailing: View, Content: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.card, style: .continuous)
         VStack(spacing: 0) {
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
                 Image(systemName: icon)
-                    .font(CodyTypography.labelMedium)
+                    .font(PsycheTypography.labelMedium)
                     .foregroundStyle(iconTint)
-                    .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)
-                    .background(CodyColors.bgListIcon, in: RoundedRectangle(cornerRadius: CodyRadius.md))
+                    .frame(width: PsycheSpacing.xxl, height: PsycheSpacing.xxl)
+                    .background(PsycheColors.bgListIcon, in: RoundedRectangle(cornerRadius: PsycheRadius.md))
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(CodyTypography.sectionHeader.weight(.medium))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.sectionHeader.weight(.medium))
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 trailing()
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.vertical, CodySpacing.sm)
-            .background(CodyColors.bgSecondary)
+            .padding(.horizontal, PsycheSpacing.lg)
+            .padding(.vertical, PsycheSpacing.sm)
+            .background(PsycheColors.bgSecondary)
 
             if bodyPadding > 0 {
-                CodyColors.borderLight.frame(height: CodySpacing.px)
+                PsycheColors.borderLight.frame(height: PsycheSpacing.px)
                 content()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(bodyPadding)
             }
         }
-        .background(CodyColors.bgPrimary, in: shape)
+        .background(PsycheColors.bgPrimary, in: shape)
         .clipShape(shape)
         .overlay {
-            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                 .allowsHitTesting(false)
         }
     }

@@ -2,20 +2,20 @@ import SwiftUI
 
 struct OffloadPermissionSettingsView: View {
     @ObservedObject private var manager = OffloadPermissionManager.shared
-    @ObservedObject private var configGate = CodyConfigPermissionStore.shared
+    @ObservedObject private var configGate = PsycheConfigPermissionStore.shared
     @ObservedObject private var correctionConsent = VoiceCorrectionCollectionConsent.shared
     @State private var showClearCorrectionConfirm = false
     @State private var correctionDataCleared = false
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection("App & Sessions") {
-                CodySettingsNovaNavRow("Background", systemImage: nil) {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection("App & Sessions") {
+                PsycheSettingsNovaNavRow("Background", systemImage: nil) {
                     EnhancedBackgroundSettingsView()
                 }
                 if BiometricAuth.isAvailable {
-                    CodySettingsNovaDivider(leadingInset: 18)
-                    CodySettingsNovaNavRow(
+                    PsycheSettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaNavRow(
                         "\(BiometricAuth.biometryDisplayName) Protection",
                         systemImage: nil
                     ) {
@@ -24,26 +24,26 @@ struct OffloadPermissionSettingsView: View {
                 }
             }
 
-            CodySettingsNovaSection(
+            PsycheSettingsNovaSection(
                 "Configuration Tool",
-                footer: "When disabled, the agent cannot read or modify any settings via cody-config. The change history at Logs → Config Changes remains accessible. The agent will receive a permission_denied error and can guide you via deep links instead."
+                footer: "When disabled, the agent cannot read or modify any settings via psyche-config. The change history at Logs → Config Changes remains accessible. The agent will receive a permission_denied error and can guide you via deep links instead."
             ) {
-                Toggle("Allow cody-config", isOn: $configGate.enabled)
+                Toggle("Allow psyche-config", isOn: $configGate.enabled)
                     .tint(.green)
                     .settingsNovaControlRow()
             }
 
-            CodySettingsNovaSection("Privacy") {
+            PsycheSettingsNovaSection("Privacy") {
                 ForEach(settingsCommands, id: \.name) { cmd in
                     if cmd.name != settingsCommands.first?.name {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                     CommandPermissionRow(command: cmd)
-                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                 }
             }
 
-            CodySettingsNovaSection(
+            PsycheSettingsNovaSection(
                 "Voice Correction Learning",
                 footer: "When enabled, your manual fixes to voice transcripts (original → corrected pairs), accepted/rejected AI corrections, and frequently typed terms are stored in a local on-device database to make future voice corrections smarter. Nothing is uploaded. Default is off; existing data stays until you clear it."
             ) {
@@ -52,8 +52,8 @@ struct OffloadPermissionSettingsView: View {
                        isOn: $correctionConsent.isEnabled)
                     .tint(.green)
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
-                CodySettingsNovaActionRow("Clear Collected Data", systemImage: nil, isDestructive: true) {
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaActionRow("Clear Collected Data", systemImage: nil, isDestructive: true) {
                     showClearCorrectionConfirm = true
                 }
             }
@@ -88,7 +88,7 @@ struct OffloadPermissionSettingsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Set All Bypass") {
                     manager.setAllBypass()
-                    // The cody-config master switch is a separate
+                    // The psyche-config master switch is a separate
                     // store from OffloadPermissionManager (different
                     // subsystem) so its own setAllBypass doesn't touch
                     // it. Flip it on here so "Set All Bypass" really
@@ -132,7 +132,7 @@ private struct CommandPermissionRow: View {
             }
             .labelsHidden()
             .pickerStyle(.menu)
-            .tint(CodyColors.textSecondary)
+            .tint(PsycheColors.textSecondary)
             .accessibilityLabel(Text(command.displayLabel))
             .onChange(of: level) { newValue in
                 manager.setPermissionLevel(newValue, for: command.name)

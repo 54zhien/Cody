@@ -1,6 +1,6 @@
 //
 //  CurrentRoot.m
-//  Cody — adapted from iSH app/CurrentRoot.m
+//  Psyche — adapted from iSH app/CurrentRoot.m
 //
 //  Applies rootfs overlay patches from RootfsPatch.bundle on boot.
 //

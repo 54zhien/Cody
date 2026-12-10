@@ -1,6 +1,6 @@
 //
 //  ChatStore+Messages.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, message CRUD: append (single / batch), load, interrupted-tail
 //  detection, delete, update parts, delete after a point.

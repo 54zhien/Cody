@@ -1,6 +1,6 @@
 //
 //  ChatStore+SyncRemoteSessions.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, inbound sync of sessions and messages: upsert / merge a remote
 //  session or message into local tables, delete, list and load remote rows.

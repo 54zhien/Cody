@@ -1,6 +1,6 @@
 //
 //  ChatStore+StoredPreview.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, the persisted session preview: updating / recomputing the
 //  stored list preview when messages change, so listSessions need not decode

@@ -1,6 +1,6 @@
 //
 //  ContentView+PendingShare.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, share extension: picks up a share handed over by the share
 //  extension (via ShareCoordinator) and opens a chat to receive it.

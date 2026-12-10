@@ -1,10 +1,10 @@
 //
 //  SelectableMarkdownTextView.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: TextKit - the UITextView that displays a rendered message.
 //
-//  Non-editable, selectable UITextView over CodyLayoutManager. It shows the
+//  Non-editable, selectable UITextView over PsycheLayoutManager. It shows the
 //  renderer's attributed string, overlays a real UIView on every attachment
 //  (+AttachmentViews), owns selection and the edit menu, and keeps the host
 //  collection-view cell's height in step with its content (+CellSizing).
@@ -261,7 +261,7 @@ final class SelectableMarkdownTextView: UITextView, UIGestureRecognizerDelegate 
     init() {
         // Use TextKit 1 for reliable NSLayoutManager overrides
         let textStorage = NSTextStorage()
-        let layoutManager = CodyLayoutManager()
+        let layoutManager = PsycheLayoutManager()
         let textContainer = NSTextContainer()
         textContainer.lineFragmentPadding = 0
         textContainer.widthTracksTextView = true
@@ -275,12 +275,12 @@ final class SelectableMarkdownTextView: UITextView, UIGestureRecognizerDelegate 
         isScrollEnabled = false
         // [T-ios-datadetector-hardening] State the detector policy instead of
         // inheriting it. This matches TerminalTextView / LogTextView /
-        // CodyTextView, which already set it explicitly.
+        // PsycheTextView, which already set it explicitly.
         //
         // DEFENSIVE ONLY — this does NOT fix the DataDetectorsUI/Calculate
         // watchdog crash seen in 1.14(8). That hang is inside
         // DDConversionAction.calculateResult while the SYSTEM builds an
-        // edit-menu item's title, with zero Cody frames in the stack, and it
+        // edit-menu item's title, with zero Psyche frames in the stack, and it
         // is reached from a user-initiated selection rather than from an
         // automatic detector pass. UITextView already defaults this property
         // to [] (verified: rawValue 0), so this line changes no behavior
@@ -835,11 +835,11 @@ final class SelectableMarkdownTextView: UITextView, UIGestureRecognizerDelegate 
     // order it had when the class was a single file.
 
     // Used by SelectableMarkdownTextView+EditMenu.swift.
-    /// Read the WHOLE reply from the start via the Cody TTS stack
+    /// Read the WHOLE reply from the start via the Psyche TTS stack
     /// (vm.readReplyFromStart). Plumbed from the cell bridge; nil while the
     /// reply is still streaming (would clash with live streaming TTS).
     var onReadAloud: (() -> Void)?
-    /// Speak an arbitrary text snippet via the Cody TTS stack (vm.speakText).
+    /// Speak an arbitrary text snippet via the Psyche TTS stack (vm.speakText).
     var onSpeakText: ((String) -> Void)?
     /// [T-in-chat-search] "Search in Chat" from the selection menu; receives
     /// the selected text (nil when nothing is selected) as the query.

@@ -1,6 +1,6 @@
 //
 //  UserAskCardView.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] The user_ask card in the chat. Same family as the sub-agent
 //  card (HelperBlockView: 12pt continuous corners, tinted fill, 0.8pt tinted
@@ -57,7 +57,7 @@ enum UserAskCardModel {
         switch r.status {
         case .answered: return AppLocalized("Selected: \(a)")
         case .other: return AppLocalized("Answered: \(a)")
-        case .delegated: return AppLocalized("Left to Cody")
+        case .delegated: return AppLocalized("Left to Psyche")
         case .approved: return AppLocalized("Allowed once")
         case .denied: return AppLocalized("Cancelled")
         // [T-user-ask-no-policy] Nothing was applied, approved or cancelled.
@@ -73,7 +73,7 @@ enum UserAskCardModel {
 // MARK: - Palette
 
 private enum UserAskTint {
-    static func category(for q: UserAskQuestion?) -> CodyCategoryTint {
+    static func category(for q: UserAskQuestion?) -> PsycheCategoryTint {
         guard let q, q.type == .confirm else { return .blue }
         return q.risk == .high ? .red : .orange
     }
@@ -84,8 +84,8 @@ private enum UserAskTint {
 }
 
 private struct UserAskSurface: ViewModifier {
-    var radius: CGFloat = CodyRadius.surface
-    var background: Color = CodyColors.bgPrimary
+    var radius: CGFloat = PsycheRadius.surface
+    var background: Color = PsycheColors.bgPrimary
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -93,7 +93,7 @@ private struct UserAskSurface: ViewModifier {
             .background(background, in: shape)
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                     .allowsHitTesting(false)
             }
     }
@@ -101,7 +101,7 @@ private struct UserAskSurface: ViewModifier {
 
 // MARK: - Typography
 
-// Kept byte-identical with CodyTests/Standalone/UserAskTypographyTests.swift.
+// Kept byte-identical with PsycheTests/Standalone/UserAskTypographyTests.swift.
 // BEGIN UserAskTypography
 /// [T-user-ask-font-scale] Every text size on the user_ask card, derived from
 /// the chat body size - FontSettings.scaledMessage(bodyReference), the same
@@ -495,16 +495,16 @@ struct UserAskCardView: View {
     /// re-measures the cell (AIChatViewModel.regroupUserAskNotSent).
     private var notAskedRow: some View {
         HStack(alignment: .top, spacing: 10) {
-            CodyListIconBadge(systemImage: "exclamationmark.bubble", tint: .neutral)
+            PsycheListIconBadge(systemImage: "exclamationmark.bubble", tint: .neutral)
             VStack(alignment: .leading, spacing: 2) {
                 Text(UserAskSummary.notSentTitle(count: notSent.role(block.id).count))
                     .font(.system(size: t.secondary, weight: .medium))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                 if case .failed? = block.toolStatus {
                     Text(AppLocalized("Details missing; the assistant will retry or ask in text"))
                         .font(.system(size: t.meta))
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -512,9 +512,9 @@ struct UserAskCardView: View {
             Spacer(minLength: 0)
             retryAccessory
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.md)
-        .modifier(UserAskSurface(background: CodyColors.bgSecondary))
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.md)
+        .modifier(UserAskSurface(background: PsycheColors.bgSecondary))
     }
 
     /// [T-user-ask-notsent-retry] Retry on the session's last not-sent run
@@ -527,7 +527,7 @@ struct UserAskCardView: View {
         if retry.isRetried(id) {
             Text(AppLocalized("Retried"))
                 .font(.system(size: t.meta))
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(1)
         } else if retry.isRetryable(id), let id {
             // Compact (no 44pt minimum height): it must not make the row taller
@@ -545,8 +545,8 @@ struct UserAskCardView: View {
                     .font(.system(size: t.meta, weight: .semibold))
                     .lineLimit(1)
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .background(CodyColors.interactiveSecondaryBg, in: Capsule())
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .background(PsycheColors.interactiveSecondaryBg, in: Capsule())
                     .contentShape(Rectangle().inset(by: -10))
             }
             .buttonStyle(.plain)
@@ -558,14 +558,14 @@ struct UserAskCardView: View {
     /// No live state yet (e.g. just relaunched, recovery still scanning).
     private var waitingPlaceholder: some View {
         HStack(spacing: 10) {
-            CodyListIconBadge(systemImage: "questionmark.bubble", tint: .blue)
+            PsycheListIconBadge(systemImage: "questionmark.bubble", tint: .blue)
             Text(AppLocalized("Waiting for your answer…"))
                 .font(.system(size: t.secondary))
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.md)
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.md)
         .modifier(UserAskSurface())
     }
 }
@@ -641,10 +641,10 @@ private struct UserAskPendingCard: View {
     private var bodyCap: CGFloat { max(160, UIScreen.main.bounds.height * 0.5 - 120) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.smPlus) {
             header
             if ask.questions.count > 1 {
-                CodyProgressBar(progress: Double(index + 1) / Double(ask.questions.count))
+                PsycheProgressBar(progress: Double(index + 1) / Double(ask.questions.count))
                     .accessibilityHidden(true)
             }
             ScrollView(.vertical, showsIndicators: bodyHeight > bodyCap) {
@@ -662,8 +662,8 @@ private struct UserAskPendingCard: View {
             }
             actionBar
         }
-        .padding(CodyMetrics.AgentCard.padding)
-        .modifier(UserAskSurface(radius: CodyRadius.card))
+        .padding(PsycheMetrics.AgentCard.padding)
+        .modifier(UserAskSurface(radius: PsycheRadius.card))
         .onChange(of: ask.currentIndex) { _ in
             // The new question starts from its own remembered state (collapsed
             // unless the user opened it earlier in this card).
@@ -677,9 +677,9 @@ private struct UserAskPendingCard: View {
     private var header: some View {
         HStack(spacing: 8) {
             ZStack {
-                RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                    .fill(CodyColors.bgListIcon)
-                    .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
+                RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                    .fill(PsycheColors.bgListIcon)
+                    .frame(width: PsycheMetrics.Sidebar.iconSize, height: PsycheMetrics.Sidebar.iconSize)
                 Image(systemName: q.type == .confirm ? "exclamationmark.shield.fill" : "questionmark.bubble.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(tint)
@@ -687,28 +687,28 @@ private struct UserAskPendingCard: View {
             .accessibilityHidden(true)
             Text(title)
                 .font(.system(size: t.title, weight: .semibold))
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .lineLimit(1)
             if let h = q.header, !h.isEmpty {
                 Text(h)
                     .font(.system(size: t.chip, weight: .semibold))
                     .foregroundStyle(tint)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(CodyColors.bgSecondary, in: RoundedRectangle(cornerRadius: CodyRadius.xs))
+                    .background(PsycheColors.bgSecondary, in: RoundedRectangle(cornerRadius: PsycheRadius.xs))
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
             if ask.questions.count > 1 {
                 Text("\(index + 1)/\(ask.questions.count)")
                     .font(.system(size: t.meta, weight: .medium).monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
             if let expires = ask.expiresAt {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     let left = max(0, Int(expires.timeIntervalSince(ctx.date)))
                     Label(String(format: "%d:%02d", left / 60, left % 60), systemImage: "timer")
                         .font(.system(size: t.meta, weight: .medium).monospacedDigit())
-                        .foregroundStyle(left <= 30 ? Color.orange : CodyColors.textSecondary)
+                        .foregroundStyle(left <= 30 ? Color.orange : PsycheColors.textSecondary)
                         .accessibilityLabel(left <= 30 ? AppLocalized("\(left) seconds left") : AppLocalized("Time left"))
                 }
             }
@@ -742,7 +742,7 @@ private struct UserAskPendingCard: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             questionText
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .lineLimit(questionExpanded ? nil : 3)
                 .fixedSize(horizontal: false, vertical: true)
                 // [T-user-ask-expand-measured] Two hidden copies at the same
@@ -843,14 +843,14 @@ private struct UserAskPendingCard: View {
             haptic()
         } label: {
             HStack(alignment: .top, spacing: 10) {
-                CodyIconView(systemName: icon, size: t.icon)
-                    .foregroundStyle(selected ? tint : CodyColors.textSecondary)
+                PsycheIconView(systemName: icon, size: t.icon)
+                    .foregroundStyle(selected ? tint : PsycheColors.textSecondary)
                     .frame(width: t.icon + 4)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(o.label)
                             .font(.system(size: t.optionTitle, weight: selected ? .semibold : .regular))
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         if i == 0 {
                             Text(AppLocalized("Recommended"))
                                 .font(.system(size: t.chip, weight: .semibold))
@@ -862,7 +862,7 @@ private struct UserAskPendingCard: View {
                     if let d = o.description, !d.isEmpty {
                         Text(d)
                             .font(.system(size: t.optionDetail))
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -892,12 +892,12 @@ private struct UserAskPendingCard: View {
             UserAskInputPresenter.present(kind: .note, ask: ask, index: index)
         } label: {
             HStack(spacing: 6) {
-                CodyInlineIcon(note.isEmpty ? "plus" : "note.text")
+                PsycheInlineIcon(note.isEmpty ? "plus" : "note.text")
                 Text(note.isEmpty ? AppLocalized("Add a note") : note)
                     .lineLimit(1)
             }
             .font(.system(size: t.secondary))
-            .foregroundStyle(note.isEmpty ? CodyColors.textSecondary : CodyColors.textPrimary)
+            .foregroundStyle(note.isEmpty ? PsycheColors.textSecondary : PsycheColors.textPrimary)
             .padding(.vertical, 7)
             .frame(minHeight: UserAskTypography.minTapHeight)
             .contentShape(Rectangle())
@@ -908,17 +908,17 @@ private struct UserAskPendingCard: View {
     private func choiceRow(icon: String, label: String, selected: Bool, trailingIcon: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                CodyIconView(systemName: icon, size: t.icon)
-                    .foregroundStyle(selected ? tint : CodyColors.textSecondary)
+                PsycheIconView(systemName: icon, size: t.icon)
+                    .foregroundStyle(selected ? tint : PsycheColors.textSecondary)
                     .frame(width: t.icon + 4)
                 Text(label)
                     .font(.system(size: t.optionTitle, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? CodyColors.textPrimary : CodyColors.textSecondary)
+                    .foregroundStyle(selected ? PsycheColors.textPrimary : PsycheColors.textSecondary)
                     .lineLimit(2)
                 Spacer(minLength: 0)
                 if let trailingIcon {
-                    CodyIconView(systemName: trailingIcon, size: t.secondary)
-                        .foregroundStyle(CodyColors.textSecondary)
+                    PsycheIconView(systemName: trailingIcon, size: t.secondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             .padding(.vertical, 7)
@@ -932,12 +932,12 @@ private struct UserAskPendingCard: View {
     private var confirmBody: some View {
         if let impact = q.impact, !impact.isEmpty {
             HStack(alignment: .top, spacing: 6) {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: t.meta))
                     .foregroundStyle(tint)
                 Text(impact)
                     .font(.system(size: t.secondary))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 4)
@@ -947,12 +947,12 @@ private struct UserAskPendingCard: View {
             UserAskInputPresenter.present(kind: .denyReason, ask: ask, index: index)
         } label: {
             HStack(spacing: 6) {
-                CodyInlineIcon(reason.isEmpty ? "plus" : "arrow.uturn.backward")
+                PsycheInlineIcon(reason.isEmpty ? "plus" : "arrow.uturn.backward")
                 Text(reason.isEmpty ? AppLocalized("Cancel with a reason / do this instead") : reason)
                     .lineLimit(2)
             }
             .font(.system(size: t.secondary))
-            .foregroundStyle(CodyColors.textSecondary)
+            .foregroundStyle(PsycheColors.textSecondary)
             .padding(.vertical, 7)
             .frame(minHeight: UserAskTypography.minTapHeight)
             .contentShape(Rectangle())
@@ -1090,10 +1090,10 @@ private struct UserAskButtonStyle: ButtonStyle {
             .minimumScaleFactor(0.8)
             .padding(.horizontal, 16)
             .frame(minWidth: 72, maxWidth: fill ? .infinity : nil, minHeight: UserAskTypography.minTapHeight)
-            .foregroundStyle(kind == .primary ? CodyColors.interactivePrimaryLabel : tint)
+            .foregroundStyle(kind == .primary ? PsycheColors.interactivePrimaryLabel : tint)
             .background(
                 Capsule(style: .continuous)
-                    .fill(kind == .primary ? CodyColors.interactivePrimaryBg : CodyColors.interactiveSecondaryBg)
+                    .fill(kind == .primary ? PsycheColors.interactivePrimaryBg : PsycheColors.interactiveSecondaryBg)
             )
             .contentShape(Capsule(style: .continuous))
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
@@ -1115,7 +1115,7 @@ private struct UserAskResolvedCard: View {
     @Environment(\.chatSearchMessageId) private var searchMessageId
 
     private var tint: Color {
-        if dismissReason != nil || results.allSatisfy({ $0.status == .dismissed }) { return CodyColors.iconSecondary }
+        if dismissReason != nil || results.allSatisfy({ $0.status == .dismissed }) { return PsycheColors.iconSecondary }
         return UserAskTint.category(for: questions.first).color
     }
 
@@ -1139,10 +1139,10 @@ private struct UserAskResolvedCard: View {
             } label: {
                 HStack(alignment: .center, spacing: 12) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                            .fill(CodyColors.bgListIcon)
+                        RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                            .fill(PsycheColors.bgListIcon)
                             .frame(width: 34, height: 34)
-                        CodyIconView(systemName: glyph, size: 13, fallbackWeight: .bold)
+                        PsycheIconView(systemName: glyph, size: 13, fallbackWeight: .bold)
                             .foregroundStyle(tint)
                     }
                     .accessibilityHidden(true)
@@ -1153,14 +1153,14 @@ private struct UserAskResolvedCard: View {
                                     .font(.system(size: t.chip, weight: .semibold))
                                     .foregroundStyle(tint)
                                     .padding(.horizontal, 5).padding(.vertical, 1)
-                                    .background(CodyColors.bgSecondary, in: RoundedRectangle(cornerRadius: CodyRadius.xs))
+                                    .background(PsycheColors.bgSecondary, in: RoundedRectangle(cornerRadius: PsycheRadius.xs))
                                     .lineLimit(1)
                                     .fixedSize()
                             }
                             SearchHighlightText(topic, blockId: block.id, field: .title, messageId: searchMessageId)
                                 .font(isConfirm ? .system(size: t.resolvedTopic - 1, weight: .medium, design: .monospaced)
                                                 : .system(size: t.resolvedTopic, weight: .medium))
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .lineLimit(1)
                         }
                         HStack(spacing: 6) {
@@ -1174,15 +1174,15 @@ private struct UserAskResolvedCard: View {
                             if !digest.isEmpty {
                                 SearchHighlightText(digest, blockId: block.id, field: .activity, messageId: searchMessageId)
                                     .font(.system(size: t.meta))
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                                     .lineLimit(1)
                                     .frame(minWidth: 60, alignment: .leading)
                             }
                         }
                     }
                     Spacer(minLength: 4)
-                    CodyIconView(systemName: block.isThinkingExpanded ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
-                        .foregroundStyle(CodyColors.textSecondary)
+                    PsycheIconView(systemName: block.isThinkingExpanded ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 .contentShape(Rectangle())
             }
@@ -1193,13 +1193,13 @@ private struct UserAskResolvedCard: View {
                         VStack(alignment: .leading, spacing: 2) {
                             SearchHighlightText(q.question, blockId: block.id, field: .question(i), messageId: searchMessageId)
                                 .font(.system(size: t.resolvedDetail))
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if i < results.count {
                                 Text(UserAskCardModel.summary(results[i], question: q)
                                      + (results[i].note.map { $0.isEmpty ? "" : " · " + $0 } ?? ""))
                                     .font(.system(size: t.secondary, weight: .medium))
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -1211,9 +1211,9 @@ private struct UserAskResolvedCard: View {
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.md)
-        .modifier(UserAskSurface(radius: block.isThinkingExpanded ? CodyRadius.card : CodyRadius.surface))
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.md)
+        .modifier(UserAskSurface(radius: block.isThinkingExpanded ? PsycheRadius.card : PsycheRadius.surface))
         .opacity(dismissReason == .supersededByUserMessage ? 0.6 : 1)
         // [T-user-ask-expand-anim] While the height animates, the cell and
         // the card are briefly different heights; pin the card to the top of
@@ -1231,9 +1231,9 @@ private struct UserAskResolvedCard: View {
     }
 
     private var statusColor: Color {
-        if dismissReason != nil { return CodyColors.textSecondary }
-        if results.contains(where: { UserAskCardModel.isTimeout($0.status) }) { return CodyColors.textSecondary }
-        if results.contains(where: { $0.status == .denied }) { return CodyColors.textSecondary }
+        if dismissReason != nil { return PsycheColors.textSecondary }
+        if results.contains(where: { UserAskCardModel.isTimeout($0.status) }) { return PsycheColors.textSecondary }
+        if results.contains(where: { $0.status == .denied }) { return PsycheColors.textSecondary }
         return tint
     }
 
@@ -1272,7 +1272,7 @@ private struct UserAskResolvedCard: View {
     private static func shortStatus(_ s: UserAskResultStatus) -> String {
         switch s {
         case .answered, .other: return AppLocalized("Answered")
-        case .delegated: return AppLocalized("Left to Cody")
+        case .delegated: return AppLocalized("Left to Psyche")
         case .approved: return AppLocalized("Allowed once")
         case .denied: return AppLocalized("Cancelled")
         case .timeout: return AppLocalized("Timed out")
@@ -1282,7 +1282,7 @@ private struct UserAskResolvedCard: View {
     }
 
     /// One line of what the user actually said, question by question: the
-    /// chosen labels or typed text; "Left to Cody" when delegated; a cancel
+    /// chosen labels or typed text; "Left to Psyche" when delegated; a cancel
     /// reason for a confirm.
     private var digest: String {
         // [T-in-chat-search] Shared with the search (ChatSearchDisplayText).
@@ -1585,7 +1585,7 @@ enum UserAskSummary {
         let given = answer.filter { !$0.isEmpty }.joined(separator: ", ")
         switch status {
         case .answered, .other: return (given.isEmpty ? AppLocalized("Answered") : given, false)
-        case .delegated: return (AppLocalized("Left to Cody"), false)
+        case .delegated: return (AppLocalized("Left to Psyche"), false)
         case .approved: return (AppLocalized("Allow"), false)
         case .denied: return (AppLocalized("Cancel"), true)
         case .timeout: return (AppLocalized("Timed out"), true)
@@ -1958,7 +1958,7 @@ struct UserAskSummaryView: View {
     private var sheet: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Label(AppLocalized("Question for you"), image: "cody_chat_question")
+                Label(AppLocalized("Question for you"), image: "psyche_chat_question")
                     .font(.system(size: t.title, weight: .semibold))
                     .foregroundStyle(ChatColors.primaryText)
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in

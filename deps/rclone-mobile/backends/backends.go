@@ -29,7 +29,7 @@
 // OAuth flow first, not just restoring an import line.
 //
 // Deliberately NOT imported: crypt / chunker / compress / cache. Those are
-// rclone's own wrapper layers, and the app already has codybak-enc/1
+// rclone's own wrapper layers, and the app already has psychebak-enc/1
 // encryption plus its own chunking — importing them would leave two
 // mechanisms doing the same job.
 //

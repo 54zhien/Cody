@@ -1,6 +1,6 @@
 //
 //  ChatStore+Maintenance.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, housekeeping: pruning old messages and compaction markers, and
 //  session repair (detect and fix inconsistent sessions).
@@ -348,7 +348,7 @@ extension ChatStore {
 
 // BEGIN SessionOrderRules
 /// The ordering rules session repair and the list preview share, as data a
-/// standalone test can run against SQLite (CodyTests/Standalone/
+/// standalone test can run against SQLite (PsycheTests/Standalone/
 /// SessionOrderRepairTests.swift compiles this block verbatim).
 ///
 /// Background (FD704863, 2026-10-04): a session over ChatStore's 2048-row prune

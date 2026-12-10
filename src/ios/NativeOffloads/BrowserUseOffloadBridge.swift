@@ -1,6 +1,6 @@
 //
 //  BrowserUseOffloadBridge.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Swift bridge for BrowserTabPool, called from BrowserUseOffload.m.
 //  BrowserTabPool is Swift-only and @MainActor; this class exposes
@@ -28,7 +28,7 @@ import Foundation
     /// Sentinel session id for invocations with no active mount.
     private static let unmountedSentinel = "__unmounted__"
 
-    /// [T-browser-cli-timeout-reclaim] Cody#245. Executions whose
+    /// [T-browser-cli-timeout-reclaim] Psyche#245. Executions whose
     /// completion has not fired yet, so the ObjC handler can cancel the one it
     /// stopped waiting for. `tabId` is the tab the command asked for (`nil` =
     /// implicit tab). The task is filled in right after it is created. The
@@ -53,7 +53,7 @@ import Foundation
         inFlightLock.unlock()
     }
 
-    /// [T-browser-cli-timeout-reclaim] Cody#245. Called by the ObjC
+    /// [T-browser-cli-timeout-reclaim] Psyche#245. Called by the ObjC
     /// handler when its 90s wait for `execute` runs out. Cancels exactly the
     /// execution it abandoned, named by the token `execute` returned.
     ///
@@ -73,7 +73,7 @@ import Foundation
     /// [T-browser-cli-reclaim-scope] This used to match by (session id,
     /// requested tab id). The session id is the process-wide mounted-sid
     /// snapshot and most commands name no tab, so one CLI timeout cancelled
-    /// every concurrent `cody-browser-use` call (main agent, sub-agents,
+    /// every concurrent `psyche-browser-use` call (main agent, sub-agents,
     /// parallel tool calls) and rebuilt their healthy tabs. Keying on the
     /// per-invocation token scopes the cancel to the one call that timed out.
     @objc public static func cancelAndReclaim(invocation: UInt64) {
@@ -117,7 +117,7 @@ import Foundation
         // the shell rather than silently spinning up a zombie pool.
         let exists = await ChatStore.shared.getSession(sid) != nil
         guard exists else {
-            logger.warning("cody-browser-use invoked for deleted session \(sid.prefix(8))")
+            logger.warning("psyche-browser-use invoked for deleted session \(sid.prefix(8))")
             return nil
         }
         let p = BrowserTabPool()
@@ -160,18 +160,18 @@ import Foundation
     /// that shell execution is serialized with one mount at a time. It is not
     /// any more: shells from different chats run concurrently, and the
     /// snapshot is just the chat that started a command last. Three chats
-    /// driving xiaohongshu / xiaohongshu / goofish through `cody-browser-use`
+    /// driving xiaohongshu / xiaohongshu / goofish through `psyche-browser-use`
     /// therefore navigated each other's tabs.
     ///
     /// When `withBase64` is false (default), any captured screenshot is
-    /// persisted to that session's `/var/cody/browser/` directory and
-    /// surfaced via `image_path` + `cody_url` instead of `image_base64`.
+    /// persisted to that session's `/var/psyche/browser/` directory and
+    /// surfaced via `image_path` + `psyche_url` instead of `image_base64`.
     /// Set `withBase64` to true only when the caller explicitly wants the
     /// raw base64 blob inline (e.g. piping to another tool).
     ///
     /// Keys on success: text, success, page_url?, image_path?,
-    /// cody_url?, image_base64?, fetched_file?, fetched_bytes?,
-    /// fetched_path?, fetched_cody_url?.
+    /// psyche_url?, image_base64?, fetched_file?, fetched_bytes?,
+    /// fetched_path?, fetched_psyche_url?.
     /// Keys on failure: text, success=false.
     ///
     /// Returns the invocation token to pass to `cancelAndReclaim(invocation:)`
@@ -186,7 +186,7 @@ import Foundation
     ) -> UInt64 {
         let bridgeStart = CFAbsoluteTimeGetCurrent()
 
-        // [T-tools-master-switch] cody-browser-use is the browser_use tool
+        // [T-tools-master-switch] psyche-browser-use is the browser_use tool
         // behind a CLI; the same switch closes both.
         guard AgentToolSwitch.browser.isEnabled else {
             completion([
@@ -276,12 +276,12 @@ import Foundation
         // browser directory. We resolve the host path directly from the sid
         // captured at execute() entry instead of querying the coordinator's
         // live mount table — a concurrent UI session-switch could null that
-        // out mid-flight. `codyBrowserPersistentDir` is a pure path join
-        // against Library/CodyChat/cody/<sid>/browser/, which is exactly
-        // what /var/cody/browser/ bind-mounts to for that session.
+        // out mid-flight. `psycheBrowserPersistentDir` is a pure path join
+        // against Library/PsycheChat/psyche/<sid>/browser/, which is exactly
+        // what /var/psyche/browser/ bind-mounts to for that session.
         let browserHostDir: URL? = (sid == Self.unmountedSentinel)
             ? nil
-            : AIChatViewModel.codyBrowserPersistentDir(for: sid)
+            : AIChatViewModel.psycheBrowserPersistentDir(for: sid)
 
         // ── Screenshot / snapshot ──
         var persistedImagePath: String? = nil
@@ -292,15 +292,15 @@ import Foundation
                 let dest = hostDir.appendingPathComponent(filename)
                 do {
                     try data.write(to: dest)
-                    let linuxPath = "\(AIChatViewModel.codyBrowserLinuxDir)/\(filename)"
+                    let linuxPath = "\(AIChatViewModel.psycheBrowserLinuxDir)/\(filename)"
                     persistedImagePath = linuxPath
                     out["image_path"] = linuxPath
-                    out["cody_url"] = "cody://browser/\(filename)"
+                    out["psyche_url"] = "psyche://browser/\(filename)"
                 } catch {
                     logger.warning("Failed to persist screenshot to \(dest.path): \(error.localizedDescription)")
                 }
             } else {
-                logger.warning("No /var/cody/browser mount — falling back to base64-only output")
+                logger.warning("No /var/psyche/browser mount — falling back to base64-only output")
             }
         }
 
@@ -323,9 +323,9 @@ import Foundation
                     let dest = hostDir.appendingPathComponent(name)
                     do {
                         try data.write(to: dest)
-                        let linuxPath = "\(AIChatViewModel.codyBrowserLinuxDir)/\(name)"
+                        let linuxPath = "\(AIChatViewModel.psycheBrowserLinuxDir)/\(name)"
                         out["fetched_path"] = linuxPath
-                        out["fetched_cody_url"] = "cody://browser/\(name)"
+                        out["fetched_psyche_url"] = "psyche://browser/\(name)"
                     } catch {
                         logger.warning("Failed to persist fetched file to \(dest.path): \(error.localizedDescription)")
                     }

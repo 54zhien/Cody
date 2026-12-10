@@ -260,7 +260,7 @@ final class DoubaoVoiceProvider: VoiceProvider {
         applyVoiceAuth(&urlRequest)
 
         let body: [String: Any] = [
-            "user": ["uid": "cody_user"],
+            "user": ["uid": "psyche_user"],
             "audio": ["data": request.audioData.base64EncodedString()],
             "request": ["model_name": "bigmodel"]
         ]
@@ -853,7 +853,7 @@ private extension String {
 
 // MARK: - OpenRouter — dedicated voice endpoints + chat-audio
 
-/// OpenRouter voice (Cody#280 for the catalog roles; Android
+/// OpenRouter voice (Psyche#280 for the catalog roles; Android
 /// `OpenRouterVoiceProvider` must be kept in step).
 ///
 /// OpenRouter serves voice on three routes, each taking a DISJOINT model set:
@@ -953,7 +953,7 @@ final class OpenRouterVoiceProvider: VoiceProvider {
     }
 
     /// FALLBACK ONLY, for models with no catalog tag (custom entries, models
-    /// saved before Cody#280): ids that look like transcription models.
+    /// saved before Psyche#280): ids that look like transcription models.
     ///
     /// Deepgram is matched VENDOR-qualified, never by the bare engine name:
     /// `nova-2`/`nova-3` alone also matches `amazon/nova-2-lite-v1`, a chat
@@ -979,7 +979,7 @@ final class OpenRouterVoiceProvider: VoiceProvider {
         return authFailurePhrases.contains { text.contains($0) }
     }
 
-    /// [T-openrouter-voice-catalog] Cody#280. A 401 on OpenRouter is not
+    /// [T-openrouter-voice-catalog] Psyche#280. A 401 on OpenRouter is not
     /// always about the key: sending a model to a route it is not served on
     /// also came back 401, and reporting that as "check the API key" sent users
     /// hunting for a credential problem that did not exist. Only a body that
@@ -992,8 +992,8 @@ final class OpenRouterVoiceProvider: VoiceProvider {
     /// Same attribution headers the models request already sends.
     override func applyVoiceAuth(_ request: inout URLRequest) {
         super.applyVoiceAuth(&request)
-        request.setValue("https://github.com/54zhien/Cody", forHTTPHeaderField: "HTTP-Referer")
-        request.setValue("Cody App", forHTTPHeaderField: "X-Title")
+        request.setValue("https://github.com/54zhien/Psyche", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("Psyche App", forHTTPHeaderField: "X-Title")
     }
 
     // MARK: - TTS

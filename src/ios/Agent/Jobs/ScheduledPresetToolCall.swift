@@ -1,9 +1,9 @@
 //
 //  ScheduledPresetToolCall.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-scheduled-preset-tool] A tool call fixed when a scheduled task is
-//  created (`cody-scheduled create … --command "<shell>"`), executed as the first step of every
+//  created (`psyche-scheduled create … --command "<shell>"`), executed as the first step of every
 //  fire instead of asking the model to decide on it.
 //
 //  Without it a fire costs at least two model requests: one to decide on the
@@ -74,7 +74,7 @@ struct ScheduledPresetToolCall: Codable, Equatable, Sendable {
 
     // MARK: - CLI parsing
 
-    /// Builds the preset from `cody-scheduled create` flags.
+    /// Builds the preset from `psyche-scheduled create` flags.
     /// - `command`: `--command "<sh>"` (alias `--shell`), the shell shorthand
     /// - `timeout`: `--command-timeout <duration>`, already parsed to seconds
     /// - `tool` / `toolArgs`: generic `--tool <name> --tool-args '<json>'`
@@ -95,7 +95,7 @@ struct ScheduledPresetToolCall: Codable, Equatable, Sendable {
         var cmd = command
         // [T-scheduled-duration-finite] Range-check the Double BEFORE the Int
         // conversion: Int(_: Double) traps on inf / nan / > Int.max, and this
-        // runs inside the app process (cody-scheduled is an in-process offload).
+        // runs inside the app process (psyche-scheduled is an in-process offload).
         if let t = timeoutSeconds, !(t.isFinite && t >= Double(timeoutRange.lowerBound) - 0.5
                                      && t <= Double(timeoutRange.upperBound) + 0.5) {
             return .failure(.invalid("--command-timeout must be between 1s and 1h"))

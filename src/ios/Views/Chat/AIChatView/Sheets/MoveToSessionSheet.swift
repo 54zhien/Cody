@@ -1,6 +1,6 @@
 //
 //  MoveToSessionSheet.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  "Move to Session": picks the session that receives this chat's composer
 //  content (text and attachments).
@@ -71,18 +71,18 @@ struct MoveToSessionSheet: View {
                             dismiss()
                             onSelect(newId)
                         } label: {
-                            HStack(spacing: CodyMetrics.Sidebar.itemSpacing) {
-                                CodyListIconBadge(systemImage: "plus.bubble", tint: .neutral)
+                            HStack(spacing: PsycheMetrics.Sidebar.itemSpacing) {
+                                PsycheListIconBadge(systemImage: "plus.bubble", tint: .neutral)
                                 Text(AppLocalized("New Chat"))
-                                    .font(CodyTypography.titleSmall)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.titleSmall)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Spacer()
                             }
-                            .frame(minHeight: CodyControlHeight.standard)
+                            .frame(minHeight: PsycheControlHeight.standard)
                             .contentShape(Rectangle())
                         }
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                 }
 
@@ -93,42 +93,42 @@ struct MoveToSessionSheet: View {
                             dismiss()
                             onSelect(session.id)
                         } label: {
-                            HStack(spacing: CodyMetrics.Sidebar.itemSpacing) {
+                            HStack(spacing: PsycheMetrics.Sidebar.itemSpacing) {
                                 categoryBadge(systemName: icon.systemName, color: icon.color)
-                                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                     highlightedText(
                                         session.title ?? AppLocalized("New Chat"),
-                                        font: CodyTypography.titleSmall,
-                                        color: CodyColors.textPrimary
+                                        font: PsycheTypography.titleSmall,
+                                        color: PsycheColors.textPrimary
                                     )
                                     .lineLimit(1)
                                     highlightedText(
                                         session.lastMessage ?? AppLocalized("No messages yet"),
-                                        font: CodyTypography.bodyMedium,
-                                        color: CodyColors.textSecondary
+                                        font: PsycheTypography.bodyMedium,
+                                        color: PsycheColors.textSecondary
                                     )
                                     .lineLimit(1)
                                 }
-                                Spacer(minLength: CodySpacing.xs)
+                                Spacer(minLength: PsycheSpacing.xs)
                                 Text(relativeDate(session.updatedAt))
-                                    .font(CodyTypography.bodySmall.monospacedDigit())
-                                    .foregroundStyle(CodyColors.textTertiary)
+                                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                                    .foregroundStyle(PsycheColors.textTertiary)
                             }
-                            .frame(minHeight: CodyControlHeight.standard)
+                            .frame(minHeight: PsycheControlHeight.standard)
                             .contentShape(Rectangle())
                         }
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                 } header: {
                     Text(isSearching ? AppLocalized("Results") : AppLocalized("Recent"))
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .searchable(text: $searchText, prompt: AppLocalized("Search chats..."))
             .onChange(of: searchText) { _ in scheduleSearch() }
             .navigationTitle(AppLocalized("Move to…"))
@@ -136,7 +136,7 @@ struct MoveToSessionSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppLocalized("Cancel")) { dismiss() }
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
         }
@@ -198,7 +198,7 @@ struct MoveToSessionSheet: View {
                     .font(font).foregroundColor(color)
             }
             result = result + Text(text[range])
-                .font(font).foregroundColor(CodyColors.textAccent).bold()
+                .font(font).foregroundColor(PsycheColors.textAccent).bold()
             current = range.upperBound
         }
         if current < text.endIndex {
@@ -209,14 +209,14 @@ struct MoveToSessionSheet: View {
     }
 
     private func categoryBadge(systemName: String, color: Color) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-        return CodyIconView(systemName: systemName, size: 14, fallbackWeight: .semibold)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+        return PsycheIconView(systemName: systemName, size: 14, fallbackWeight: .semibold)
             .foregroundStyle(color)
-            .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
-            .background(shape.fill(CodyColors.bgListIcon))
+            .frame(width: PsycheMetrics.Sidebar.iconSize, height: PsycheMetrics.Sidebar.iconSize)
+            .background(shape.fill(PsycheColors.bgListIcon))
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .accessibilityHidden(true)

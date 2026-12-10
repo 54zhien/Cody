@@ -1,8 +1,8 @@
 //
 //  ModelUseOffload.h
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-model-use`.
+//  Native offload handler for `psyche-model-use`.
 //  Lists, searches, and invokes LLM models from the terminal.
 //
 

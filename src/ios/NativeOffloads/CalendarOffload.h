@@ -1,6 +1,6 @@
 //
 //  CalendarOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-calendar` — EventKit events & reminders.
 //

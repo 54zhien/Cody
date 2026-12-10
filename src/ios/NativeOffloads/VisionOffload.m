@@ -1,6 +1,6 @@
 //
 //  VisionOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-vision`.
 //  Subcommands: ocr, barcode, classify, detect, faces, analyze, similarity, overlap
@@ -44,14 +44,14 @@ static NSString *const HELP_TEXT =
      "\n"
      "NOTES:\n"
      "  <image-path> is automatically translated from iSH guest path to host path.\n"
-     "  Supports images in /var/cody/attachments/ and other accessible paths.\n"
+     "  Supports images in /var/psyche/attachments/ and other accessible paths.\n"
      "\n"
      "EXAMPLES:\n"
-     "  apple-vision ocr /var/cody/attachments/photo.jpg\n"
-     "  apple-vision ocr /var/cody/attachments/doc.png --lang zh-Hans,en --level fast\n"
-     "  apple-vision barcode /var/cody/attachments/qr.png --compact -q\n"
-     "  apple-vision classify /var/cody/attachments/photo.jpg --limit 5\n"
-     "  apple-vision analyze /var/cody/attachments/photo.jpg\n"
+     "  apple-vision ocr /var/psyche/attachments/photo.jpg\n"
+     "  apple-vision ocr /var/psyche/attachments/doc.png --lang zh-Hans,en --level fast\n"
+     "  apple-vision barcode /var/psyche/attachments/qr.png --compact -q\n"
+     "  apple-vision classify /var/psyche/attachments/photo.jpg --limit 5\n"
+     "  apple-vision analyze /var/psyche/attachments/photo.jpg\n"
      "  apple-vision similarity img1.png img2.png img3.png\n"
      "  apple-vision similarity img1.png img2.png --threshold 0.8\n"
      "  apple-vision overlap top.png bottom.png\n"
@@ -787,7 +787,7 @@ static int vision_handler(int argc, char **argv,
 }
 
 void vision_offload_register(void) {
-    int err = native_offload_add_handler("apple-vision", vision_handler);
+    int err = noff_add_gated_handler("apple-vision", vision_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-vision");
         NSLog(@"NativeOffloads: apple-vision handler registered");

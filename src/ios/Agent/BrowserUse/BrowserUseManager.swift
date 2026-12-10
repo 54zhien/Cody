@@ -53,7 +53,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
     var hasInflightDownloads: Bool { !inflightDownloads.isEmpty }
 
     /// Returns the chat session id owning this browser — wired by BrowserTabPool.
-    /// Downloads are saved into that session's /var/cody/workspace/ directory.
+    /// Downloads are saved into that session's /var/psyche/workspace/ directory.
     var sessionIdProvider: (() -> String?)?
 
     /// Returns this tab's pool id — wired by BrowserTabPool. Diagnostics only,
@@ -124,14 +124,22 @@ final class BrowserUseManager: NSObject, ObservableObject {
     /// rebuilds the webView via `setViewport(...)` when a custom size is set.
     private(set) var currentViewport: (width: Int, height: Int) = (390, 844)
 
+    /// [T-ios-psycheurl-cross-session-isolation] This tab's `psyche://` handler.
+    /// Reused across viewport/UA rebuilds so the scope survives a webView swap.
+    let psycheSchemeHandler: PsycheURLSchemeHandler
+
     init(profile: UserAgentProfile = .mobileSafari, customString: String? = nil,
          viewportWidth: Int? = nil, viewportHeight: Int? = nil) {
         self.currentProfile = profile
         let vp = Self.resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
         self.currentViewport = vp
+        let handler = Self.makePsycheSchemeHandler()
+        self.psycheSchemeHandler = handler
         self.webView = Self.makeWebView(profile: profile, customString: customString,
-                                        viewportWidth: vp.width, viewportHeight: vp.height)
+                                        viewportWidth: vp.width, viewportHeight: vp.height,
+                                        psycheHandler: handler)
         super.init()
+        handler.setSessionIdProvider { [weak self] in self?.sessionIdProvider?() }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         registerPrintHandler(on: webView)
@@ -147,6 +155,9 @@ final class BrowserUseManager: NSObject, ObservableObject {
         self.currentProfile = profile
         let vp = Self.resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
         self.currentViewport = vp
+        // The passed configuration already carries the opener's handler, so
+        // this instance only needs a placeholder (it is never registered).
+        self.psycheSchemeHandler = Self.makePsycheSchemeHandler()
         let wv = WKWebView(frame: CGRect(x: 0, y: 0, width: vp.width, height: vp.height), configuration: configuration)
         wv.customUserAgent = Self.resolveUA(profile: profile, customString: customString)
         wv.allowsBackForwardNavigationGestures = true
@@ -167,12 +178,12 @@ final class BrowserUseManager: NSObject, ObservableObject {
 
     // MARK: - WebView Factory
 
-    /// Shared scheme handler for `cody://` URLs across all browser tabs
-    /// and in-app previews that embed a WKWebView.
-    nonisolated(unsafe) static let sharedCodySchemeHandler = CodyURLSchemeHandler()
+    /// [T-ios-psycheurl-cross-session-isolation] `psyche://` must be served by a
+    /// handler bound to the tab's owning session. Each tab builds its own
+    /// handler; there is deliberately no process-wide shared instance (one
+    /// shared handler had no session context and resolved across every chat).
+    static func makePsycheSchemeHandler() -> PsycheURLSchemeHandler { PsycheURLSchemeHandler() }
 
-    /// Resolve the effective UA string. For `.custom` with an empty custom string,
-    /// fall back to mobile Safari so WebKit never reverts to its default UA.
     private static func resolveUA(profile: UserAgentProfile, customString: String?) -> String {
         if let custom = customString, !custom.isEmpty {
             return custom
@@ -183,15 +194,16 @@ final class BrowserUseManager: NSObject, ObservableObject {
     private static func makeWebView(profile: UserAgentProfile,
                                     customString: String? = nil,
                                     viewportWidth: Int? = nil,
-                                    viewportHeight: Int? = nil) -> WKWebView {
+                                    viewportHeight: Int? = nil,
+                                    psycheHandler: PsycheURLSchemeHandler) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.processPool = sharedProcessPool
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
-        config.setURLSchemeHandler(Self.sharedCodySchemeHandler, forURLScheme: "cody")
+        config.setURLSchemeHandler(psycheHandler, forURLScheme: "psyche")
 
         // Bridge JS window.print() to the native iOS print dialog. Injected on
-        // every page (cody:// and external http/https) at document start so a
+        // every page (psyche:// and external http/https) at document start so a
         // print button works even if it fires before the page finishes loading.
         config.userContentController.addUserScript(printBridgeScript())
 
@@ -244,7 +256,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
 
     // MARK: - Print Support
 
-    nonisolated static let printMessageHandlerName = "codyPrint"
+    nonisolated static let printMessageHandlerName = "psychePrint"
 
     /// Override `window.print()` to message the native side so we can present the
     /// iOS system print dialog (WKWebView ignores `window.print()` by default).
@@ -277,7 +289,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
         let printController = UIPrintInteractionController.shared
         let printInfo = UIPrintInfo.printInfo()
         printInfo.outputType = .general
-        printInfo.jobName = pageTitle.isEmpty ? "Cody" : pageTitle
+        printInfo.jobName = pageTitle.isEmpty ? "Psyche" : pageTitle
         printController.printInfo = printInfo
         printController.printFormatter = webView.viewPrintFormatter()
         printController.present(animated: true) { _, completed, error in
@@ -776,10 +788,10 @@ final class BrowserUseManager: NSObject, ObservableObject {
             return .error("Invalid URL: \(urlString)")
         }
 
-        // Only allow HTTP(S) and cody:// schemes for direct navigation
+        // Only allow HTTP(S) and psyche:// schemes for direct navigation
         let scheme = url.scheme?.lowercased() ?? ""
-        if !["http", "https", "cody"].contains(scheme) {
-            return .error("Cannot navigate to \(scheme):// URLs. Only http://, https://, and cody:// are supported.")
+        if !["http", "https", "psyche"].contains(scheme) {
+            return .error("Cannot navigate to \(scheme):// URLs. Only http://, https://, and psyche:// are supported.")
         }
 
         logger.info("[NavTiming] load_start url=\(url.absoluteString.prefix(100))")
@@ -1273,10 +1285,10 @@ final class BrowserUseManager: NSObject, ObservableObject {
         let safeDomain = rootDomain.replacingOccurrences(of: ".", with: "_")
         let envFilename = "env_cookies_\(safeDomain)_\(timestamp).sh"
         let offloadsDir = RootfsManager.shared.dataPath
-            .appendingPathComponent("var/cody/offloads", isDirectory: true)
+            .appendingPathComponent("var/psyche/offloads", isDirectory: true)
         try? FileManager.default.createDirectory(at: offloadsDir, withIntermediateDirectories: true)
         let envFileURL = offloadsDir.appendingPathComponent(envFilename)
-        let envGuestPath = "/var/cody/offloads/\(envFilename)"
+        let envGuestPath = "/var/psyche/offloads/\(envFilename)"
 
         var envLines: [String] = ["#!/bin/sh"]
         var cookieHeaderParts: [String] = []
@@ -1874,7 +1886,8 @@ final class BrowserUseManager: NSObject, ObservableObject {
         // custom viewport survives an agent-driven UA flip.
         let vp = currentViewport
         let newView = Self.makeWebView(profile: newProfile, customString: customString,
-                                       viewportWidth: vp.width, viewportHeight: vp.height)
+                                       viewportWidth: vp.width, viewportHeight: vp.height,
+                                       psycheHandler: psycheSchemeHandler)
         newView.navigationDelegate = self
         newView.uiDelegate = self
 
@@ -1900,7 +1913,8 @@ final class BrowserUseManager: NSObject, ObservableObject {
         currentViewport = (width, height)
 
         let newView = Self.makeWebView(profile: profile, customString: customUA,
-                                       viewportWidth: width, viewportHeight: height)
+                                       viewportWidth: width, viewportHeight: height,
+                                       psycheHandler: psycheSchemeHandler)
         newView.navigationDelegate = self
         newView.uiDelegate = self
 
@@ -2127,7 +2141,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
         // The user script keeps top-level `return`/`await` by staying the body
         // of its own async function, which we then await.
         """
-        const __codyNormalize = (function () {
+        const __psycheNormalize = (function () {
             const MAX_DEPTH = 32;
             function norm(v, depth, seen) {
                 if (v === null || v === undefined) return null;
@@ -2182,10 +2196,10 @@ final class BrowserUseManager: NSObject, ObservableObject {
                 try { return norm(v, 0, new WeakSet()); } catch (e) { return v; }
             };
         })();
-        const __codyResult = await (async () => {
+        const __psycheResult = await (async () => {
         \(script)
         })();
-        return __codyNormalize(__codyResult);
+        return __psycheNormalize(__psycheResult);
         """
     }
 
@@ -2400,7 +2414,7 @@ extension BrowserUseManager: WKNavigationDelegate {
         preferences: WKWebpagePreferences,
         decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
-        let allowedSchemes: Set<String> = ["http", "https", "about", "blob", "cody"]
+        let allowedSchemes: Set<String> = ["http", "https", "about", "blob", "psyche"]
 
         // <a download> anchors (including blob: URLs) mark the action as a
         // download — route it through WKDownload instead of navigating.
@@ -2423,7 +2437,7 @@ extension BrowserUseManager: WKNavigationDelegate {
                 if let cont = self.navigationContinuation {
                     self.navigationContinuation = nil
                     cont.resume(throwing: URLError(.unsupportedURL, userInfo: [
-                        NSLocalizedDescriptionKey: "Blocked navigation to \(scheme):// — only http(s) and cody:// are allowed in the browser."
+                        NSLocalizedDescriptionKey: "Blocked navigation to \(scheme):// — only http(s) and psyche:// are allowed in the browser."
                     ]))
                 }
             }
@@ -2539,7 +2553,7 @@ extension BrowserUseManager: WKDownloadDelegate {
                 completionHandler(nil)
                 return
             }
-            let dir = AIChatViewModel.codyWorkspacePersistentDir(for: sid)
+            let dir = AIChatViewModel.psycheWorkspacePersistentDir(for: sid)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
             // Unique filename: name.ext, name-1.ext, name-2.ext, …
@@ -2813,33 +2827,73 @@ extension BrowserUseManager: WKScriptMessageHandler {
     }
 }
 
-// MARK: - CodyURLSchemeHandler
+// MARK: - PsycheURLSchemeHandler
 
-/// Handles `cody://` URLs in WKWebView by resolving them to local files.
-/// Supports `cody://workspace/file.html`, `cody://shared/...`, etc.
-final class CodyURLSchemeHandler: NSObject, WKURLSchemeHandler {
-    private let logger = AppLogger(category: "CodyScheme")
+/// Handles `psyche://` URLs in WKWebView by resolving them to local files.
+/// Supports `psyche://workspace/file.html`, `psyche://shared/...`, etc.
+final class PsycheURLSchemeHandler: NSObject, WKURLSchemeHandler {
+    private let logger = AppLogger(category: "PsycheScheme")
+
+    /// [T-ios-psycheurl-cross-session-isolation] The session this handler may
+    /// read. `nil` means "no session scope": only explicitly whitelisted
+    /// global hosts would resolve, and this handler has none — an unbound
+    /// handler serves nothing. Set once at construction or via the provider
+    /// a browser tab installs after its owning session is wired.
+    private let lock = NSLock()
+    private var _sessionId: String?
+    var sessionId: String? {
+        get { lock.lock(); defer { lock.unlock() }; return _sessionId }
+        set { lock.lock(); _sessionId = newValue; lock.unlock() }
+    }
+
+    /// Browser tabs learn their session after construction (BrowserTabPool
+    /// wires `sessionIdProvider`), so the handler asks this every request.
+    private var sessionIdProvider: (() -> String?)?
+
+    init(sessionId: String? = nil) {
+        self._sessionId = sessionId
+        super.init()
+    }
+
+    func setSessionIdProvider(_ provider: @escaping () -> String?) {
+        lock.lock(); sessionIdProvider = provider; lock.unlock()
+    }
+
+    private func currentSessionId() -> String? {
+        lock.lock(); let provider = sessionIdProvider; lock.unlock()
+        return provider?() ?? sessionId
+    }
 
     func webView(_ webView: WKWebView, start urlSchemeTask: any WKURLSchemeTask) {
         let url = urlSchemeTask.request.url!
-        logger.info("[CodyScheme] start \(url.absoluteString)")
+        logger.info("[PsycheScheme] start \(url.absoluteString)")
 
-        guard let fileURL = AIChatViewModel.resolveCodyURL(url) else {
-            logger.warning("[CodyScheme] not found: \(url.absoluteString)")
+        // Scope is the session that OWNS this web view. No frontmost-session
+        // fallback and no all-sessions scan: a `file://` preview page with JS
+        // enabled must not be able to read another conversation's files.
+        guard let sessionId = currentSessionId(),
+              let fileURL = AIChatViewModel.resolvePsycheURL(
+                url,
+                sessionId: sessionId,
+                allowActiveSessionFallback: false,
+                allowGlobalDirs: false,
+                allowCrossSessionFallback: false
+              ) else {
+            logger.warning("[PsycheScheme] not found in scope: \(url.absoluteString)")
             urlSchemeTask.didFailWithError(URLError(.fileDoesNotExist))
             return
         }
 
         guard let data = try? Data(contentsOf: fileURL) else {
-            logger.warning("[CodyScheme] read failed: \(fileURL.path)")
+            logger.warning("[PsycheScheme] read failed: \(fileURL.path)")
             urlSchemeTask.didFailWithError(URLError(.cannotOpenFile))
             return
         }
 
         let mimeType = Self.mimeType(for: fileURL.pathExtension)
-        // [T-ios-cody-fetch-status-zero] Must be an HTTPURLResponse, not a bare
+        // [T-ios-psyche-fetch-status-zero] Must be an HTTPURLResponse, not a bare
         // URLResponse. A plain URLResponse carries no status code, so JS running
-        // in a cody:// page saw `response.status === 0` and `response.ok ===
+        // in a psyche:// page saw `response.status === 0` and `response.ok ===
         // false` from fetch() even though the bytes arrived fine — the resource
         // loaded, but any code that checked `res.ok` before using it bailed out.
         // The charset rides in Content-Type here; HTTPURLResponse derives
@@ -2857,7 +2911,7 @@ final class CodyURLSchemeHandler: NSObject, WKURLSchemeHandler {
         urlSchemeTask.didReceive(response)
         urlSchemeTask.didReceive(data)
         urlSchemeTask.didFinish()
-        logger.info("[CodyScheme] served \(url.absoluteString) → \(fileURL.lastPathComponent) (\(data.count) bytes, \(mimeType))")
+        logger.info("[PsycheScheme] served \(url.absoluteString) → \(fileURL.lastPathComponent) (\(data.count) bytes, \(mimeType))")
     }
 
     func webView(_ webView: WKWebView, stop urlSchemeTask: any WKURLSchemeTask) {
@@ -2962,7 +3016,7 @@ final class BrowserDownloadCenter: ObservableObject {
                              progress: progress, state: .downloading,
                              startedAt: Date(), onCancel: onCancel))
         queueAgentEvent(sessionId: sessionId, filename: filename,
-                        line: "\(filename): download started → saving to cody://workspace/\(filename)")
+                        line: "\(filename): download started → saving to psyche://workspace/\(filename)")
         return id
     }
 
@@ -2972,7 +3026,7 @@ final class BrowserDownloadCenter: ObservableObject {
         entries[idx].seen = false
         let e = entries[idx]
         queueAgentEvent(sessionId: e.sessionId, filename: e.filename,
-                        line: "\(e.filename): download COMPLETED (\(sizeText)) → cody://workspace/\(e.filename) (shell path: /var/cody/workspace/\(e.filename))")
+                        line: "\(e.filename): download COMPLETED (\(sizeText)) → psyche://workspace/\(e.filename) (shell path: /var/psyche/workspace/\(e.filename))")
     }
 
     func failed(id: UUID, reason: String) {
@@ -3031,7 +3085,7 @@ final class BrowserDownloadCenter: ObservableObject {
             let done = ByteCountFormatter.string(fromByteCount: p.completedUnitCount, countStyle: .file)
             let total = p.totalUnitCount > 0
                 ? ByteCountFormatter.string(fromByteCount: p.totalUnitCount, countStyle: .file) : "?"
-            return "\(e.filename): downloading \(pct) (\(done) / \(total)) → saving to cody://workspace/\(e.filename)"
+            return "\(e.filename): downloading \(pct) (\(done) / \(total)) → saving to psyche://workspace/\(e.filename)"
         }
         // A live progress line supersedes the same file's queued "started" line.
         lines += events.filter { !inflightNames.contains($0.filename) }.map(\.line)
@@ -3043,7 +3097,7 @@ final class BrowserDownloadCenter: ObservableObject {
             + "\nDo NOT re-download these files with curl/wget in shell_execute. "
             + "Completed files are already fully saved at the given path; for in-progress "
             + "downloads, wait and check again (e.g. via a later browser_use call or "
-            + "shell `ls -l /var/cody/workspace/`) instead of downloading in parallel."
+            + "shell `ls -l /var/psyche/workspace/`) instead of downloading in parallel."
     }
 
     private func queueAgentEvent(sessionId: String, filename: String, line: String) {

@@ -8,7 +8,7 @@ struct ThinkingResolveContext {
     var modelId: String
     var supportsReasoning: Bool?
     var declaredEffortValues: [String]?
-    /// [Cody#163] The catalog affirmatively declares this model has NO
+    /// [Psyche#163] The catalog affirmatively declares this model has NO
     /// effort tiers (reasons, but takes no `reasoning_effort`). Distinct from
     /// `declaredEffortValues == nil`, which also means "catalog never heard of
     /// it" — only the affirmative case suppresses the field. Defaults false so
@@ -34,7 +34,7 @@ struct ThinkingResolveContext {
     /// capability, with no error to explain why the toggle did nothing. Unknown endpoints
     /// default to pass-through and let the vendor answer for itself.
     var effortDeclarationIsAuthoritative: Bool = false
-    /// [Cody#163] Endpoint is xAI's own API (api.x.ai), not a relay that
+    /// [Psyche#163] Endpoint is xAI's own API (api.x.ai), not a relay that
     /// merely serves grok-named models. Scopes the empty-tier skip to the
     /// vendor where the 400 was actually observed.
     var isXAI: Bool = false
@@ -54,7 +54,7 @@ struct ThinkingResolveContext {
     /// envelope costs at most a thinking toggle that doesn't take, while sending it to a
     /// vendor that doesn't know the field fails the whole request.
     var isDashScope: Bool = false
-    /// [T-ios-cerebras-reasoning-400] Endpoint is Cerebras (Cody#361).
+    /// [T-ios-cerebras-reasoning-400] Endpoint is Cerebras (Psyche#361).
     ///
     /// Same shape of problem as `isDashScope` and for the same reason: the
     /// `*qwen*` rule matches on the model NAME, and Cerebras re-hosts
@@ -115,7 +115,7 @@ struct ThinkingGateEvent {
     var logFragment: String { "\(id)/\(evidence.rawValue):\(verdict)" }
 }
 
-/// Why a particular wire shape was chosen. Design §8 / Cody#100: the resolved
+/// Why a particular wire shape was chosen. Design §8 / Psyche#100: the resolved
 /// outcome must be inspectable, otherwise a user-editable rule layer just replaces one
 /// hidden variable with a more complicated one.
 struct ThinkingResolveTrace {
@@ -223,7 +223,7 @@ enum ThinkingRuleResolver {
     static func builtInRules(for ctx: ThinkingResolveContext) -> [ThinkingRule] {
         var rules: [ThinkingRule] = []
 
-        // Mistral — Cody#87 / 4592ca9b / 29065ca0. Total prohibition: the request
+        // Mistral — Psyche#87 / 4592ca9b / 29065ca0. Total prohibition: the request
         // rejects `reasoning` (422 extra_forbidden) and AssistantMessage is a closed
         // schema that rejects `reasoning_content`. Must outrank everything.
         if ctx.isMistral {
@@ -236,7 +236,7 @@ enum ThinkingRuleResolver {
             ))
         }
 
-        // Cerebras — Cody#361. Endpoint-scoped, and it must sit ABOVE the
+        // Cerebras — Psyche#361. Endpoint-scoped, and it must sit ABOVE the
         // `*qwen*` rule further down: stage A stops at the first scope match,
         // and Cerebras re-hosts `qwen-3.8-27b`, which would otherwise be handed
         // Qwen's native `enable_thinking` (a field Cerebras does not accept).
@@ -595,7 +595,7 @@ enum ThinkingRuleResolver {
                     id: "self-reasoning-family", evidence: .modelFamily, verdict: "emitNothing"))
                 return (nil, nil)
             }
-            // [Cody#163] xAI-scoped skip. grok-build-0.1 answers
+            // [Psyche#163] xAI-scoped skip. grok-build-0.1 answers
             // `reasoning_effort` with "HTTP 400: Model grok-build-0.1 does not
             // support parameter reasoningEffort"; the catalog describes exactly
             // that state as `"reasoning": true` with `"reasoning_options": []`
@@ -693,8 +693,8 @@ enum ThinkingRuleResolver {
 
         case .extraBodyToggle(let path):
             // Same shape, but conventionally nested under extra_body. Kept as its own case
-            // because that is how users think about it (GH Cody#171: DeepSeek's real
-            // switch is extra_body.thinking.enabled and Cody never sent it).
+            // because that is how users think about it (GH Psyche#171: DeepSeek's real
+            // switch is extra_body.thinking.enabled and Psyche never sent it).
             setValue(true, at: path, in: &body, when: ctx.level.isEnabled, otherwiseWrite: false)
             return (nil, nil)
 
@@ -740,7 +740,7 @@ enum ThinkingRuleResolver {
     ///   • specialized (-tts/-image/-embedding/-vision) — no thinking parameter AT ALL,
     ///               at any level. Checked FIRST: these ids also match a family pattern
     ///               (`gemini-3.1-flash-tts-preview` contains "gemini-3"), so anything
-    ///               later in the chain would shadow it (Cody#226).
+    ///               later in the chain would shadow it (Psyche#226).
     ///   • 3.x     — `thinkingLevel` string, not a numeric budget. Pro cannot disable
     ///               (floor "low"); Flash's "minimal" effectively disables — EXCEPT
     ///               3.7+ Flash, which rejects "minimal" with 400 INVALID_ARGUMENT
@@ -755,7 +755,7 @@ enum ThinkingRuleResolver {
     static func geminiThinkingConfig(modelId: String, level: ThinkingLevel) -> [String: Any] {
         let id = modelId.lowercased()
 
-        // [T-gemini-tts-thinking-400 / Cody#226] Specialized modalities take
+        // [T-gemini-tts-thinking-400 / Psyche#226] Specialized modalities take
         // precedence over EVERY family rule and over the requested level.
         //
         // This test used to sit at the bottom of the thinking-off branch, where it was
@@ -821,7 +821,7 @@ enum ThinkingRuleResolver {
         if id.contains("gemini-3") {
             // [T-gemini37-flash-minimal-400] "minimal" only for Flash variants that
             // still accept it. gemini-3.7-flash rejects it with 400 INVALID_ARGUMENT
-            // (verified via cody-model-use run), so 3.7+ Flash floors at "low" like
+            // (verified via psyche-model-use run), so 3.7+ Flash floors at "low" like
             // Pro. Unversioned ids ("gemini-3-flash-preview") and 3.0–3.6 keep
             // "minimal" — that behaviour is byte-pinned by the Gemini/Anthropic
             // golden snapshot. Version-threshold rule rather than an exact-id

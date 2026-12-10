@@ -1,6 +1,6 @@
 //
 //  MirrorSpeedTestView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Auto-detect fastest mirrors for Alpine APK, Python pip, and Node.js npm.
 //
@@ -465,60 +465,60 @@ struct MirrorsSectionView: View {
             } label: {
                 Label {
                     Text(AppLocalized("Detect Fast Mirrors"))
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 } icon: {
-                    CodySettingsIconBadge(systemImage: "bolt.fill", tint: .orange, outline: .circle)
+                    PsycheSettingsIconBadge(systemImage: "bolt.fill", tint: .orange, outline: .circle)
                 }
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .disabled(vm.isTesting)
-            .codyGroupedRow()
+            .psycheGroupedRow()
 
             if vm.isTesting {
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     HStack {
                         Text(AppLocalized("Testing…"))
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Spacer()
                         Text(vm.testProgress, format: .percent.precision(.fractionLength(0)))
-                            .font(CodyTypography.labelMedium)
+                            .font(PsycheTypography.labelMedium)
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    CodyProgressBar(progress: vm.testProgress)
+                    PsycheProgressBar(progress: vm.testProgress)
                 }
-                .padding(.vertical, CodySpacing.xs)
-                .codyGroupedRow()
+                .padding(.vertical, PsycheSpacing.xs)
+                .psycheGroupedRow()
             }
 
             ForEach(MirrorCategory.allCases) { category in
                 NavigationLink {
                     MirrorCategoryDetailView(category: category)
                 } label: {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(
                             systemImage: category.systemImage,
                             tint: categoryTint(category),
                             outline: .circle
                         )
                         Text(category.displayName)
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
                         if vm.isActive(for: category),
                            let selected = vm.selectedMirror(for: category) {
                             Text(selected.name)
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                         if let fastest = vm.fastestResult(for: category) {
                             latencyBadge(fastest.latencyMs)
                         }
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
         } header: {
             Text(AppLocalized("Mirrors"))
@@ -526,7 +526,7 @@ struct MirrorsSectionView: View {
         }
     }
 
-    private func categoryTint(_ category: MirrorCategory) -> CodyCategoryTint {
+    private func categoryTint(_ category: MirrorCategory) -> PsycheCategoryTint {
         switch category {
         case .alpine: return .blue
         case .pip: return .green
@@ -537,8 +537,8 @@ struct MirrorsSectionView: View {
     private func latencyBadge(_ ms: Int?) -> some View {
         Group {
             if let ms {
-                let tone: CodyStatusPill.Tone = ms < 200 ? .success : ms < 500 ? .warning : .error
-                CodyStatusPill(localized: "\(ms)ms", tone: tone)
+                let tone: PsycheStatusPill.Tone = ms < 200 ? .success : ms < 500 ? .warning : .error
+                PsycheStatusPill(localized: "\(ms)ms", tone: tone)
                     .monospacedDigit()
             }
         }
@@ -561,27 +561,27 @@ struct MirrorCategoryDetailView: View {
                     get: { vm.useCustomMirror[category] == true },
                     set: { vm.setUseCustom($0, for: category) }
                 ))
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .disabled(vm.selectedMirrorId[category] == nil)
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if vm.isActive(for: category), let mirror = vm.selectedMirror(for: category) {
-                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                         Text(mirror.name)
-                            .font(CodyTypography.titleSmall)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.titleSmall)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Text(mirror.baseURL)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .lineLimit(1)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } else {
                     Text(AppLocalized("Official (default)"))
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .psycheGroupedRow()
                 }
             } header: {
                 Text(AppLocalized("Current"))
@@ -597,9 +597,9 @@ struct MirrorCategoryDetailView: View {
                         } label: {
                             mirrorRowStatic(mirror)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .accessibilityAddTraits(vm.selectedMirrorId[category] == mirror.id ? .isSelected : [])
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } else {
                     ForEach(sortedResults) { result in
@@ -608,9 +608,9 @@ struct MirrorCategoryDetailView: View {
                         } label: {
                             mirrorRow(result)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .accessibilityAddTraits(vm.selectedMirrorId[category] == result.mirror.id ? .isSelected : [])
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 }
             } header: {
@@ -624,95 +624,95 @@ struct MirrorCategoryDetailView: View {
                 } label: {
                     Label {
                         Text(AppLocalized("Test Speed"))
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                     } icon: {
-                        CodySettingsIconBadge(systemImage: "bolt.fill", tint: .orange, outline: .circle)
+                        PsycheSettingsIconBadge(systemImage: "bolt.fill", tint: .orange, outline: .circle)
                     }
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .disabled(vm.isTesting)
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if vm.isTesting {
-                    VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                         HStack {
                             Text(AppLocalized("Testing…"))
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Spacer()
                             Text(vm.testProgress, format: .percent.precision(.fractionLength(0)))
-                                .font(CodyTypography.labelMedium)
+                                .font(PsycheTypography.labelMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        CodyProgressBar(progress: vm.testProgress)
+                        PsycheProgressBar(progress: vm.testProgress)
                     }
-                    .padding(.vertical, CodySpacing.xs)
-                    .codyGroupedRow()
+                    .padding(.vertical, PsycheSpacing.xs)
+                    .psycheGroupedRow()
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(category.displayName)
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func mirrorRowStatic(_ mirror: MirrorEntry) -> some View {
         let selected = vm.selectedMirrorId[category] == mirror.id
-        return HStack(spacing: CodySpacing.smPlus) {
-            CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(selected ? CodyColors.textAccent : CodyColors.iconTertiary)
+        return HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheInlineIcon(selected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected ? PsycheColors.textAccent : PsycheColors.iconTertiary)
                 .frame(width: 20)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(mirror.name)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     if mirror.isOfficial {
-                        CodyStatusPill(localized: AppLocalized("Official"), tone: .neutral)
+                        PsycheStatusPill(localized: AppLocalized("Official"), tone: .neutral)
                     }
                     Text(mirror.region)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
                 Text(mirror.baseURL)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             }
 
             Spacer()
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .contentShape(Rectangle())
     }
 
     private func mirrorRow(_ result: MirrorTestResult) -> some View {
         let selected = vm.selectedMirrorId[category] == result.mirror.id
-        return HStack(spacing: CodySpacing.smPlus) {
-            CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(selected ? CodyColors.textAccent : CodyColors.iconTertiary)
+        return HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheInlineIcon(selected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(selected ? PsycheColors.textAccent : PsycheColors.iconTertiary)
                 .frame(width: 20)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(result.mirror.name)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     if result.mirror.isOfficial {
-                        CodyStatusPill(localized: AppLocalized("Official"), tone: .neutral)
+                        PsycheStatusPill(localized: AppLocalized("Official"), tone: .neutral)
                     }
                     Text(result.mirror.region)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
                 Text(result.mirror.baseURL)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             }
 
@@ -720,16 +720,16 @@ struct MirrorCategoryDetailView: View {
 
             if let ms = result.latencyMs {
                 Text("\(ms)ms")
-                    .font(CodyTypography.labelMedium)
+                    .font(PsycheTypography.labelMedium)
                     .monospacedDigit()
-                    .foregroundStyle(ms < 200 ? CodyColors.statusSuccessText : ms < 500 ? CodyColors.statusWarningText : CodyColors.statusErrorText)
+                    .foregroundStyle(ms < 200 ? PsycheColors.statusSuccessText : ms < 500 ? PsycheColors.statusWarningText : PsycheColors.statusErrorText)
             } else {
                 Text(AppLocalized("Timeout"))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .contentShape(Rectangle())
     }
 }

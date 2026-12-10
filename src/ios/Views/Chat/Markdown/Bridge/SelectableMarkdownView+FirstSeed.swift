@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownView+FirstSeed.swift
-//  Cody
+//  Psyche
 //
 //  [T-scroll-first-build-once] Exact height of a finished text block before
 //  it is ever displayed, so its row is not measured through SwiftUI.

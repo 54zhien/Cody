@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+EditMessage.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, editing: append to the input text, edit / cancel editing a
 //  sent message, and locating / cutting at a user bubble (UserBubbleSpan,
@@ -117,7 +117,7 @@ extension AIChatViewModel {
         // Restore attachments: convert AttachmentMeta back to InputAttachment
         // by locating the files in the session uploads directory.
         if !msg.attachments.isEmpty, let sid = sessionId {
-            let uploadsDir = Self.codyUploadsDir(for: sid)
+            let uploadsDir = Self.psycheUploadsDir(for: sid)
             var restored: [InputAttachment] = []
             for meta in msg.attachments {
                 let fileName = (meta.path as NSString).lastPathComponent
@@ -211,7 +211,7 @@ extension AIChatViewModel {
     // is now linked to its entry by anchor (ChatMessage.historyAnchorId ↔
     // AgentMessage.anchorId, written where the entry is created); the ordinal
     // rule survives only as the fallback for an unlinked bubble.
-    // Kept byte-identical with CodyTests/Standalone/BubbleSpanTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/BubbleSpanTests.swift.
     // BEGIN locateUserBubble
     static func locateUserBubble(at idx: Int, uiRows: [(isUser: Bool, anchor: UUID?)], pending: Bool,
                                  historyRows: [(anchor: UUID, isBubble: Bool)]) -> UserBubbleSpan {
@@ -237,7 +237,7 @@ extension AIChatViewModel {
     // the bubble's group and entry; otherwise (delete, edit) they go too.
     // A pending bubble has nothing in history yet; an unlinked one that even
     // the ordinal rule cannot place fails OPEN — history kept whole.
-    // Kept byte-identical with CodyTests/Standalone/BubbleSpanTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/BubbleSpanTests.swift.
     // BEGIN cutPoints
     static func cutPoints(for span: UserBubbleSpan, at idx: Int, keepBubble: Bool,
                           historyCount: Int) -> (uiFrom: Int, historyFrom: Int?, keptEntry: Int?) {

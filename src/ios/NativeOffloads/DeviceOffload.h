@@ -1,6 +1,6 @@
 //
 //  DeviceOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-device` — UIDevice + ProcessInfo.
 //

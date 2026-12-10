@@ -1,6 +1,6 @@
 //
 //  MessageListInfrastructure.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Shared types for the V3 collection-view-based chat message list.
 //  These types were originally defined in the now-removed V1 and V2
@@ -21,7 +21,7 @@ import UIKit
 enum MessageListItem: Hashable {
     /// A complete user message, compact divider, or system info message.
     case wholeMessage(UUID)
-    /// The "sparkles Cody" label row at the top of an assistant turn.
+    /// The "sparkles Psyche" label row at the top of an assistant turn.
     case assistantHeader(UUID)
     /// A single AssistantBlock within an assistant turn.
     case assistantBlock(UUID, UUID)  // (messageId, blockId)
@@ -677,7 +677,7 @@ class SelfSizingCell: UICollectionViewCell {
         // Optional" inside UIKit's own
         // UIKitLiquidMorphAnimationContext.configureMorphAnimationHierarchyIfNeeded,
         // reached from _UIContextMenuLiquidMorphPresentationAnimation
-        // .performTransition(). No Cody frames on the stack: iOS 26/27's Liquid
+        // .performTransition(). No Psyche frames on the stack: iOS 26/27's Liquid
         // Glass morph resolves the source view's hierarchy as the animation
         // configures itself, and traps if that view is no longer in a window.
         //
@@ -835,7 +835,7 @@ final class NoAnimationCollectionView: UICollectionView {
             // `frame.y − contentOffset.y`. If BOTH the frame AND the offset
             // animate (the naive `UIView.animate { super.layoutSubviews() }`),
             // they interpolate on independent CA timings, so cells above the
-            // streaming one (the "Cody" header) drift — the header↔body spacing
+            // streaming one (the "Psyche" header) drift — the header↔body spacing
             // jitter. Animating ONLY the offset means there is a single moving
             // quantity: every cell, header included, slides up together in
             // lock-step as the viewport eases to the bottom. No relative drift.
@@ -1088,12 +1088,11 @@ final class MessageListViewController: UIViewController {
             if composerBlurHeight != oldValue { layoutComposerBlur() }
         }
     }
-    private var composerBlurView: CodyVariableBlurView?
+    private var composerBlurView: PsycheVariableBlurView?
 
     /// Extra vertical distance below the navigation bar that Apple's native
-    /// iOS 26 `.soft` scroll-edge host covers (at least the default extension
-    /// below the top bar controls, expanding further if top banners are taller).
-    var topScrollEdgeExtensionHeight: CGFloat = CodyMetrics.Conversation.topFadeExtraHeight {
+    /// iOS 26 `.hard` top scroll-edge host covers when top banners are visible.
+    var topScrollEdgeExtensionHeight: CGFloat = 0 {
         didSet {
             guard abs(oldValue - topScrollEdgeExtensionHeight) > 0.5 else { return }
             updateTopScrollEdgeHostFrame()
@@ -1149,7 +1148,7 @@ final class MessageListViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
-            collectionView.settleCodyScrollEdgeEffect()
+            collectionView.settlePsycheScrollEdgeEffect()
         }
     }
 
@@ -1158,6 +1157,9 @@ final class MessageListViewController: UIViewController {
         updateTopScrollEdgeHostFrame()
         updateBottomScrollEdgeHostFrame()
         layoutComposerBlur()
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
@@ -1165,6 +1167,9 @@ final class MessageListViewController: UIViewController {
         updateTopScrollEdgeHostFrame()
         updateBottomScrollEdgeHostFrame()
         layoutComposerBlur()
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        }
     }
 
     private func layoutComposerBlur() {
@@ -1173,11 +1178,11 @@ final class MessageListViewController: UIViewController {
             return
         }
 
-        let blur: CodyVariableBlurView
+        let blur: PsycheVariableBlurView
         if let composerBlurView {
             blur = composerBlurView
         } else {
-            blur = CodyVariableBlurView(radius: 4, ramp: .composer)
+            blur = PsycheVariableBlurView(radius: 4, ramp: .composer)
             view.insertSubview(blur, aboveSubview: collectionView)
             composerBlurView = blur
         }
@@ -1188,12 +1193,12 @@ final class MessageListViewController: UIViewController {
         blur.isHidden = height <= 0
     }
 
-    /// Extends Apple's native iOS 26 `.soft` top and bottom scroll-edge effects
-    /// by registering pass-through `UIScrollEdgeElementContainerInteraction` host
-    /// views sized to the top navigation controls band and bottom bar/composer band.
+    /// Configures Apple's native iOS 26 `.hard` top and `.soft` bottom
+    /// scroll-edge effects, plus pass-through `UIScrollEdgeElementContainerInteraction`
+    /// hosts when extra banner/composer bands extend beyond the bars.
     private func installTopScrollEdgeHostIfAvailable() {
         guard #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive else { return }
-        collectionView.topEdgeEffect.style = .soft
+        collectionView.topEdgeEffect.style = .hard
         collectionView.bottomEdgeEffect.style = .soft
         collectionView.bottomEdgeEffect.isHidden = composerBlurHeight != nil
         setContentScrollView(collectionView, for: .top)
@@ -1241,18 +1246,41 @@ final class MessageListViewController: UIViewController {
         bottomScrollEdgeHostView = bottomHost
         bottomScrollEdgeHostSpacer = bottomSpacer
         updateBottomScrollEdgeHostFrame()
+        updateTopScrollEdgeVisibilityIfNeeded()
+    }
+
+    @available(iOS 26.0, *)
+    func updateTopScrollEdgeVisibilityIfNeeded() {
+        guard !MacOS27GlassWorkaround.isActive, let collectionView else { return }
+        let topThreshold = -collectionView.adjustedContentInset.top + 2
+        let shouldShow = collectionView.contentOffset.y > topThreshold
+        if collectionView.topEdgeEffect.isHidden != !shouldShow {
+            collectionView.topEdgeEffect.isHidden = !shouldShow
+        }
+        if let host = topScrollEdgeHostView {
+            let extra = max(0, topScrollEdgeExtensionHeight)
+            host.isHidden = !shouldShow || extra <= 0.5 || host.frame.isEmpty
+        }
     }
 
     private func updateTopScrollEdgeHostFrame() {
         guard let host = topScrollEdgeHostView else { return }
-        let extra = max(CodyMetrics.Conversation.topFadeExtraHeight, topScrollEdgeExtensionHeight)
+        let extra = max(0, topScrollEdgeExtensionHeight)
+        guard extra > 0.5 else {
+            host.isHidden = true
+            return
+        }
         let height = view.safeAreaInsets.top + extra
         let frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: max(0, height))
         if host.frame != frame {
             host.frame = frame
             topScrollEdgeHostSpacer?.frame = host.bounds
         }
-        host.isHidden = frame.isEmpty
+        if #available(iOS 26.0, *) {
+            updateTopScrollEdgeVisibilityIfNeeded()
+        } else {
+            host.isHidden = frame.isEmpty
+        }
     }
 
     private func updateBottomScrollEdgeHostFrame() {
@@ -1344,7 +1372,7 @@ final class MessageListViewController: UIViewController {
                 if let table = value as? TableAttachment {
                     table.invalidateCachedLayoutForWidthChange()
                     count += 1
-                    if let lm = tv.layoutManager as? CodyLayoutManager {
+                    if let lm = tv.layoutManager as? PsycheLayoutManager {
                         lm.invalidateLayout(forCharacterRange: range, actualCharacterRange: nil)
                     }
                 }
@@ -1381,8 +1409,8 @@ final class CellStateBridgeV2: ObservableObject {
     @Published var onShareMessages: (() -> Void)?
     /// Read this whole reply aloud from the start (clears in-progress TTS).
     @Published var onReadAloud: (() -> Void)?
-    /// [T-selection-menu-cody-tts] Speak an arbitrary text snippet (the
-    /// selection-menu "Read Selection" action) via the Cody TTS stack.
+    /// [T-selection-menu-psyche-tts] Speak an arbitrary text snippet (the
+    /// selection-menu "Read Selection" action) via the Psyche TTS stack.
     @Published var onSpeakText: ((String) -> Void)?
     /// True while this reply is still streaming — disables "Read from Start".
     @Published var isStreaming: Bool = false

@@ -1,6 +1,6 @@
 //
 //  HealthKitOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-healthkit`.
 //  Subcommands: steps, heart-rate, resting-heart-rate, vo2-max, sleep,
@@ -257,7 +257,7 @@ static NSOperationQueue *authQueue(void) {
     dispatch_once(&onceToken, ^{
         q = [[NSOperationQueue alloc] init];
         q.maxConcurrentOperationCount = 1;
-        q.name = @"com.cody.healthkit.auth";
+        q.name = @"com.psyche.healthkit.auth";
     });
     return q;
 }
@@ -446,7 +446,7 @@ static NoffHKAuthResult requestHealthKitAccessResult(NSSet<HKObjectType *> *read
     if (!granted && outError) {
         NSString *reason = authError.localizedDescription ?: @"HealthKit access not granted";
         *outError = [NSString stringWithFormat:
-            @"%@. To grant access, open Settings > Health > Data Access & Devices > Cody "
+            @"%@. To grant access, open Settings > Health > Data Access & Devices > Psyche "
              "and enable the required categories.", reason];
     }
     return granted ? NoffHKAuthGranted : NoffHKAuthDenied;
@@ -559,7 +559,7 @@ static BOOL saveWithAuthRetry(HKObject *sample,
 // than an error the store actively returned.
 
 // Error domain for conditions this file synthesizes rather than receives.
-static NSString *const kHKOffloadErrorDomain = @"CodyHealthKitOffload";
+static NSString *const kHKOffloadErrorDomain = @"PsycheHealthKitOffload";
 typedef NS_ENUM(NSInteger, HKOffloadErrorCode) {
     HKOffloadErrorQueryTimeout = 1,
 };
@@ -2925,7 +2925,7 @@ static int cmd_log_blood_pressure(int argc, char **argv, int stdout_fd, BOOL com
         NSString *msg = saveErr.localizedDescription ?: @"Failed to save blood-pressure correlation";
         if (authDenied) {
             msg = [NSString stringWithFormat:
-                @"%@. Open Settings > Health > Data Access & Devices > Cody "
+                @"%@. Open Settings > Health > Data Access & Devices > Psyche "
                  "and enable write access for 'Blood Pressure', then retry.", msg];
         }
         noff_emit_json(stdout_fd, noff_json_error(TOOL_NAME, @"log-blood-pressure",
@@ -3027,7 +3027,7 @@ static int cmd_log(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL com
             NSString *msg = saveErr.localizedDescription ?: @"Failed to save sample";
             if (authDenied) {
                 msg = [NSString stringWithFormat:
-                    @"%@. Open Settings > Health > Data Access & Devices > Cody "
+                    @"%@. Open Settings > Health > Data Access & Devices > Psyche "
                      "and enable write access for '%@', then retry.", msg, typeName];
             }
             noff_emit_json(stdout_fd, noff_json_error(TOOL_NAME, @"log",
@@ -3109,7 +3109,7 @@ static int cmd_log(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL com
             NSString *msg = saveErr.localizedDescription ?: @"Failed to save category sample";
             if (authDenied) {
                 msg = [NSString stringWithFormat:
-                    @"%@. Open Settings > Health > Data Access & Devices > Cody "
+                    @"%@. Open Settings > Health > Data Access & Devices > Psyche "
                      "and enable write access for '%@', then retry.", msg, typeName];
             }
             noff_emit_json(stdout_fd, noff_json_error(TOOL_NAME, @"log",
@@ -3303,7 +3303,7 @@ static int cmd_delete(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL 
         NSString *msg = deleteErr.localizedDescription ?: @"Failed to delete samples";
         if (authDenied) {
             msg = [NSString stringWithFormat:
-                @"%@. Open Settings > Health > Data Access & Devices > Cody "
+                @"%@. Open Settings > Health > Data Access & Devices > Psyche "
                  "and enable write access for '%@', then retry.", msg, typeName];
         }
         noff_emit_json(stdout_fd, noff_json_error(TOOL_NAME, @"delete",
@@ -4323,7 +4323,7 @@ static int healthkit_handler(int argc, char **argv,
 }
 
 void healthkit_offload_register(void) {
-    int err = native_offload_add_handler("apple-healthkit", healthkit_handler);
+    int err = noff_add_gated_handler("apple-healthkit", healthkit_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-healthkit");
         NSLog(@"NativeOffloads: apple-healthkit handler registered");

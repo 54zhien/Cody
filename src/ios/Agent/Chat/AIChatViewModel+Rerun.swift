@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+Rerun.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, re-running from an earlier point: retry from a user
 //  message, delete from a message, retry from a tool block, and the shared
@@ -63,7 +63,7 @@ extension AIChatViewModel {
 
         // Replace attachments in the last user message of agentHistory if new ones are provided
         if let newAttachments = replacementAttachments, !newAttachments.isEmpty {
-            let uploadsDir = Self.codyUploadsDir(for: sessionId ?? "draft")
+            let uploadsDir = Self.psycheUploadsDir(for: sessionId ?? "draft")
             let fm = FileManager.default
             try? fm.createDirectory(at: uploadsDir, withIntermediateDirectories: true)
             let nowStr = ISO8601DateFormatter().string(from: Date())
@@ -93,7 +93,7 @@ extension AIChatViewModel {
             // change on an item whose identity does not move, so the cached
             // value would be served until something else forced a relayout.
             if !newMetas.isEmpty {
-                NotificationCenter.default.post(name: .codyUserAttachmentsMounted,
+                NotificationCenter.default.post(name: .psycheUserAttachmentsMounted,
                                                 object: messages[idx].id)
             }
         }

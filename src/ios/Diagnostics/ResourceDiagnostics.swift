@@ -179,7 +179,7 @@ enum ResourceDiagnostics {
 
     private static let sampleInterval: TimeInterval = 60
     nonisolated(unsafe) private static var timer: DispatchSourceTimer?
-    private static let timerQueue = DispatchQueue(label: "com.cody.resourcediag", qos: .utility)
+    private static let timerQueue = DispatchQueue(label: "com.psyche.resourcediag", qos: .utility)
     private static let started = ManagedAtomic()
     private static let startTime = Date()
     /// Warn once per crossing, not once per sample — a sustained high count
@@ -306,27 +306,27 @@ final class ManagedAtomic: @unchecked Sendable {
 // ObjC message send would be the most expensive thing in the path. These are
 // plain C functions so the kernel side can bump a counter with a direct call.
 
-@_cdecl("cody_diag_note_guest_fork")
-public func cody_diag_note_guest_fork() {
+@_cdecl("psyche_diag_note_guest_fork")
+public func psyche_diag_note_guest_fork() {
     ResourceDiagnostics.noteGuestFork()
 }
 
-@_cdecl("cody_diag_note_task_info_call")
-public func cody_diag_note_task_info_call() {
+@_cdecl("psyche_diag_note_task_info_call")
+public func psyche_diag_note_task_info_call() {
     ResourceDiagnostics.noteTaskInfoCall()
 }
 
-@_cdecl("cody_diag_note_thread_created")
-public func cody_diag_note_thread_created() {
+@_cdecl("psyche_diag_note_thread_created")
+public func psyche_diag_note_thread_created() {
     ResourceDiagnostics.noteThreadCreated()
 }
 
-@_cdecl("cody_diag_note_thread_port_acquired")
-public func cody_diag_note_thread_port_acquired() {
+@_cdecl("psyche_diag_note_thread_port_acquired")
+public func psyche_diag_note_thread_port_acquired() {
     ResourceDiagnostics.noteThreadPortAcquired()
 }
 
-@_cdecl("cody_diag_note_thread_port_released")
-public func cody_diag_note_thread_port_released() {
+@_cdecl("psyche_diag_note_thread_port_released")
+public func psyche_diag_note_thread_port_released() {
     ResourceDiagnostics.noteThreadPortReleased()
 }

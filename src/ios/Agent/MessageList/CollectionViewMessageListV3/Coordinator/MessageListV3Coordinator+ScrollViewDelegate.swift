@@ -1,13 +1,13 @@
 //
 //  MessageListV3Coordinator+ScrollViewDelegate.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  UICollectionViewDataSourcePrefetching and UIScrollViewDelegate callbacks,
 //  scroll-decel instrumentation, and the post-interaction settle pass.
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +ScrollViewDelegate" there, or the prelude at the top of the class).
 //
@@ -152,6 +152,9 @@ extension CollectionViewMessageListV3.Coordinator {
         }
 
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            if #available(iOS 26.0, *) {
+                viewController?.updateTopScrollEdgeVisibilityIfNeeded()
+            }
             // [T-scroll-sync-defer] Hold back sync refreshes while the user flings.
             if scrollView.isTracking || scrollView.isDecelerating {
                 ChatScrollActivity.noteMoving()

@@ -44,7 +44,7 @@ struct CopilotDeviceLoginSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: CodySpacing.xxl) {
+            VStack(spacing: PsycheSpacing.xxl) {
                 switch phase {
                 case .consent:
                     consentBody
@@ -52,37 +52,37 @@ struct CopilotDeviceLoginSheet: View {
                 case .starting:
                     ProgressView()
                     Text(AppLocalized("Contacting GitHub…"))
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
 
                 case let .awaitingUser(userCode, url):
                     awaitingBody(userCode: userCode, url: url)
 
                 case .success:
-                    CodyIconView(systemName: "checkmark.circle.fill")
+                    PsycheIconView(systemName: "checkmark.circle.fill")
                         .font(.system(size: 48))
-                        .foregroundStyle(CodyColors.connectionReady)
+                        .foregroundStyle(PsycheColors.connectionReady)
                         .accessibilityHidden(true)
                     Text(AppLocalized("Signed in"))
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
 
                 case let .failed(message):
-                    CodyIconView(systemName: "exclamationmark.triangle.fill")
+                    PsycheIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 40))
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                         .accessibilityHidden(true)
                     Text(message)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .multilineTextAlignment(.center)
                     Button(AppLocalized("Try Again")) { start() }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(CodySpacing.lg)
-            .background(CodyColors.bgGrouped)
+            .padding(PsycheSpacing.lg)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle(AppLocalized("GitHub Copilot Login"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -135,53 +135,53 @@ struct CopilotDeviceLoginSheet: View {
     @ViewBuilder
     private var consentBody: some View {
         ScrollView {
-            VStack(spacing: CodySpacing.lg) {
+            VStack(spacing: PsycheSpacing.lg) {
                 Image(systemName: "exclamationmark.shield.fill")
                     .font(.system(size: 32, weight: .medium))
-                    .foregroundStyle(CodyColors.statusWarningText)
-                    .frame(width: CodySpacing.s64, height: CodySpacing.s64)
-                    .background(CodyColors.statusWarningBg, in: Circle())
+                    .foregroundStyle(PsycheColors.statusWarningText)
+                    .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
+                    .background(PsycheColors.statusWarningBg, in: Circle())
                     .accessibilityHidden(true)
 
                 Text(AppLocalized("Notice regarding unofficial access"))
-                    .font(CodyTypography.titleMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
 
-                let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                VStack(alignment: .leading, spacing: CodySpacing.md) {
+                let cardShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                     disclaimerPoint(AppLocalized(
-                        "This sign-in method is not officially authorized. Cody is not affiliated with, endorsed by, or supported by GitHub, and this integration has not been reviewed or approved by GitHub.",
+                        "This sign-in method is not officially authorized. Psyche is not affiliated with, endorsed by, or supported by GitHub, and this integration has not been reviewed or approved by GitHub.",
                         comment: "Copilot disclaimer: unofficial status"))
                     disclaimerPoint(AppLocalized(
-                        "Authorization is performed using a client identity issued to a third-party developer tool rather than to Cody, and it relies on service interfaces that are not published for this purpose.",
+                        "Authorization is performed using a client identity issued to a third-party developer tool rather than to Psyche, and it relies on service interfaces that are not published for this purpose.",
                         comment: "Copilot disclaimer: borrowed client identity and unpublished interfaces"))
                     disclaimerPoint(AppLocalized(
                         "Access may be withdrawn without notice. The provider may change or discontinue these interfaces at any time, which can cause requests to fail or this feature to stop working entirely.",
                         comment: "Copilot disclaimer: requests may fail or stop working"))
                     disclaimerPoint(AppLocalized(
-                        "Use may violate the provider's terms of service and may result in rate limiting, suspension, or permanent termination of your Copilot entitlement or your GitHub account. Any such consequence applies to your account and cannot be reversed by Cody.",
+                        "Use may violate the provider's terms of service and may result in rate limiting, suspension, or permanent termination of your Copilot entitlement or your GitHub account. Any such consequence applies to your account and cannot be reversed by Psyche.",
                         comment: "Copilot disclaimer: account suspension or termination risk"))
                     disclaimerPoint(AppLocalized(
                         "Use of an organization, enterprise, or production account is strongly discouraged. Please sign in with a personal account whose loss you are prepared to accept.",
                         comment: "Copilot disclaimer: not for org/enterprise/production accounts"))
                     disclaimerPoint(AppLocalized(
-                        "Your access token is held in the iOS Keychain on this device and is transmitted only to the provider. Cody does not collect it and does not route it through any server operated by us. A backup you export yourself may contain it.",
+                        "Your access token is held in the iOS Keychain on this device and is transmitted only to the provider. Psyche does not collect it and does not route it through any server operated by us. A backup you export yourself may contain it.",
                         comment: "Copilot disclaimer: where the token goes"))
                     disclaimerPoint(AppLocalized(
                         "This feature is provided on an “as is” basis, without warranty of any kind. By continuing you confirm that you have read this notice and accept these risks entirely at your own discretion.",
                         comment: "Copilot disclaimer: as-is, user accepts the risk"))
                 }
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(CodySpacing.lg)
-                .background(cardShape.fill(CodyColors.bgGroupedSurface))
+                .padding(PsycheSpacing.lg)
+                .background(cardShape.fill(PsycheColors.bgGroupedSurface))
                 .overlay {
-                    cardShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                    cardShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                         .allowsHitTesting(false)
                 }
             }
-            .padding(.bottom, CodySpacing.sm)
+            .padding(.bottom, PsycheSpacing.sm)
         }
 
         Button {
@@ -189,18 +189,18 @@ struct CopilotDeviceLoginSheet: View {
         } label: {
             Text(AppLocalized("I have read and accept these terms",
                               comment: "Copilot disclaimer: explicit consent button"))
-                .font(CodyTypography.titleSmall)
+                .font(PsycheTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
     }
 
     /// One bullet of the notice.
     @ViewBuilder
     private func disclaimerPoint(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: CodySpacing.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: PsycheSpacing.sm) {
             Text(verbatim: "•")
-                .foregroundStyle(CodyColors.textTertiary)
+                .foregroundStyle(PsycheColors.textTertiary)
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -211,36 +211,36 @@ struct CopilotDeviceLoginSheet: View {
         // [T-copilot-copy-on-open] The wording no longer tells the user to tap
         // the code: opening the page copies it, so "paste" is the accurate
         // instruction. Tapping the code still works for anyone who wants it.
-        Text(AppLocalized("1. Open the verification page — this copies the code\n2. Paste it to authorize Cody"))
-            .font(CodyTypography.bodyMedium)
-            .foregroundStyle(CodyColors.textSecondary)
+        Text(AppLocalized("1. Open the verification page — this copies the code\n2. Paste it to authorize Psyche"))
+            .font(PsycheTypography.bodyMedium)
+            .foregroundStyle(PsycheColors.textSecondary)
             .multilineTextAlignment(.center)
 
         // Tap to copy — the code is long enough that retyping it in a browser
         // is a real annoyance.
-        let codeShape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let codeShape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         Button {
             UIPasteboard.general.string = userCode
             copied = true
         } label: {
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
                 Text(userCode)
                     .font(.system(.title, design: .monospaced).weight(.semibold))
-                    .foregroundStyle(CodyColors.textPrimary)
-                CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(copied ? CodyColors.connectionReady : CodyColors.iconSecondary)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                PsycheIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(copied ? PsycheColors.connectionReady : PsycheColors.iconSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(.vertical, CodySpacing.md)
-            .padding(.horizontal, CodySpacing.xl)
-            .background(codeShape.fill(CodyColors.bgCodeBlock))
+            .padding(.vertical, PsycheSpacing.md)
+            .padding(.horizontal, PsycheSpacing.xl)
+            .background(codeShape.fill(PsycheColors.bgCodeBlock))
             .overlay {
-                codeShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                codeShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(copied ? AppLocalized("Copied") : AppLocalized("Copy"))
 
         Button {
@@ -255,19 +255,19 @@ struct CopilotDeviceLoginSheet: View {
             copied = true
             if let u = URL(string: url) { presentSafari(u) }
         } label: {
-            Label(AppLocalized("Open verification page"), image: "cody_nav_browser")
-                .font(CodyTypography.titleSmall)
+            Label(AppLocalized("Open verification page"), image: "psyche_nav_browser")
+                .font(PsycheTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
 
-        HStack(spacing: CodySpacing.xsPlus) {
+        HStack(spacing: PsycheSpacing.xsPlus) {
             ProgressView().controlSize(.small)
             Text(AppLocalized("Waiting for authorization…"))
-                .font(CodyTypography.sectionHeader)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.sectionHeader)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
-        .padding(.top, CodySpacing.xs)
+        .padding(.top, PsycheSpacing.xs)
     }
 
     private func start() {

@@ -1,6 +1,6 @@
 //
 //  SessionContextMenu.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  The session row's context menu: a closure-free, Equatable view (MenuKey +
 //  SessionMenuActionChannel) so SwiftUI skips rebuilding it and no captured
@@ -50,45 +50,45 @@ struct SessionContextMenu: View, Equatable {
             Button {
                 actions.send(.exportJSON(key.sid))
             } label: {
-                Label("JSON", image: "cody_file_doc")
+                Label("JSON", image: "psyche_file_doc")
             }
             Button {
                 actions.send(.exportText(key.sid))
             } label: {
-                Label("Plain Text", image: "cody_text_align_left")
+                Label("Plain Text", image: "psyche_text_align_left")
             }
         } label: {
-            Label("Export", image: "cody_share")
+            Label("Export", image: "psyche_share")
         }
         Button {
             actions.send(.editTitle(key.sid))
         } label: {
-            Label("Edit Title & Category", image: "cody_pencil_line")
+            Label("Edit Title & Category", image: "psyche_pencil_line")
         }
         Button {
             actions.send(.regenerateTitle(key.sid))
         } label: {
-            Label("Regenerate Title", image: "cody_cycle")
+            Label("Regenerate Title", image: "psyche_cycle")
         }
         if BiometricAuth.isAvailable {
             if SessionLockStore.shared.isLocked(key.sid) {
                 Button {
                     actions.send(.unlockSession(key.sid))
                 } label: {
-                    Label("Remove \(BiometricAuth.biometryDisplayName) Lock", image: CodyIcon.unlock.rawValue)
+                    Label("Remove \(BiometricAuth.biometryDisplayName) Lock", image: PsycheIcon.unlock.rawValue)
                 }
             } else if SessionLockStore.shared.globalEnabled {
                 Button {
                     actions.send(.lockSession(key.sid))
                 } label: {
-                    Label(ContentView.lockWithBiometryLabel(), image: CodyIcon.lock.rawValue)
+                    Label(ContentView.lockWithBiometryLabel(), image: PsycheIcon.lock.rawValue)
                 }
             }
         }
         Button {
             actions.send(.duplicate(key.sid))
         } label: {
-            Label("Duplicate", image: "cody_copy")
+            Label("Duplicate", image: "psyche_copy")
         }
         // Single Button that opens the shared folder-picker sheet. Deliberately
         // NOT an inline submenu of folder names: this menu body is the
@@ -111,18 +111,18 @@ struct SessionContextMenu: View, Equatable {
             Button {
                 actions.send(.forceSync(key.sid))
             } label: {
-                Label("Force iCloud Sync", image: CodyIcon.cloudUpload.rawValue)
+                Label("Force iCloud Sync", image: PsycheIcon.cloudUpload.rawValue)
             }
             Button {
                 actions.send(.forcePull(key.sid))
             } label: {
-                Label("Force Pull Messages", image: CodyIcon.cloudDownload.rawValue)
+                Label("Force Pull Messages", image: PsycheIcon.cloudDownload.rawValue)
             }
         }
         Button {
             actions.send(.select(key.sid))
         } label: {
-            Label("Select", image: "cody_check_circle")
+            Label("Select", image: "psyche_check_circle")
         }
         Button {
             let title = (key.title ?? "Untitled").prefix(60)
@@ -132,12 +132,12 @@ struct SessionContextMenu: View, Equatable {
                 UIApplication.shared.open(url)
             }
         } label: {
-            Label("Report Content", image: CodyIcon.chatWarning.rawValue)
+            Label("Report Content", image: PsycheIcon.chatWarning.rawValue)
         }
         Button(role: .destructive) {
             actions.send(.delete(key.sid))
         } label: {
-            Label("Delete", image: "cody_trash")
+            Label("Delete", image: "psyche_trash")
         }
     }
 

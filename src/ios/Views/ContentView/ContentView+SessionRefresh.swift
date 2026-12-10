@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionRefresh.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session list refresh: reloading sessions and folders from
 //  ChatStore, coalesced and rate-limited, plus the deferred refresh after

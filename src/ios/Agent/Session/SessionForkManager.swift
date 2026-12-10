@@ -219,7 +219,7 @@ final class SessionForkManager {
             return false
         }
 
-        let memoryDir = AIChatViewModel.codyMemoryPersistentDir
+        let memoryDir = AIChatViewModel.psycheMemoryPersistentDir
         try? FileManager.default.createDirectory(at: memoryDir, withIntermediateDirectories: true)
 
         let destURL = memoryDir.appendingPathComponent(memory.fileName)

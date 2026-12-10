@@ -1,6 +1,6 @@
 //
 //  QuotaRules.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] Pure rules over the quota model: percent derivation,
 //  freshness, pool / model status, snapshot merging, and the refresh / probe

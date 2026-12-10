@@ -1,6 +1,6 @@
 //
 //  ImagePreview.swift
-//  CodyApp
+//  PsycheApp
 //
 //  In-bubble zoomable image + fullscreen image preview with pinch/zoom/
 //  drag/save/share. Extracted from AIChatView.swift.
@@ -34,7 +34,7 @@ struct ZoomableImageView: View {
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
                 .contextMenu {
                     Button { UIPasteboard.general.image = image } label: {
-                        Label("Copy Image", image: "cody_copy")
+                        Label("Copy Image", image: "psyche_copy")
                     }
                 }
                 .scaleEffect(scale)
@@ -418,7 +418,7 @@ struct ImagePreviewView: View {
             )
             .ignoresSafeArea()
 
-            // Top bar overlay — inside ZStack to match CodyVideoFullscreenPlayer
+            // Top bar overlay — inside ZStack to match PsycheVideoFullscreenPlayer
             // zIndex ensures buttons sit above gesture layers on iPad
             VStack {
                 HStack {
@@ -426,7 +426,7 @@ struct ImagePreviewView: View {
                     Button {
                         dismiss()
                     } label: {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(ChatColors.primaryText)
                             .frame(width: 44, height: 44)
@@ -445,7 +445,7 @@ struct ImagePreviewView: View {
                             copyDone = false
                         }
                     } label: {
-                        CodyInlineIcon(copyDone ? "checkmark" : "doc.on.doc")
+                        PsycheInlineIcon(copyDone ? "checkmark" : "doc.on.doc")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(copyDone ? .green : ChatColors.primaryText)
                             .frame(width: 44, height: 44)
@@ -461,16 +461,16 @@ struct ImagePreviewView: View {
                         Group {
                             switch saveStatus {
                             case .idle:
-                                CodyIconView(systemName: "square.and.arrow.down")
+                                PsycheIconView(systemName: "square.and.arrow.down")
                                     .offset(y: -1)
                             case .saving:
                                 ProgressView()
                                     .tint(ChatColors.primaryText)
                             case .saved:
-                                CodyIconView(systemName: "checkmark")
+                                PsycheIconView(systemName: "checkmark")
                                     .foregroundStyle(.green)
                             case .failed:
-                                CodyIconView(systemName: "exclamationmark.triangle")
+                                PsycheIconView(systemName: "exclamationmark.triangle")
                             }
                         }
                         .font(.body.weight(.semibold))
@@ -503,7 +503,7 @@ struct ImagePreviewView: View {
                             showShareSheet = shareURL != nil
                         }
                     } label: {
-                        CodyIconView(systemName: "square.and.arrow.up")
+                        PsycheIconView(systemName: "square.and.arrow.up")
                             .offset(y: -1)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(ChatColors.primaryText)
@@ -520,7 +520,7 @@ struct ImagePreviewView: View {
         }
         .sheet(isPresented: $showShareSheet) {
             if let shareURL {
-                CodyShareSheet(url: shareURL)
+                PsycheShareSheet(url: shareURL)
             }
         }
         .statusBar(hidden: true)
@@ -560,7 +560,7 @@ struct AsyncImagePreviewView: View {
                 Button {
                     dismiss()
                 } label: {
-                    CodyIconView(systemName: "xmark")
+                    PsycheIconView(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(ChatColors.primaryText)
                         .frame(width: 44, height: 44)

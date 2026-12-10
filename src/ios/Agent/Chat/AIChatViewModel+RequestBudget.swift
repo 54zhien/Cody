@@ -5,7 +5,7 @@ import UIKit
 
 private let logger = AppLogger(category: "AIChatVM")
 
-// MARK: - Request-level image budget + Cody paths + tool-output offload
+// MARK: - Request-level image budget + Psyche paths + tool-output offload
 
 extension AIChatViewModel {
 
@@ -177,12 +177,12 @@ extension AIChatViewModel {
     }
 
     /// Lazily persist `data` under a session's `attachments/spillover/<sha1>.<ext>`
-    /// directory and return the iSH-visible `/var/cody/attachments/spillover/...`
+    /// directory and return the iSH-visible `/var/psyche/attachments/spillover/...`
     /// path. Idempotent — same bytes hash to the same path. Returns nil
     /// if the write fails; the caller falls back to the no-path
     /// placeholder variant.
     private static func ensureSpillover(_ data: Data, mimeType: String, sessionId: String,
-                                        base: URL = codyPersistentBase) -> String? {
+                                        base: URL = psychePersistentBase) -> String? {
         guard !data.isEmpty else { return nil }
         let ext: String
         switch mimeType.lowercased() {
@@ -214,7 +214,7 @@ extension AIChatViewModel {
                 return nil
             }
         }
-        return "/var/cody/attachments/spillover/\(sha).\(ext)"
+        return "/var/psyche/attachments/spillover/\(sha).\(ext)"
     }
 
     /// Apply the request-level image budget to a fully-resolved agent
@@ -255,7 +255,7 @@ extension AIChatViewModel {
     /// did). Images without a linuxPath are spilled under `sessionId`
     /// ("unknown" when nil).
     static func budgetedRequestImages(_ messages: [AgentMessage], sessionId: String?,
-                                      spilloverBase: URL = codyPersistentBase,
+                                      spilloverBase: URL = psychePersistentBase,
                                       maxBytes: Int = kRequestImageMaxBytes) -> (messages: [AgentMessage], plan: RequestBudgetPlan)? {
         let gated = Self.gatedRequestImages(messages)
         let messages = gated.messages
@@ -337,7 +337,7 @@ extension AIChatViewModel {
             warmUpDrop: warmUpDropByMarker,
             helpers: effectiveHistoryHelpers(),
             sessionId: sessionId,
-            spilloverBase: Self.codyPersistentBase,
+            spilloverBase: Self.psychePersistentBase,
             requestImageMaxBytes: Self.kRequestImageMaxBytes
         )
     }
@@ -403,14 +403,14 @@ extension AIChatViewModel {
     }
 
     /// Persistent storage directory for a specific session's workspace.
-    nonisolated static func codyWorkspacePersistentDir(for sid: String) -> URL {
-        codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+    nonisolated static func psycheWorkspacePersistentDir(for sid: String) -> URL {
+        psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
             .appendingPathComponent("workspace", isDirectory: true)
     }
 
     /// Persistent storage directory for a specific session's browser snapshots.
-    nonisolated static func codyBrowserPersistentDir(for sid: String) -> URL {
-        codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+    nonisolated static func psycheBrowserPersistentDir(for sid: String) -> URL {
+        psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
             .appendingPathComponent("browser", isDirectory: true)
     }
 
@@ -427,7 +427,7 @@ extension AIChatViewModel {
         }
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fm.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let fallback = base.appendingPathComponent("CodyAppGroupFallback", isDirectory: true)
+        let fallback = base.appendingPathComponent("PsycheAppGroupFallback", isDirectory: true)
         try? fm.createDirectory(at: fallback, withIntermediateDirectories: true)
         return fallback
     }
@@ -435,95 +435,117 @@ extension AIChatViewModel {
     /// App Group container root for FileProvider-visible directories.
     /// Everything under this path is exposed to iOS Files via the replicated
     /// FileProvider extension. Keep ONLY user-facing subdirs (shared, skills,
-    /// memory) here — anything else leaks into "On My iPhone → Cody".
-    nonisolated static var codyAppGroupRoot: URL {
-        resolvedAppGroupContainerURL.appendingPathComponent("CodyFileProvider", isDirectory: true)
+    /// memory) here — anything else leaks into "On My iPhone → Psyche".
+    nonisolated static var psycheAppGroupRoot: URL {
+        resolvedAppGroupContainerURL.appendingPathComponent("PsycheFileProvider", isDirectory: true)
     }
 
     /// App Group subdirectory for private metadata that must NOT be exposed
     /// to iOS Files (mounted-folders.json, FileProvider extension logs, etc).
-    /// Sibling of `codyAppGroupRoot` inside the same App Group container.
-    nonisolated static var codyConfigRoot: URL {
-        let url = resolvedAppGroupContainerURL.appendingPathComponent("CodyConfig", isDirectory: true)
+    /// Sibling of `psycheAppGroupRoot` inside the same App Group container.
+    nonisolated static var psycheConfigRoot: URL {
+        let url = resolvedAppGroupContainerURL.appendingPathComponent("PsycheConfig", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
 
     /// Persistent storage directory for memory (shared across all sessions).
     /// Stored in the App Group container so the FileProvider extension can access it.
-    nonisolated static var codyMemoryPersistentDir: URL {
-        codyAppGroupRoot.appendingPathComponent("memory", isDirectory: true)
+    nonisolated static var psycheMemoryPersistentDir: URL {
+        psycheAppGroupRoot.appendingPathComponent("memory", isDirectory: true)
     }
 
     /// Persistent storage directory for skills (shared across all sessions).
     /// Stored in the App Group container so the FileProvider extension can access it.
-    nonisolated static var codySkillsPersistentDir: URL {
-        codyAppGroupRoot.appendingPathComponent("skills", isDirectory: true)
+    nonisolated static var psycheSkillsPersistentDir: URL {
+        psycheAppGroupRoot.appendingPathComponent("skills", isDirectory: true)
     }
 
     /// Persistent storage directory for shared files (shared across all sessions).
     /// Stored in the App Group container so the FileProvider extension can access it.
-    nonisolated static var codySharedPersistentDir: URL {
-        codyAppGroupRoot.appendingPathComponent("shared", isDirectory: true)
+    nonisolated static var psycheSharedPersistentDir: URL {
+        psycheAppGroupRoot.appendingPathComponent("shared", isDirectory: true)
     }
 
     /// Persistent storage directory for MCP server configs (servers.json,
-    /// daemon log). Deliberately under CodyConfig, NOT codyAppGroupRoot:
+    /// daemon log). Deliberately under PsycheConfig, NOT psycheAppGroupRoot:
     /// servers.json carries credentials (Authorization headers, API keys) and
     /// must never surface in iOS Files via the FileProvider extension.
-    nonisolated static var codyMcpServersPersistentDir: URL {
-        codyConfigRoot.appendingPathComponent("mcp-servers", isDirectory: true)
+    nonisolated static var psycheMcpServersPersistentDir: URL {
+        psycheConfigRoot.appendingPathComponent("mcp-servers", isDirectory: true)
     }
 
-    /// Resolve a `cody://` URL to a host filesystem URL.
+    /// Resolve a `psyche://` URL to a host filesystem URL.
     /// Shared resolution logic used by Markdown link handlers and the browser's WKURLSchemeHandler.
     ///
-    /// [T-codyurl-wrong-active-session] `sessionId` scopes the per-session
+    /// [T-psycheurl-wrong-active-session] `sessionId` scopes the per-session
     /// hosts (attachments/workspace/…) to the session that OWNS the reference.
     /// Callers running inside an agent loop MUST pass their own session id —
     /// the `activeSessionId` fallback tracks the session whose UI is
     /// frontmost, which is the wrong scope whenever another session is
     /// processing concurrently in the background.
-    nonisolated static func resolveCodyURL(_ url: URL, sessionId: String? = nil) -> URL? {
-        guard url.scheme == "cody", let host = url.host else { return nil }
+    ///
+    /// [T-ios-psycheurl-cross-session-isolation] Scope is now explicit:
+    ///  - `allowActiveSessionFallback`: use `activeSessionId` when `sessionId`
+    ///    is nil (UI-triggered links). Web-content callers pass `false`.
+    ///  - `allowGlobalDirs`: permit `psyche://skills|memory|shared/...`.
+    ///  - `allowCrossSessionFallback`: the old "scan every session directory"
+    ///    behavior. Off by default; a scheme handler must NEVER turn it on.
+    /// Every candidate is checked with `PsycheURLScope`, which standardizes and
+    /// resolves symlinks before the containment test and hands back the
+    /// resolved URL — that is what rejects `../` traversal and links that
+    /// point out of the scoped root.
+    nonisolated static func resolvePsycheURL(
+        _ url: URL,
+        sessionId: String? = nil,
+        allowActiveSessionFallback: Bool = true,
+        allowGlobalDirs: Bool = true,
+        allowCrossSessionFallback: Bool = false
+    ) -> URL? {
+        guard url.scheme == "psyche", let host = url.host,
+              PsycheURLScope.isSafeHostSegment(host) else { return nil }
         // Tolerate double-encoded links (%25E6…) alongside the correct
         // single-encoded form. [T-fix-double-encoding]
-        let subPaths = CodyURLPathDecoding.subPathCandidates(for: url)
+        let subPaths = PsycheURLPathDecoding.subPathCandidates(for: url)
         let fm = FileManager.default
 
-        // Primary: resolve via the owning session (explicit), else frontmost
-        if let sid = sessionId ?? activeSessionId {
-            for subPath in subPaths {
-                let candidate = codyPersistentBase
-                    .appendingPathComponent(sid, isDirectory: true)
-                    .appendingPathComponent(host, isDirectory: true)
-                    .appendingPathComponent(subPath)
-                if fm.fileExists(atPath: candidate.path) { return candidate }
+        // Primary: resolve via the owning session (explicit), else frontmost.
+        let scopedSessionId: String? = sessionId ?? (allowActiveSessionFallback ? activeSessionId : nil)
+        if let sid = scopedSessionId, PsycheURLScope.isSafeHostSegment(sid) {
+            let sessionRoot = psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
+            if let found = PsycheURLScope.firstExisting(host: host, subPaths: subPaths, under: sessionRoot) {
+                return found
             }
         }
 
         // Global directories (skills, memory, shared)
-        let globalDirs: [(String, URL)] = [
-            ("skills", codySkillsPersistentDir),
-            ("memory", codyMemoryPersistentDir),
-            ("shared", codySharedPersistentDir),
-        ]
-        for (subdir, dir) in globalDirs where host == subdir {
-            for subPath in subPaths {
-                let candidate = dir.appendingPathComponent(subPath)
-                if fm.fileExists(atPath: candidate.path) { return candidate }
+        if allowGlobalDirs, PsycheURLScope.globalHosts.contains(host) {
+            let globalDirs: [(String, URL)] = [
+                ("skills", psycheSkillsPersistentDir),
+                ("memory", psycheMemoryPersistentDir),
+                ("shared", psycheSharedPersistentDir),
+            ]
+            for (subdir, dir) in globalDirs where host == subdir {
+                for subPath in subPaths {
+                    let candidate = dir.appendingPathComponent(subPath)
+                    // [T-psycheurl-symlink-scope] Containment is judged on the
+                    // symlink-resolved path, and the resolved URL is returned
+                    // so the read follows exactly what was checked.
+                    if let found = PsycheURLScope.resolvedExisting(candidate, under: dir, fileManager: fm) {
+                        return found
+                    }
+                }
             }
         }
 
-        // Scan all sessions
-        if let sessions = try? fm.contentsOfDirectory(atPath: codyPersistentBase.path) {
-            for sid in sessions {
-                for subPath in subPaths {
-                    let candidate = codyPersistentBase
-                        .appendingPathComponent(sid, isDirectory: true)
-                        .appendingPathComponent(host, isDirectory: true)
-                        .appendingPathComponent(subPath)
-                    if fm.fileExists(atPath: candidate.path) { return candidate }
+        // Legacy cross-session scan. Only reachable from an explicit opt-in;
+        // never enable it for web content.
+        if allowCrossSessionFallback,
+           let sessions = try? fm.contentsOfDirectory(atPath: psychePersistentBase.path) {
+            for sid in sessions where PsycheURLScope.isSafeHostSegment(sid) {
+                let sessionRoot = psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
+                if let found = PsycheURLScope.firstExisting(host: host, subPaths: subPaths, under: sessionRoot) {
+                    return found
                 }
             }
         }
@@ -541,7 +563,7 @@ extension AIChatViewModel {
         let sid = sessionId ?? "unknown"
 
         // Write to persistent storage (bind-mounted, so iSH sees it automatically)
-        let persistDir = Self.codyOffloadsPersistentDir(for: sid)
+        let persistDir = Self.psycheOffloadsPersistentDir(for: sid)
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
 
         let timestamp = Int(Date().timeIntervalSince1970)
@@ -550,7 +572,7 @@ extension AIChatViewModel {
         let persistPath = persistDir.appendingPathComponent(fileName)
         try? output.write(to: persistPath, atomically: true, encoding: .utf8)
 
-        let linuxPath = "\(Self.codyOffloadsLinuxDir)/\(fileName)"
+        let linuxPath = "\(Self.psycheOffloadsLinuxDir)/\(fileName)"
         return OffloadResult(linuxPath: linuxPath)
     }
 
@@ -585,7 +607,7 @@ enum RequestContextBuilder {
         /// Session id for spillover file names ("unknown" when nil).
         var sessionId: String?
         /// Root that spillover copies of elided images are written under
-        /// (`<root>/<sid>/attachments/spillover/`); production: codyPersistentBase.
+        /// (`<root>/<sid>/attachments/spillover/`); production: psychePersistentBase.
         var spilloverBase: URL
         /// Request image budget in base64 wire bytes; production: 25 MB.
         var requestImageMaxBytes: Int

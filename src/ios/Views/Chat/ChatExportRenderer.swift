@@ -219,7 +219,7 @@ struct ChatShareCellContent: View {
                     .padding(.horizontal, 16)
             }
         case .note:
-            Label(message.error ?? "", image: "cody_warning")
+            Label(message.error ?? "", image: "psyche_warning")
                 .font(.footnote)
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -336,13 +336,13 @@ private struct ChatExportHeaderView: View {
                 .layoutPriority(1)
                 Spacer(minLength: 12)
                 HStack(spacing: 6) {
-                    CodyAppIconPreview()
+                    PsycheAppIconPreview()
                         .frame(width: 24, height: 24)
                         .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 5.5, style: .continuous)
                             .stroke(Color(uiColor: .separator), lineWidth: 0.5))
                     // Product name: not localized.
-                    ExportLabel(text: "Cody", font: .systemFont(ofSize: 14, weight: .semibold),
+                    ExportLabel(text: "Psyche", font: .systemFont(ofSize: 14, weight: .semibold),
                                 color: .label, lines: 1)
                         .fixedSize()
                 }
@@ -673,7 +673,7 @@ final class ChatExportRenderer {
         let contentHeight = pageHeight - m * 2 - footer
         let url = try Self.fileURL(title: title, ext: "pdf")
         var box = CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
-        var infoDict: [String: Any] = [kCGPDFContextCreator as String: "Cody"]
+        var infoDict: [String: Any] = [kCGPDFContextCreator as String: "Psyche"]
         if !title.isEmpty { infoDict[kCGPDFContextTitle as String] = title }
         let info = infoDict as CFDictionary
         guard let ctx = CGContext(url as CFURL, mediaBox: &box, info) else { throw ChatExportError.writeFailed }

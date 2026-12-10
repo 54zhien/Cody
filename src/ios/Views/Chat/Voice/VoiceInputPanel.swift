@@ -193,7 +193,7 @@ final class VoiceInputViewModel: ObservableObject {
         lastFailure = failure
         VoiceLog.log("[voice-failure] \(failure.logTag): \(failure.message)")
         guard !silent else { return }
-        CodyToast.show(failure.message, duration: 2.2, systemImage: failure.systemImage)
+        PsycheToast.show(failure.message, duration: 2.2, systemImage: failure.systemImage)
     }
 
     /// Total recording session cap (5 minutes). When continuous recording
@@ -637,7 +637,7 @@ final class VoiceInputViewModel: ObservableObject {
         finishCompletion = nil
         VoiceLog.log("[voice-send] #\(attempt) ended: \(end.rawValue)\(end == .send ? " — sending" : " — not sent, send button released")")
         if end == .timedOut {
-            CodyToast.show(AppLocalized("Still transcribing. Tap Send again when the text appears."),
+            PsycheToast.show(AppLocalized("Still transcribing. Tap Send again when the text appears."),
                             duration: 3, systemImage: "hourglass")
         }
         completion?(end == .send)
@@ -1296,7 +1296,7 @@ final class VoiceInputViewModel: ObservableObject {
                                     comment: "Voice ASR: generic fallback target name in the retry toast")
         }
         VoiceLog.log("ASR stall: skip → next segments start on \(nextName)")
-        CodyToast.show(AppLocalized("Retrying with \(nextName)",
+        PsycheToast.show(AppLocalized("Retrying with \(nextName)",
                                      comment: "Voice ASR: toast after skipping a stalled model; %@ is the next model"),
                         duration: 1.8, systemImage: "forward.end.fill")
     }

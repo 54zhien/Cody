@@ -161,7 +161,7 @@ struct ChatShareSelectionView: View {
                 Button {
                     showOptions = true
                 } label: {
-                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), image: "cody_share")
+                    Label(String(format: AppLocalized("Share (%lld)"), selection.count), image: "psyche_share")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
@@ -196,7 +196,7 @@ struct ChatShareSelectionView: View {
                 if isOn {
                     // Small, tucked into the 16pt side margin and centred on the row's
                     // height, so it marks the row without covering the reply's text.
-                    CodyIconView(.checkCircleFilled, size: 13)
+                    PsycheIconView(.checkCircleFilled, size: 13)
                         .foregroundStyle(Color.accentColor)
                         .background(Circle().fill(.white).padding(2))
                         .padding(.leading, 1)
@@ -324,7 +324,7 @@ struct ChatShareSelectionView: View {
     /// variants look), for glyphs that have no system slash variant.
     private func floatingLabel(_ title: String, systemImage: String, struck: Bool = false) -> some View {
         HStack(spacing: 4) {
-            CodyIconView(systemName: systemImage, size: 12, fallbackWeight: .medium)
+            PsycheIconView(systemName: systemImage, size: 12, fallbackWeight: .medium)
                 .mask {
                     ZStack {
                         Rectangle()
@@ -540,7 +540,7 @@ private struct ChatSharePreviewSheet: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                CodyIconView(systemName: icon, size: 20)
+                PsycheIconView(systemName: icon, size: 20)
                     .frame(height: 26)
                 Text(label)
                     .font(.caption2)
@@ -557,7 +557,7 @@ private struct ChatSharePreviewSheet: View {
     }
 
     private func switched(to label: String) {
-        CodyToast.show(String(format: AppLocalized("Switched to %@"), label))
+        PsycheToast.show(String(format: AppLocalized("Switched to %@"), label))
     }
 
     var body: some View {
@@ -592,7 +592,7 @@ private struct ChatSharePreviewSheet: View {
                         imageUnavailable: imageUnavailable,
                         onSelect: { formatRaw = $0.rawValue },
                         onBlockedImage: {
-                            CodyToast.show(AppLocalized("Too long to stitch into one image."),
+                            PsycheToast.show(AppLocalized("Too long to stitch into one image."),
                                             systemImage: "info.circle.fill")
                         })
                     .padding(.top, 10)
@@ -611,7 +611,7 @@ private struct ChatSharePreviewSheet: View {
                     // anything is rendered: removing it under a presented share sheet traps
                     // in SwiftUI when the sheet re-anchors.
                     if let target = ChatShareLinkTarget.resolve(current: rendered[key]?.url, last: lastShareURL) {
-                        ShareLink(item: target.url) { CodyIconView(systemName: "square.and.arrow.up") }
+                        ShareLink(item: target.url) { PsycheIconView(systemName: "square.and.arrow.up") }
                             .disabled(!target.enabled)
                     }
                 }

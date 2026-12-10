@@ -50,14 +50,14 @@ struct LogManagementView: View {
     @State private var showShareSheet = false
 
     /// Selected top-level tab. Bound to a deep-link query string so
-    /// `cody://settings/logs?tab=config-audit` lands users straight on
+    /// `psyche://settings/logs?tab=config-audit` lands users straight on
     /// the audit list. Stored as a String so the Picker can drive it.
     @State var initialTab: String = "logs"
     @State private var tab: String = "logs"
 
     var body: some View {
         VStack(spacing: 0) {
-            CodySettingsNovaSection {
+            PsycheSettingsNovaSection {
                 Picker("Tab", selection: $tab) {
                     Text("Logs").tag("logs")
                     Text("Config Changes").tag("config-audit")
@@ -65,8 +65,8 @@ struct LogManagementView: View {
                 .pickerStyle(.segmented)
                 .settingsNovaControlRow()
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.top, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.lg)
+            .padding(.top, PsycheSpacing.sm)
 
             if tab == "config-audit" {
                 ConfigAuditView()
@@ -74,7 +74,7 @@ struct LogManagementView: View {
                 logsBody
             }
         }
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
         .navigationTitle("Diagnostic Logs")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -87,23 +87,23 @@ struct LogManagementView: View {
 
     @ViewBuilder
     private var logsBody: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             loggingSection
             fileSection("Log Files", files: vm.runningFiles)
             if !vm.crashFiles.isEmpty {
                 fileSection("Crash Reports", files: vm.crashFiles)
             }
 
-            CodySettingsNovaSection {
-                CodySettingsNovaNavRow("Crash Diagnostics", systemImage: nil) {
+            PsycheSettingsNovaSection {
+                PsycheSettingsNovaNavRow("Crash Diagnostics", systemImage: nil) {
                     CrashDiagnosticsView()
                 }
                 if #available(iOS 17.0, *) {
-                    CodySettingsNovaDivider(leadingInset: 18)
-                    CodySettingsNovaNavRow("iCloud Sync Logs", systemImage: nil) {
+                    PsycheSettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaNavRow("iCloud Sync Logs", systemImage: nil) {
                         Text(SyncLogStore.shared.entries.count, format: .number)
-                            .font(CodyTypography.bodySmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                     } destination: {
                         SyncLogView()
                     }
@@ -111,13 +111,13 @@ struct LogManagementView: View {
             }
 
             if !vm.logFiles.isEmpty {
-                CodySettingsNovaSection(footer: "Total log storage: \(vm.format(vm.totalSize))") {
-                    CodySettingsNovaActionRow("Delete All Logs", systemImage: nil, isDestructive: true, action: {
+                PsycheSettingsNovaSection(footer: "Total log storage: \(vm.format(vm.totalSize))") {
+                    PsycheSettingsNovaActionRow("Delete All Logs", systemImage: nil, isDestructive: true, action: {
                         showDeleteAllConfirm = true
                     }) {
                         Text(vm.format(vm.totalSize))
-                            .font(CodyTypography.bodySmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
             }
@@ -128,8 +128,8 @@ struct LogManagementView: View {
                     Button {
                         showShareSheet = true
                     } label: {
-                        CodyIconView(.share, size: 22)
-                            .foregroundStyle(CodyColors.iconPrimary)
+                        PsycheIconView(.share, size: 22)
+                            .foregroundStyle(PsycheColors.iconPrimary)
                             .accessibilityLabel(Text("Share Logs"))
                     }
                 }
@@ -150,7 +150,7 @@ struct LogManagementView: View {
     }
 
     private var loggingSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             footer: loggingManager.isEnabled && loggingManager.level == .verbose
                 ? "Verbose adds high-frequency traces (filesystem, rendering, context). Useful when reproducing a specific problem — logs grow very quickly, so switch back to Info afterwards."
                 : "When enabled, all console output is captured to daily log files."
@@ -159,7 +159,7 @@ struct LogManagementView: View {
                 .tint(.green)
                 .settingsNovaControlRow()
             if loggingManager.isEnabled {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Menu {
                     Picker("Detail Level", selection: $loggingManager.level) {
                         Text("Info").tag(AppLogger.Level.info)
@@ -171,24 +171,24 @@ struct LogManagementView: View {
                         value: Text(loggingManager.level == .verbose ? "Verbose" : "Info")
                     )
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
             }
         }
     }
 
     private func fileSection(_ title: LocalizedStringKey, files: [LogManagementViewModel.LogFile]) -> some View {
-        CodySettingsNovaSection(title) {
+        PsycheSettingsNovaSection(title) {
             if files.isEmpty {
                 Text("No log files")
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .settingsNovaControlRow()
             } else {
                 ForEach(files) { file in
                     if file.id != files.first?.id {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                     HStack(spacing: 0) {
-                        CodySettingsNovaNavRow(
+                        PsycheSettingsNovaNavRow(
                             "\(file.name)",
                             subtitle: "\(vm.format(file.size))",
                             systemImage: nil
@@ -201,7 +201,7 @@ struct LogManagementView: View {
                                 vm.load()
                             }
                         }
-                        .padding(.trailing, CodySpacing.sm)
+                        .padding(.trailing, PsycheSpacing.sm)
                     }
                 }
             }
@@ -218,7 +218,7 @@ struct LogDetailView: View {
     @State private var isLoading = true
 
     var body: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             if isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -226,10 +226,10 @@ struct LogDetailView: View {
                 LogTextView(text: content)
             }
         }
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.md)
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.vertical, PsycheSpacing.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -281,8 +281,8 @@ private struct LogTextView: UIViewRepresentable {
 private struct LogShareSheet: UIViewControllerRepresentable {
     let urls: [URL]
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        // [T-share-sheet-uti] See CodyShareSheet.sanitizedShareURL.
-        let safe = urls.map { CodyShareSheet.sanitizedShareURL($0) ?? $0 }
+        // [T-share-sheet-uti] See PsycheShareSheet.sanitizedShareURL.
+        let safe = urls.map { PsycheShareSheet.sanitizedShareURL($0) ?? $0 }
         return UIActivityViewController(activityItems: safe, applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}

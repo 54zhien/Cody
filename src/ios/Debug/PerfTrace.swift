@@ -1,6 +1,6 @@
 //
 //  PerfTrace.swift
-//  CodyApp (Debug only)
+//  PsycheApp (Debug only)
 //
 //  Threshold-tripped main-thread span timer for pinpointing scroll jank.
 //

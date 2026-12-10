@@ -47,7 +47,7 @@ struct GroupSlotPicker: View {
                 selection = nil
             } label: {
                 if selection == nil {
-                    Label(AppLocalized("None", comment: "No group selected"), image: "cody_check")
+                    Label(AppLocalized("None", comment: "No group selected"), image: "psyche_check")
                 } else {
                     Text("None", comment: "No group selected")
                 }
@@ -57,7 +57,7 @@ struct GroupSlotPicker: View {
                     selection = group.id
                 } label: {
                     if selection == group.id {
-                        Label(group.name, image: "cody_check")
+                        Label(group.name, image: "psyche_check")
                     } else {
                         Text(group.name)
                     }
@@ -73,15 +73,15 @@ struct GroupSlotPicker: View {
         } label: {
             HStack {
                 Text(label)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 Text(selectedName)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
-                CodyIconView(systemName: "chevron.up.chevron.down")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.iconDisclosure)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                PsycheIconView(systemName: "chevron.up.chevron.down")
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.iconDisclosure)
                     .accessibilityHidden(true)
             }
         }

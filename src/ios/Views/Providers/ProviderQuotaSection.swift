@@ -1,10 +1,10 @@
 //
 //  ProviderQuotaSection.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] "Quota" section of the provider detail page (design
 //  §9.2): the upstream balance / quota of this instance's account, from the
-//  vendor itself — never Cody's own token counts.
+//  vendor itself — never Psyche's own token counts.
 //
 //  - Shared pools appear once, labelled as shared by every model on the account.
 //  - Amounts are shown in their own unit; a prepaid balance has no bar and no
@@ -33,7 +33,7 @@ struct ProviderQuotaSection: View {
                 content(display)
                 if let url = QuotaConsoleLink.url(for: QuotaStore.descriptor(for: instance)) {
                     QuotaConsoleLinkRow(url: url) { consoleURL = url }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 }
             } header: {
                 header(display)
@@ -52,7 +52,7 @@ struct ProviderQuotaSection: View {
     private func header(_ display: QuotaInstanceDisplay) -> some View {
         HStack {
             Text("Quota")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
             Spacer()
             if canRefresh(display) {
                 if quota.isRefreshing(instance.id) {
@@ -61,8 +61,8 @@ struct ProviderQuotaSection: View {
                     Button {
                         Task { await manualRefresh() }
                     } label: {
-                        CodyIconView(systemName: "arrow.clockwise")
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(systemName: "arrow.clockwise")
+                            .foregroundStyle(PsycheColors.iconSecondary)
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(Text("Refresh quota"))
@@ -73,7 +73,7 @@ struct ProviderQuotaSection: View {
 
     @ViewBuilder
     private func footer(_ display: QuotaInstanceDisplay) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             if case .pools(let sid) = display, let subject = quota.subject(sid) {
                 let pools = quota.pools(of: sid)
                 if let newest = pools.map(\.observedAt).max(), let source = pools.first?.provenance.source {
@@ -82,7 +82,7 @@ struct ProviderQuotaSection: View {
                 }
                 if let err = subject.lastRefresh?.error {
                     Text(String(format: String(localized: "Last refresh failed: %@"), Self.message(for: err)))
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                 }
                 let sharing = quota.sharingInstanceIds(for: instance.id)
                     .compactMap { ProviderConfigStore.shared.instance(for: $0)?.label }
@@ -117,31 +117,31 @@ struct ProviderQuotaSection: View {
             EmptyView()
         case .unsupported(let reason):
             Text(Self.message(for: reason))
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
-                .codyGroupedRow()
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
+                .psycheGroupedRow()
         case .loading:
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
                 ProgressView().controlSize(.small)
                 Text("Checking balance…")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         case .empty:
             Text("The provider reported no balance or quota for this key.")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
-                .codyGroupedRow()
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
+                .psycheGroupedRow()
         case .failed(let err):
             Label {
                 Text(Self.message(for: err))
             } icon: {
-                CodyIconView(systemName: "exclamationmark.triangle")
+                PsycheIconView(systemName: "exclamationmark.triangle")
             }
-            .font(CodyTypography.bodySmall)
-            .foregroundStyle(CodyColors.statusWarningText)
-            .codyGroupedRow()
+            .font(PsycheTypography.bodySmall)
+            .foregroundStyle(PsycheColors.statusWarningText)
+            .psycheGroupedRow()
         case .pools(let sid):
             let pools = quota.pools(of: sid)
             let sharedKeys = Set(quota.bindings(of: sid).filter { $0.target == .subject }.map(\.poolKey))
@@ -149,15 +149,15 @@ struct ProviderQuotaSection: View {
                 Label {
                     Text("Shared by all models on this account")
                 } icon: {
-                    CodyIconView(systemName: "person.2")
+                    PsycheIconView(systemName: "person.2")
                 }
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
-                .codyGroupedRow()
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
+                .psycheGroupedRow()
             }
             ForEach(pools) { pool in
                 QuotaPoolRow(pool: pool, status: quota.poolStatus(pool))
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             }
         }
     }
@@ -219,7 +219,7 @@ struct ProviderQuotaSection: View {
         case .passiveNotImplemented:
             return String(localized: "This provider only reports quota alongside replies; showing it isn't supported yet.")
         case .capabilityProbeFailed:
-            return String(localized: "This endpoint didn't answer the balance lookup. Cody will check again tomorrow, or tap refresh to check now.")
+            return String(localized: "This endpoint didn't answer the balance lookup. Psyche will check again tomorrow, or tap refresh to check now.")
         }
     }
 
@@ -232,9 +232,9 @@ struct ProviderQuotaSection: View {
         case .notFound:
             return String(localized: "This endpoint doesn't offer a balance lookup.")
         case .rateLimited:
-            return String(localized: "The provider is rate limiting balance lookups. Cody will try again later.")
+            return String(localized: "The provider is rate limiting balance lookups. Psyche will try again later.")
         case .server:
-            return String(localized: "The provider's server returned an error. Cody will try again later.")
+            return String(localized: "The provider's server returned an error. Psyche will try again later.")
         case .network:
             return String(localized: "Couldn't reach the provider.")
         case .badResponse, .unsupportedResponse:
@@ -252,47 +252,47 @@ extension QuotaTone {
     /// is fine); an unmeasured balance stays neutral.
     var color: Color {
         switch self {
-        case .normal: return CodyColors.textSecondary
-        case .healthy: return CodyColors.connectionReady
-        case .caution: return CodyColors.statusWarningText
-        case .critical: return CodyColors.statusErrorText
-        case .muted: return CodyColors.textTertiary
+        case .normal: return PsycheColors.textSecondary
+        case .healthy: return PsycheColors.connectionReady
+        case .caution: return PsycheColors.statusWarningText
+        case .critical: return PsycheColors.statusErrorText
+        case .muted: return PsycheColors.textTertiary
         }
     }
 
     /// Semantic fill for progress bars.
     var barFillColor: Color {
         switch self {
-        case .normal, .healthy: return CodyColors.interactiveProgressFill
-        case .caution: return CodyColors.statusWarningText
-        case .critical: return CodyColors.statusErrorText
-        case .muted: return CodyColors.iconTertiary
+        case .normal, .healthy: return PsycheColors.interactiveProgressFill
+        case .caution: return PsycheColors.statusWarningText
+        case .critical: return PsycheColors.statusErrorText
+        case .muted: return PsycheColors.iconTertiary
         }
     }
 
     var pillBackground: Color {
         switch self {
-        case .normal, .muted: return CodyColors.bgSecondary
-        case .healthy: return CodyColors.statusSuccessBg
-        case .caution: return CodyColors.statusWarningBg
-        case .critical: return CodyColors.statusErrorBg
+        case .normal, .muted: return PsycheColors.bgSecondary
+        case .healthy: return PsycheColors.statusSuccessBg
+        case .caution: return PsycheColors.statusWarningBg
+        case .critical: return PsycheColors.statusErrorBg
         }
     }
 
     var pillForeground: Color {
         switch self {
-        case .normal: return CodyColors.textSecondary
-        case .muted: return CodyColors.textTertiary
-        case .healthy: return CodyColors.statusSuccessText
-        case .caution: return CodyColors.statusWarningText
-        case .critical: return CodyColors.statusErrorText
+        case .normal: return PsycheColors.textSecondary
+        case .muted: return PsycheColors.textTertiary
+        case .healthy: return PsycheColors.statusSuccessText
+        case .caution: return PsycheColors.statusWarningText
+        case .critical: return PsycheColors.statusErrorText
         }
     }
 
     /// Emphasised amount text: neutral stays primary, warnings keep their colour.
     var amountColor: Color {
         switch self {
-        case .normal, .healthy: return CodyColors.textPrimary
+        case .normal, .healthy: return PsycheColors.textPrimary
         default: return color
         }
     }
@@ -311,7 +311,7 @@ extension QuotaStatus {
 }
 
 /// A progress bar drawn ONLY from a reliable fraction (QuotaBarRules), aligned
-/// with CodyProgressBar metrics (`8pt` height, `4pt` radius, `bgProgressTrack`).
+/// with PsycheProgressBar metrics (`8pt` height, `4pt` radius, `bgProgressTrack`).
 struct QuotaUsageBar: View {
     let fraction: Double
     let tone: QuotaTone
@@ -323,21 +323,21 @@ struct QuotaUsageBar: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyMetrics.AgentCard.progressRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheMetrics.AgentCard.progressRadius, style: .continuous)
         GeometryReader { geo in
             let fillWidth = clampedFraction > 0
-                ? max(CodyMetrics.AgentCard.progressHeight, geo.size.width * CGFloat(clampedFraction))
+                ? max(PsycheMetrics.AgentCard.progressHeight, geo.size.width * CGFloat(clampedFraction))
                 : 0
             shape.fill(tone.barFillColor)
                 .frame(width: min(fillWidth, geo.size.width), alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion), value: clampedFraction)
+                .animation(PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: reduceMotion), value: clampedFraction)
         }
-        .frame(height: CodyMetrics.AgentCard.progressHeight)
-        .background(shape.fill(CodyColors.bgProgressTrack))
+        .frame(height: PsycheMetrics.AgentCard.progressHeight)
+        .background(shape.fill(PsycheColors.bgProgressTrack))
         .background {
             if reduceTransparency {
-                shape.fill(CodyColors.bgPrimary)
+                shape.fill(PsycheColors.bgPrimary)
             }
         }
         .clipShape(shape)
@@ -354,17 +354,17 @@ struct QuotaStatusChip: View {
         let label = status.freshness == .stale && tone != .muted
             ? String(format: String(localized: "%@ · stale"), status.status.localizedName)
             : (status.freshness == .expired ? String(localized: "Expired") : status.status.localizedName)
-        HStack(spacing: CodySpacing.xs) {
+        HStack(spacing: PsycheSpacing.xs) {
             Circle()
                 .fill(tone.color)
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
             Text(label)
         }
-        .font(CodyTypography.labelSmall.weight(.semibold))
+        .font(PsycheTypography.labelSmall.weight(.semibold))
         .foregroundStyle(tone.pillForeground)
-        .padding(.horizontal, CodySpacing.sm)
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.horizontal, PsycheSpacing.sm)
+        .padding(.vertical, PsycheSpacing.xxs)
         .background(tone.pillBackground, in: Capsule())
         .fixedSize()
     }
@@ -380,20 +380,20 @@ struct QuotaWindowLine: View {
         let fraction = QuotaBarRules.windowFraction(window, in: pool)
         let tone = QuotaToneRules.tone(status: util.map { QuotaStatusRules.status(for: $0, thresholds: QuotaThresholds()) } ?? .unknown,
                                        freshness: .fresh, reliablePercent: util != nil)
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             HStack {
                 Text(QuotaFormat.windowLabel(window))
-                    .font(CodyTypography.labelMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 if let util {
                     Text(QuotaFormat.percentUsedText(util.percent))
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .foregroundStyle(tone == .healthy ? CodyColors.textSecondary : tone.color)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .foregroundStyle(tone == .healthy ? PsycheColors.textSecondary : tone.color)
                 } else if let r = window.amounts?.remaining {
                     Text(String(format: String(localized: "%@ left"), QuotaFormat.amount(r, unit: pool.unit)))
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             if let fraction {
@@ -401,8 +401,8 @@ struct QuotaWindowLine: View {
             }
             if let reset = window.resetsAt {
                 Text(String(format: String(localized: "Resets %@"), ProviderQuotaSection.relative(reset)))
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -420,11 +420,11 @@ struct QuotaPoolRow: View {
 
     var body: some View {
         let tone = QuotaToneRules.tone(status)
-        VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
             HStack(alignment: .firstTextBaseline) {
                 Text(ProviderQuotaSection.poolName(pool))
-                    .font(CodyTypography.bodyMedium.weight(.medium))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium.weight(.medium))
+                    .foregroundStyle(PsycheColors.textPrimary)
                 if detailed {
                     QuotaStatusChip(status: status)
                 }
@@ -437,13 +437,13 @@ struct QuotaPoolRow: View {
             }
             if status.freshness == .expired {
                 Text("Data expired — refresh to update")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             } else {
                 details(tone: tone)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .opacity(status.freshness == .stale ? 0.6 : 1)
         .accessibilityElement(children: .combine)
     }
@@ -456,27 +456,27 @@ struct QuotaPoolRow: View {
             }
             if detailed, pool.kind == .prepaidBalance {
                 Text("Prepaid balance — no total cap, so no percentage is shown.")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
             if let parts = QuotaFormat.breakdown(amounts, unit: pool.unit) {
                 Text(parts)
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
         if pool.verdict == .rejected {
             Text("The provider says this account can't serve requests right now.")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusErrorText)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusErrorText)
         }
         ForEach(pool.windows) { window in
             QuotaWindowLine(window: window, pool: pool)
         }
         if pool.unlimited {
             Text("No limit")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
     }
 
@@ -493,15 +493,15 @@ struct QuotaPoolRow: View {
         let used = amounts.used ?? amounts.remaining.map { total - $0 }
         if let used {
             let util = amounts.computedUtilization(kind: pool.kind, unlimited: pool.unlimited)
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 if let fraction = QuotaBarRules.poolFraction(pool) {
                     QuotaUsageBar(fraction: fraction, tone: tone)
                 }
                 Text(String(format: String(localized: "%@ of %@ used"),
                             QuotaFormat.amount(used, unit: pool.unit), QuotaFormat.amount(total, unit: pool.unit))
                      + (util.map { " · " + QuotaFormat.percent($0.percent) } ?? ""))
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
     }
@@ -511,27 +511,27 @@ struct QuotaPoolRow: View {
 
 /// [T-quota-console-links] "Usage on the provider's website" + its host, in
 /// the Settings row-icon style; tapping opens the in-app browser (the host
-/// view presents CodyLinkPreviewView).
+/// view presents PsycheLinkPreviewView).
 struct QuotaConsoleLinkRow: View {
     let url: URL
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(spacing: CodySpacing.md) {
-                CodySettingsIconBadge(systemImage: "safari.fill", tint: .blue)
+            HStack(spacing: PsycheSpacing.md) {
+                PsycheSettingsIconBadge(systemImage: "safari.fill", tint: .blue)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Usage on the provider's website")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Text(url.host ?? url.absoluteString)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                    .foregroundStyle(CodyColors.iconDisclosure)
+                    .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                    .foregroundStyle(PsycheColors.iconDisclosure)
                     .accessibilityHidden(true)
             }
         }

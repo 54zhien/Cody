@@ -1,6 +1,6 @@
 //
 //  DraggableFAB.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  A floating action button that can be dragged horizontally and snaps to an
 //  edge. Taps go through FABActionChannel, never a stored closure.
@@ -24,8 +24,8 @@ struct DraggableFAB<Label: View>: View {
     @ViewBuilder var label: () -> Label
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let fabSize = CodySpacing.s56
-    private let edgePadding = CodySpacing.lg
+    private let fabSize = PsycheSpacing.s56
+    private let edgePadding = PsycheSpacing.lg
 
     var body: some View {
         GeometryReader { geo in
@@ -44,7 +44,7 @@ struct DraggableFAB<Label: View>: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onTap() }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: CodySpacing.smPlus)
+                    DragGesture(minimumDistance: PsycheSpacing.smPlus)
                         .onChanged { value in
                             didDrag = true
                             dragOffset = value.translation.width
@@ -55,7 +55,7 @@ struct DraggableFAB<Label: View>: View {
                             // For inverted FAB: dropping on left means the *other* FAB goes right
                             let newFabOnLeft = inverted ? !droppedOnLeft : droppedOnLeft
                             let changed = fabOnLeft != newFabOnLeft
-                            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+                            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
                                 fabOnLeft = newFabOnLeft
                                 dragOffset = 0
                             }

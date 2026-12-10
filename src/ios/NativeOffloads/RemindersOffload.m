@@ -1,6 +1,6 @@
 //
 //  RemindersOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-reminders`.
 //  Delegates to the shared reminder implementations in CalendarOffload.
@@ -209,7 +209,7 @@ static int reminders_handler(int argc, char **argv,
 }
 
 void reminders_offload_register(void) {
-    int err = native_offload_add_handler("apple-reminders", reminders_handler);
+    int err = noff_add_gated_handler("apple-reminders", reminders_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-reminders");
         NSLog(@"NativeOffloads: apple-reminders handler registered");

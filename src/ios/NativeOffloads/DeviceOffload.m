@@ -1,6 +1,6 @@
 //
 //  DeviceOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-device`.
 //  Subcommands: info, battery, storage
@@ -262,7 +262,7 @@ static int device_handler(int argc, char **argv,
 }
 
 void device_offload_register(void) {
-    int err = native_offload_add_handler("apple-device", device_handler);
+    int err = noff_add_gated_handler("apple-device", device_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-device");
         NSLog(@"NativeOffloads: apple-device handler registered");

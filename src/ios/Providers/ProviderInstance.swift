@@ -32,7 +32,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
     /// the user changes `customBaseURL`/`appendV1Suffix` so we re-probe the new endpoint.
     var imageEndpointResolved: ImageEndpointMode?
     /// Optional custom `User-Agent` header for outbound requests. nil/empty = use the
-    /// Cody default UA. Set for proxy/relay endpoints that gate on client UA (only
+    /// Psyche default UA. Set for proxy/relay endpoints that gate on client UA (only
     /// allow e.g. Claude Code). Applied to chat/models/responses requests of API-key
     /// and manual-token providers; OAuth providers keep their required client UA.
     var customUserAgent: String?
@@ -230,7 +230,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
 
     /// Keychain service name for storing this instance's API key.
     var keychainService: String {
-        "com.cody.app.provider.\(id)"
+        "com.psyche.app.provider.\(id)"
     }
 
     /// Whether this provider type's image-output models flow through OpenAIProvider
@@ -327,7 +327,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
         // as it skipped the deleted credential before.
         if ProviderKeychainHelper.oauthNeedsReauth(instanceId: id) { return false }
         // Provider-specific OAuth storage (Claude Code login, Codex login, …).
-        // Mirrors the diagnostic in CodyApp.swift scenePhase=active.
+        // Mirrors the diagnostic in PsycheApp.swift scenePhase=active.
         switch providerType {
         case .anthropic:
             return ProviderKeychainHelper.loadOAuthToken(
@@ -355,13 +355,24 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
             return ProviderKeychainHelper.loadOAuthToken(
                 instanceId: id, as: CopilotTokenStorage.self, caller: "hasAnyCredential"
             )?.githubToken.isEmpty == false
-        case .antigravity, .openRouter, .unsupported:
+        case .antigravity:
+            // [T-antigravity-credential-routing] Read the SAME storage
+            // `AntigravityOAuthManager.isAuthenticated` reads and apply the
+            // shared usability rule (present, unexpired or refreshable). This
+            // used to `return false` unconditionally, which filtered every
+            // signed-in Antigravity instance out of group routing, the default
+            // group and sub-task resolution.
+            guard let storage = ProviderKeychainHelper.loadOAuthToken(
+                instanceId: id, as: AntigravityTokenStorage.self, caller: "hasAnyCredential"
+            ) else {
+                return false
+            }
+            return storage.isUsable
+        case .openRouter, .unsupported:
             // unsupported = synced from a newer build; no usable credential here.
-            // antigravity stores its token via AntigravityOAuthManager (no
-            // standalone Codable used by the diagnostic); OpenRouter is
-            // API-key only in practice. If a manual token is missing, treat
-            // as no-credential — the router will skip the entry and the
-            // factory's empty-key branch can no longer fire.
+            // OpenRouter is API-key only in practice. If a manual token is
+            // missing, treat as no-credential — the router will skip the entry
+            // and the factory's empty-key branch can no longer fire.
             return false
         }
     }

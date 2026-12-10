@@ -1,12 +1,12 @@
 //
 //  SelectableMarkdownTextView+EditMenu.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: TextKit - SelectableMarkdownTextView, edit menu.
 //
 //  canPerformAction filtering, the menu actions (Copy Markdown, rich text,
 //  full text, Share, Add to Chat Input, Read Aloud / Read Selection) and
-//  buildMenu, which swaps the system speech items for the Cody TTS ones.
+//  buildMenu, which swaps the system speech items for the Psyche TTS ones.
 //  The read-aloud closures are stored in the core file.
 //
 //  Module map and conventions: Bridge/SelectableMarkdownView.swift.
@@ -121,7 +121,7 @@ extension SelectableMarkdownTextView {
         callback?(prefill)
     }
 
-    // MARK: - [T-selection-menu-cody-tts] Cody TTS menu actions
+    // MARK: - [T-selection-menu-psyche-tts] Psyche TTS menu actions
 
     @objc func readReplyFromMenu(_ sender: Any?) {
         onReadAloud?()
@@ -194,8 +194,8 @@ extension SelectableMarkdownTextView {
 
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
-        // [T-selection-menu-cody-tts] Remove the SYSTEM speech menu ("Speak…"
-        // / "Spell") — it reads with the OS voice, bypassing the Cody TTS
+        // [T-selection-menu-psyche-tts] Remove the SYSTEM speech menu ("Speak…"
+        // / "Spell") — it reads with the OS voice, bypassing the Psyche TTS
         // stack (provider voices, sanitizer, fail-over). Replaced below with
         // our own Read Selection / Read Reply entries.
         builder.remove(menu: .speech)
@@ -215,11 +215,11 @@ extension SelectableMarkdownTextView {
         // Add to Chat Input / the read-aloud pair.
         let copyFull = UIMenu(
             title: AppLocalized("Copy Full Reply"),
-            image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17),
+            image: PsycheIcon.uiImage(for: "doc.on.doc", pointSize: 17),
             children: [
                 UICommand(
                     title: AppLocalized("Copy as Markdown"),
-                    image: CodyIcon.uiImage(for: "text.quote", pointSize: 17),
+                    image: PsycheIcon.uiImage(for: "text.quote", pointSize: 17),
                     action: #selector(copyMarkdown(_:))
                 ),
                 UICommand(
@@ -229,13 +229,13 @@ extension SelectableMarkdownTextView {
                 ),
                 UICommand(
                     title: AppLocalized("Copy as Plain Text"),
-                    image: CodyIcon.uiImage(for: "text.alignleft", pointSize: 17),
+                    image: PsycheIcon.uiImage(for: "text.alignleft", pointSize: 17),
                     action: #selector(copyFullPlainText(_:))
                 ),
             ]
         )
         var extras: [UIMenuElement] = [copyFull]
-        // [T-selection-menu-cody-tts] Cody-owned read-aloud entries. "Read
+        // [T-selection-menu-psyche-tts] Psyche-owned read-aloud entries. "Read
         // Selection" speaks just the selected range; "Read from Start" replays
         // the whole reply — both through the in-app TTS stack.
         // Matching speaker glyph family so the two read-aloud entries read as
@@ -243,14 +243,14 @@ extension SelectableMarkdownTextView {
         if selectedRange.length > 0, onSpeakText != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read Selection"),
-                image: CodyIcon.uiImage(for: "speaker.wave.1", pointSize: 17),
+                image: PsycheIcon.uiImage(for: "speaker.wave.1", pointSize: 17),
                 action: #selector(readSelectionFromMenu(_:))
             ))
         }
         if onReadAloud != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read from Start"),
-                image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
+                image: PsycheIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
                 action: #selector(readReplyFromMenu(_:))
             ))
         }
@@ -280,14 +280,14 @@ extension SelectableMarkdownTextView {
         if onSearchInChat != nil {
             chatWide.append(UICommand(
                 title: AppLocalized("Search in Chat"),
-                image: CodyIcon.uiImage(for: "magnifyingglass", pointSize: 17),
+                image: PsycheIcon.uiImage(for: "magnifyingglass", pointSize: 17),
                 action: #selector(searchInChatFromMenu(_:))
             ))
         }
         if onShareMessages != nil {
             chatWide.append(UICommand(
                 title: AppLocalized("Share Chat…"),
-                image: CodyIcon.uiImage(for: "square.and.arrow.up", pointSize: 17),
+                image: PsycheIcon.uiImage(for: "square.and.arrow.up", pointSize: 17),
                 action: #selector(shareMessagesFromMenu(_:))
             ))
         }

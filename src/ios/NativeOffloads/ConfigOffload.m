@@ -1,13 +1,13 @@
 //
 //  ConfigOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-config`.
+//  Native offload handler for `psyche-config`.
 //  Subcommands: list-topics, topic-help, get, set, set-batch,
 //               audit-list, audit-get, audit-revert.
 //
 //  Argument format is intentionally low-level — the user-facing CLI
-//  shell wrapper at /usr/local/bin/cody-config translates the friendly
+//  shell wrapper at /usr/local/bin/psyche-config translates the friendly
 //  flag form into these positional arguments before invoking us.
 //
 
@@ -15,8 +15,8 @@
 #import "NativeOffloadUtils.h"
 #include "kernel/native_offload.h"
 
-#if __has_include("Cody-Swift.h")
-#import "Cody-Swift.h"
+#if __has_include("Psyche-Swift.h")
+#import "Psyche-Swift.h"
 #else
 @interface ConfigOffloadBridge : NSObject
 + (BOOL)isEnabled;
@@ -44,7 +44,7 @@
 @end
 #endif
 
-static NSString *const TOOL_NAME = @"cody-config";
+static NSString *const TOOL_NAME = @"psyche-config";
 
 // Exit codes — match the CLI contract documented in the user agreement:
 //   0   success
@@ -57,10 +57,10 @@ static NSString *const TOOL_NAME = @"cody-config";
 #define EXIT_PERMISSION_DENIED 126
 
 static NSString *const HELP_TEXT =
-    @"cody-config - read or change Cody app settings (logged + revertable)\n"
+    @"psyche-config - read or change Psyche app settings (logged + revertable)\n"
      "\n"
      "USAGE:\n"
-     "  cody-config <subcommand> [args]\n"
+     "  psyche-config <subcommand> [args]\n"
      "\n"
      "DISCOVERY:\n"
      "  list-topics                  Show all configurable topics.\n"
@@ -220,7 +220,7 @@ static int cmd_get(int argc, char **argv, int stdout_fd, int stderr_fd,
 
 static int cmd_set(int argc, char **argv, int stdout_fd, int stderr_fd,
                    BOOL compact, BOOL quiet) {
-    // [T-ios-cody-config-set-shell-escape] (issue #36) `--file <path>` reads
+    // [T-ios-psyche-config-set-shell-escape] (issue #36) `--file <path>` reads
     // the value-json from a file instead of argv[3]. The value normally rides
     // through the shell as a positional arg, so busybox ash mangles embedded
     // double-quotes / backslashes / newlines / $ / backticks before this
@@ -458,11 +458,11 @@ static int config_handler(int argc, char **argv,
 }
 
 void config_offload_register(void) {
-    int err = native_offload_add_handler("cody-config", config_handler);
+    int err = noff_add_gated_handler("psyche-config", config_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-config");
-        NSLog(@"NativeOffloads: cody-config handler registered");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-config");
+        NSLog(@"NativeOffloads: psyche-config handler registered");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-config handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-config handler (err=%d)", err);
     }
 }

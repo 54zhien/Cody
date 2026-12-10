@@ -6,7 +6,7 @@ import Foundation
 /// keyed by topic; topic names line up with the CLI subcommands.
 ///
 /// Registration is idempotent and runs once at app launch from
-/// `CodyApp.onAppear` via `ConfigRegistry.shared.registerBuiltinsIfNeeded()`.
+/// `PsycheApp.onAppear` via `ConfigRegistry.shared.registerBuiltinsIfNeeded()`.
 extension ConfigRegistry {
     @MainActor
     static func registerBuiltins(into r: ConfigRegistry) {
@@ -54,7 +54,7 @@ extension ConfigRegistry {
         r.register(AppStorageBoolField(
             path: UserAskSettings.notifyInBackgroundPath,
             displayName: "Notify about questions in the background",
-            description: "Post a notification when the assistant asks while Cody is in the background.",
+            description: "Post a notification when the assistant asks while Psyche is in the background.",
             userDefaultsKey: UserAskSettings.notifyInBackgroundKey,
             defaultValue: UserAskSettings.defaultNotifyInBackground
         ))
@@ -90,7 +90,7 @@ extension ConfigRegistry {
     // MARK: Soul — SOUL.md (persistent personality / identity file)
     //
     // Each field reads/writes one piece of SOUL.md (path:
-    // <codyMemoryPersistentDir>/SOUL.md). The four fields below mirror
+    // <psycheMemoryPersistentDir>/SOUL.md). The four fields below mirror
     // the SOUL Settings UI exactly; everything goes through SoulStore so
     // the on-disk file, the cached metadata, the chat bubble header, the
     // sidebar title, and the system-prompt builder all observe the same
@@ -157,8 +157,8 @@ extension ConfigRegistry {
 
         // [T-soul-custom-icon] [T-soul-icon-config-images] Emoji OR an image.
         //
-        // An image may be given as a data URI, bare base64, a `cody://`
-        // resource, a path inside the cody directories, or an http(s) URL.
+        // An image may be given as a data URI, bare base64, a `psyche://`
+        // resource, a path inside the psyche directories, or an http(s) URL.
         // Whatever the source, it is decoded and pushed through the SAME
         // `SoulIconImage.encode` the Settings picker uses — alpha check,
         // square crop, 96px cap, PNG — and the RESULT is stored inline.
@@ -174,14 +174,14 @@ extension ConfigRegistry {
         // data URI. See `SoulIconSource` for why.
         //
         // Reading stays summarized: a data URI is reported as `<image>` so
-        // `cody-config get` never floods the context with base64, and the
+        // `psyche-config get` never floods the context with base64, and the
         // same substitution keeps the confirmation sheet and the audit log
         // clean. Clearing (empty string) restores the default sparkle.
         r.register(ClosureField(
             path: "soul.icon",
             displayName: "Soul icon",
             // [T-soul-icon-config-images] The description IS the API doc —
-            // `cody-config topic-help soul` renders it verbatim, so every
+            // `psyche-config topic-help soul` renders it verbatim, so every
             // accepted form is spelled out with a runnable example. Claims
             // here are limited to what is actually implemented: the decodable
             // formats were checked against ImageIO on-device rather than
@@ -199,8 +199,8 @@ extension ConfigRegistry {
                 + "      data:image/png;base64,iVBORw0KGgo...\n"
                 + "      MIME may be image/png, image/jpeg, image/webp, image/gif, image/heic or image/tiff.\n"
                 + "  • bare base64 (no data: prefix) — auto-detected, e.g. iVBORw0KGgo...\n"
-                + "  • cody:// resource, e.g. cody://attachments/icon.png or cody://workspace/icon.png\n"
-                + "  • local path inside the cody directories, e.g. /var/cody/attachments/icon.png\n"
+                + "  • psyche:// resource, e.g. psyche://attachments/icon.png or psyche://workspace/icon.png\n"
+                + "  • local path inside the psyche directories, e.g. /var/psyche/attachments/icon.png\n"
                 + "  • https:// URL, e.g. https://example.com/icon.png (http:// also works; "
                 + "private/loopback/link-local hosts are refused)\n"
                 + "\n"
@@ -218,16 +218,16 @@ extension ConfigRegistry {
                 + "READING — `get soul.icon` returns \"<image>\" for an image, never the base64.\n"
                 + "\n"
                 + "EXAMPLES (note the value is JSON, so the string needs its own quotes)\n"
-                + "  cody-config set soul.icon '\"⚡\"'\n"
-                + "  cody-config set soul.icon '\"cody://attachments/icon.png\"'\n"
-                + "  cody-config set soul.icon '\"https://example.com/icon.png\"'\n"
-                + "  cody-config set soul.icon '\"data:image/png;base64,iVBORw0KGgo...\"'\n"
-                + "  cody-config set soul.icon '\"\"'    # back to the default sparkle\n"
+                + "  psyche-config set soul.icon '\"⚡\"'\n"
+                + "  psyche-config set soul.icon '\"psyche://attachments/icon.png\"'\n"
+                + "  psyche-config set soul.icon '\"https://example.com/icon.png\"'\n"
+                + "  psyche-config set soul.icon '\"data:image/png;base64,iVBORw0KGgo...\"'\n"
+                + "  psyche-config set soul.icon '\"\"'    # back to the default sparkle\n"
                 + "A long data URI is easier to pass via a file. --file reads the JSON VALUE "
                 + "(a quoted string), not the raw image — write the quoted data URI to the file first:\n"
                 + "  printf '\"%s\"' \"data:image/png;base64,$(base64 -w0 icon.png)\" > /tmp/icon-value.json\n"
-                + "  cody-config set soul.icon --file /tmp/icon-value.json\n"
-                + "Simpler still: point at the file directly with cody:// or a path and skip base64 entirely.",
+                + "  psyche-config set soul.icon --file /tmp/icon-value.json\n"
+                + "Simpler still: point at the file directly with psyche:// or a path and skip base64 entirely.",
             // Wide enough for an inline base64 argument; `SoulIconSource`
             // applies the real byte/pixel limits once it knows the source
             // kind. Emoji validation below is unchanged.
@@ -471,7 +471,7 @@ extension ConfigRegistry {
                                          store: ProviderConfigStore) throws -> SessionModelSource {
         if s.hasPrefix("entry:") {
             let raw = String(s.dropFirst("entry:".count))
-            // [T-ios-cody-config-entry-id-composite] Same normalize-then-
+            // [T-ios-psyche-config-entry-id-composite] Same normalize-then-
             // validate as defaults.agentLoopEntries: entry ids are composite
             // keys now, but the agent may pass a legacy random uuid. Store the
             // normalized (current) id so the binding never carries a stale ref.
@@ -479,7 +479,7 @@ extension ConfigRegistry {
             guard !raw.isEmpty,
                   store.config.modelEntries.contains(where: { $0.id == entryId }) else {
                 throw ConfigError.invalidValue(
-                    "Unknown model entry id: \(raw) (expected {instanceId}/{modelId} composite form; run `cody-config get models` for valid entry_id values)"
+                    "Unknown model entry id: \(raw) (expected {instanceId}/{modelId} composite form; run `psyche-config get models` for valid entry_id values)"
                 )
             }
             return .directEntry(modelEntryId: entryId)
@@ -544,7 +544,7 @@ extension ConfigRegistry {
         r.register(SubAgentsCollection())
         r.register(SubAgentsCollection.orderField())
 
-        // [T-thinking-rules-cody-config] One `order` field per provider instance.
+        // [T-thinking-rules-psyche-config] One `order` field per provider instance.
         // These are flat fields rather than collection children because the collection
         // keys its children `<instanceId>:<ruleId>`, so `<instanceId>.order` would not
         // resolve as a child path. Registered at launch from the instances that exist
@@ -624,7 +624,7 @@ extension ConfigRegistry {
             }
         ))
 
-        // Aggregate read-only summary so `cody-config get providers`
+        // Aggregate read-only summary so `psyche-config get providers`
         // returns a useful list of configured instances. Credentials
         // (apiKey / oauthToken) are deliberately omitted — only the
         // identity / type / endpoint-config fields ship.
@@ -651,7 +651,7 @@ extension ConfigRegistry {
             }
         ))
 
-        // Aggregate read-only summary so `cody-config get models`
+        // Aggregate read-only summary so `psyche-config get models`
         // returns every model entry along with its provider context —
         // enough for the agent to find an entry_id to feed into
         // `defaults.agentLoopEntries.append`.
@@ -686,7 +686,7 @@ extension ConfigRegistry {
             }
         ))
 
-        // Aggregate read-only summary so `cody-config get envvars`
+        // Aggregate read-only summary so `psyche-config get envvars`
         // returns every env var key with its non-secret metadata. The
         // value (stored in Keychain) is never exposed; agents only see
         // the key, note, and createdAt.
@@ -732,7 +732,7 @@ extension ConfigRegistry {
             }
         ))
 
-        // Aggregate read-only summary so `cody-config get groups`
+        // Aggregate read-only summary so `psyche-config get groups`
         // returns every model group with its expanded entries. Each
         // entry is enriched with display_name + provider info so the
         // agent doesn't need to cross-reference `models` to know what
@@ -841,10 +841,10 @@ extension ConfigRegistry {
         r.register(ClosureField(
             path: "defaults.agentLoopEntries",
             displayName: "Agent loop model entries",
-            description: "Model entries available via cody-model-use. Replace with full list to set.",
+            description: "Model entries available via psyche-model-use. Replace with full list to set.",
             valueSchema: .array(.string()),
             risk: .sensitive, revertable: true,
-            // [T-ios-cody-config-entry-id-composite] Emit normalized ids so
+            // [T-ios-psyche-config-entry-id-composite] Emit normalized ids so
             // the agent never sees (and round-trips) a stale legacy uuid that
             // survived in storage from before the composite-key migration.
             // [T-ios-agentloop-dirty-data-skip] Normalize, then drop any id that
@@ -862,7 +862,7 @@ extension ConfigRegistry {
             writer: { v in
                 guard case .array(let arr) = v else { throw ConfigError.typeMismatch(expected: "array") }
                 let rawIds: [String] = arr.compactMap { if case .string(let s) = $0 { return s } else { return nil } }
-                // [T-ios-cody-config-entry-id-composite] Entry ids became
+                // [T-ios-psyche-config-entry-id-composite] Entry ids became
                 // composite keys ("{instanceId}/{modelId}"); lists written by
                 // the agent may still carry legacy random uuids (read from an
                 // un-normalized store or older notes). Normalize each ref
@@ -881,7 +881,7 @@ extension ConfigRegistry {
                 let ids = normalized.filter { valid.contains($0) }
                 let skipped = normalized.filter { !valid.contains($0) }
                 if !skipped.isEmpty {
-                    AppLogger(category: "CodyConfig").info("[CodyConfig] skipped unknown agentLoopEntries ids: \(skipped.joined(separator: ", "))")
+                    AppLogger(category: "PsycheConfig").info("[PsycheConfig] skipped unknown agentLoopEntries ids: \(skipped.joined(separator: ", "))")
                 }
                 store.agentLoopModelEntryIds = ids
             }
@@ -889,7 +889,7 @@ extension ConfigRegistry {
         r.register(ClosureField(
             path: "defaults.agentLoopGroups",
             displayName: "Agent loop groups",
-            description: "Whole groups exposed via cody-model-use.",
+            description: "Whole groups exposed via psyche-model-use.",
             valueSchema: .array(.string()),
             risk: .sensitive, revertable: true,
             // [T-ios-agentloop-dirty-data-skip] Filter unknown group ids on read.
@@ -908,7 +908,7 @@ extension ConfigRegistry {
                 let ids = rawIds.filter { valid.contains($0) }
                 let skipped = rawIds.filter { !valid.contains($0) }
                 if !skipped.isEmpty {
-                    AppLogger(category: "CodyConfig").info("[CodyConfig] skipped unknown agentLoopGroups ids: \(skipped.joined(separator: ", "))")
+                    AppLogger(category: "PsycheConfig").info("[PsycheConfig] skipped unknown agentLoopGroups ids: \(skipped.joined(separator: ", "))")
                 }
                 ProviderConfigStore.shared.agentLoopGroupIds = ids
             }
@@ -922,7 +922,7 @@ extension ConfigRegistry {
     /// [GH#101] Not simply `SyncV2Bootstrap.isEnabled`: `shouldPauseV1()`
     /// deliberately keeps v1 alive when a v2 migration has FAILED, so a user in
     /// that state is really running v1 and must not be shown v2's flags. This
-    /// mirrors the exact condition CodyApp uses to decide which engine to boot.
+    /// mirrors the exact condition PsycheApp uses to decide which engine to boot.
     @MainActor
     private static func syncV2Live() -> Bool {
         guard #available(iOS 17.0, *) else { return false }
@@ -953,7 +953,7 @@ extension ConfigRegistry {
         // The whole sync stack (CloudSyncEngine V2 + its Settings entry) is
         // iOS 17+ — ContentView doesn't even show the iCloud Sync row on
         // iOS 16. Register the same paths as UnavailableField stubs there so
-        // cody-config answers with a clear feature_unavailable instead of
+        // psyche-config answers with a clear feature_unavailable instead of
         // silently flipping cloudSync.* UserDefaults keys no engine will
         // ever read — or worse, keys a later OS upgrade would suddenly honor
         // without the user ever having seen a sync consent surface.
@@ -964,13 +964,13 @@ extension ConfigRegistry {
         // UserDefaults keys while the Settings UI and the engine that actually
         // runs (SyncCore/v2) use `cloudSync.v2.*`. The two sets diverge
         // permanently after `SyncV2Bootstrap.isEnabled` inherits v1 once, so
-        // `cody-config get sync.enabled` could report `false` while the UI
+        // `psyche-config get sync.enabled` could report `false` while the UI
         // showed "ON / Running" — and, worse, `set sync.files false` wrote a key
         // no running engine reads and still reported success. Both sides were
         // "current"; they described different subsystems.
         //
         // The fields now mirror whichever engine is actually live. v1 is NOT
-        // dead code: CodyApp starts it when v2 is off, and `shouldPauseV1()`
+        // dead code: PsycheApp starts it when v2 is off, and `shouldPauseV1()`
         // deliberately lets it keep running when a v2 migration has failed, so
         // reading v2 unconditionally would misreport state for those users.
         // `syncV2Live` is the single predicate both the reader and writer use.
@@ -1175,13 +1175,13 @@ extension ConfigRegistry {
         // The master switch surface. Agent CAN read it (so it knows why
         // it might be denied later in the session) but CAN'T write it —
         // the writer always throws. The bridge's first-line check on
-        // `CodyConfigPermissionStore.shared.enabled` will short-circuit
+        // `PsycheConfigPermissionStore.shared.enabled` will short-circuit
         // most of these calls when the switch is off; the registration
         // exists for the rare case where the agent reads while we're
         // still enabled, plus to surface the switch in topic-help.
         // [T-ish-container-identity GH#99] Storage-identity fields. Users and
         // agents had NO sanctioned way to tell which session's storage
-        // /var/cody currently points at, or that the iOS data container UUID
+        // /var/psyche currently points at, or that the iOS data container UUID
         // rotates on every app update (contents migrate) — so a per-session
         // empty workspace or a post-update path change read as "my files are
         // gone". Read-only, side-effect-free.
@@ -1204,7 +1204,7 @@ extension ConfigRegistry {
         r.register(ReadOnlyField(
             path: "system.mountedSession",
             displayName: "Mounted session",
-            description: "Chat session whose storage /var/cody currently points at. Each session has its own attachments/offloads/workspace — files from other sessions are not visible here. Empty when no session is mounted. Read-only.",
+            description: "Chat session whose storage /var/psyche currently points at. Each session has its own attachments/offloads/workspace — files from other sessions are not visible here. Empty when no session is mounted. Read-only.",
             valueSchema: .string(maxLength: 64),
             reader: {
                 .string(ISHExecutionCoordinator.mountedSessionIdSnapshot ?? "")
@@ -1212,15 +1212,15 @@ extension ConfigRegistry {
         ))
 
         r.register(ClosureField(
-            path: "permissions.codyConfig.enabled",
-            displayName: "Allow cody-config",
+            path: "permissions.psycheConfig.enabled",
+            displayName: "Allow psyche-config",
             description: "Master switch. Read-only here — toggle via Settings → Permissions.",
             valueSchema: .bool,
             access: .readonly,
             risk: .destructive,
             revertable: false,
             readable: .notWritable,
-            reader: { .bool(CodyConfigPermissionStore.shared.enabled) },
+            reader: { .bool(PsycheConfigPermissionStore.shared.enabled) },
             writer: { _ in
                 throw ConfigError.permissionDenied(
                     reason: "Master switch — toggle via Settings → Permissions only")
@@ -1654,7 +1654,7 @@ extension ConfigRegistry {
         r.register(AppStorageBoolField(
             path: "background.continuedProcessing",
             displayName: "Prefer continued background processing (iOS 26+)",
-            description: "Use iOS 26's continued-processing task instead of the location keep-alive to keep the Live Activity refreshing, for runs started in the foreground. Shows a Cody task status on screen while the task runs. Off by default.",
+            description: "Use iOS 26's continued-processing task instead of the location keep-alive to keep the Live Activity refreshing, for runs started in the foreground. Shows a Psyche task status on screen while the task runs. Off by default.",
             userDefaultsKey: "continuedProcessingPreferred",
             defaultValue: false
         ))
@@ -1678,7 +1678,7 @@ extension ConfigRegistry {
         // entirely on devices where ActivityKit doesn't work (iPad < iPadOS
         // 17, iOS-on-Mac, failed runtime probe — see
         // AgentLiveActivityManager.isLiveActivitySupported). Same gate here:
-        // where the UI hides the toggle, cody-config returns
+        // where the UI hides the toggle, psyche-config returns
         // feature_unavailable instead of flipping a switch that does nothing.
         // Routed through BackgroundKeepAliveManager (not raw UserDefaults) so
         // the didSet side effects run: OFF tears down the currently displayed

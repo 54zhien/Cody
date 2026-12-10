@@ -11,25 +11,25 @@ struct ICloudBackupView: View {
             // MARK: - Status & Backup Actions
             Section {
                 if !manager.isICloudAvailable {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "exclamationmark.icloud", tint: .red)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "exclamationmark.icloud", tint: .red)
                         Text("iCloud is not available")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
-                        CodyStatusPill("Unavailable", tone: .error)
+                        PsycheStatusPill("Unavailable", tone: .error)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } else {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "checkmark.icloud.fill", tint: .green)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "checkmark.icloud.fill", tint: .green)
                         Text("iCloud connected")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
-                        CodyStatusPill("Connected", tone: .success, dotColor: CodyColors.connectionReady)
+                        PsycheStatusPill("Connected", tone: .success, dotColor: PsycheColors.connectionReady)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             }
 
@@ -39,18 +39,18 @@ struct ICloudBackupView: View {
                         Button {
                             performBackup(category: category)
                         } label: {
-                            HStack(spacing: CodySpacing.md) {
-                                CodySettingsIconBadge(
+                            HStack(spacing: PsycheSpacing.md) {
+                                PsycheSettingsIconBadge(
                                     systemImage: category.systemImage,
                                     tint: categoryTint(for: category)
                                 )
-                                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                     Text(category.displayName)
-                                        .font(CodyTypography.bodyLarge)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.bodyLarge)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                     Text(category.description)
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                 }
                                 Spacer()
                                 if manager.isBackingUp {
@@ -58,16 +58,16 @@ struct ICloudBackupView: View {
                                         .controlSize(.small)
                                 }
                             }
-                            .padding(.vertical, CodySpacing.xxs)
+                            .padding(.vertical, PsycheSpacing.xxs)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .disabled(manager.isBackingUp || manager.isRestoring)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
 
                     if manager.isBackingUp {
                         progressRow
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } header: {
                     Text("Backup")
@@ -78,7 +78,7 @@ struct ICloudBackupView: View {
             if manager.isRestoring {
                 Section {
                     progressRow
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Restoring")
                         .settingsSectionHeading()
@@ -93,7 +93,7 @@ struct ICloudBackupView: View {
                 Section {
                     ForEach(grouped[device] ?? []) { entry in
                         backupRow(entry)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } header: {
                     Text(device)
@@ -104,9 +104,9 @@ struct ICloudBackupView: View {
             if manager.availableBackups.isEmpty && manager.isICloudAvailable {
                 Section {
                     Text("No backups found")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .psycheGroupedRow()
                 }
             }
 
@@ -117,7 +117,7 @@ struct ICloudBackupView: View {
                     .settingsSectionFooter()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("iCloud Backup")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -156,23 +156,23 @@ struct ICloudBackupView: View {
     // MARK: - Progress & Category Visuals
 
     private var progressRow: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
             HStack {
                 Text(manager.statusMessage)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Spacer()
                 Text(manager.progress, format: .percent.precision(.fractionLength(0)))
-                    .font(CodyTypography.labelMedium)
+                    .font(PsycheTypography.labelMedium)
                     .monospacedDigit()
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            CodyProgressBar(progress: manager.progress)
+            PsycheProgressBar(progress: manager.progress)
         }
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 
-    private func categoryTint(for category: ICloudBackupManager.BackupCategory) -> CodyCategoryTint {
+    private func categoryTint(for category: ICloudBackupManager.BackupCategory) -> PsycheCategoryTint {
         switch category {
         case .sessions: return .blue
         case .skillsAndMemories: return .purple
@@ -183,54 +183,54 @@ struct ICloudBackupView: View {
     // MARK: - Backup Row
 
     private func backupRow(_ entry: ICloudBackupManager.BackupEntry) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(
                 systemImage: entry.category.systemImage,
                 tint: categoryTint(for: entry.category)
             )
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(entry.category.displayName)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                HStack(spacing: CodySpacing.sm) {
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                HStack(spacing: PsycheSpacing.sm) {
                     Text(entry.date.formatted(date: .abbreviated, time: .shortened))
                     Text("·")
                     Text(entry.fileSize.formattedFileSize)
                         .monospacedDigit()
                 }
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 deleteBackup(entry)
             } label: {
-                Label("Delete", image: "cody_trash")
+                Label("Delete", image: "psyche_trash")
             }
         }
         .swipeActions(edge: .leading) {
             Button {
                 showRestoreConfirm = entry
             } label: {
-                Label("Restore", image: "cody_restore")
+                Label("Restore", image: "psyche_restore")
             }
-            .tint(CodyColors.textAccent)
+            .tint(PsycheColors.textAccent)
         }
         .contextMenu {
             Button {
                 showRestoreConfirm = entry
             } label: {
-                Label("Restore", image: "cody_restore")
+                Label("Restore", image: "psyche_restore")
             }
             .disabled(manager.isRestoring || manager.isBackingUp)
 
             Button(role: .destructive) {
                 deleteBackup(entry)
             } label: {
-                Label("Delete", image: "cody_trash")
+                Label("Delete", image: "psyche_trash")
             }
         }
     }

@@ -59,12 +59,12 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     showExportShare = true
                 } label: {
-                    CodyIconView(systemName: "square.and.arrow.up")
+                    PsycheIconView(systemName: "square.and.arrow.up")
                 }
             }
         }
         .sheet(item: $quotaConsoleURL) { url in
-            CodyLinkPreviewView(url: url, browserPool: nil)
+            PsycheLinkPreviewView(url: url, browserPool: nil)
         }
         .sheet(item: $thinkingEditorRequest) { req in
             ThinkingRuleEditorView(
@@ -122,7 +122,7 @@ struct ProviderInstanceDetailView: View {
                 Form {
                     Section {
                         SecureField("Bearer token", text: $manualTokenInputText)
-                            .font(CodyTypography.code)
+                            .font(PsycheTypography.code)
                             // [T-provider-label-keyboard issue #364] Opt this
                             // field OUT of AutoFill's password association, the
                             // same declaration AddProviderView has carried since
@@ -138,12 +138,12 @@ struct ProviderInstanceDetailView: View {
                             .textContentType(.oneTimeCode)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     } footer: {
                         Text("Paste the bearer token. Whitespace and newlines will be stripped automatically.")
                     }
                 }
-                .codyGroupedFormCanvas()
+                .psycheGroupedFormCanvas()
                 .navigationTitle("Manual Bearer Token")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -223,19 +223,19 @@ struct ProviderInstanceDetailView: View {
                     .onAppear { editingLabel = instance.label }
                     .onSubmit { saveLabel(instance) }
                     .onChange(of: editingLabel) { _ in saveLabel(instance) }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text("Label")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             }
 
             // MARK: Credential
             Section {
                 credentialSection(instance)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text("Credential")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             } footer: {
                 Text(instance.credentialType == .apiKey
                      ? "API key is stored securely in the iOS Keychain."
@@ -298,7 +298,7 @@ struct ProviderInstanceDetailView: View {
                         Text("Chat Completions").tag(false)
                         Text("Responses API").tag(true)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } footer: {
                     Text(instance.providerType == .openAIResponses
                         ? "Uses /v1/responses endpoint format."
@@ -347,10 +347,10 @@ struct ProviderInstanceDetailView: View {
                         store.updateInstance(updated)
                     }
                 ))
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } header: {
                 Text("Status")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             }
 
             // MARK: Quota
@@ -375,7 +375,7 @@ struct ProviderInstanceDetailView: View {
             } header: {
                 HStack {
                     Text("Models")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                     Spacer()
                     // [T-mimo-shadow-voice] Refresh always available now — the
                     // fetch never wipes voice seed entries (replaceEntries
@@ -389,40 +389,40 @@ struct ProviderInstanceDetailView: View {
                                 ProgressView()
                                     .controlSize(.small)
                             } else {
-                                HStack(spacing: CodySpacing.xs) {
-                                    CodyIconView(systemName: "arrow.clockwise")
+                                HStack(spacing: PsycheSpacing.xs) {
+                                    PsycheIconView(systemName: "arrow.clockwise")
                                     Text("Refresh")
                                 }
-                                .font(CodyTypography.labelMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
-                                .padding(.horizontal, CodySpacing.smPlus)
-                                .padding(.vertical, CodySpacing.xs)
-                                .background(CodyColors.bgSecondary, in: Capsule())
+                                .font(PsycheTypography.labelMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
+                                .padding(.horizontal, PsycheSpacing.smPlus)
+                                .padding(.vertical, PsycheSpacing.xs)
+                                .background(PsycheColors.bgSecondary, in: Capsule())
                                 .overlay {
                                     Capsule()
-                                        .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                                        .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                         .allowsHitTesting(false)
                                 }
                             }
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .disabled(isFetchingModels)
                     }
                 }
             } footer: {
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     // [T-ios-model-refresh-visible] The result of the last
                     // Refresh: what was found, or why the list did not change.
                     if let outcome = refreshOutcome {
                         let summary = ModelRefreshSummary(outcome)
                         Label(summary.text, systemImage: summary.systemImage)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(summary.isProblem ? CodyColors.statusWarningText : CodyColors.connectionReady)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(summary.isProblem ? PsycheColors.statusWarningText : PsycheColors.connectionReady)
                             .textSelection(.enabled)
                         if outcome.source == .kept {
                             Text(AppLocalized("You may need to add the model ID manually."))
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
                     // Error (red)
@@ -431,12 +431,12 @@ struct ProviderInstanceDetailView: View {
                         let truncated = lines.prefix(4).joined(separator: "\n")
                             + (lines.count > 4 ? "\n…" : "")
                         Text(truncated)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                             .textSelection(.enabled)
                         Text(AppLocalized("You may need to add the model ID manually."))
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
             }
@@ -446,11 +446,11 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     showAddCustomModel = true
                 } label: {
-                    Label("Add Custom Model", image: "cody_plus_circle")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textAccent)
+                    Label("Add Custom Model", image: "psyche_plus_circle")
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textAccent)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
 
             // MARK: Voice Service (shadow)
@@ -459,18 +459,18 @@ struct ProviderInstanceDetailView: View {
                     NavigationLink {
                         ShadowVoiceProviderDetailView(instanceId: instance.id)
                     } label: {
-                        HStack(spacing: CodySpacing.md) {
-                            CodySettingsIconBadge(systemImage: "waveform", tint: .purple)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheSettingsIconBadge(systemImage: "waveform", tint: .purple)
                             Text("Voice Service")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Spacer()
                             if store.isVoiceShadowDisabled(instance.id) {
-                                CodyStatusPill("Hidden", tone: .neutral)
+                                PsycheStatusPill("Hidden", tone: .neutral)
                             }
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } footer: {
                     Text("Manage ASR/TTS models and Voice Services visibility.",
                          comment: "Voice service section footer")
@@ -482,11 +482,11 @@ struct ProviderInstanceDetailView: View {
                 Button("Delete Provider", role: .destructive) {
                     showDeleteConfirm = true
                 }
-                .foregroundStyle(CodyColors.statusErrorText)
-                .codyGroupedRow()
+                .foregroundStyle(PsycheColors.statusErrorText)
+                .psycheGroupedRow()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .sheet(isPresented: $showExportShare) {
             if let json = store.exportInstanceJSON(instanceId) {
                 let label = store.instance(for: instanceId).map(\.label) ?? "provider"
@@ -548,16 +548,16 @@ struct ProviderInstanceDetailView: View {
                     .textContentType(.oneTimeCode)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .foregroundStyle(showKeyRevealed ? CodyColors.textPrimary : Color.clear)
+                    .foregroundStyle(showKeyRevealed ? PsycheColors.textPrimary : Color.clear)
 
                 if !showKeyRevealed {
                     // Show bullet mask over the clear-glyph text field
                     Text(keyInputText.isEmpty ? "" : String(repeating: "•", count: keyInputText.count))
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .allowsHitTesting(false)
                 }
             }
-            .font(CodyTypography.code)
+            .font(PsycheTypography.code)
             .onAppear {
                 AppLogger(category: "Provider").info("apiKeyTextField onAppear instanceId=\(instance.id.prefix(8)) rawKeyHit=\(rawKey != nil) rawKeyLen=\(rawKey?.count ?? 0) prevTextLen=\(keyInputText.count)")
                 keyInputText = rawKey ?? ""
@@ -576,8 +576,8 @@ struct ProviderInstanceDetailView: View {
             Button {
                 showKeyRevealed.toggle()
             } label: {
-                CodyInlineIcon(showKeyRevealed ? "eye.slash" : "eye")
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheInlineIcon(showKeyRevealed ? "eye.slash" : "eye")
+                    .foregroundStyle(PsycheColors.iconSecondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(showKeyRevealed ? AppLocalized("Hide") : AppLocalized("Show"))
@@ -587,7 +587,7 @@ struct ProviderInstanceDetailView: View {
                 Button {
                     UIPasteboard.general.string = key
                 } label: {
-                    Label("Copy API Key", image: "cody_copy")
+                    Label("Copy API Key", image: "psyche_copy")
                 }
             }
         }
@@ -604,68 +604,68 @@ struct ProviderInstanceDetailView: View {
         let _ = oauthRefreshTrigger
         let _ = store.authRevision
 
-        VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.smPlus) {
             HStack {
-                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                     Text("OAuth")
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Text(detail)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                     if needsReauth {
                         Text(AppLocalized("Sign-in expired. Sign in again to keep using this provider."))
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                     }
                 }
                 Spacer()
                 if isAuth {
                     if needsReauth {
-                        CodyStatusPill(localized: AppLocalized("Sign-in expired"), tone: .error, dotColor: CodyColors.statusErrorText)
+                        PsycheStatusPill(localized: AppLocalized("Sign-in expired"), tone: .error, dotColor: PsycheColors.statusErrorText)
                     } else {
-                        CodyStatusPill(localized: AppLocalized("Authenticated"), tone: .success, dotColor: CodyColors.connectionReady)
+                        PsycheStatusPill(localized: AppLocalized("Authenticated"), tone: .success, dotColor: PsycheColors.connectionReady)
                     }
                 }
             }
 
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
                 if needsReauth {
                     Button(AppLocalized("Sign In Again")) {
                         oauthStartSignIn(instance)
                     }
-                    .font(CodyTypography.labelMedium)
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                    .font(PsycheTypography.labelMedium)
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 }
                 if isAuth {
                     if !needsReauth {
                         Button(AppLocalized("Copy Token")) {
                             Task { await oauthCopyToken(instance) }
                         }
-                        .font(CodyTypography.labelMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .buttonStyle(.bordered)
-                        .tint(CodyColors.textSecondary)
+                        .tint(PsycheColors.textSecondary)
                         .controlSize(.small)
                     }
                     Button(AppLocalized("Sign Out"), role: .destructive) {
                         oauthLogout(instance)
                         oauthRefreshTrigger.toggle()
                     }
-                    .font(CodyTypography.labelMedium)
+                    .font(PsycheTypography.labelMedium)
                     .buttonStyle(.bordered)
-                    .tint(CodyColors.statusErrorText)
+                    .tint(PsycheColors.statusErrorText)
                     .controlSize(.small)
                 } else {
                     Button(oauthSignInLabel(instance)) {
                         oauthStartSignIn(instance)
                     }
-                    .font(CodyTypography.labelMedium)
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                    .font(PsycheTypography.labelMedium)
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 }
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .id(oauthRefreshTrigger)
     }
 
@@ -706,14 +706,14 @@ struct ProviderInstanceDetailView: View {
     private func customBaseURLSection(_ instance: ProviderInstance) -> some View {
         Section {
             TextField(customBaseURLPlaceholder(instance), text: $editingCustomBaseURL)
-                .font(CodyTypography.code)
+                .font(PsycheTypography.code)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .onAppear { editingCustomBaseURL = instance.customBaseURL ?? "" }
                 .onSubmit { saveCustomBaseURL(instance) }
                 .onDisappear { saveCustomBaseURL(instance) }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
             // [T-mimo-shadow-voice] /v1 toggle always shown — instances are no
             // longer classified voice-only; this is a normal endpoint setting.
@@ -725,10 +725,10 @@ struct ProviderInstanceDetailView: View {
                     store.updateInstance(updated)
                 }
             ))
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             Text("Custom API Base")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
             Text(instance.appendV1Suffix
                  ? "Leave empty to use the default endpoint. \"/v1\" is appended automatically — enter the base host only."
@@ -753,7 +753,7 @@ struct ProviderInstanceDetailView: View {
                     store.updateInstance(updated)
                 }
             ))
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } footer: {
             Text(AppLocalized("Use Azure OpenAI authentication (api-key header). Paste your full Azure endpoint into Custom API Base above, including the ?api-version=… query. Works with both API formats."))
         }
@@ -762,18 +762,18 @@ struct ProviderInstanceDetailView: View {
     private func customUserAgentSection(_ instance: ProviderInstance) -> some View {
         Section {
             TextField(AppLocalized("Default"), text: $editingCustomUserAgent)
-                .font(CodyTypography.code)
+                .font(PsycheTypography.code)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .onAppear { editingCustomUserAgent = instance.customUserAgent ?? "" }
                 .onSubmit { saveCustomUserAgent(instance) }
                 .onDisappear { saveCustomUserAgent(instance) }
-                .codyGroupedRow()
+                .psycheGroupedRow()
         } header: {
             Text(AppLocalized("Custom User-Agent"))
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
-            Text(AppLocalized("Override the User-Agent header sent to this endpoint. Leave empty to use the Cody default. Useful for relays that only accept specific clients (e.g. \"claude-cli/1.0\")."))
+            Text(AppLocalized("Override the User-Agent header sent to this endpoint. Leave empty to use the Psyche default. Useful for relays that only accept specific clients (e.g. \"claude-cli/1.0\")."))
         }
     }
 
@@ -812,7 +812,7 @@ struct ProviderInstanceDetailView: View {
                 }
                 Text(AppLocalized("Custom…")).tag(Self.responseIdleCustomTag)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
             if responseIdleIsCustom {
                 HStack {
                     Text(AppLocalized("Seconds (30–3600)"))
@@ -826,11 +826,11 @@ struct ProviderInstanceDetailView: View {
                         .onDisappear { saveCustomResponseIdle(instance) }
                         .onChange(of: responseIdleCustomText) { _ in saveCustomResponseIdle(instance) }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
         } header: {
             Text(AppLocalized("Response idle timeout"))
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
             Text(AppLocalized("How long to wait for the first response, and between pieces of a response, before treating the connection as stalled and retrying. This is not a limit on total generation time: a reply that keeps arriving never times out. Raise it for a local model that needs minutes to process a long context. With a longer value, a connection that really died also takes that long to be noticed. Saved on this device only."))
         }
@@ -883,10 +883,10 @@ struct ProviderInstanceDetailView: View {
             } label: {
                 Text(AppLocalized("Image Endpoint"))
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             Text(AppLocalized("Image Generation"))
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
             imageEndpointFooter(instance)
         }
@@ -920,49 +920,49 @@ struct ProviderInstanceDetailView: View {
         Section {
             if hasManualToken {
                 HStack {
-                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                         Text("Manual Bearer Token")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Text("Configured")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                     Spacer()
-                    CodyStatusPill("Configured", tone: .success, dotColor: CodyColors.connectionReady)
+                    PsycheStatusPill("Configured", tone: .success, dotColor: PsycheColors.connectionReady)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
-                HStack(spacing: CodySpacing.md) {
+                HStack(spacing: PsycheSpacing.md) {
                     Button("Change Token") {
                         manualTokenInputText = ""
                         showManualTokenInput = true
                     }
-                    .font(CodyTypography.labelMedium)
-                    .tint(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelMedium)
+                    .tint(PsycheColors.textPrimary)
 
                     Button("Remove", role: .destructive) {
                         ProviderKeychainHelper.deleteOAuthString(instanceId: instance.id, account: "manual-oauth-token")
                         oauthRefreshTrigger.toggle()
                     }
-                    .font(CodyTypography.labelMedium)
-                    .tint(CodyColors.statusErrorText)
+                    .font(PsycheTypography.labelMedium)
+                    .tint(PsycheColors.statusErrorText)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } else {
                 Button("Set Manual Bearer Token") {
                     manualTokenInputText = ""
                     showManualTokenInput = true
                 }
-                .font(CodyTypography.labelLarge)
-                .foregroundStyle(CodyColors.textAccent)
-                .codyGroupedRow()
+                .font(PsycheTypography.labelLarge)
+                .foregroundStyle(PsycheColors.textAccent)
+                .psycheGroupedRow()
             }
         } header: {
             Text("Manual Token")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
             Text("Use a static bearer token instead of the OAuth sign-in flow. Useful with custom proxy endpoints.")
         }
@@ -975,64 +975,64 @@ struct ProviderInstanceDetailView: View {
         let entries = store.entries(for: instance.id)
 
         if entries.isEmpty {
-            VStack(spacing: CodySpacing.smPlus) {
+            VStack(spacing: PsycheSpacing.smPlus) {
                 Text("No models")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Button {
                     showAddCustomModel = true
                 } label: {
-                    Label("Add Custom Model", image: "cody_plus_circle")
-                        .font(CodyTypography.labelLarge)
+                    Label("Add Custom Model", image: "psyche_plus_circle")
+                        .font(PsycheTypography.labelLarge)
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, CodySpacing.sm)
-            .codyGroupedRow()
+            .padding(.vertical, PsycheSpacing.sm)
+            .psycheGroupedRow()
         }
 
         ForEach(entries) { entry in
             modelEntryRow(entry, isHidden: entry.isHidden)
-                .codyGroupedRow()
+                .psycheGroupedRow()
         }
     }
 
     private func modelEntryRow(_ entry: ModelEntry, isHidden: Bool) -> some View {
-        HStack(spacing: CodySpacing.sm) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+        HStack(spacing: PsycheSpacing.sm) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(entry.model.displayName)
-                        .font(CodyTypography.bodyMedium.weight(.medium))
-                        .foregroundStyle(isHidden || entry.isUnavailableFromProvider ? CodyColors.textSecondary : CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyMedium.weight(.medium))
+                        .foregroundStyle(isHidden || entry.isUnavailableFromProvider ? PsycheColors.textSecondary : PsycheColors.textPrimary)
                     modalityIcons(for: entry.model)
                 }
-                HStack(spacing: CodySpacing.xs) {
+                HStack(spacing: PsycheSpacing.xs) {
                     Text(entry.model.id)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                         .lineLimit(1)
                     if entry.isCustom {
-                        CodyStatusPill("Custom", tone: .warning)
+                        PsycheStatusPill("Custom", tone: .warning)
                     }
                     // [T-model-absence-grace] The provider stopped listing this
                     // model. The entry (and its overrides) is kept for the grace
                     // window, so say why it is greyed out instead of letting it
                     // look normal — or, as before, letting it silently vanish.
                     if entry.isUnavailableFromProvider {
-                        CodyStatusPill("Not listed by provider", tone: .warning)
+                        PsycheStatusPill("Not listed by provider", tone: .warning)
                     }
                 }
             }
-            Spacer(minLength: CodySpacing.xs)
+            Spacer(minLength: PsycheSpacing.xs)
             Button {
                 var updated = entry
                 updated.isHidden = !entry.isHidden
                 store.updateEntry(updated)
             } label: {
-                CodyInlineIcon(entry.isHidden ? "eye.slash" : "eye", size: 12, relativeTo: .caption)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(entry.isHidden ? CodyColors.iconTertiary : CodyColors.iconSecondary)
+                PsycheInlineIcon(entry.isHidden ? "eye.slash" : "eye", size: 12, relativeTo: .caption)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(entry.isHidden ? PsycheColors.iconTertiary : PsycheColors.iconSecondary)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
@@ -1042,18 +1042,18 @@ struct ProviderInstanceDetailView: View {
             Button {
                 pendingDeleteModelEntry = entry
             } label: {
-                CodyIconView(systemName: "trash")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                PsycheIconView(systemName: "trash")
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Delete"))
 
-            CodyIconView(systemName: "chevron.right")
-                .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                .foregroundStyle(CodyColors.iconDisclosure)
+            PsycheIconView(systemName: "chevron.right")
+                .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                .foregroundStyle(PsycheColors.iconDisclosure)
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
@@ -1063,9 +1063,9 @@ struct ProviderInstanceDetailView: View {
         .contextMenu {
             Button {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
-                CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
+                PsycheToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "psyche_link")
             }
         }
     }
@@ -1082,42 +1082,42 @@ struct ProviderInstanceDetailView: View {
         return HStack(spacing: 3) {
             // Input modalities (muted/secondary).
             if modality.contains(.imageInput) {
-                CodyIconView(.photo, size: modalityIconSize)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(.photo, size: modalityIconSize)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Image input"))
             }
             if modality.contains(.pdfInput) {
-                CodyIconView(systemName: "doc")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(systemName: "doc")
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("PDF input"))
             }
             if modality.contains(.audioInput) {
-                CodyIconView(systemName: "waveform")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(systemName: "waveform")
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Audio input"))
             }
             if modality.contains(.videoInput) {
-                CodyIconView(.videoCamera, size: modalityIconSize)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(.videoCamera, size: modalityIconSize)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityLabel(AppLocalized("Video input"))
             }
             // Output modalities (tinted, generate-style glyphs).
             if modality.contains(.imageOutput) {
-                CodyIconView(.photoGenerate, size: modalityIconSize)
-                    .foregroundStyle(CodyCategoryTint.blue.color)
+                PsycheIconView(.photoGenerate, size: modalityIconSize)
+                    .foregroundStyle(PsycheCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Image output"))
             }
             if modality.contains(.audioOutput) {
-                CodyIconView(systemName: "speaker.wave.2")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyCategoryTint.blue.color)
+                PsycheIconView(systemName: "speaker.wave.2")
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Audio output"))
             }
             if modality.contains(.videoOutput) {
-                CodyIconView(.videoGenerate, size: modalityIconSize)
-                    .foregroundStyle(CodyCategoryTint.blue.color)
+                PsycheIconView(.videoGenerate, size: modalityIconSize)
+                    .foregroundStyle(PsycheCategoryTint.blue.color)
                     .accessibilityLabel(AppLocalized("Video output"))
             }
         }
@@ -1401,23 +1401,23 @@ struct AddCustomModelSheet: View {
             List {
                 Section {
                     TextField("Model ID (e.g. claude-3-opus-latest)", text: $modelId)
-                        .font(CodyTypography.code)
+                        .font(PsycheTypography.code)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onChange(of: modelId) { _ in duplicateError = nil }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
 
                     TextField("Display name (optional)", text: $displayName)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Model")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     if let duplicateError {
                         Text(duplicateError)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                     } else {
                         Text("Leave display name empty to use the model ID.")
                     }
@@ -1433,45 +1433,45 @@ struct AddCustomModelSheet: View {
                             .monospacedDigit()
                             .frame(maxWidth: 120)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     Toggle(AppLocalized("Thinking"), isOn: $supportsThinking)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Capabilities"))
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text(AppLocalized("Context window size in tokens. Leave empty for default."))
                 }
 
                 Section {
                     Toggle("Image input", isOn: $imageInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("PDF input", isOn: $pdfInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Audio input", isOn: $audioInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Video input", isOn: $videoInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Input Modality")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Text input is always supported. Disable modalities the model doesn't actually support to prevent sending unsupported attachments.")
                 }
 
                 Section {
                     Toggle("Image output", isOn: $imageOutput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Audio output", isOn: $audioOutput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Output Modality")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Enable for models that generate images (e.g. gpt-image-1, dall-e-3, flux) or audio (e.g. TTS models). Text output is always enabled.")
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("Add Custom Model")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1605,7 +1605,7 @@ struct ModelEntryDetailSheet: View {
                 Section {
                     HStack {
                         Text("Model ID")
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Spacer()
                         if entry.isCustom {
                             // axis: .vertical lets long IDs wrap so the cursor
@@ -1613,51 +1613,51 @@ struct ModelEntryDetailSheet: View {
                             // trailing alignment lost the cursor past the row
                             // edge with no horizontal autoscroll.
                             TextField("model-id", text: $modelId, axis: .vertical)
-                                .font(CodyTypography.code)
+                                .font(PsycheTypography.code)
                                 .multilineTextAlignment(.trailing)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         } else {
                             Text(entry.model.id)
-                                .font(CodyTypography.code)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.code)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .textSelection(.enabled)
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                     HStack {
                         Text("Display Name")
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Spacer()
                         TextField("Display name", text: $displayName)
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                     HStack {
                         Text("Provider")
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Spacer()
                         Text(providerDisplayName)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                     if entry.isCustom {
                         HStack {
                             Text("Type")
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Spacer()
-                            CodyStatusPill("Custom", tone: .warning)
+                            PsycheStatusPill("Custom", tone: .warning)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Identity")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 }
 
                 if entry.isCustom {
@@ -1671,14 +1671,14 @@ struct ModelEntryDetailSheet: View {
                                 .monospacedDigit()
                                 .frame(maxWidth: 120)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                         maxTokensField()
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         Toggle(AppLocalized("Thinking"), isOn: $supportsThinking)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     } header: {
                         Text(AppLocalized("Capabilities"))
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                     } footer: {
                         Text(AppLocalized("Context window and max output tokens in tokens. Leave empty for default."))
                     }
@@ -1696,35 +1696,35 @@ struct ModelEntryDetailSheet: View {
                             .monospacedDigit()
                             .frame(maxWidth: 120)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
 
                         maxTokensField()
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
 
                         HStack {
                             Text(AppLocalized("Thinking"))
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Spacer()
                             if supportsThinking {
-                                CodyStatusPill(localized: AppLocalized("Supported"), tone: .success, dotColor: CodyColors.connectionReady)
+                                PsycheStatusPill(localized: AppLocalized("Supported"), tone: .success, dotColor: PsycheColors.connectionReady)
                             } else if entry.baseModel.supportsReasoning == false {
                                 Text(AppLocalized("Not Supported"))
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             } else {
                                 Text(AppLocalized("Unknown"))
-                                    .foregroundStyle(CodyColors.textTertiary)
+                                    .foregroundStyle(PsycheColors.textTertiary)
                                 Button(AppLocalized("Force Enable")) {
                                     showForceThinkingAlert = true
                                 }
-                                .font(CodyTypography.labelSmall)
+                                .font(PsycheTypography.labelSmall)
                                 .buttonStyle(.bordered)
                                 .controlSize(.mini)
                             }
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     } header: {
                         Text(AppLocalized("Capabilities"))
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                     } footer: {
                         Text(AppLocalized("Leave Context Window empty to use auto-detected value. Leave Max Output Tokens empty to follow the provider default."))
                     }
@@ -1732,35 +1732,35 @@ struct ModelEntryDetailSheet: View {
 
                 Section {
                     Toggle("Hidden", isOn: $isHidden)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } footer: {
                     Text("Hidden models won't appear in the model picker.")
                 }
 
                 Section {
                     Toggle("Image input", isOn: $imageInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("PDF input", isOn: $pdfInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Audio input", isOn: $audioInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Video input", isOn: $videoInput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Input Modality")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Text input is always enabled. Configure which additional input modalities this model supports.")
                 }
 
                 Section {
                     Toggle("Image output", isOn: $imageOutput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Toggle("Audio output", isOn: $audioOutput)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Output Modality")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Enable for models that generate images (e.g. gpt-image-1, dall-e-3, flux) or audio (e.g. TTS models). Text output is always enabled.")
                 }
@@ -1771,12 +1771,12 @@ struct ModelEntryDetailSheet: View {
                             showResetAlert = true
                         } label: {
                             HStack {
-                                CodyIconView(systemName: "arrow.counterclockwise")
+                                PsycheIconView(systemName: "arrow.counterclockwise")
                                 Text(AppLocalized("Reset to Default"))
                             }
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     } footer: {
                         Text(AppLocalized("Clear your customizations and restore the values reported by the provider."))
                     }
@@ -1790,25 +1790,25 @@ struct ModelEntryDetailSheet: View {
                         AppLogger(category: "QuickTest").info("[QuickTest] button tapped model=\(entry.model.id)")
                         showQuickTest = true
                     } label: {
-                        HStack(spacing: CodySpacing.md) {
-                            CodySettingsIconBadge(systemImage: "bolt.badge.checkmark", tint: .orange)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheSettingsIconBadge(systemImage: "bolt.badge.checkmark", tint: .orange)
                             Text(AppLocalized("Quick Test"))
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Spacer()
-                            CodyIconView(systemName: "chevron.right")
-                                .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                                .foregroundStyle(CodyColors.iconDisclosure)
+                            PsycheIconView(systemName: "chevron.right")
+                                .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                                .foregroundStyle(PsycheColors.iconDisclosure)
                                 .accessibilityHidden(true)
                         }
                     }
                     .buttonStyle(.borderless)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } footer: {
                     Text(AppLocalized("Run a quick test matching this model's main capability."))
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("Model Details")
             .navigationBarTitleDisplayMode(.inline)
             // [T-ipad-sheet-keyboard-crash] `.immediately`, NOT `.interactively`.
@@ -1935,15 +1935,15 @@ struct ModelEntryDetailSheet: View {
                     .frame(maxWidth: 120)
             }
             if maxTokensExceedsApiLimit, let apiMax = entry.baseModel.maxOutputTokens {
-                HStack(spacing: CodySpacing.xsPlus) {
-                    CodyIconView(systemName: "exclamationmark.triangle.fill")
+                HStack(spacing: PsycheSpacing.xsPlus) {
+                    PsycheIconView(systemName: "exclamationmark.triangle.fill")
                         .accessibilityHidden(true)
                     Text(String(
                         localized: "Above the provider's reported limit of \(apiMax) — the API may reject requests."
                     ))
                 }
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusWarningText)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusWarningText)
             }
         }
     }

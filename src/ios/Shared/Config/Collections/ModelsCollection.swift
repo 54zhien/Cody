@@ -29,7 +29,7 @@ struct ModelsCollection: ConfigCollection {
 
     // MARK: - Entry ids in paths
     //
-    // [T-config-path-dotted-id] Cody#390. A model's real id is its
+    // [T-config-path-dotted-id] Psyche#390. A model's real id is its
     // compositeKey, "<instanceUUID>/<modelId>", and model ids usually contain
     // DOTS (glm-5.1, gpt-4.1, mimo-v2.6-pro). Paths now carry that id VERBATIM
     // — exactly as `get models` prints it as `entry_id` — because
@@ -332,7 +332,7 @@ struct ModelsCollection: ConfigCollection {
 
     // MARK: - Capability fields (modalities / contextWindow / derived)
 
-    /// Canonical names matching `cody-model-use list` so the two tools
+    /// Canonical names matching `psyche-model-use list` so the two tools
     /// agree on terminology. Order is meaningful for `modalitiesField`'s
     /// stable output.
     private static let modalityNamesInOrder: [(name: String, flag: ModelModality)] = [

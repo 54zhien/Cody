@@ -1,6 +1,6 @@
 //
 //  ANSIParser.swift
-//  CodyApp
+//  PsycheApp
 //
 //  VT100/xterm escape sequence parser (state machine)
 //
@@ -35,6 +35,24 @@ enum ParsedAction {
 /// Implements a simplified version of the DEC/ECMA state machine.
 /// Feeds raw bytes and emits `ParsedAction` values via a callback.
 final class ANSIParser {
+    // [T-ansi-parser-bounds] Hard bounds on everything a guest can grow through
+    // escape sequences. The parser runs on the main queue over raw tty bytes, so
+    // a sequence like ESC[<4000 digits>m used to overflow `Int` in Release (a
+    // trap, not UB) and a never-terminated OSC grew one String/Character at a
+    // time without limit. Saturation/drop keeps normal sequences byte-identical:
+    //   • parameter value 65535 — the classic 16-bit terminal ceiling; real
+    //     cursor/erase/count parameters are tiny, and anything above is
+    //     clamped instead of trapping on `* 10`;
+    //   • 64 parameters — far above any legitimate CSI (SGR blocks use ~10) and
+    //     bounds the dispatch array; an over-long sequence is dropped whole
+    //     rather than applied with a truncated parameter list;
+    //   • 1 MiB OSC payload — comfortably fits a real OSC 52 clipboard transfer
+    //     while bounding the string a hostile sequence can allocate;
+    //   • the OSC command number shares the parameter saturation.
+    private static let maxParameterValue = 65_535
+    private static let maxCSIParameters = 64
+    private static let maxOSCPayloadBytes = 1_048_576
+
     /// Parser states
     private enum State {
         case ground
@@ -54,11 +72,18 @@ final class ANSIParser {
     private var currentParam: Int = 0
     private var hasParam: Bool = false
     private var csiIntermediate: Character?
+    /// [T-ansi-parser-bounds] Set once a sequence exceeds its bound; the rest
+    /// of the sequence is swallowed and the dispatch is dropped.
+    private var csiOverflow: Bool = false
 
     // OSC accumulation
     private var oscCommand: Int = 0
     private var oscPayload: String = ""
     private var oscHasCommand: Bool = false
+    /// [T-ansi-parser-bounds] UTF-8 byte cost of `oscPayload`, tracked so the
+    /// cap check does not walk the string per byte.
+    private var oscPayloadBytes: Int = 0
+    private var oscOverflow: Bool = false
 
     // ESC intermediate
     private var escIntermediate: Character?
@@ -88,12 +113,99 @@ final class ANSIParser {
         currentParam = 0
         hasParam = false
         csiIntermediate = nil
+        csiOverflow = false
         oscCommand = 0
         oscPayload = ""
         oscHasCommand = false
+        oscPayloadBytes = 0
+        oscOverflow = false
         escIntermediate = nil
         utf8Buffer = []
         utf8Remaining = 0
+    }
+
+    // MARK: - Bounded accumulation
+    // [T-ansi-parser-bounds] These helpers are the ONLY writers of the CSI /
+    // OSC accumulators, so the bounds cannot be bypassed by a new state branch.
+
+    /// Saturate instead of trapping when a long digit string would overflow.
+    private func accumulateCSIParamDigit(_ byte: UInt8) {
+        let digit = Int(byte - 0x30)
+        if currentParam > (Self.maxParameterValue - digit) / 10 {
+            currentParam = Self.maxParameterValue
+        } else {
+            currentParam = currentParam * 10 + digit
+        }
+        hasParam = true
+    }
+
+    private func accumulateOSCCommandDigit(_ byte: UInt8) {
+        let digit = Int(byte - 0x30)
+        if oscCommand > (Self.maxParameterValue - digit) / 10 {
+            oscCommand = Self.maxParameterValue
+        } else {
+            oscCommand = oscCommand * 10 + digit
+        }
+        oscHasCommand = true
+    }
+
+    /// Append one parameter, marking the sequence over-long instead of growing
+    /// the dispatch array without bound.
+    private func appendCSIParam(_ value: Int) {
+        guard !csiOverflow else { return }
+        guard csiParams.count < Self.maxCSIParameters else {
+            csiOverflow = true
+            return
+        }
+        csiParams.append(value)
+    }
+
+    private func resetCSIAccumulation() {
+        csiParams = []
+        currentParam = 0
+        hasParam = false
+        csiIntermediate = nil
+        csiOverflow = false
+    }
+
+    /// Dispatch a finished CSI sequence and return to ground. An over-long
+    /// sequence is dropped whole: a truncated parameter list would silently
+    /// apply the wrong SGR/cursor command.
+    private func finishCSI(_ finalByte: UInt8, action: (ParsedAction) -> Void) {
+        defer {
+            resetCSIAccumulation()
+            state = .ground
+        }
+        guard !csiOverflow else { return }
+        if hasParam {
+            guard csiParams.count < Self.maxCSIParameters else { return }
+            csiParams.append(currentParam)
+        }
+        action(.csiDispatch(
+            params: csiParams,
+            intermediate: csiIntermediate,
+            finalByte: Character(UnicodeScalar(finalByte))
+        ))
+    }
+
+    private func resetOSCAccumulation() {
+        oscCommand = 0
+        oscPayload = ""
+        oscHasCommand = false
+        oscPayloadBytes = 0
+        oscOverflow = false
+    }
+
+    /// Finish an OSC string on BEL / ESC. An over-long payload is discarded
+    /// with the rest of the sequence rather than handed to the emulator.
+    private func finishOSC(action: (ParsedAction) -> Void) {
+        let command = oscCommand
+        let payload = oscPayload
+        let dropped = oscOverflow
+        resetOSCAccumulation()
+        state = .ground
+        guard !dropped else { return }
+        action(.oscDispatch(command: command, payload: payload))
     }
 
     // MARK: - Private
@@ -177,16 +289,11 @@ final class ANSIParser {
     private func processEscape(_ byte: UInt8, action: (ParsedAction) -> Void) {
         switch byte {
         case 0x5B: // [  → CSI
+            resetCSIAccumulation()
             state = .csiEntry
-            csiParams = []
-            currentParam = 0
-            hasParam = false
-            csiIntermediate = nil
         case 0x5D: // ]  → OSC
+            resetOSCAccumulation()
             state = .oscParam
-            oscCommand = 0
-            oscPayload = ""
-            oscHasCommand = false
         case 0x20...0x2F: // SP to /  → intermediate
             escIntermediate = Character(UnicodeScalar(byte))
             state = .escapeIntermediate
@@ -228,11 +335,10 @@ final class ANSIParser {
     private func processCSIEntry(_ byte: UInt8, action: (ParsedAction) -> Void) {
         switch byte {
         case 0x30...0x39: // 0-9
-            currentParam = Int(byte - 0x30)
-            hasParam = true
+            accumulateCSIParamDigit(byte)
             state = .csiParam
         case 0x3B: // ;
-            csiParams.append(0)
+            appendCSIParam(0)
             state = .csiParam
         case 0x3C...0x3F: // < = > ? — private mode indicator
             csiIntermediate = Character(UnicodeScalar(byte))
@@ -241,8 +347,7 @@ final class ANSIParser {
             csiIntermediate = Character(UnicodeScalar(byte))
             state = .csiIntermediate
         case 0x40...0x7E: // @ to ~ — final byte with no params
-            action(.csiDispatch(params: [], intermediate: nil, finalByte: Character(UnicodeScalar(byte))))
-            state = .ground
+            finishCSI(byte, action: action)
         case 0x1B:
             state = .escape
         default:
@@ -253,10 +358,9 @@ final class ANSIParser {
     private func processCSIParam(_ byte: UInt8, action: (ParsedAction) -> Void) {
         switch byte {
         case 0x30...0x39: // 0-9
-            currentParam = currentParam * 10 + Int(byte - 0x30)
-            hasParam = true
+            accumulateCSIParamDigit(byte)
         case 0x3B: // ;
-            csiParams.append(hasParam ? currentParam : 0)
+            appendCSIParam(hasParam ? currentParam : 0)
             currentParam = 0
             hasParam = false
         case 0x3C...0x3F: // < = > ? — should have been at entry, but handle gracefully
@@ -265,22 +369,14 @@ final class ANSIParser {
             }
         case 0x20...0x2F: // intermediate bytes
             if hasParam {
-                csiParams.append(currentParam)
+                appendCSIParam(currentParam)
                 currentParam = 0
                 hasParam = false
             }
             csiIntermediate = csiIntermediate ?? Character(UnicodeScalar(byte))
             state = .csiIntermediate
         case 0x40...0x7E: // final byte
-            if hasParam {
-                csiParams.append(currentParam)
-            }
-            action(.csiDispatch(
-                params: csiParams,
-                intermediate: csiIntermediate,
-                finalByte: Character(UnicodeScalar(byte))
-            ))
-            state = .ground
+            finishCSI(byte, action: action)
         case 0x1B:
             state = .escape
         default:
@@ -294,15 +390,7 @@ final class ANSIParser {
             // More intermediate bytes
             break
         case 0x40...0x7E: // final byte
-            if hasParam {
-                csiParams.append(currentParam)
-            }
-            action(.csiDispatch(
-                params: csiParams,
-                intermediate: csiIntermediate,
-                finalByte: Character(UnicodeScalar(byte))
-            ))
-            state = .ground
+            finishCSI(byte, action: action)
         case 0x1B:
             state = .escape
         default:
@@ -315,16 +403,14 @@ final class ANSIParser {
     private func processOSCParam(_ byte: UInt8, action: (ParsedAction) -> Void) {
         switch byte {
         case 0x30...0x39: // 0-9
-            oscCommand = oscCommand * 10 + Int(byte - 0x30)
-            oscHasCommand = true
+            accumulateOSCCommandDigit(byte)
         case 0x3B: // ;
             state = .oscString
         case 0x07: // BEL — string terminator
-            action(.oscDispatch(command: oscCommand, payload: oscPayload))
-            state = .ground
+            finishOSC(action: action)
         case 0x1B: // ESC — possible ST (ESC \)
             // We handle this by peeking; for simplicity, just dispatch
-            action(.oscDispatch(command: oscCommand, payload: oscPayload))
+            finishOSC(action: action)
             state = .escape
         default:
             state = .ground
@@ -334,14 +420,27 @@ final class ANSIParser {
     private func processOSCString(_ byte: UInt8, action: (ParsedAction) -> Void) {
         switch byte {
         case 0x07: // BEL — string terminator
-            action(.oscDispatch(command: oscCommand, payload: oscPayload))
-            state = .ground
+            finishOSC(action: action)
         case 0x1B: // ESC — possible ST
-            action(.oscDispatch(command: oscCommand, payload: oscPayload))
+            finishOSC(action: action)
             state = .escape
         case 0x20...0x7E, 0x80...0xFF:
-            // Printable or high byte — accumulate
+            // Printable or high byte — accumulate, bounded. [T-ansi-parser-bounds]
+            guard !oscOverflow else { break }
+            // One UTF-8 byte for ASCII, two for the Latin-1 scalar this parser
+            // produces for a high byte (Character(UnicodeScalar(byte))).
+            let cost = byte < 0x80 ? 1 : 2
+            guard oscPayloadBytes + cost <= Self.maxOSCPayloadBytes else {
+                // Over the cap: stop building the string and swallow the rest
+                // of the sequence until BEL/ESC resets the parser. Keeps the
+                // byte stream in sync with the next real sequence.
+                oscOverflow = true
+                oscPayload = ""
+                oscPayloadBytes = 0
+                break
+            }
             oscPayload.append(Character(UnicodeScalar(byte)))
+            oscPayloadBytes += cost
         default:
             // Control chars in OSC — ignore
             break

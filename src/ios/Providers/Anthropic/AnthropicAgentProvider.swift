@@ -71,7 +71,7 @@ final class AnthropicAgentProvider: AgentProvider {
         // RequestBodyPatcher.setToolResultImages.
         //
         // The token rides on a header that the protocol strips before the
-        // request leaves the device, the same mechanism X-Cody-OAuth-UUID
+        // request leaves the device, the same mechanism X-Psyche-OAuth-UUID
         // already uses.
         let requestToken = stageToolResultImages()
         // [T-agent-concurrency-probe] One line per outgoing Anthropic stream, so

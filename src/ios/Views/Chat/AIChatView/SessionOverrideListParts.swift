@@ -1,6 +1,6 @@
 //
 //  SessionOverrideListParts.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Pieces shared by the in-chat per-session override sheets ("Skills in
 //  Session", "MCPs in Session"): the Enable All / Disable All header, the
@@ -81,7 +81,7 @@ struct SessionOverrideEmptyCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            CodyIconView(systemName: systemImage, size: 36)
+            PsycheIconView(systemName: systemImage, size: 36)
                 .foregroundStyle(.tertiary)
             Text(title)
                 .font(.body)

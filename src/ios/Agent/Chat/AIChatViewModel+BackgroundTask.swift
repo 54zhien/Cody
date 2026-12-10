@@ -923,11 +923,11 @@ extension AIChatViewModel {
         // back at it via read_image.
         let screenshotFilename = "takeover_\(timestamp).jpg"
         let sid = sessionId ?? "unknown"
-        let persistDir = Self.codyBrowserPersistentDir(for: sid)
+        let persistDir = Self.psycheBrowserPersistentDir(for: sid)
         try? FileManager.default.createDirectory(at: persistDir, withIntermediateDirectories: true)
         let persistPath = persistDir.appendingPathComponent(screenshotFilename)
         try? data.write(to: persistPath)
-        let linuxPath = "\(Self.codyBrowserLinuxDir)/\(screenshotFilename)"
+        let linuxPath = "\(Self.psycheBrowserLinuxDir)/\(screenshotFilename)"
 
         // Inject a user message with the takeover screenshot so the model sees the current state
         let takeoverNote = "<system-reminder>[Browser takeover] The user manually operated the browser. Here is a screenshot of the current browser state after their interaction.</system-reminder>"

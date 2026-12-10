@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionList.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session list: the List / ScrollView that renders the
 //  `[SidebarGroup]` sections - session rows, folder sections and "show more"
@@ -63,7 +63,7 @@ extension ContentView {
         // and can't drop a .soulMdChanged notification arriving during reconstruction.
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             let n = SoulStore.cachedMetadata.name
-            soulName = n.isEmpty ? "Cody" : n
+            soulName = n.isEmpty ? "Psyche" : n
         }
     }
 
@@ -99,7 +99,11 @@ extension ContentView {
     /// `SessionStackRow` (one view, fixed type). Runs only for rows the List
     /// actually builds, so the lookups below are per visible row, not per
     /// session in the library.
-    private func stackRow(_ sessionId: String, group: SidebarGroup) -> SessionStackRow {
+    private func stackRow(
+        _ sessionId: String,
+        group: SidebarGroup,
+        segmentKind: DrawerCardSegmentKind = .lone
+    ) -> SessionStackRow {
         let session = sessionForRow(sessionId) ?? .missingRowPlaceholder(sessionId)
         return SessionStackRow(
             session: session,
@@ -110,7 +114,8 @@ extension ContentView {
             isRegeneratingTitle: regeneratingTitleSessionId == sessionId,
             inFolder: group.folderId != nil,
             menuActions: menuActions,
-            isHighlighted: novaDestination == .home && isSessionHighlighted(sessionId)
+            isHighlighted: novaDestination == .home && isSessionHighlighted(sessionId),
+            segmentKind: segmentKind
         )
     }
 
@@ -147,17 +152,19 @@ extension ContentView {
                 searchFolderPages[fid, default: 1] += 1
             }
         } label: {
-            HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                CodyIconView(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
-                    .font(CodyTypography.bodyMedium.weight(.medium))
+            HStack(spacing: 0) {
+                HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
+                    PsycheIconView(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
+                        .font(PsycheTypography.bodyMedium.weight(.medium))
+                }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(CodyColors.textAccent)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
+            .foregroundStyle(PsycheColors.textAccent)
+            .padding(.horizontal, isWideLayout ? PsycheMetrics.Sidebar.rowPaddingH : PsycheMetrics.Sidebar.drawerCardRowPaddingH)
+            .frame(minHeight: isWideLayout ? PsycheMetrics.Sidebar.rowMinHeight : 42)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -168,7 +175,7 @@ extension ContentView {
         if isWideLayout {
             row.listRowBackground(FolderMemberRowBackground(isLast: true))
         } else {
-            row.listRowBackground(Color.clear)
+            row.listRowBackground(DrawerGlassRowBackground(kind: .bottom))
         }
     }
 
@@ -178,7 +185,7 @@ extension ContentView {
     // matches show after `pages` pages (at least one), and how many remain
     // behind "Show more". 15 → 15/0, 20 → 20/0, 21 → 20/1, 45 → 20/25, then
     // 40/5, then 45/0.
-    // Kept byte-identical with CodyTests/Standalone/SearchFolderPagesTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/SearchFolderPagesTests.swift.
     // BEGIN searchFolderPage
     static func searchFolderPage(total: Int, pages: Int, pageSize: Int = searchFolderPageSize)
         -> (shown: Int, remaining: Int) {
@@ -206,18 +213,82 @@ extension ContentView {
     }
     }
 
-    private func novaHistoryHeader(_ title: LocalizedStringKey, topPadding: CGFloat = 0) -> some View {
-        Text(title)
-            .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
+    private static func drawerSegmentKind(index: Int, total: Int) -> DrawerCardSegmentKind {
+        if total <= 1 { return .lone }
+        if index == 0 { return .top }
+        if index >= total - 1 { return .bottom }
+        return .middle
+    }
+
+    private func novaHistoryHeader(
+        _ title: LocalizedStringKey,
+        systemImage: String? = nil,
+        topPadding: CGFloat = 0
+    ) -> some View {
+        HStack(spacing: 5) {
+            if let systemImage {
+                PsycheIconView(systemName: systemImage, size: 10.5, fallbackWeight: .semibold)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .font(.system(size: 12.5, weight: .semibold))
+        }
+        .foregroundStyle(PsycheColors.textSecondary)
+        .modifier(DrawerSectionLabelBadge())
+        .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
+        .padding(.top, topPadding)
+        .padding(.bottom, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .modifier(SelectionDisabledIfAvailable())
+    }
+
+    private func novaDateSubheaderRow(_ label: String, topPadding: CGFloat) -> some View {
+        Text(LocalizedStringKey(label))
+            .font(.system(size: 11.5, weight: .medium))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .modifier(DrawerSectionLabelBadge())
+            .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
             .padding(.top, topPadding)
+            .padding(.bottom, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .modifier(SelectionDisabledIfAvailable())
+    }
+
+    private func novaPinnedToggleRow(totalRows: Int) -> some View {
+        Button {
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
+                showsAllNovaPins.toggle()
+                offscreenFolderHeaderIds.removeAll()
+            }
+        } label: {
+            HStack(spacing: 10) {
+                PsycheIconView(showsAllNovaPins ? .chevronUp : .chevronDown, size: 13)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                if showsAllNovaPins {
+                    Text("Show less")
+                } else {
+                    Text("Show all")
+                }
+            }
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardRowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PsychePressableButtonStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(DrawerGlassRowBackground(kind: totalRows <= 1 ? .lone : .bottom))
     }
 
     @ViewBuilder
@@ -237,43 +308,43 @@ extension ContentView {
                 label: "Pinned",
                 ids: pinnedChats.prefix(max(0, limit - pinnedFolders.count)).map(\.id)
             )
-            novaHistoryHeader("Pinned", topPadding: 26)
+            novaHistoryHeader("Pinned", systemImage: "pin.fill", topPadding: 0)
             ForEach(pinnedFolders.prefix(limit)) { group in
                 Section {
                     erasedFolderSectionHeader(group, scrollProxy: scrollProxy)
-                    ForEach(group.ids, id: \.self) { sessionId in
-                        stackRow(sessionId, group: group)
+                    ForEach(Array(group.ids.enumerated()), id: \.element) { idx, sessionId in
+                        let isLast = (idx == group.ids.count - 1) && group.hiddenMatchCount == 0
+                        stackRow(sessionId, group: group, segmentKind: isLast ? .bottom : .middle)
                     }
+                    Color.clear
+                        .frame(height: 8)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .modifier(SelectionDisabledIfAvailable())
                 }
             }
-            ForEach(pinnedGroup.ids, id: \.self) { sessionId in
-                stackRow(sessionId, group: pinnedGroup)
-            }
-            if pinCount > 3 {
-                Button {
-                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
-                        showsAllNovaPins.toggle()
-                        offscreenFolderHeaderIds.removeAll()
+            let hasToggle = pinCount > 3
+            let totalPinnedRows = pinnedGroup.ids.count + (hasToggle ? 1 : 0)
+            if totalPinnedRows > 0 {
+                Section {
+                    ForEach(Array(pinnedGroup.ids.enumerated()), id: \.element) { idx, sessionId in
+                        stackRow(
+                            sessionId,
+                            group: pinnedGroup,
+                            segmentKind: Self.drawerSegmentKind(index: idx, total: totalPinnedRows)
+                        )
                     }
-                } label: {
-                    HStack(spacing: 14) {
-                        CodyIconView(showsAllNovaPins ? .chevronUp : .chevronDown, size: 15)
-                            .accessibilityHidden(true)
-                        if showsAllNovaPins {
-                            Text("Show less")
-                        } else {
-                            Text("Show all")
-                        }
+                    if hasToggle {
+                        novaPinnedToggleRow(totalRows: totalPinnedRows)
                     }
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    Color.clear
+                        .frame(height: 8)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .modifier(SelectionDisabledIfAvailable())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
             }
         }
     }
@@ -305,15 +376,21 @@ extension ContentView {
             } : groups
             if !isSelecting {
                 if isSearching {
-                    novaHistoryHeader("Search Results")
+                    novaHistoryHeader("Search Results", topPadding: 4)
                 } else if !chatGroups.isEmpty || !remoteDeviceSessions.isEmpty {
-                    novaHistoryHeader("Chats", topPadding: 26)
+                    let hasPinned = showPinnedSection && (
+                        groups.contains(where: \.isFolderPinned)
+                        || !sidebarGroupsMemo.sessionProjection(for: sessions).pinned.isEmpty
+                    )
+                    novaHistoryHeader("Chats", topPadding: hasPinned ? 10 : 0)
                 }
             }
             ForEach(Array(chatGroups.enumerated()), id: \.element.id) { index, group in
                 Section {
                     if group.folderId != nil, !isSelecting {
                         erasedFolderSectionHeader(group, scrollProxy: scrollProxy)
+                    } else if !isSelecting, !isSearching, !group.ids.isEmpty {
+                        novaDateSubheaderRow(group.label, topPadding: index == 0 ? 2 : 6)
                     }
                     // [T-home-list-lazy-rows] Every element is exactly ONE view of a
                     // fixed type, so List counts rows from `group.ids` and builds
@@ -323,20 +400,34 @@ extension ContentView {
                     // @State cache (sessionForRow), NOT a captured
                     // [String:ChatSession] — see sessionsByIdCache.
                     if isSelecting {
-                        ForEach(group.ids, id: \.self) { sessionId in
+                        ForEach(Array(group.ids.enumerated()), id: \.element) { rowIdx, sessionId in
                             selectableRow(sessionForRow(sessionId) ?? .missingRowPlaceholder(sessionId))
                                 .id("select-\(sessionId)")
                                 .listRowInsets(EdgeInsets())
                                 .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
+                                .listRowBackground(
+                                    DrawerGlassRowBackground(kind: Self.drawerSegmentKind(index: rowIdx, total: group.ids.count))
+                                )
                         }
                     } else {
-                        ForEach(group.ids, id: \.self) { sessionId in
-                            stackRow(sessionId, group: group)
+                        ForEach(Array(group.ids.enumerated()), id: \.element) { rowIdx, sessionId in
+                            let isLastInFolder = (rowIdx == group.ids.count - 1) && group.hiddenMatchCount == 0
+                            let segmentKind: DrawerCardSegmentKind = group.folderId != nil
+                                ? (isLastInFolder ? .bottom : .middle)
+                                : Self.drawerSegmentKind(index: rowIdx, total: group.ids.count)
+                            stackRow(sessionId, group: group, segmentKind: segmentKind)
                         }
                     }
                     if group.hiddenMatchCount > 0, !isSelecting {
                         searchFolderShowMoreRow(group)
+                    }
+                    if !isSelecting, (group.folderId != nil || !group.ids.isEmpty) {
+                        Color.clear
+                            .frame(height: 8)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .modifier(SelectionDisabledIfAvailable())
                     }
                 } header: {
                     // Folder groups render their card as the section's first
@@ -365,8 +456,8 @@ extension ContentView {
             if didInitialLoad, isSearching, filteredSessions.isEmpty, searchMatchedFolderIds.isEmpty,
                searchMatchedIds != nil, !hasMatchingRemoteSessions {
                 Text("No matching chats")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .allowsHitTesting(false)
             }
         }

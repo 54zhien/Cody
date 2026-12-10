@@ -1,6 +1,6 @@
 //
 //  IdleTimerLease.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-idle-timer-lease] The single writer of UIApplication.isIdleTimerDisabled.
 //

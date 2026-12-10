@@ -1,13 +1,13 @@
 //
 //  MessageListV3Coordinator+ScrollingScreenshot.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Long-press turn screenshot: scrolls the live collection view page by page
 //  and stitches the pages into one image (text selection cleared first).
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +ScrollingScreenshot" there, or the prelude at the top of the class).
 //

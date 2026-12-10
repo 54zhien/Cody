@@ -4,7 +4,7 @@ import Foundation
 /// file_edit, kept off the main thread.
 ///
 /// Background: on 2026-10-02 at 14:23:48 a file_edit on
-/// /var/cody/mounts/nssurge/Mobile.conf (a mounted folder inside Surge's
+/// /var/psyche/mounts/nssurge/Mobile.conf (a mounted folder inside Surge's
 /// iCloud container, .../Library/Mobile Documents/iCloud~com~nssurge~inc/...)
 /// called `String(contentsOf:)` on the main actor. read() did not return for
 /// 75s, so the whole app froze until FrontBoard's scene-update watchdog killed
@@ -31,7 +31,7 @@ import Foundation
 ///   - The file_edit matching and replacement runs here too, so a large file
 ///     no longer costs the main thread its normalization pass.
 ///
-/// Foundation only - CodyTests/Standalone/FileToolIOTests.swift compiles this
+/// Foundation only - PsycheTests/Standalone/FileToolIOTests.swift compiles this
 /// file as shipped.
 enum FileToolIO {
 
@@ -66,7 +66,7 @@ enum FileToolIO {
 
     // MARK: - Runner
 
-    private static let queue = DispatchQueue(label: "cody.filetool.io", qos: .userInitiated, attributes: .concurrent)
+    private static let queue = DispatchQueue(label: "psyche.filetool.io", qos: .userInitiated, attributes: .concurrent)
 
     /// Cancels a pending NSFileCoordinator wait when the runner times out.
     final class Cancellation: @unchecked Sendable {

@@ -15,12 +15,12 @@ import (
 
 	"golang.org/x/net/proxy"
 
-	"github.com/54zhien/cody-rclone/tsnet"
+	"github.com/54zhien/psyche-rclone/tsnet"
 )
 
 func main() {
 	dir := os.Args[1]
-	if err := tsnet.Start("", "cody-poc-smoke", dir); err != nil {
+	if err := tsnet.Start("", "psyche-poc-smoke", dir); err != nil {
 		fmt.Println("START FAIL:", err)
 		os.Exit(1)
 	}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""[T-ios-unit-test-infra] Proof that a test run did not touch the real Cody data.
+"""[T-ios-unit-test-infra] Proof that a test run did not touch the real Psyche data.
 
   data_guard.py snapshot OUT.json         record the state before / after a run
   data_guard.py diff BEFORE.json AFTER.json START END
@@ -7,26 +7,26 @@
                                           [START, END], exit 1 on any finding
 
 What is recorded:
-  * the App Group container group.com.cody.app - every file: size, mtime, sha256;
-  * each real app container (CODY_REAL_CONTAINERS, default the one on this Mac):
+  * the App Group container group.com.psyche.app - every file: size, mtime, sha256;
+  * each real app container (PSYCHE_REAL_CONTAINERS, default the one on this Mac):
     the directory, its metadata plist and Data/ (stat). Its contents are hashed
     too when this process may read them; macOS privacy protection (TCC) usually
     blocks listing another app's Data/, which is recorded as such - the
     containermanagerd audit below is the independent check for that case;
   * the top level of ~/Library/Containers (new containers appear there);
-  * ~/Library/Preferences/com.cody.app*.plist and group.com.cody.app*.plist.
+  * ~/Library/Preferences/com.psyche.app*.plist and group.com.psyche.app*.plist.
 
 The containermanagerd audit fails on any line in the window that names the real
-app (com.cody.app, its extensions) or a real container UUID, and on any
+app (com.psyche.app, its extensions) or a real container UUID, and on any
 App Group request that was APPROVED for the test host.
 """
 import glob, hashlib, json, os, re, subprocess, sys, time
 
 HOME = os.path.expanduser('~')
-GROUP = os.path.join(HOME, 'Library', 'Group Containers', 'group.com.cody.app')
+GROUP = os.path.join(HOME, 'Library', 'Group Containers', 'group.com.psyche.app')
 CONTAINERS = os.path.join(HOME, 'Library', 'Containers')
-REAL = [c for c in os.environ.get('CODY_REAL_CONTAINERS', '07EF1093-F27E-4130-9741-9766B14510AA').split(',') if c]
-HOST_ID = 'com.cody.CodyTestHost'
+REAL = [c for c in os.environ.get('PSYCHE_REAL_CONTAINERS', '07EF1093-F27E-4130-9741-9766B14510AA').split(',') if c]
+HOST_ID = 'com.psyche.PsycheTestHost'
 
 
 def sha256(path):
@@ -89,8 +89,8 @@ def snapshot(out):
         }
     for name in sorted(os.listdir(CONTAINERS)):
         snap['containers_top'][name] = stat_entry(os.path.join(CONTAINERS, name))
-    for p in sorted(glob.glob(os.path.join(HOME, 'Library', 'Preferences', 'com.cody.app*.plist')) +
-                    glob.glob(os.path.join(HOME, 'Library', 'Preferences', 'group.com.cody.app*.plist'))):
+    for p in sorted(glob.glob(os.path.join(HOME, 'Library', 'Preferences', 'com.psyche.app*.plist')) +
+                    glob.glob(os.path.join(HOME, 'Library', 'Preferences', 'group.com.psyche.app*.plist'))):
         e = stat_entry(p)
         e['sha256'] = sha256(p)
         snap['prefs'][os.path.basename(p)] = e
@@ -118,15 +118,15 @@ def compare(a, b):
 
 
 def audit_log(start, end):
-    pred = ('process == "containermanagerd" AND (eventMessage CONTAINS[c] "cody"'
+    pred = ('process == "containermanagerd" AND (eventMessage CONTAINS[c] "psyche"'
             + ''.join(' OR eventMessage CONTAINS "%s"' % c for c in REAL) + ')')
     r = subprocess.run(['log', 'show', '--style', 'compact', '--start', start, '--end', end, '--predicate', pred],
                        capture_output=True, text=True, timeout=600)
     lines = [l for l in r.stdout.splitlines() if 'containermanagerd' in l]
     bad, host = [], []
     for l in lines:
-        names_real = re.search(r'\[com\.cody\.app[\].]', l) or any(c in l for c in REAL)
-        approved_for_host = HOST_ID in l and 'group.com.cody.app' in l and 'APPROVED' in l
+        names_real = re.search(r'\[com\.psyche\.app[\].]', l) or any(c in l for c in REAL)
+        approved_for_host = HOST_ID in l and 'group.com.psyche.app' in l and 'APPROVED' in l
         if names_real or approved_for_host:
             bad.append(l)
         else:
@@ -139,7 +139,7 @@ def diff(before_p, after_p, start, end):
     findings = []
     print(f'== data guard: {a["taken_at"]} -> {b["taken_at"]}')
     g = compare(a['group'], b['group'])
-    print(f'App Group container group.com.cody.app: {len(b["group"]) if isinstance(b["group"], dict) else b["group"]} '
+    print(f'App Group container group.com.psyche.app: {len(b["group"]) if isinstance(b["group"], dict) else b["group"]} '
           f'entries, {len(g)} differences')
     for kind, k, x, y in g:
         findings.append(f'group {kind}: {k}')
@@ -157,10 +157,10 @@ def diff(before_p, after_p, start, end):
     print(f'~/Library/Containers: {len(new)} new ({", ".join(new) or "none"}), real container entry changed: {bool(changed_real)}')
     findings += [f'real container entry changed in ~/Library/Containers: {k}' for k in changed_real]
     p = compare(a['prefs'], b['prefs'])
-    print(f'preferences com.cody.app*/group.com.cody.app*: {len(b["prefs"])} files, {len(p)} differences')
+    print(f'preferences com.psyche.app*/group.com.psyche.app*: {len(b["prefs"])} files, {len(p)} differences')
     findings += [f'prefs {kind}: {k}' for kind, k, x, y in p]
     lines, bad, host = audit_log(start, end)
-    print(f'containermanagerd log {start} .. {end}: {len(lines)} lines naming cody, '
+    print(f'containermanagerd log {start} .. {end}: {len(lines)} lines naming psyche, '
           f'{len(host)} about the test host only, {len(bad)} about the real app / its containers')
     for l in host[:12]:
         print('   host: ' + l[:220])

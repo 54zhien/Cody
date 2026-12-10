@@ -1,6 +1,6 @@
 //
 //  NFCOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-nfc`.
 //  Subcommands: status, scan, write, tag-read, tag-write, tag-info, apdu
@@ -19,7 +19,7 @@
 //    - com.apple.developer.nfc.readersession.felica.systemcodes
 //      (FeliCa system-code whitelist for `NFCPollingISO18092`.)
 //
-//  Entitlement file (Cody.entitlements) declares:
+//  Entitlement file (Psyche.entitlements) declares:
 //    - com.apple.developer.nfc.readersession.formats = [TAG, NDEF, PACE]
 //      TAG  → NFCTagReaderSession (raw tag access: MIFARE, ISO 7816, ISO 15693, FeliCa)
 //      NDEF → NFCNDEFReaderSession (high-level NDEF scan/write)
@@ -2142,7 +2142,7 @@ static int nfc_handler(int argc, char **argv,
 }
 
 void nfc_offload_register(void) {
-    int err = native_offload_add_handler("apple-nfc", nfc_handler);
+    int err = noff_add_gated_handler("apple-nfc", nfc_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-nfc");
         NSLog(@"NativeOffloads: apple-nfc handler registered");

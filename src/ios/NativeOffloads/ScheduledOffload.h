@@ -1,8 +1,8 @@
 //
 //  ScheduledOffload.h
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-scheduled` (T-p2-cody-scheduled).
+//  Native offload handler for `psyche-scheduled` (T-p2-psyche-scheduled).
 //
 
 #import <Foundation/Foundation.h>

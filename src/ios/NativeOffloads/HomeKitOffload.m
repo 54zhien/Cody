@@ -1,6 +1,6 @@
 //
 //  HomeKitOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-homekit`.
 //  Subcommands: list, search, get, set, scenes, trigger
@@ -774,7 +774,7 @@ static int homekit_handler(int argc, char **argv,
 }
 
 void homekit_offload_register(void) {
-    int err = native_offload_add_handler("apple-homekit", homekit_handler);
+    int err = noff_add_gated_handler("apple-homekit", homekit_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-homekit");
         NSLog(@"NativeOffloads: apple-homekit handler registered");

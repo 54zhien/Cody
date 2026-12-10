@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownTextView+SearchHighlight.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: TextKit - SelectableMarkdownTextView, "Search in Chat" highlights.
 //
@@ -13,7 +13,7 @@
 //  occurrences again.
 //
 //  Drawing never touches the attributed string or the layout:
-//    - text matches are filled under the glyphs by CodyLayoutManager
+//    - text matches are filled under the glyphs by PsycheLayoutManager
 //      (drawBackground), so a highlight cannot change a line break, a height
 //      or what Copy puts on the pasteboard;
 //    - a match inside a code block or table is shown as an outline around
@@ -129,7 +129,7 @@ extension SelectableMarkdownTextView {
         }
     }
 
-    var codyLayoutManager: CodyLayoutManager? { layoutManager as? CodyLayoutManager }
+    var psycheLayoutManager: PsycheLayoutManager? { layoutManager as? PsycheLayoutManager }
 
     /// The text changed (streaming, re-render): find the occurrences again
     /// once the edit has finished.
@@ -146,7 +146,7 @@ extension SelectableMarkdownTextView {
     /// Recomputes and redraws this view's highlights from its token
     /// (`incoming`: a state being published, before the token stores it).
     func refreshSearchHighlight(_ incoming: ChatSearchUnitHighlight?? = nil) {
-        guard let lm = codyLayoutManager else { return }
+        guard let lm = psycheLayoutManager else { return }
         let state: ChatSearchUnitHighlight? = incoming ?? searchHighlightToken?.state
         let hadAny = !lm.searchHighlightRanges.isEmpty || !searchHits.isEmpty
         // Follow edits (streaming) only while there is something to keep
@@ -250,7 +250,7 @@ extension SelectableMarkdownTextView {
     }
 }
 
-extension CodyLayoutManager {
+extension PsycheLayoutManager {
     /// [T-in-chat-search] Fills the search highlights under the glyphs. Pure
     /// drawing: the storage and the layout are left exactly as they were.
     func drawSearchHighlights(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {

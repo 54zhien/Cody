@@ -1,7 +1,7 @@
 import SwiftUI
 import PhotosUI
 
-/// Settings page for SOUL.md — Cody's persistent personality file.
+/// Settings page for SOUL.md — Psyche's persistent personality file.
 /// Opened by the identity card in Settings.
 struct SoulSettingsView: View {
     @State private var name: String = SoulMetadata.default.name
@@ -42,11 +42,11 @@ struct SoulSettingsView: View {
     }
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             profileHeader
 
-            VStack(spacing: CodySpacing.md) {
-                TextField("Cody", text: $name)
+            VStack(spacing: PsycheSpacing.md) {
+                TextField("Psyche", text: $name)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .settingsNovaField("Name")
@@ -54,7 +54,7 @@ struct SoulSettingsView: View {
                     .settingsNovaField("Style")
             }
 
-            CodySettingsNovaSection {
+            PsycheSettingsNovaSection {
                 Menu {
                     Picker("Language", selection: $lang) {
                         ForEach(Self.langOptions, id: \.value) { opt in
@@ -64,11 +64,11 @@ struct SoulSettingsView: View {
                 } label: {
                     SettingsNovaPickerLabel(title: "Language", value: Text(verbatim: languageLabel))
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
             }
 
-            VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                CodySettingsNovaSection("Personality Prompt") {
+            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                PsycheSettingsNovaSection("Personality Prompt") {
                     personalityEditor
                         .settingsNovaControlRow()
                 }
@@ -76,30 +76,30 @@ struct SoulSettingsView: View {
                     .settingsNovaFooter()
             }
 
-            CodySettingsNovaSection {
-                CodySettingsNovaActionRow("Restore Default", systemImage: nil, isDestructive: true) {
+            PsycheSettingsNovaSection {
+                PsycheSettingsNovaActionRow("Restore Default", systemImage: nil, isDestructive: true) {
                     showRestoreConfirm = true
                 }
 
                 if #available(iOS 17.0, *), iCloudSyncEnabled {
-                    CodySettingsNovaDivider(leadingInset: 18)
-                    CodySettingsNovaActionRow("Force iCloud Sync", systemImage: nil, action: {
+                    PsycheSettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaActionRow("Force iCloud Sync", systemImage: nil, action: {
                         Task { await forceSyncSoul() }
                     }) {
                         if showForceSyncDone {
                             Text("Queued")
-                                .foregroundStyle(CodyColors.statusSuccessText)
-                                .font(CodyTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.statusSuccessText)
+                                .font(PsycheTypography.bodySmall)
                         }
                     }
                 }
             }
 
             if let saveError {
-                CodySettingsNovaSection {
+                PsycheSettingsNovaSection {
                     Text(saveError)
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                         .settingsNovaControlRow()
                 }
             }
@@ -136,12 +136,12 @@ struct SoulSettingsView: View {
         .overlay(alignment: .bottom) {
             if didJustSave {
                 Text(AppLocalized("Saved"))
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.bottom, CodySpacing.xxl)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.bottom, PsycheSpacing.xxl)
                     .transition(reduceMotion ? .identity : .opacity)
             }
         }
@@ -154,27 +154,27 @@ struct SoulSettingsView: View {
     }
 
     private var profileHeader: some View {
-        VStack(spacing: CodySpacing.sm) {
+        VStack(spacing: PsycheSpacing.sm) {
             Button {
                 showIconOptions = true
             } label: {
                 SoulIconView(icon: icon, size: SoulIconImage.isDataURI(icon) ? 72 : 40)
                     .frame(width: 72, height: 72)
-                    .background(CodySettingsHairline.cardFill, in: Circle())
+                    .background(PsycheSettingsHairline.cardFill, in: Circle())
                     .clipShape(Circle())
-                    .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                    .overlay { Circle().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px) }
                     .contentShape(Circle())
                     .overlay(alignment: .bottomTrailing) {
-                        CodyIconView(.pencil, size: 13)
-                            .foregroundStyle(CodyColors.iconPrimary)
+                        PsycheIconView(.pencil, size: 13)
+                            .foregroundStyle(PsycheColors.iconPrimary)
                             .frame(width: 24, height: 24)
-                            .background(CodySettingsHairline.cardFill, in: Circle())
-                            .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                            .background(PsycheSettingsHairline.cardFill, in: Circle())
+                            .overlay { Circle().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px) }
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityLabel(AppLocalized("Change icon"))
             // [T-soul-custom-icon] Attached to the BUTTON, not to the whole
             // page. A confirmationDialog anchors its popover to the view it
@@ -202,18 +202,18 @@ struct SoulSettingsView: View {
                 // case, `unreadable`, and nothing checks for transparency.
                 Text(AppLocalized("Any image works. It's cropped to a square and shown with rounded corners."))
             }
-            Text(verbatim: name.isEmpty ? "Cody" : name)
-                .font(CodyTypography.titleLarge.weight(.bold))
-                .foregroundStyle(CodyColors.textPrimary)
+            Text(verbatim: name.isEmpty ? "Psyche" : name)
+                .font(PsycheTypography.titleLarge.weight(.bold))
+                .foregroundStyle(PsycheColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if !style.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text(verbatim: style)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, CodySpacing.sm)
+        .padding(.vertical, PsycheSpacing.sm)
         .multilineTextAlignment(.center)
     }
 
@@ -247,8 +247,8 @@ struct SoulSettingsView: View {
         let check = SoulStore.isOverLimit(bodyText)
         return HStack(spacing: 6) {
             if check.isOverLimit {
-                CodyIconView(.warningFilled, size: 16)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                PsycheIconView(.warningFilled, size: 16)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .accessibilityHidden(true)
             }
             switch check {
@@ -257,7 +257,7 @@ struct SoulSettingsView: View {
                     .foregroundStyle(.secondary)
             case .overLimit(let count, let cap):
                 Text(AppLocalized("Over limit: \(count) / \(cap) tokens. Each CJK character and each Latin word counts as one."))
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .foregroundStyle(PsycheColors.statusErrorText)
             }
         }
         .font(.footnote)
@@ -314,9 +314,9 @@ struct SoulSettingsView: View {
             try SoulStore.save(f)
             loadedRef.value = f
             saveError = nil
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { didJustSave = true }
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { didJustSave = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { didJustSave = false }
+                withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { didJustSave = false }
             }
         } catch {
             saveError = "Save failed: \(error.localizedDescription)"
@@ -411,7 +411,7 @@ private struct SoulEmojiPickerSheet: View {
                 // shows what the icon will actually look like in place.
                 SoulIconView(icon: draft, size: SoulIconImage.renderPoints)
                     .frame(width: 52, height: 52)
-                    .background(Circle().fill(CodyColors.bgListIcon))
+                    .background(Circle().fill(PsycheColors.bgListIcon))
                     .padding(.top, 8)
 
                 ForEach(Array(Self.suggestions.enumerated()), id: \.offset) { _, row in
@@ -427,11 +427,11 @@ private struct SoulEmojiPickerSheet: View {
                                     .frame(width: 38, height: 38)
                                     .background(
                                         Circle().fill(draft == emoji
-                                                      ? CodyColors.textAccent.opacity(0.18)
-                                                      : CodyColors.interactiveSecondaryBg)
+                                                      ? PsycheColors.textAccent.opacity(0.18)
+                                                      : PsycheColors.interactiveSecondaryBg)
                                     )
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
+                            .buttonStyle(PsychePressableButtonStyle())
                             .accessibilityAddTraits(draft == emoji ? .isSelected : [])
                         }
                     }
@@ -441,7 +441,7 @@ private struct SoulEmojiPickerSheet: View {
                     .font(.system(size: 28))
                     .multilineTextAlignment(.center)
                     .frame(height: 52)
-                    .background(CodyColors.interactiveSecondaryBg, in: RoundedRectangle(cornerRadius: CodyRadius.control))
+                    .background(PsycheColors.interactiveSecondaryBg, in: RoundedRectangle(cornerRadius: PsycheRadius.control))
                     // Every keystroke is normalized to a single emoji: typing
                     // a second one REPLACES the first, and non-emoji input is
                     // dropped outright rather than rejected later with an
@@ -560,7 +560,7 @@ private struct SoulIconEditing: ViewModifier {
         // transparency requirement was a presentation concern and moved to
         // `SoulIconView`, which clips every image to a rounded rectangle. Only
         // an undecodable image is refused here, so this path and the
-        // `cody-config` path apply exactly the same rule.
+        // `psyche-config` path apply exactly the same rule.
         switch SoulIconImage.encode(image) {
         case .success(let uri):
             await MainActor.run { icon = uri }

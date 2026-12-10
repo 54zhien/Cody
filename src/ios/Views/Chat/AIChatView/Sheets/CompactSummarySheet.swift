@@ -1,6 +1,6 @@
 //
 //  CompactSummarySheet.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  CompactSummarySheet shows a compaction summary with an optional revert
 //  action (opened from the message list); SelectableTextView renders the long
@@ -26,67 +26,67 @@ struct CompactSummarySheet: View {
     @State private var showRevertConfirm = false
 
     var body: some View {
-        let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+        let cardShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
         NavigationStack {
             VStack(spacing: 0) {
                 SelectableTextView(text: summary)
-                    .padding(CodySpacing.lg)
-                    .background(cardShape.fill(CodyColors.bgGroupedSurface))
+                    .padding(PsycheSpacing.lg)
+                    .background(cardShape.fill(PsycheColors.bgGroupedSurface))
                     .clipShape(cardShape)
                     .overlay {
-                        cardShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                        cardShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
-                    .padding(CodySpacing.lg)
+                    .padding(PsycheSpacing.lg)
 
                 if onRevert != nil {
                     VStack(spacing: 0) {
                         Button(role: .destructive) {
                             showRevertConfirm = true
                         } label: {
-                            HStack(spacing: CodySpacing.xsPlus) {
-                                CodyIconView(systemName: "arrow.uturn.backward")
+                            HStack(spacing: PsycheSpacing.xsPlus) {
+                                PsycheIconView(systemName: "arrow.uturn.backward")
                                     .accessibilityHidden(true)
                                 Text("Revert Compact")
                             }
-                            .font(CodyTypography.labelLarge)
-                            .foregroundStyle(CodyColors.statusErrorText)
-                            .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                            .font(PsycheTypography.labelLarge)
+                            .foregroundStyle(PsycheColors.statusErrorText)
+                            .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                             .background(
-                                RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                    .fill(CodyColors.statusErrorBg)
+                                RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                                    .fill(PsycheColors.statusErrorBg)
                             )
                             .overlay {
-                                RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                    .strokeBorder(CodyColors.statusErrorText.opacity(0.25), lineWidth: CodySpacing.px)
+                                RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                                    .strokeBorder(PsycheColors.statusErrorText.opacity(0.25), lineWidth: PsycheSpacing.px)
                                     .allowsHitTesting(false)
                             }
                             .contentShape(Capsule())
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .padding(.horizontal, CodySpacing.lg)
-                        .padding(.vertical, CodySpacing.md)
+                        .buttonStyle(PsychePressableButtonStyle())
+                        .padding(.horizontal, PsycheSpacing.lg)
+                        .padding(.vertical, PsycheSpacing.md)
                     }
                     .background {
                         if reduceTransparency {
-                            CodyColors.bgGroupedSurface
+                            PsycheColors.bgGroupedSurface
                         } else {
                             Rectangle().fill(.bar)
                         }
                     }
                     .overlay(alignment: .top) {
-                        CodyColors.separator.frame(height: CodySpacing.px)
+                        PsycheColors.separator.frame(height: PsycheSpacing.px)
                     }
                 }
             }
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle("Compact Summary")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: {
-                        CodyIconView(systemName: "xmark.circle.fill")
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(systemName: "xmark.circle.fill")
+                            .foregroundStyle(PsycheColors.iconSecondary)
                     }
                     .accessibilityLabel(AppLocalized("Close"))
                 }
@@ -96,8 +96,8 @@ struct CompactSummarySheet: View {
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                     } label: {
-                        CodyIconView(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill", size: 17)
-                            .foregroundStyle(copied ? CodyColors.statusSuccessText : CodyColors.iconSecondary)
+                        PsycheIconView(systemName: copied ? "checkmark.circle.fill" : "doc.on.doc.fill", size: 17)
+                            .foregroundStyle(copied ? PsycheColors.statusSuccessText : PsycheColors.iconSecondary)
                     }
                     .accessibilityLabel(copied ? AppLocalized("Copied") : AppLocalized("Copy"))
                 }
@@ -129,12 +129,12 @@ private struct SelectableTextView: UIViewRepresentable {
         // in SelectableMarkdownTextView.init. UITextView already defaults this
         // to [], so this changes no behavior today and does NOT address the
         // 1.14(8) DataDetectorsUI/Calculate watchdog hang (a system-framework
-        // stall during edit-menu construction, no Cody frames). It states the
+        // stall during edit-menu construction, no Psyche frames). It states the
         // policy so a future SDK default cannot silently opt this view in.
         tv.dataDetectorTypes = []
         tv.font = .preferredFont(forTextStyle: .subheadline)
         tv.adjustsFontForContentSizeCategory = true
-        tv.textColor = CodyUIColors.textPrimary
+        tv.textColor = PsycheUIColors.textPrimary
         tv.backgroundColor = .clear
         tv.textContainerInset = UIEdgeInsets(top: 0, left: 0, bottom: 20, right: 0)
         tv.textContainer.lineFragmentPadding = 0

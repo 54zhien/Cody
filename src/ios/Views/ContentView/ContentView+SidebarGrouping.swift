@@ -1,6 +1,6 @@
 //
 //  ContentView+SidebarGrouping.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, sidebar grouping: filtering and grouping sessions into
 //  Pinned / date buckets / folder sections, projected to `[SidebarGroup]` so
@@ -516,8 +516,8 @@ extension ContentView {
                     if isWideLayout {
                         FolderComposedIcon(glyphs: folderMiniBarGlyphs(folder.id), diameter: 30)
                     } else {
-                        CodyIconView(systemName: "folder")
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(systemName: "folder")
+                            .foregroundStyle(PsycheColors.iconSecondary)
                             .accessibilityHidden(true)
                     }
                     // Folder names are user data — verbatim.
@@ -545,7 +545,7 @@ extension ContentView {
                     }
                     toggleFolderCollapsed(folder.id)
                 } label: {
-                    CodyIconView(systemName: "chevron.up")
+                    PsycheIconView(systemName: "chevron.up")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(UIColor.secondaryLabel))
                         .frame(width: 32, height: 32)

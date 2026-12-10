@@ -86,7 +86,7 @@ class ShareViewController: UIViewController {
         case .cancel:
             NSLog("[ShareExt] nothing to hand over — cancelling request")
             extensionContext?.cancelRequest(withError: NSError(
-                domain: "com.cody.app.ShareExtension", code: 1,
+                domain: "com.psyche.app.ShareExtension", code: 1,
                 userInfo: [NSLocalizedDescriptionKey: "Nothing in this share could be read."]))
         case .openAppThenComplete:
             NSLog("[ShareExt] completing request")
@@ -96,12 +96,12 @@ class ShareViewController: UIViewController {
 
     // MARK: - Redirect to main app
 
-    /// Opens `cody://share` through the UIApplication found in the responder
+    /// Opens `psyche://share` through the UIApplication found in the responder
     /// chain. `done` runs on the main thread once the open reported back, or
     /// at once when it could not be attempted.
     private func openHostApp(_ done: @escaping () -> Void) {
-        guard let url = URL(string: "cody://share") else {
-            NSLog("[ShareExt] ERROR: Failed to create cody://share URL")
+        guard let url = URL(string: "psyche://share") else {
+            NSLog("[ShareExt] ERROR: Failed to create psyche://share URL")
             done()
             return
         }

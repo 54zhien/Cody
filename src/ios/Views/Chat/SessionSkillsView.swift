@@ -1,6 +1,6 @@
 //
 //  SessionSkillsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Per-session skill toggle sheet: override which skills are active in a chat.
 //
@@ -96,14 +96,14 @@ struct SessionSkillsView: View {
                         SessionOverrideEmptyCard(systemImage: "doc.text",
                                                  title: AppLocalized("No skills installed"),
                                                  subtitle: AppLocalized("Import skills from Settings → Skills."))
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } else if filteredSkills.isEmpty {
                     Section {
                         Text(AppLocalized("No skills match \"\(searchQuery)\"."))
-                            .foregroundStyle(CodyColors.textSecondary)
-                            .font(CodyTypography.bodyMedium)
-                            .codyGroupedRow()
+                            .foregroundStyle(PsycheColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .psycheGroupedRow()
                     }
                 } else {
                     Section {
@@ -111,19 +111,19 @@ struct SessionSkillsView: View {
                             NavigationLink {
                                 SessionSkillDetailView(skill: skill)
                             } label: {
-                                HStack(spacing: CodySpacing.md) {
-                                    CodySettingsIconBadge(
+                                HStack(spacing: PsycheSpacing.md) {
+                                    PsycheSettingsIconBadge(
                                         systemImage: "doc.text",
                                         tint: isEnabled(skill) ? .orange : .neutral
                                     )
-                                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                         Text(skill.name)
-                                            .font(CodyTypography.bodyLarge)
-                                            .foregroundStyle(CodyColors.textPrimary)
+                                            .font(PsycheTypography.bodyLarge)
+                                            .foregroundStyle(PsycheColors.textPrimary)
                                         if !skill.description.isEmpty {
                                             Text(skill.description)
-                                                .font(CodyTypography.bodySmall)
-                                                .foregroundStyle(CodyColors.textSecondary)
+                                                .font(PsycheTypography.bodySmall)
+                                                .foregroundStyle(PsycheColors.textSecondary)
                                                 .lineLimit(2)
                                         }
                                     }
@@ -134,9 +134,9 @@ struct SessionSkillsView: View {
                                     ))
                                     .labelsHidden()
                                 }
-                                .padding(.vertical, CodySpacing.xxs)
+                                .padding(.vertical, PsycheSpacing.xxs)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                             // [T-skill-copy-source-url] Same long-press as the
                             // Settings list; the success haptic is the feedback.
                             .modifier(SkillSourceURLContextMenu(url: skill.importSource.copyableURL) {})
@@ -154,7 +154,7 @@ struct SessionSkillsView: View {
                     }
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("Skills in Session")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always),
@@ -182,10 +182,10 @@ private struct SessionSkillDetailView: View {
             Section {
                 let content = store.readSkillContent(skill.id) ?? "(empty)"
                 Text(content)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .textSelection(.enabled)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text("SKILL.md")
                     .settingsSectionHeading()
@@ -199,13 +199,13 @@ private struct SessionSkillDetailView: View {
                         } label: {
                             Label {
                                 Text(relativePath)
-                                    .font(CodyTypography.code)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.code)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             } icon: {
-                                CodySettingsIconBadge(systemImage: iconName(for: relativePath), tint: .neutral)
+                                PsycheSettingsIconBadge(systemImage: iconName(for: relativePath), tint: .neutral)
                             }
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Other Files")
@@ -213,7 +213,7 @@ private struct SessionSkillDetailView: View {
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(skill.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -256,25 +256,25 @@ private struct SkillFilePreviewView: View {
                         Image(uiImage: uiImage)
                             .resizable()
                             .scaledToFit()
-                            .padding(CodySpacing.lg)
+                            .padding(PsycheSpacing.lg)
                     }
                 } else {
                     Text("Could not load image.")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             } else {
                 ScrollView {
                     Text(content)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                 }
             }
         }
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .navigationTitle(fileName)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

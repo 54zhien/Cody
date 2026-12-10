@@ -1,6 +1,6 @@
 //
 //  MessageImageGallery.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Paged fullscreen image gallery shared by both preview paths:
 //    1. User-message attachments (via \.openImageGallery environment action)
@@ -38,7 +38,7 @@ enum ImageExport {
 
     /// Where a previewed image came from.
     enum Source: Equatable {
-        /// A Markdown / attachment source: cody://…, http(s)://…, or anything
+        /// A Markdown / attachment source: psyche://…, http(s)://…, or anything
         /// `ImageAttachment.canonicalizeMarkdownImageSource` resolves.
         case markdown(String)
         case file(URL)
@@ -67,8 +67,8 @@ enum ImageExport {
         case .markdown(let raw):
             let canonical = ImageAttachment.canonicalizeMarkdownImageSource(raw)
             guard let url = URL(string: canonical) else { return nil }
-            if url.scheme == "cody" {
-                guard let fileURL = resolveCodyFileURLCached(url: url) else { return nil }
+            if url.scheme == "psyche" {
+                guard let fileURL = resolvePsycheFileURLCached(url: url) else { return nil }
                 return await loadOriginal(.file(fileURL))
             }
             if url.scheme == "http" || url.scheme == "https" { return await loadOriginal(.remote(url)) }
@@ -302,7 +302,7 @@ struct MessageImageGallery: View {
         }
         .sheet(isPresented: $showShareSheet) {
             if let shareURL {
-                CodyShareSheet(url: shareURL)
+                PsycheShareSheet(url: shareURL)
             }
         }
         .statusBar(hidden: true)
@@ -342,13 +342,13 @@ struct MessageImageGallery: View {
                 Group {
                     switch saveStatus {
                     case .idle:
-                        CodyIconView(systemName: "square.and.arrow.down").offset(y: -1)
+                        PsycheIconView(systemName: "square.and.arrow.down").offset(y: -1)
                     case .saving:
                         ProgressView().tint(ChatColors.primaryText)
                     case .saved:
-                        CodyIconView(systemName: "checkmark").foregroundStyle(.green)
+                        PsycheIconView(systemName: "checkmark").foregroundStyle(.green)
                     case .failed:
-                        CodyIconView(systemName: "exclamationmark.triangle")
+                        PsycheIconView(systemName: "exclamationmark.triangle")
                     }
                 }
                 .font(.body.weight(.semibold))
@@ -471,7 +471,7 @@ struct OpenImageGalleryAction {
 ///
 /// Payload keys:
 ///   - `messageId: UUID` — the assistant message that owns the tapped image
-///   - `sourceURL: String` — the cody:// (or http) URL inside the markdown
+///   - `sourceURL: String` — the psyche:// (or http) URL inside the markdown
 ///     `![](...)` that was tapped; used to pick the starting page
 enum MarkdownImageTapRouter {
     static let tappedNotification = Notification.Name("MarkdownImageTappedNotification")

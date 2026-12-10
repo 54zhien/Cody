@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionMenu.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session context menu: the biometry-aware lock label and the
 //  wiring of the row-menu and FAB action channels (SessionMenuActionChannel,
@@ -73,6 +73,10 @@ extension ContentView {
                 if !fabDidDrag { switchToSession(Self.makeNewSessionId()) }
             case .newChatInGroup(let groupId):
                 switchToSession(Self.makeNewSessionId(groupId: groupId))
+            case .newChatGroupMenu:
+                if !fabDidDrag, !ProviderConfigStore.shared.config.modelGroups.isEmpty {
+                    showNewChatGroupDialog = true
+                }
             case .openSearch:
                 if !searchDidDrag {
                     withAnimation(.easeInOut(duration: 0.2)) { showSearchBar = true }

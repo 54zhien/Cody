@@ -44,11 +44,11 @@ struct InlineVoiceInputView: View {
     @FocusState private var editFocused: Bool
 
     private var panelLayoutAnimation: Animation? {
-        CodyMotion.resolved(CodyMotion.layout, reduceMotion: reduceMotion)
+        PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: reduceMotion)
     }
 
     private var voiceAppearanceAnimation: Animation? {
-        CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)
+        PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)
     }
 
     private var showsRecognitionStatus: Bool {
@@ -252,8 +252,8 @@ struct InlineVoiceInputView: View {
                     .transition(.identity)
             }
         }
-        .padding(.horizontal, CodyMetrics.Composer.paddingH)
-        .padding(.vertical, CodySpacing.sm)
+        .padding(.horizontal, PsycheMetrics.Composer.paddingH)
+        .padding(.vertical, PsycheSpacing.sm)
         .frame(maxWidth: .infinity)
         .frame(height: effectiveHeight)
         .background(
@@ -270,7 +270,7 @@ struct InlineVoiceInputView: View {
                             for image in images { onPasteImage?(image) }
                             VoiceLog.log("voice panel paste: \(images.count) image(s)")
                         } label: {
-                            Label("Paste Image", image: "cody_photos")
+                            Label("Paste Image", image: "psyche_photos")
                         }
                     }
                     if UIPasteboard.general.hasStrings {
@@ -305,7 +305,7 @@ struct InlineVoiceInputView: View {
                             }
                             VoiceLog.log("voice panel paste: +\(text.count) chars")
                         } label: {
-                            Label("Paste", image: "cody_copy")
+                            Label("Paste", image: "psyche_copy")
                         }
                     }
                 }
@@ -465,7 +465,7 @@ struct InlineVoiceInputView: View {
         // buttons, so on-device e2e voice tests (play audio at the phone, then
         // inspect debug.voiceInputs) drive the mic via this notification from
         // the debug server's `debug.voice.panel {action:"mic"}` instead.
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("CodyDebugVoiceMicTap"))) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("PsycheDebugVoiceMicTap"))) { _ in
             VoiceLog.log("[debug-bridge] mic tap via debug.voice.panel")
             if showCancelIcon {
                 viewModel.cancelTranscription()
@@ -634,13 +634,13 @@ struct InlineVoiceInputView: View {
         VStack(spacing: 6) {
             if showsRecognitionStatus {
                 statusLineText
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             } else if !viewModel.transcript.isEmpty {
                 Text("… \(viewModel.transcript.count) chars …", comment: "Compact voice buffered char count")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             }
             micButtonWithSwitch
@@ -662,19 +662,19 @@ struct InlineVoiceInputView: View {
             // ── Status line (with Exit chip while editing). ──
             HStack(spacing: 8) {
                 statusLineText
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                 if viewModel.isEditingTranscript {
                     Button {
                         viewModel.endEditing(resume: false)
                     } label: {
                         Text("Exit", comment: "Exit transcript editing")
-                            .font(CodyTypography.labelMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
-                            .padding(.horizontal, CodySpacing.smPlus)
-                            .padding(.vertical, CodySpacing.xs)
-                            .background(Capsule().fill(CodyColors.interactiveSecondaryBg))
+                            .font(PsycheTypography.labelMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
+                            .padding(.horizontal, PsycheSpacing.smPlus)
+                            .padding(.vertical, PsycheSpacing.xs)
+                            .background(Capsule().fill(PsycheColors.interactiveSecondaryBg))
                     }
                     .buttonStyle(.plain)
                 }
@@ -723,23 +723,23 @@ struct InlineVoiceInputView: View {
             // decides; this pill only states the last error.
             if let error = viewModel.transcribeError {
                 HStack(spacing: 5) {
-                    CodyIconView(systemName: "exclamationmark.triangle.fill")
+                    PsycheIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 10))
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                     Text(error)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(CodyColors.statusWarningBg))
+                .background(Capsule().fill(PsycheColors.statusWarningBg))
                 .transition(.opacity)
             }
             // [voice-correction] Non-error one-off status ("No corrections
             // needed" / "Correction failed…") now shows as a window-level
-            // CodyToast instead of an inline pill here — the pill inserted a
+            // PsycheToast instead of an inline pill here — the pill inserted a
             // row into this VStack and shifted the mic button every time it
             // appeared (user feedback: don't consume panel space).
 
@@ -782,7 +782,7 @@ struct InlineVoiceInputView: View {
         Button {
             withAnimation(panelLayoutAnimation) { expanded.toggle() }
         } label: {
-            CodyIconView(systemName: expanded ? "chevron.down" : "chevron.up", size: 14, fallbackWeight: .semibold)
+            PsycheIconView(systemName: expanded ? "chevron.down" : "chevron.up", size: 14, fallbackWeight: .semibold)
                 .modifier(ComposerSecondaryControlSurface())
         }
         .accessibilityLabel(expanded
@@ -815,9 +815,9 @@ struct InlineVoiceInputView: View {
                 set: { viewModel.setTranscript($0); inputText = $0 }
             ), axis: .vertical)
                 .focused($editFocused)
-                .font(CodyTypography.bodyLarge)
+                .font(PsycheTypography.bodyLarge)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .onAppear { editFocused = true }
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
@@ -831,7 +831,7 @@ struct InlineVoiceInputView: View {
                             viewModel.endEditing(resume: false)
                         } label: {
                             Text("Done", comment: "Finish transcript editing")
-                                .font(CodyTypography.titleMedium)
+                                .font(PsycheTypography.titleMedium)
                         }
                     }
                 }
@@ -858,8 +858,8 @@ struct InlineVoiceInputView: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: true) {
                     Text(viewModel.transcript)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
@@ -872,7 +872,7 @@ struct InlineVoiceInputView: View {
                                 viewModel.clearTranscript()
                                 VoiceLog.log("cleared transcript via long-press")
                             } label: {
-                                Label(AppLocalized("Clear", comment: "Clear transcript context menu"), image: "cody_trash")
+                                Label(AppLocalized("Clear", comment: "Clear transcript context menu"), image: "psyche_trash")
                             }
                         }
                         // [T-voice-scroll-gesture-priority] Same boundary probe as
@@ -904,7 +904,7 @@ struct InlineVoiceInputView: View {
                 }
                 // Auto-scroll to the newest text as it streams in.
                 .onChange(of: viewModel.transcript) { _ in
-                    withAnimation(CodyMotion.resolved(.linear(duration: 0.12), reduceMotion: reduceMotion)) {
+                    withAnimation(PsycheMotion.resolved(.linear(duration: 0.12), reduceMotion: reduceMotion)) {
                         proxy.scrollTo("voiceTranscriptTail", anchor: .bottom)
                     }
                 }
@@ -931,29 +931,29 @@ struct InlineVoiceInputView: View {
             HStack(spacing: 5) {
                 if let g = activeGroupName {
                     Text(g)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(1)
-                    Text("·").font(CodyTypography.labelSmall).foregroundStyle(CodyColors.textTertiary)
+                    Text("·").font(PsycheTypography.labelSmall).foregroundStyle(PsycheColors.textTertiary)
                 }
                 Text(activeModelLabel)
-                    .font(CodyTypography.labelMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
-                CodyIconView(systemName: "chevron.up.chevron.down")
+                PsycheIconView(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(CodyColors.iconDisclosure)
+                    .foregroundStyle(PsycheColors.iconDisclosure)
             }
-            .padding(.horizontal, CodySpacing.smPlus)
-            .padding(.vertical, CodySpacing.xs)
-            .background(Capsule().fill(CodyColors.bgTertiary))
+            .padding(.horizontal, PsycheSpacing.smPlus)
+            .padding(.vertical, PsycheSpacing.xs)
+            .background(Capsule().fill(PsycheColors.bgTertiary))
             .overlay {
-                Capsule().strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                Capsule().strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .contentShape(Capsule())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 
     /// Recognition-language switcher (options from the system's preferred locales).
@@ -964,7 +964,7 @@ struct InlineVoiceInputView: View {
                     viewModel.language = opt.code
                 } label: {
                     if viewModel.language == opt.code {
-                        Label(opt.label, image: "cody_check")
+                        Label(opt.label, image: "psyche_check")
                     } else {
                         Text(opt.label)
                     }
@@ -973,7 +973,7 @@ struct InlineVoiceInputView: View {
         } label: {
             // Globe-only, like the keyboard's language switch key. Matches the
             // other controls: black fill, white icon, subtle border.
-            CodyIconView(systemName: "globe")
+            PsycheIconView(systemName: "globe")
                 .font(.system(size: 16, weight: .medium))
                 .modifier(ComposerSecondaryControlSurface())
         }
@@ -994,7 +994,7 @@ struct InlineVoiceInputView: View {
         if viewModel.isEditingTranscript {
             // Editing: the user's attention is on the keyboard. Show nothing here rather
             // than a button competing for it.
-            Color.clear.frame(width: CodyMetrics.Composer.buttonVisualSize, height: CodyMetrics.Composer.buttonVisualSize)
+            Color.clear.frame(width: PsycheMetrics.Composer.buttonVisualSize, height: PsycheMetrics.Composer.buttonVisualSize)
         } else if !viewModel.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             // A transcript exists → offer manual AI correction. Switching the RECOGNITION
             // language is meaningless once the audio is already transcribed, so this slot is
@@ -1027,13 +1027,13 @@ struct InlineVoiceInputView: View {
                 if isCorrecting {
                     ProgressView().controlSize(.small)
                 } else {
-                    CodyIconView(systemName: "sparkles")
+                    PsycheIconView(systemName: "sparkles")
                         .font(.system(size: 16, weight: .medium))
                 }
             }
             .modifier(ComposerSecondaryControlSurface(isActive: true))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .disabled(isCorrecting)
         .accessibilityLabel(Text("Correct transcript with AI", comment: "Voice manual-correction button"))
         .alert(AppLocalized("Improve voice corrections?",
@@ -1050,7 +1050,7 @@ struct InlineVoiceInputView: View {
                 runManualCorrection()
             }
         } message: {
-            Text("Cody can store your transcript fixes (original → corrected pairs) and accepted AI corrections in a local on-device database to make future voice corrections smarter. Nothing is uploaded. You can change this or clear the data anytime in Settings → Permissions.",
+            Text("Psyche can store your transcript fixes (original → corrected pairs) and accepted AI corrections in a local on-device database to make future voice corrections smarter. Nothing is uploaded. You can change this or clear the data anytime in Settings → Permissions.",
                  comment: "One-time prompt body: correction data collection")
         }
     }
@@ -1106,13 +1106,13 @@ struct InlineVoiceInputView: View {
                         // needed". Saying "No corrections needed" here disguises
                         // an outage as a semantic verdict (exactly how the
                         // adaptive-thinking token-burn bug stayed hidden).
-                        CodyToast.show(AppLocalized("Correction failed, original kept",
+                        PsycheToast.show(AppLocalized("Correction failed, original kept",
                                                comment: "Voice: AI correction call failed (timeout/error); transcript left unchanged"),
                                         systemImage: "exclamationmark.triangle.fill")
                     } else {
                         // Model genuinely found nothing to fix — tell the user so
                         // the tap doesn't read as "nothing happened".
-                        CodyToast.show(AppLocalized("No corrections needed",
+                        PsycheToast.show(AppLocalized("No corrections needed",
                                                comment: "Voice: AI found nothing to fix"),
                                         systemImage: "sparkles")
                     }
@@ -1161,14 +1161,14 @@ struct InlineVoiceInputView: View {
                 Image(systemName: "forward.end.fill")
                     .font(.system(size: 10, weight: .semibold))
                 Text("Switch Model", comment: "Voice ASR stalled: short label of the button that retries on the next voice model")
-                    .font(CodyTypography.labelMedium)
+                    .font(PsycheTypography.labelMedium)
                     .lineLimit(1)
             }
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodySpacing.smPlus)
-            .padding(.vertical, CodySpacing.xsPlus)
-            .background(Capsule().fill(CodyColors.bgListIcon))
-            .overlay(Capsule().strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheSpacing.smPlus)
+            .padding(.vertical, PsycheSpacing.xsPlus)
+            .background(Capsule().fill(PsycheColors.bgListIcon))
+            .overlay(Capsule().strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -1199,18 +1199,18 @@ struct InlineVoiceInputView: View {
                 case .recording:
                     VoiceWaveformView(
                         levels: Array(viewModel.waveformLevels.suffix(7)),
-                        tint: viewModel.isTranscribing ? .black : CodyColors.interactivePrimaryLabel,
-                        height: expanded ? CodySpacing.xxl : 18
+                        tint: viewModel.isTranscribing ? .black : PsycheColors.interactivePrimaryLabel,
+                        height: expanded ? PsycheSpacing.xxl : 18
                     )
                 default:
                     if showCancelIcon {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
                             .font(.system(size: expanded ? 22 : 16, weight: .semibold))
-                            .foregroundStyle(viewModel.isTranscribing ? .black : CodyColors.iconPrimary)
+                            .foregroundStyle(viewModel.isTranscribing ? .black : PsycheColors.iconPrimary)
                     } else {
-                        CodyIconView(systemName: "mic.fill")
+                        PsycheIconView(systemName: "mic.fill")
                             .font(.system(size: expanded ? 24 : 18, weight: .medium))
-                            .foregroundStyle(viewModel.isTranscribing ? .black : CodyColors.iconPrimary)
+                            .foregroundStyle(viewModel.isTranscribing ? .black : PsycheColors.iconPrimary)
                     }
                 }
             }
@@ -1220,7 +1220,7 @@ struct InlineVoiceInputView: View {
             .animation(voiceAppearanceAnimation, value: viewModel.state)
             .animation(voiceAppearanceAnimation, value: viewModel.isTranscribing)
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .disabled(viewModel.permissionDenied)
         .accessibilityLabel(showCancelIcon
             ? Text("Cancel transcription", comment: "Voice cancel transcription")
@@ -1235,10 +1235,10 @@ struct InlineVoiceInputView: View {
                     .frame(width: micDiameter, height: micDiameter)
             } else {
                 Circle()
-                    .fill(viewModel.state == .recording ? CodyColors.interactivePrimaryBg : CodyColors.bgListIcon)
+                    .fill(viewModel.state == .recording ? PsycheColors.interactivePrimaryBg : PsycheColors.bgListIcon)
                     .frame(width: micDiameter, height: micDiameter)
                     .overlay {
-                        Circle().strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                        Circle().strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
             }
@@ -1269,7 +1269,7 @@ struct InlineVoiceInputView: View {
                 .transition(.opacity)
                 .id("usage-\(hint.generation)")
         } else if showsRecognitionStatus && !reduceTransparency {
-            CodyShimmeringText(Text(stateLabel))
+            PsycheShimmeringText(Text(stateLabel))
                 .transition(.opacity)
         } else {
             Text(stateLabel)
@@ -1434,10 +1434,10 @@ private struct VoiceDeleteButton: View {
     var body: some View {
         Image(systemName: "delete.left.fill")
             .font(.system(size: 21, weight: .medium))
-            .foregroundStyle(CodyColors.iconSecondary)
+            .foregroundStyle(PsycheColors.iconSecondary)
             .frame(width: Self.diameter, height: Self.diameter)
-            .background(Circle().fill(CodyColors.bgListIcon))
-            .overlay(Circle().strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px))
+            .background(Circle().fill(PsycheColors.bgListIcon))
+            .overlay(Circle().strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px))
             .scaleEffect(pressing ? 0.9 : 1.0)
             .overlay(
                 DeletePressOverlay(

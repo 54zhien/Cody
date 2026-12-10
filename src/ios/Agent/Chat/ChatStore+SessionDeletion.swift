@@ -1,6 +1,6 @@
 //
 //  ChatStore+SessionDeletion.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, per-session memory flag and session deletion: delete (local and
 //  for the cloud), descendants, zombie child sweep, parent map, and marking
@@ -291,7 +291,7 @@ extension ChatStore {
         deleteMessages(sessionId: id)
         deleteCompactMarkers(sessionId: id)
         deleteSessionMedia(id)
-        SessionStorageCleanup.removeSessionDirectory(id, codyBase: codyBaseURL)
+        SessionStorageCleanup.removeSessionDirectory(id, psycheBase: psycheBaseURL)
         BrowserTabPool.deletePersistedData(for: id)
 
         let sql = "DELETE FROM sessions WHERE id = ?"
@@ -355,7 +355,7 @@ extension ChatStore {
         // deleteSessionMedia removes the local files. recordIds are
         // "<sessionId>:<rel>" matching appendMediaFile +
         // scanAndMarkSessionFilesForResurrect.
-        let sessionDir = codyBaseURL.appendingPathComponent(sessionId, isDirectory: true)
+        let sessionDir = psycheBaseURL.appendingPathComponent(sessionId, isDirectory: true)
         var fileDeleteCount = 0
         if let enumerator = FileManager.default.enumerator(
             at: sessionDir,
@@ -375,7 +375,7 @@ extension ChatStore {
 
     /// Public entry: queue a SessionFile cloud delete for one file under
     /// a session's workspace. Used by FileBrowserView.deleteItem when the
-    /// user removes a file inside `Library/CodyChat/cody/<sid>/...`.
+    /// user removes a file inside `Library/PsycheChat/psyche/<sid>/...`.
     /// `relPath` must be "<subdir>/<rest>" matching the recordId scheme.
     func markSessionFileForCloudDeletion(sessionId: String, relPath: String) {
         guard !syncZoneName.isEmpty, !sessionId.isEmpty, !relPath.isEmpty else { return }

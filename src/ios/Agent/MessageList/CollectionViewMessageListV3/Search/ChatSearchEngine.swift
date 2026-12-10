@@ -1,10 +1,10 @@
 //
 //  ChatSearchEngine.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] The pure half of "Search in Chat": what a search unit
 //  is, how a query matches its text, and how the current result moves.
-//  Foundation only, no app types, so CodyTests/Standalone/ChatSearchEngineTests
+//  Foundation only, no app types, so PsycheTests/Standalone/ChatSearchEngineTests
 //  compiles this file as-is.
 //
 //  A match is identified by (unit key, ordinal) - "the Nth occurrence of the

@@ -5,7 +5,7 @@ private let renderLogger = AppLogger(category: "MdRenderView")
 // MARK: - MarkdownRenderView
 
 /// A lightweight UIView that renders NSAttributedString using a standalone TextKit 1
-/// stack (NSTextStorage + CodyLayoutManager + NSTextContainer).
+/// stack (NSTextStorage + PsycheLayoutManager + NSTextContainer).
 ///
 /// Unlike `SelectableMarkdownTextView` (UITextView), this view does NOT create
 /// `_UITextViewCanvasView` tiled CALayers — text is drawn directly via
@@ -20,7 +20,7 @@ final class MarkdownRenderView: UIView, UIGestureRecognizerDelegate {
     // MARK: - TextKit Stack
 
     let textStorage: NSTextStorage
-    let textLayoutManager: CodyLayoutManager
+    let textLayoutManager: PsycheLayoutManager
     let textContainer: NSTextContainer
 
     // MARK: - Attachment Tracking
@@ -68,7 +68,7 @@ final class MarkdownRenderView: UIView, UIGestureRecognizerDelegate {
 
     override init(frame: CGRect) {
         textStorage = NSTextStorage()
-        textLayoutManager = CodyLayoutManager()
+        textLayoutManager = PsycheLayoutManager()
         textContainer = NSTextContainer()
         textContainer.lineFragmentPadding = 0
         textContainer.lineBreakMode = .byWordWrapping
@@ -270,7 +270,7 @@ final class MarkdownRenderView: UIView, UIGestureRecognizerDelegate {
     /// same rationale and geometry as SelectableMarkdownView's namesake
     /// (boundingRect reports the LINE rect vertically, which floats small
     /// inline formulas above where TextKit typeset them). Both views drive a
-    /// TextKit-1 `CodyLayoutManager`, so the computation is identical; nil
+    /// TextKit-1 `PsycheLayoutManager`, so the computation is identical; nil
     /// for every non-inline-math attachment.
     private func inlineAttachmentOrigin(
         for attachment: NSTextAttachment,

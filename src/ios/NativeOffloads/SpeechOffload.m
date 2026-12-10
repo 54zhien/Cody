@@ -1,6 +1,6 @@
 //
 //  SpeechOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-speech`.
 //  Subcommands: transcribe, languages, status
@@ -39,7 +39,7 @@ static NSString *const HELP_TEXT =
      "EXAMPLES:\n"
      "  apple-speech transcribe --duration 5\n"
      "  apple-speech transcribe --source mic --duration 5\n"
-     "  apple-speech transcribe --source /var/cody/attachments/meeting.m4a\n"
+     "  apple-speech transcribe --source /var/psyche/attachments/meeting.m4a\n"
      "  apple-speech transcribe --language zh-CN --duration 15\n"
      "  apple-speech transcribe --on-device\n"
      "  apple-speech languages\n"
@@ -134,7 +134,7 @@ static dispatch_queue_t authQueue(void) {
     static dispatch_queue_t q = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        q = dispatch_queue_create("com.cody.speech.auth", DISPATCH_QUEUE_SERIAL);
+        q = dispatch_queue_create("com.psyche.speech.auth", DISPATCH_QUEUE_SERIAL);
     });
     return q;
 }
@@ -165,7 +165,7 @@ static int cmd_transcribe(int argc, char **argv, int stdout_fd, BOOL compact, BO
                                              NOFF_ERR_AUTHORIZATION_DENIED,
                                              [NSString stringWithFormat:@"Speech recognition not authorized (status: %@). "
                                               "To grant access, open Settings > Privacy & Security > Speech Recognition "
-                                              "and enable Cody.",
+                                              "and enable Psyche.",
                                               auth_status_string(authStatus)]);
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_AUTH_DENIED;
@@ -189,7 +189,7 @@ static int cmd_transcribe(int argc, char **argv, int stdout_fd, BOOL compact, BO
         if ([normalized isEqualToString:@"audio-file"] || [normalized isEqualToString:@"audio_file"]) {
             NSDictionary *err = noff_json_error(TOOL_NAME, @"transcribe",
                                                  NOFF_ERR_INVALID_ARGS,
-                                                 @"When --source is an audio file, pass the file path directly (e.g. --source /var/cody/attachments/audio.m4a).");
+                                                 @"When --source is an audio file, pass the file path directly (e.g. --source /var/psyche/attachments/audio.m4a).");
             noff_emit_json(stdout_fd, err, compact, quiet);
             return NOFF_EXIT_INVALID_ARGS;
         }
@@ -370,7 +370,7 @@ static int cmd_transcribe(int argc, char **argv, int stdout_fd, BOOL compact, BO
             // and the uncaught exception killed the process (TestFlight 1.11
             // build 13, background task). Fail the tool instead.
             if (recordingFormat.channelCount == 0 || recordingFormat.sampleRate <= 0) {
-                recognitionError = [NSError errorWithDomain:@"CodySpeech" code:-3 userInfo:@{
+                recognitionError = [NSError errorWithDomain:@"PsycheSpeech" code:-3 userInfo:@{
                     NSLocalizedDescriptionKey: @"Microphone input unavailable (0 channels / 0 Hz). "
                                                 @"The app may be in the background or another app holds the mic."
                 }];
@@ -389,7 +389,7 @@ static int cmd_transcribe(int argc, char **argv, int stdout_fd, BOOL compact, BO
                 }];
             });
             if (!tapInstalled) {
-                recognitionError = [NSError errorWithDomain:@"CodySpeech" code:-4 userInfo:@{
+                recognitionError = [NSError errorWithDomain:@"PsycheSpeech" code:-4 userInfo:@{
                     NSLocalizedDescriptionKey: @"Failed to attach the microphone tap "
                                                 @"(audio engine rejected the input format)."
                 }];
@@ -494,7 +494,7 @@ static int speech_handler(int argc, char **argv,
 }
 
 void speech_offload_register(void) {
-    int err = native_offload_add_handler("apple-speech", speech_handler);
+    int err = noff_add_gated_handler("apple-speech", speech_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-speech");
         NSLog(@"NativeOffloads: apple-speech handler registered");

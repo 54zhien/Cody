@@ -9,7 +9,7 @@ Usage:
     # From a saved JSON dump (the full RPC response or just the events array).
     scripts/symbolicate_hang.py path/to/dump.json
 
-Resolves Cody frames to source-line via `atos` against the most recent
+Resolves Psyche frames to source-line via `atos` against the most recent
 matching dSYM under ~/Library/Developer/Xcode/Archives. Other-image frames
 (UIKitCore, SwiftUI, CoreFoundation, …) are passed through as-is — Apple
 private framework symbols aren't usually present locally.
@@ -44,16 +44,16 @@ def _eprint(*args: Any, **kwargs: Any) -> None:
     print(*args, file=sys.stderr, **kwargs)
 
 
-def _find_cody_dsym(prefer_archive_after: datetime | None = None) -> Path | None:
-    """Return the most recent Cody.app.dSYM."""
+def _find_psyche_dsym(prefer_archive_after: datetime | None = None) -> Path | None:
+    """Return the most recent Psyche.app.dSYM."""
     candidates: list[tuple[datetime, Path]] = []
     if not ARCHIVES_ROOT.exists():
         return None
     for date_dir in ARCHIVES_ROOT.iterdir():
         if not date_dir.is_dir():
             continue
-        for archive in date_dir.glob("Cody*.xcarchive"):
-            dsym = archive / "dSYMs" / "Cody.app.dSYM"
+        for archive in date_dir.glob("Psyche*.xcarchive"):
+            dsym = archive / "dSYMs" / "Psyche.app.dSYM"
             if dsym.exists():
                 mtime = datetime.fromtimestamp(archive.stat().st_mtime)
                 candidates.append((mtime, dsym))
@@ -69,7 +69,7 @@ def _atos_batch(
     """Resolve a batch of addresses (PC values) to symbol strings."""
     if not addresses:
         return []
-    binary = dsym / "Contents/Resources/DWARF/Cody"
+    binary = dsym / "Contents/Resources/DWARF/Psyche"
     if not binary.exists():
         return [f"<dSYM binary missing: {binary}>"] * len(addresses)
     cmd = [
@@ -99,24 +99,24 @@ def _symbolicate_event(event: dict[str, Any], dsym: Path | None) -> str:
 
     out = [f"=== Hang @ {when}  duration={duration:.0f}ms  activity=0x{activity:x}  depth={len(frames)} ==="]
 
-    # Group Cody frames for batch atos call.
-    cody_idx: list[int] = []
-    cody_offsets: list[int] = []
+    # Group Psyche frames for batch atos call.
+    psyche_idx: list[int] = []
+    psyche_offsets: list[int] = []
     for i, frame in enumerate(frames):
-        if frame.get("image") == "Cody":
+        if frame.get("image") == "Psyche":
             off_str = frame.get("offset", "0x0")
             try:
                 off = int(off_str, 16)
             except (TypeError, ValueError):
                 continue
-            cody_idx.append(i)
-            cody_offsets.append(ATOS_LOAD_ADDR + off)
+            psyche_idx.append(i)
+            psyche_offsets.append(ATOS_LOAD_ADDR + off)
 
-    cody_resolved: dict[int, str] = {}
-    if dsym is not None and cody_offsets:
-        resolved = _atos_batch(dsym, cody_offsets)
-        for idx, sym in zip(cody_idx, resolved):
-            cody_resolved[idx] = sym
+    psyche_resolved: dict[int, str] = {}
+    if dsym is not None and psyche_offsets:
+        resolved = _atos_batch(dsym, psyche_offsets)
+        for idx, sym in zip(psyche_idx, resolved):
+            psyche_resolved[idx] = sym
 
     for i, frame in enumerate(frames):
         image = frame.get("image", "?")
@@ -124,8 +124,8 @@ def _symbolicate_event(event: dict[str, Any], dsym: Path | None) -> str:
         addr = frame.get("address", "0x0")
         symbol = frame.get("symbol")
         line = f"  #{i:<2} {image} + {offset}"
-        if image == "Cody" and i in cody_resolved:
-            line += f"\n      {cody_resolved[i]}"
+        if image == "Psyche" and i in psyche_resolved:
+            line += f"\n      {psyche_resolved[i]}"
         elif symbol:
             line += f"\n      {symbol}  (raw addr {addr})"
         out.append(line)
@@ -205,10 +205,10 @@ def main() -> int:
             _eprint(f"explicit --dsym does not exist: {dsym}")
             dsym = None
     else:
-        dsym = _find_cody_dsym()
+        dsym = _find_psyche_dsym()
         if dsym is None:
-            _eprint("WARN: no Cody.app.dSYM found under ~/Library/Developer/Xcode/Archives;")
-            _eprint("      Cody frames will not be symbolicated.")
+            _eprint("WARN: no Psyche.app.dSYM found under ~/Library/Developer/Xcode/Archives;")
+            _eprint("      Psyche frames will not be symbolicated.")
 
     if dsym:
         _eprint(f"using dSYM: {dsym}")

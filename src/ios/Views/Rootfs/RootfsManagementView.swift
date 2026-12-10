@@ -1,6 +1,6 @@
 //
 //  RootfsManagementView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  UI for managing rootfs (reset, backup, restore)
 //
@@ -21,47 +21,47 @@ struct RootfsManagementView: View {
                     // icon and the "Install Rootfs" action right below it. Use a
                     // neutral field name and put the state in the value.
                     Text("Status")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Spacer()
-                    CodyStatusPill(
+                    PsycheStatusPill(
                         viewModel.isInstalled ? "Installed" : "Not Installed",
                         tone: viewModel.isInstalled ? .success : .error,
-                        dotColor: viewModel.isInstalled ? CodyColors.connectionReady : nil
+                        dotColor: viewModel.isInstalled ? PsycheColors.connectionReady : nil
                     )
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if viewModel.isInstalled {
                     HStack {
                         Text("Size")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
                         if viewModel.rootfsSize > 0 {
                             Text(viewModel.formattedSize)
-                                .font(CodyTypography.bodyMedium)
+                                .font(PsycheTypography.bodyMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         } else {
                             ProgressView()
                                 .controlSize(.small)
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                     HStack {
                         Text("Path")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
                         Text(viewModel.rootfsPath)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } header: {
                 Text("Status")
@@ -73,14 +73,14 @@ struct RootfsManagementView: View {
                     Button(action: { showFileBrowser = true }) {
                         Label {
                             Text("Browse Files")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
-                            CodySettingsIconBadge(systemImage: "folder.fill", tint: .blue, outline: .circle)
+                            PsycheSettingsIconBadge(systemImage: "folder.fill", tint: .blue, outline: .circle)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
                 } header: {
                     Text("Browse")
                         .settingsSectionHeading()
@@ -102,56 +102,56 @@ struct RootfsManagementView: View {
                     Button(action: { viewModel.install() }) {
                         Label {
                             Text("Install Rootfs")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
-                            CodySettingsIconBadge(systemImage: "arrow.down.circle.fill", tint: .green, outline: .circle)
+                            PsycheSettingsIconBadge(systemImage: "arrow.down.circle.fill", tint: .green, outline: .circle)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(viewModel.isProcessing)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } else {
                     Button(action: { viewModel.showResetConfirmation = true }) {
                         Label {
                             Text("Reset Rootfs")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
-                            CodySettingsIconBadge(systemImage: "arrow.clockwise", tint: .orange, outline: .circle)
+                            PsycheSettingsIconBadge(systemImage: "arrow.clockwise", tint: .orange, outline: .circle)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(viewModel.isProcessing)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                     Button(action: { viewModel.showResetWithBackupConfirmation = true }) {
                         Label {
                             Text("Reset & Backup User Data")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
-                            CodySettingsIconBadge(systemImage: "archivebox.fill", tint: .purple, outline: .circle)
+                            PsycheSettingsIconBadge(systemImage: "archivebox.fill", tint: .purple, outline: .circle)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(viewModel.isProcessing)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
 
                 if viewModel.hasBackup {
                     Button(action: { viewModel.restoreBackup() }) {
                         Label {
                             Text("Restore User Data")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
-                            CodySettingsIconBadge(systemImage: "arrow.up.circle.fill", tint: .blue, outline: .circle)
+                            PsycheSettingsIconBadge(systemImage: "arrow.up.circle.fill", tint: .blue, outline: .circle)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(viewModel.isProcessing || !viewModel.isInstalled)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } header: {
                 Text("Actions")
@@ -160,47 +160,47 @@ struct RootfsManagementView: View {
 
             if viewModel.isProcessing {
                 Section {
-                    HStack(spacing: CodySpacing.smPlus) {
+                    HStack(spacing: PsycheSpacing.smPlus) {
                         ProgressView()
                         Text(viewModel.statusMessage)
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             }
 
             if let message = viewModel.resultMessage {
                 Section {
                     Text(message)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(viewModel.lastOperationSuccess ? CodyColors.statusSuccessText : CodyColors.statusErrorText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(viewModel.lastOperationSuccess ? PsycheColors.statusSuccessText : PsycheColors.statusErrorText)
+                        .psycheGroupedRow()
                 }
             }
 
             Section {
-                VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                     Text("About Rootfs")
-                        .font(CodyTypography.titleSmall)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleSmall)
+                        .foregroundStyle(PsycheColors.textPrimary)
 
                     Text("The rootfs contains the Alpine Linux filesystem. Resetting will delete all data and restore to factory state.")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
 
                     Text("• Reset: Delete everything\n• Backup: Save /root directory\n• Restore: Recover saved data")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .padding(.vertical, CodySpacing.xxs)
-                .codyGroupedRow()
+                .padding(.vertical, PsycheSpacing.xxs)
+                .psycheGroupedRow()
             } header: {
                 Text("Info")
                     .settingsSectionHeading()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Rootfs Management")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -385,40 +385,40 @@ struct ContainerNetworkSection: View {
                 Text("Auto").tag(ContainerDnsSettings.Mode.auto)
                 Text("Custom").tag(ContainerDnsSettings.Mode.custom)
             }
-            .font(CodyTypography.bodyLarge)
-            .foregroundStyle(CodyColors.textPrimary)
-            .codyGroupedRow()
+            .font(PsycheTypography.bodyLarge)
+            .foregroundStyle(PsycheColors.textPrimary)
+            .psycheGroupedRow()
             if mode == .custom {
                 TextField("One IPv4 or IPv6 address per line", text: $draft, axis: .vertical)
                     .lineLimit(2...6)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.numbersAndPunctuation)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 if !parsed.invalid.isEmpty {
                     Text("Not a valid IPv4 or IPv6 address: \(parsed.invalid.joined(separator: ", "))")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
+                        .psycheGroupedRow()
                 } else if parsed.servers.isEmpty {
                     Text("Enter at least one DNS server. Until then the system DNS is used.")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusWarningText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusWarningText)
+                        .psycheGroupedRow()
                 }
                 Button("Save DNS Servers") { save() }
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textAccent)
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textAccent)
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(!parsed.invalid.isEmpty || parsed.servers.isEmpty || !draftChanged)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             }
             if !inUse.isEmpty {
                 LabeledContent("In Use", value: inUse.joined(separator: "\n"))
-                    .font(CodyTypography.code)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.code)
+                    .psycheGroupedRow()
             }
         } header: {
             Text("Container Network")
@@ -458,7 +458,7 @@ struct ContainerNetworkSection: View {
     /// host file bind-mounted as /etc/resolv.conf.
     private func refreshInUse() {
         let url = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("CodyChat/dns/resolv.conf")
+            .appendingPathComponent("PsycheChat/dns/resolv.conf")
         let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         inUse = text.split(separator: "\n")
             .filter { $0.hasPrefix("nameserver ") }

@@ -7,7 +7,7 @@ private let logger = AppLogger(category: "ModelReleaseIndex")
 /// order.
 ///
 /// Why this exists: a picker whose first entries are stale models is an active
-/// hazard, not just untidy. Cody#83 was filed as "GPT-5.3 CodeX Spark
+/// hazard, not just untidy. Psyche#83 was filed as "GPT-5.3 CodeX Spark
 /// cannot call tools"; the real cause was that the Codex backend refuses that
 /// model on a ChatGPT account (`400 … not supported`), and the refusal renders
 /// as an EMPTY assistant turn. A new user picked a dead model off the list and

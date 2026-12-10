@@ -1,6 +1,6 @@
 //
 //  ContentView+Navigation.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, navigation: row highlight, alarm lookup, and moving between
 //  chats - new-chat requests (notification / Quick Action), pop-to-home,
@@ -397,7 +397,7 @@ extension ContentView {
         handleNewChatRequest()
     }
 
-    func selectNovaDestination(_ destination: CodyNovaDestination) {
+    func selectNovaDestination(_ destination: PsycheNovaDestination) {
         dismissSearchIfEmptyOnNavigate()
         closeNovaDrawer()
         switch destination {
@@ -418,7 +418,7 @@ extension ContentView {
         }
     }
 
-    func novaDestinationChanged(_ destination: CodyNovaDestination) {
+    func novaDestinationChanged(_ destination: PsycheNovaDestination) {
         if destination != .home {
             let leaving = isWideLayout ? selectedSessionId : currentStackSessionId
             suspendNovaSessionForTransition(leaving.flatMap { persistedSessionId(for: $0) })

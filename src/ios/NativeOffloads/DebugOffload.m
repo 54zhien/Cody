@@ -1,8 +1,8 @@
 //
 //  DebugOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-debug`.
+//  Native offload handler for `psyche-debug`.
 //  Most subcommands (viewTree / search / inspect / ls / readFile / writeFile /
 //  shellExecute / screenshot / snapshot / overlay) call the in-app
 //  DebugJSONRPC dispatcher directly (same process — iSH runs embedded) and are
@@ -12,7 +12,7 @@
 //  output (OSLogStore + LoggingManager file) entirely in-process, never
 //  touching DebugLocalDispatch, so it is **available in Release builds** — a
 //  user reproducing a bug on their own Release device can read StopDiag /
-//  RetryDiag etc. without attaching Xcode (T-ios-cody-debug-logs-oslogstore).
+//  RetryDiag etc. without attaching Xcode (T-ios-psyche-debug-logs-oslogstore).
 //
 //  The handler, the `logs` path, and registration are compiled in every
 //  configuration; only the RPC-backed subcommands are wrapped in `#if DEBUG`.
@@ -20,10 +20,10 @@
 
 #import <Foundation/Foundation.h>
 #import "NativeOffloadUtils.h"
-#if __has_include("Cody-Swift.h")
-#import "Cody-Swift.h"
-#elif __has_include("CodyApp-Swift.h")
-#import "CodyApp-Swift.h"
+#if __has_include("Psyche-Swift.h")
+#import "Psyche-Swift.h"
+#elif __has_include("PsycheApp-Swift.h")
+#import "PsycheApp-Swift.h"
 #endif
 #include "kernel/native_offload.h"
 #include <unistd.h>
@@ -31,13 +31,13 @@
 #include <stdbool.h>
 #include <string.h>
 
-static NSString *const TOOL_NAME = @"cody-debug";
+static NSString *const TOOL_NAME = @"psyche-debug";
 
 static NSString *const HELP_TEXT =
-    @"cody-debug - Debug-build CLI for the in-app DebugJSONRPC dispatcher (in-process, no TCP)\n"
+    @"psyche-debug - Debug-build CLI for the in-app DebugJSONRPC dispatcher (in-process, no TCP)\n"
      "\n"
      "USAGE:\n"
-     "  cody-debug <command> [options]\n"
+     "  psyche-debug <command> [options]\n"
      "\n"
      "COMMANDS:\n"
      "  discover                              List every JSON-RPC method (rpc.discover)\n"
@@ -70,18 +70,18 @@ static NSString *const HELP_TEXT =
      "  -q, --quiet       Output only the data field\n"
      "\n"
      "EXAMPLES:\n"
-     "  cody-debug discover\n"
-     "  cody-debug viewTree --maxDepth 4\n"
-     "  cody-debug search Chat --scope type\n"
-     "  cody-debug inspect 0x10abc1234\n"
-     "  cody-debug highlight 0x10abc1234 --color green --duration 1.5\n"
-     "  cody-debug ls /var/cody/attachments\n"
-     "  cody-debug read /var/cody/log.txt --limit 4096\n"
-     "  cody-debug exec ls -la /var/cody\n"
-     "  cody-debug snapshot list --type markdown\n"
-     "  cody-debug overlay mode --mode byTypePrefix --type Selectable\n"
-     "  cody-debug logs --grep StopDiag --last 50\n"
-     "  cody-debug logs --minutes 5 --grep RetryDiag\n";
+     "  psyche-debug discover\n"
+     "  psyche-debug viewTree --maxDepth 4\n"
+     "  psyche-debug search Chat --scope type\n"
+     "  psyche-debug inspect 0x10abc1234\n"
+     "  psyche-debug highlight 0x10abc1234 --color green --duration 1.5\n"
+     "  psyche-debug ls /var/psyche/attachments\n"
+     "  psyche-debug read /var/psyche/log.txt --limit 4096\n"
+     "  psyche-debug exec ls -la /var/psyche\n"
+     "  psyche-debug snapshot list --type markdown\n"
+     "  psyche-debug overlay mode --mode byTypePrefix --type Selectable\n"
+     "  psyche-debug logs --grep StopDiag --last 50\n"
+     "  psyche-debug logs --minutes 5 --grep RetryDiag\n";
 
 #pragma mark - Arg helpers (shared by all subcommands, incl. Release-safe `logs`)
 
@@ -106,14 +106,14 @@ static NSNumber *_Nullable opt_double(int argc, char **argv, const char *name) {
 
 #pragma mark - logs (Release-safe, in-process — no DebugLocalDispatch)
 
-/// Read the app's own runtime log via the Swift CodyDebugLogReader bridge
+/// Read the app's own runtime log via the Swift PsycheDebugLogReader bridge
 /// (OSLogStore + LoggingManager file). Unlike every other subcommand this does
 /// NOT route through DebugLocalDispatch, so it works in Release builds.
 static int cmd_logs(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL compact, BOOL quiet) {
-    Class reader = NSClassFromString(@"CodyDebugLogReader");
+    Class reader = NSClassFromString(@"PsycheDebugLogReader");
     if (!reader) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"logs", NOFF_ERR_INTERNAL_ERROR,
-                                             @"CodyDebugLogReader bridge unavailable");
+                                             @"PsycheDebugLogReader bridge unavailable");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_ERROR;
     }
@@ -121,7 +121,7 @@ static int cmd_logs(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL co
     SEL sel = @selector(readLogsJSONWithLastN:minutes:grep:);
     if (!shared || ![shared respondsToSelector:sel]) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"logs", NOFF_ERR_INTERNAL_ERROR,
-                                             @"CodyDebugLogReader.readLogsJSON missing");
+                                             @"PsycheDebugLogReader.readLogsJSON missing");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_ERROR;
     }
@@ -198,7 +198,7 @@ static NSDictionary *_Nullable call_rpc(NSString *method, NSDictionary *params, 
     id parsed = [NSJSONSerialization JSONObjectWithData:respData options:0 error:&parseErr];
     if (![parsed isKindOfClass:[NSDictionary class]]) {
         if (outError) {
-            *outError = [NSError errorWithDomain:@"CodyDebugOffload"
+            *outError = [NSError errorWithDomain:@"PsycheDebugOffload"
                                             code:-1
                                         userInfo:@{NSLocalizedDescriptionKey:
                                                     [NSString stringWithFormat:@"unexpected RPC response: %@", resp]}];
@@ -251,7 +251,7 @@ static int cmd_search(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL 
     NSString *kw = second_positional(argc, argv);
     if (!kw) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"search", NOFF_ERR_INVALID_ARGS,
-                                             @"search requires a keyword. Usage: cody-debug search <keyword> [--scope all|text|type]");
+                                             @"search requires a keyword. Usage: psyche-debug search <keyword> [--scope all|text|type]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -265,7 +265,7 @@ static int cmd_inspect(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL
     NSString *addr = second_positional(argc, argv);
     if (!addr) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"inspect", NOFF_ERR_INVALID_ARGS,
-                                             @"inspect requires a view address. Usage: cody-debug inspect <address>");
+                                             @"inspect requires a view address. Usage: psyche-debug inspect <address>");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -276,7 +276,7 @@ static int cmd_highlight(int argc, char **argv, int stdout_fd, int stderr_fd, BO
     NSString *addr = second_positional(argc, argv);
     if (!addr) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"highlight", NOFF_ERR_INVALID_ARGS,
-                                             @"highlight requires a view address. Usage: cody-debug highlight <address> [--color red] [--duration 2.0]");
+                                             @"highlight requires a view address. Usage: psyche-debug highlight <address> [--color red] [--duration 2.0]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -308,7 +308,7 @@ static int cmd_read(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL co
     NSString *path = second_positional(argc, argv);
     if (!path) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"read", NOFF_ERR_INVALID_ARGS,
-                                             @"read requires a path. Usage: cody-debug read <path> [--offset N] [--limit N] [--base64]");
+                                             @"read requires a path. Usage: psyche-debug read <path> [--offset N] [--limit N] [--base64]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -325,7 +325,7 @@ static int cmd_write(int argc, char **argv, int stdin_fd, int stdout_fd, int std
     NSString *path = second_positional(argc, argv);
     if (!path) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"write", NOFF_ERR_INVALID_ARGS,
-                                             @"write requires a path. Usage: cody-debug write <path> --content <text> [--encoding utf8|base64] [--mode 0644]");
+                                             @"write requires a path. Usage: psyche-debug write <path> --content <text> [--encoding utf8|base64] [--mode 0644]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -349,7 +349,7 @@ static int cmd_exec(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL co
     NSArray<NSString *> *pos = noff_positional_args(argc, argv);
     if (pos.count < 2) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"exec", NOFF_ERR_INVALID_ARGS,
-                                             @"exec requires a command. Usage: cody-debug exec <command...>");
+                                             @"exec requires a command. Usage: psyche-debug exec <command...>");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -369,7 +369,7 @@ static int cmd_snapshot(int argc, char **argv, int stdout_fd, int stderr_fd, BOO
     NSString *sub = second_positional(argc, argv);
     if (!sub) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"snapshot", NOFF_ERR_INVALID_ARGS,
-                                             @"snapshot requires a subcommand. Usage: cody-debug snapshot <list|get|clear|enable|disable> [--type markdown|messageList] [--id X]");
+                                             @"snapshot requires a subcommand. Usage: psyche-debug snapshot <list|get|clear|enable|disable> [--type markdown|messageList] [--id X]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -409,7 +409,7 @@ static int cmd_overlay(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL
     NSString *sub = second_positional(argc, argv);
     if (!sub) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"overlay", NOFF_ERR_INVALID_ARGS,
-                                             @"overlay requires a subcommand. Usage: cody-debug overlay <enable|disable|mode> [--mode all|byType|byTypePrefix|byAddress] [--type X] [--address X]");
+                                             @"overlay requires a subcommand. Usage: psyche-debug overlay <enable|disable|mode> [--mode all|byType|byTypePrefix|byAddress] [--type X] [--address X]");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -524,7 +524,7 @@ static int hangtest_handler(int argc, char **argv,
                             int stdin_fd, int stdout_fd, int stderr_fd) {
     (void)argc; (void)argv; (void)stdin_fd; (void)stderr_fd;
     atomic_store_explicit(&g_hangtest_abort, false, memory_order_release);
-    const char *msg = "cody-hangtest: wedged; send a signal to abort\n";
+    const char *msg = "psyche-hangtest: wedged; send a signal to abort\n";
     if (stdout_fd >= 0) (void) write(stdout_fd, msg, strlen(msg));
     NSLog(@"[HangTest] handler entered — will block until aborted");
 
@@ -533,7 +533,7 @@ static int hangtest_handler(int argc, char **argv,
     for (int i = 0; i < 600 * 50; i++) {
         if (atomic_load_explicit(&g_hangtest_abort, memory_order_acquire)) {
             NSLog(@"[HangTest] abort observed — returning so the guest task can exit");
-            const char *done = "cody-hangtest: aborted\n";
+            const char *done = "psyche-hangtest: aborted\n";
             if (stdout_fd >= 0) (void) write(stdout_fd, done, strlen(done));
             return 0;
         }
@@ -545,19 +545,19 @@ static int hangtest_handler(int argc, char **argv,
 #endif
 
 void debug_offload_register(void) {
-    int err = native_offload_add_handler("cody-debug", debug_handler);
+    int err = noff_add_gated_handler("psyche-debug", debug_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-debug");
-        NSLog(@"NativeOffloads: cody-debug handler registered (logs available in all builds; RPC subcommands DEBUG-only)");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-debug");
+        NSLog(@"NativeOffloads: psyche-debug handler registered (logs available in all builds; RPC subcommands DEBUG-only)");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-debug handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-debug handler (err=%d)", err);
     }
 
 #if DEBUG
-    if (native_offload_add_handler("cody-hangtest", hangtest_handler) == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-hangtest");
-        native_offload_set_abort_handler("cody-hangtest", hangtest_abort_requested);
-        NSLog(@"NativeOffloads: cody-hangtest handler registered (DEBUG only)");
+    if (noff_add_gated_handler("psyche-hangtest", hangtest_handler) == 0) {
+        noff_ensure_guest_stub("/usr/local/bin/psyche-hangtest");
+        native_offload_set_abort_handler("psyche-hangtest", hangtest_abort_requested);
+        NSLog(@"NativeOffloads: psyche-hangtest handler registered (DEBUG only)");
     }
 #endif
 }

@@ -1,6 +1,6 @@
 //
 //  TableCellViews.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments / Table - cell views of TableAttachment's grid.
 //
@@ -37,13 +37,13 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
     }
 
     /// [T-ios-table-inline-code-rounded] TextKit1 stack backed by a
-    /// CodyLayoutManager so inline-code spans (marked with
+    /// PsycheLayoutManager so inline-code spans (marked with
     /// `.inlineCodeBackground`) draw the same rounded background as body
     /// inline code via fillBackgroundRectArray. The default UITextView layout
     /// manager only paints square `.backgroundColor`.
     convenience init() {
         let textStorage = NSTextStorage()
-        let layoutManager = CodyLayoutManager()
+        let layoutManager = PsycheLayoutManager()
         let textContainer = NSTextContainer()
         textContainer.lineFragmentPadding = 0
         textContainer.widthTracksTextView = true
@@ -251,7 +251,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
             children.append(
                 UICommand(
                     title: AppLocalized("Read Selected Aloud"),
-                    image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
+                    image: PsycheIcon.uiImage(for: "speaker.wave.2", pointSize: 17),
                     action: #selector(readSelectedAloud)
                 )
             )
@@ -259,7 +259,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
         children.append(
             UICommand(
                 title: AppLocalized("Read All Aloud"),
-                image: CodyIcon.uiImage(for: "play.circle", pointSize: 17),
+                image: PsycheIcon.uiImage(for: "play.circle", pointSize: 17),
                 action: #selector(readAllAloud)
             )
         )
@@ -329,7 +329,7 @@ final class TableCellLabel: UILabel, UIGestureRecognizerDelegate, UIContextMenuI
     // `.backgroundColor` from the displayed text (keeping `.inlineCodeBackground`
     // as the range marker) and paint rounded rects ourselves in drawText.
     // `selectableAttributedText` is left untouched — the promoted UITextView
-    // keeps `.backgroundColor` so its CodyLayoutManager painter still fires.
+    // keeps `.backgroundColor` so its PsycheLayoutManager painter still fires.
 
     override var attributedText: NSAttributedString? {
         get { super.attributedText }
@@ -385,7 +385,7 @@ final class TableCellLabel: UILabel, UIGestureRecognizerDelegate, UIContextMenuI
         let usedHeight = manager.usedRect(for: container).height
         let yOffset = max(0, (bounds.height - usedHeight) / 2)
 
-        let bgColor = codyInlineCodeBackgroundColor.resolvedColor(with: traitCollection)
+        let bgColor = psycheInlineCodeBackgroundColor.resolvedColor(with: traitCollection)
         ctx.saveGState()
         ctx.setFillColor(bgColor.cgColor)
         for range in codeRanges {

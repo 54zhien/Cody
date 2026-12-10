@@ -1,6 +1,6 @@
 //
 //  NotificationOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-notification`.
 //  Subcommands: pending, delivered, settings, schedule, cancel
@@ -327,7 +327,7 @@ static int cmd_schedule(int argc, char **argv, int stdout_fd, int stderr_fd, BOO
 
         NSMutableArray *idParts = [NSMutableArray array];
         for (NSDictionary *a in actionInfo) [idParts addObject:a[@"id"]];
-        NSString *categoryId = [@"cody.cli." stringByAppendingString:
+        NSString *categoryId = [@"psyche.cli." stringByAppendingString:
                                 [idParts componentsJoinedByString:@"."]];
         UNNotificationCategory *category =
             [UNNotificationCategory categoryWithIdentifier:categoryId
@@ -367,7 +367,7 @@ static int cmd_schedule(int argc, char **argv, int stdout_fd, int stderr_fd, BOO
     static dispatch_queue_t notifAuthQueue = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        notifAuthQueue = dispatch_queue_create("com.cody.notification.auth", DISPATCH_QUEUE_SERIAL);
+        notifAuthQueue = dispatch_queue_create("com.psyche.notification.auth", DISPATCH_QUEUE_SERIAL);
     });
 
     __block BOOL granted = NO;
@@ -385,7 +385,7 @@ static int cmd_schedule(int argc, char **argv, int stdout_fd, int stderr_fd, BOO
         NSDictionary *err = noff_json_error(TOOL_NAME, @"schedule",
                                              NOFF_ERR_AUTHORIZATION_DENIED,
                                              @"Notification permission not granted. "
-                                              "To grant access, open Settings > Notifications > Cody "
+                                              "To grant access, open Settings > Notifications > Psyche "
                                               "and enable notifications.");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_AUTH_DENIED;
@@ -489,7 +489,7 @@ static int notification_handler(int argc, char **argv,
 }
 
 void notification_offload_register(void) {
-    int err = native_offload_add_handler("apple-notification", notification_handler);
+    int err = noff_add_gated_handler("apple-notification", notification_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-notification");
         NSLog(@"NativeOffloads: apple-notification handler registered");

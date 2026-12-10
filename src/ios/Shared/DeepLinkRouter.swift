@@ -3,40 +3,40 @@ import Foundation
 private let deepLinkLog = AppLogger(category: "DeepLink")
 
 extension Notification.Name {
-    /// Posted by `DeepLinkRouter` when `cody://open?session=…&path=…` lands
-    /// from the cody.app launcher. `userInfo["shortcut"]` is a
+    /// Posted by `DeepLinkRouter` when `psyche://open?session=…&path=…` lands
+    /// from the psyche.app launcher. `userInfo["shortcut"]` is a
     /// `WebAppShortcut` reconstructed from the deep-link params; not
     /// necessarily persisted. (Relocated here from the removed
     /// OpenWebAppIntent.swift — T-ios-remove-open-webapp-shortcut-intent.)
     static let openWebAppDeepLink = Notification.Name("openWebAppDeepLink")
 }
 
-/// Parses `cody://` URLs into navigation actions and dispatches them
+/// Parses `psyche://` URLs into navigation actions and dispatches them
 /// to the relevant coordinator.
 ///
 /// Supported URLs:
-///   cody://share
-///   cody://views/alarm
-///   cody://open_terminal[?init_command=…]
-///   cody://open?session=<sid>&path=<scope-prefixed-path>  (cody.app launcher round-trip)
-///   cody://session/<id>      (legacy singular alias)
-///   cody://sessions/<id>     (canonical — matches cody-sessions-cli)
-///   cody://settings
-///   cody://settings/providers[/<instanceId>]
-///   cody://settings/model-groups[/<groupId>]   (alias: model_groups)
-///   cody://settings/usage                      (alias: usage-stats, usage_stats)
-///   cody://settings/skills
-///   cody://settings/memory
-///   cody://settings/storage
-///   cody://settings/mount-external             (alias: mount_external, mounts, mounted-folders, mounted_folders)
-///   cody://settings/shared-folders             (alias: shared_folders)
-///   cody://settings/logs
-///   cody://settings/appearance
-///   cody://settings/background
-///   cody://settings/about
-///   cody://settings/permissions
-///   cody://settings/environments[?create_key=…&create_value=…&create_note=…]
-///   cody://settings/rootfs                     (alias: mirrors, rootfs-management, rootfs_management)
+///   psyche://share
+///   psyche://views/alarm
+///   psyche://open_terminal[?init_command=…]
+///   psyche://open?session=<sid>&path=<scope-prefixed-path>  (psyche.app launcher round-trip)
+///   psyche://session/<id>      (legacy singular alias)
+///   psyche://sessions/<id>     (canonical — matches psyche-sessions-cli)
+///   psyche://settings
+///   psyche://settings/providers[/<instanceId>]
+///   psyche://settings/model-groups[/<groupId>]   (alias: model_groups)
+///   psyche://settings/usage                      (alias: usage-stats, usage_stats)
+///   psyche://settings/skills
+///   psyche://settings/memory
+///   psyche://settings/storage
+///   psyche://settings/mount-external             (alias: mount_external, mounts, mounted-folders, mounted_folders)
+///   psyche://settings/shared-folders             (alias: shared_folders)
+///   psyche://settings/logs
+///   psyche://settings/appearance
+///   psyche://settings/background
+///   psyche://settings/about
+///   psyche://settings/permissions
+///   psyche://settings/environments[?create_key=…&create_value=…&create_note=…]
+///   psyche://settings/rootfs                     (alias: mirrors, rootfs-management, rootfs_management)
 ///
 /// Unknown settings paths fall back to the Settings home rather than
 /// failing — same as Android — so an LLM-generated link can never
@@ -45,8 +45,8 @@ enum DeepLinkRouter {
 
     @MainActor
     static func handle(url: URL, shareCoordinator: ShareCoordinator) {
-        guard url.scheme == "cody", let host = url.host else {
-            deepLinkLog.info("ignored — non-cody or missing host: \(url.absoluteString)")
+        guard url.scheme == "psyche", let host = url.host else {
+            deepLinkLog.info("ignored — non-psyche or missing host: \(url.absoluteString)")
             return
         }
         let coord = DeepLinkCoordinator.shared
@@ -74,7 +74,7 @@ enum DeepLinkRouter {
 
         case "session", "sessions":
             // `session/<id>` (legacy singular) and `sessions/<id>` (canonical,
-            // matches cody-sessions-cli) both route to the same place. Post
+            // matches psyche-sessions-cli) both route to the same place. Post
             // `.openSessionFromIntent` so we reuse the same code path the
             // App Intents flow uses — which already pops the navigation
             // stack back to root before opening the target session.
@@ -105,7 +105,7 @@ enum DeepLinkRouter {
             .split(separator: "/", omittingEmptySubsequences: true)
             .map { String($0) }
         guard let head = segments.first else {
-            // bare `cody://settings`
+            // bare `psyche://settings`
             coord.pendingSettingsTarget = .home
             return
         }
@@ -131,7 +131,7 @@ enum DeepLinkRouter {
 
         // [T-ios-assistant-header-open-soul] Previously fell through to the
         // `default` branch and landed on Settings home, even though the Soul
-        // screen exists — so a `cody://settings/soul` link (or the agent
+        // screen exists — so a `psyche://settings/soul` link (or the agent
         // generating one) quietly under-delivered.
         case "soul":
             coord.pendingSettingsTarget = .soul
@@ -139,9 +139,9 @@ enum DeepLinkRouter {
         case "tools":
             coord.pendingSettingsTarget = .tools
 
-        // [T-mcp-oauth-deeplink] cody://settings/mcp-servers/<serverId> —
+        // [T-mcp-oauth-deeplink] psyche://settings/mcp-servers/<serverId> —
         // jump straight to the server's edit form (Authorize button). The
-        // AUTH_REQUIRED error from cody-mcp-cli embeds this link. Server
+        // AUTH_REQUIRED error from psyche-mcp-cli embeds this link. Server
         // names may be percent-encoded; url.path already decodes them.
         case "mcp-servers", "mcp_servers", "mcp":
             coord.pendingSettingsTarget = (arg?.isEmpty == false)
@@ -217,10 +217,10 @@ enum DeepLinkRouter {
         }
     }
 
-    // MARK: - cody.app launcher round-trip
+    // MARK: - psyche.app launcher round-trip
 
-    /// Parses a `cody://open?session=…&path=…` URL fired by the
-    /// cody.app launcher when the pinned home-screen tile is
+    /// Parses a `psyche://open?session=…&path=…` URL fired by the
+    /// psyche.app launcher when the pinned home-screen tile is
     /// launched in standalone mode. The `path` query is scope-prefixed
     /// so we can recover `(scope, scopeContext, htmlPath)` without
     /// looking anything up:
@@ -239,7 +239,7 @@ enum DeepLinkRouter {
         let session = components?.queryItems?.first(where: { $0.name == "session" })?.value
         guard let rawPath = components?.queryItems?.first(where: { $0.name == "path" })?.value,
               !rawPath.isEmpty else {
-            deepLinkLog.warning("cody://open missing path")
+            deepLinkLog.warning("psyche://open missing path")
             return
         }
 
@@ -249,7 +249,7 @@ enum DeepLinkRouter {
 
         if rawPath.hasPrefix("attachments/") {
             guard let sid = session, !sid.isEmpty else {
-                deepLinkLog.warning("cody://open path=attachments/… missing session")
+                deepLinkLog.warning("psyche://open path=attachments/… missing session")
                 return
             }
             scope = .sessionAttachment
@@ -257,7 +257,7 @@ enum DeepLinkRouter {
             htmlPath = String(rawPath.dropFirst("attachments/".count))
         } else if rawPath.hasPrefix("workspace/") {
             guard let sid = session, !sid.isEmpty else {
-                deepLinkLog.warning("cody://open path=workspace/… missing session")
+                deepLinkLog.warning("psyche://open path=workspace/… missing session")
                 return
             }
             scope = .sessionWorkspace
@@ -271,14 +271,14 @@ enum DeepLinkRouter {
             // mount:<uuid>/<rest>
             let rest = rawPath.dropFirst("mount:".count)
             guard let slash = rest.firstIndex(of: "/") else {
-                deepLinkLog.warning("cody://open path=mount:… missing /<rest>")
+                deepLinkLog.warning("psyche://open path=mount:… missing /<rest>")
                 return
             }
             scope = .mount
             ctx = String(rest[..<slash])
             htmlPath = String(rest[rest.index(after: slash)...])
         } else {
-            deepLinkLog.warning("cody://open unknown path prefix in \(rawPath)")
+            deepLinkLog.warning("psyche://open unknown path prefix in \(rawPath)")
             return
         }
 
@@ -295,7 +295,7 @@ enum DeepLinkRouter {
             sourceSessionId: (scope == .sessionAttachment || scope == .sessionWorkspace) ? ctx : nil
         )
 
-        deepLinkLog.info("cody://open scope=\(scope.rawValue) ctx=\(ctx ?? "nil") htmlPath=\(htmlPath)")
+        deepLinkLog.info("psyche://open scope=\(scope.rawValue) ctx=\(ctx ?? "nil") htmlPath=\(htmlPath)")
         // Dismiss any leftover fullScreenCover (image gallery, in-chat
         // web preview, camera, etc.) BEFORE attempting to present the
         // WebApp. iOS only allows one fullScreenCover per host view at a

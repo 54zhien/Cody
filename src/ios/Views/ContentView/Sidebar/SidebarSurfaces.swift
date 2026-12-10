@@ -1,6 +1,6 @@
 //
 //  SidebarSurfaces.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  View modifiers and backgrounds of the sidebar: selection opt-out, folder
 //  header visibility probe, folder card / member-row surfaces (one source of
@@ -10,24 +10,117 @@
 //
 
 import SwiftUI
+import UIKit
+
+@MainActor
+private enum SidebarSoftMistAssets {
+    static let templateImage: Image? = buildTemplateImage()
+
+    private static func buildTemplateImage() -> Image? {
+        let dim = 160
+        var pixels = [UInt8](repeating: 0, count: dim * dim * 4)
+        let center = Float(dim - 1) * 0.5
+        let invRadius = 1.0 / max(center, 1)
+
+        for y in 0..<dim {
+            let dy = (Float(y) - center) * invRadius
+            for x in 0..<dim {
+                let dx = (Float(x) - center) * invRadius
+                let r2 = dx * dx + dy * dy
+                if r2 >= 1.0 { continue }
+                let r = sqrt(r2)
+                // Pure continuous radial Gaussian halo tapering smoothly to 0 at r = 1
+                // so stretching horizontally produces an edgeless ellipse with no corners.
+                let t = min(max((r - 0.52) / 0.48, 0), 1)
+                let cutoff = 1.0 - t * t * (3.0 - 2.0 * t)
+                let gaussian = exp(-3.6 * r2)
+                let alpha = UInt8(min(max((gaussian * cutoff * 255.0).rounded(), 0), 255))
+                let offset = (y * dim + x) * 4
+                pixels[offset] = alpha
+                pixels[offset + 1] = alpha
+                pixels[offset + 2] = alpha
+                pixels[offset + 3] = alpha
+            }
+        }
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        let data = Data(pixels)
+        guard let provider = CGDataProvider(data: data as CFData),
+              let cgImage = CGImage(
+                width: dim,
+                height: dim,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: dim * 4,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              ) else {
+            return nil
+        }
+
+        let image = UIImage(cgImage: cgImage, scale: 1, orientation: .up)
+            .resizableImage(withCapInsets: .zero, resizingMode: .stretch)
+            .withRenderingMode(.alwaysTemplate)
+        return Image(uiImage: image)
+    }
+}
+
+/// Edgeless elliptical Gaussian mist placed tightly behind each drawer option's
+/// icon + text so labels stay crisp over the ASCII field without any visible
+/// rectangular edge or per-row live blur overhead.
+struct SidebarContentSoftMask: ViewModifier {
+    var isHighlighted: Bool = false
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if let mist = SidebarSoftMistAssets.templateImage {
+                    let outerOpacity = reduceTransparency ? 0.96 : (colorScheme == .dark ? 0.86 : 0.90)
+                    let innerOpacity = reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.94 : 0.95)
+                    ZStack {
+                        mist
+                            .foregroundStyle(PsycheColors.bgCanvas)
+                            .opacity(outerOpacity)
+                            .padding(.horizontal, -48)
+                            .padding(.vertical, -18)
+
+                        mist
+                            .foregroundStyle(PsycheColors.bgCanvas)
+                            .opacity(innerOpacity)
+                            .padding(.horizontal, -24)
+                            .padding(.vertical, -8)
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+    }
+}
 
 struct SidebarListCanvas: ViewModifier {
     func body(content: Content) -> some View {
         content
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgCanvas)
+            .background(PsycheColors.bgCanvas)
     }
 }
 
 struct SidebarSectionHeaderStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(CodyTypography.sectionHeader)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.sectionHeader)
+            .foregroundStyle(PsycheColors.textSecondary)
             .textCase(nil)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.sectionHeaderHeight, alignment: .leading)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: PsycheMetrics.Sidebar.sectionHeaderHeight, alignment: .leading)
             .listRowInsets(EdgeInsets())
     }
 }
@@ -94,10 +187,10 @@ struct FolderHeaderVisibilityProbe: View {
 /// bottom draws the lower walls + bottom arc — tiled across the group's rows
 /// they form one continuous rounded-rect highlight, with no horizontal lines
 /// at the row boundaries (which a per-segment full stroke would create).
-private struct FolderSegmentBorder: Shape {
+fileprivate struct FolderSegmentBorder: Shape {
     enum Kind { case top, middle, bottom }
     let kind: Kind
-    var radius: CGFloat = CodyRadius.surface
+    var radius: CGFloat = PsycheRadius.surface
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
@@ -138,10 +231,10 @@ struct SearchBarSurface: ViewModifier {
         if #available(iOS 26.0, *) {
             if reduceTransparency {
                 content
-                    .background(CodyColors.bgElevatedPrimary, in: Capsule())
+                    .background(PsycheColors.bgElevatedPrimary, in: Capsule())
                     .overlay {
                         Capsule()
-                            .strokeBorder(CodyColors.borderDefault, lineWidth: CodySpacing.px)
+                            .strokeBorder(PsycheColors.borderDefault, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
             } else {
@@ -149,7 +242,7 @@ struct SearchBarSurface: ViewModifier {
             }
         } else {
             content
-                .background(CodyColors.bgSecondary, in: Capsule())
+                .background(PsycheColors.bgSecondary, in: Capsule())
                 .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 2)
         }
     }
@@ -177,15 +270,12 @@ struct FABGlassMorphID: ViewModifier {
     }
 }
 
-/// A stable fill and hairline across collapsed and expanded folder rows.
-private struct FolderSurface: ViewModifier {
-    enum Kind { case lone, top, middle, bottom }
-    let kind: Kind
-    @Environment(\.colorScheme) private var colorScheme
+enum DrawerCardSegmentKind {
+    case lone, top, middle, bottom
 
-    private var shape: AnyShape {
-        let radius = CodyRadius.surface
-        switch kind {
+    var shape: AnyShape {
+        let radius = PsycheRadius.surface
+        switch self {
         case .lone:
             return AnyShape(RoundedRectangle(cornerRadius: radius, style: .circular))
         case .top:
@@ -197,10 +287,10 @@ private struct FolderSurface: ViewModifier {
         }
     }
 
-    private var border: AnyShape {
-        switch kind {
+    var border: AnyShape {
+        switch self {
         case .lone:
-            return AnyShape(RoundedRectangle(cornerRadius: CodyRadius.surface, style: .circular))
+            return AnyShape(RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .circular))
         case .top:
             return AnyShape(FolderSegmentBorder(kind: .top))
         case .middle:
@@ -209,12 +299,18 @@ private struct FolderSurface: ViewModifier {
             return AnyShape(FolderSegmentBorder(kind: .bottom))
         }
     }
+}
+
+/// A stable fill and hairline across collapsed and expanded folder rows.
+private struct FolderSurface: ViewModifier {
+    let kind: DrawerCardSegmentKind
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content
-            .background(shape.fill(colorScheme == .dark ? CodyColors.bgPrimary : CodyColors.bgElevatedPrimary))
+            .background(kind.shape.fill(colorScheme == .dark ? PsycheColors.bgPrimary : PsycheColors.bgElevatedPrimary))
             .overlay {
-                border.stroke(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                kind.border.stroke(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
@@ -227,8 +323,8 @@ struct FolderCardBackground: ViewModifier {
     private var dropShape: AnyShape {
         isExpanded
             ? AnyShape(UnevenRoundedRectangle(
-                topLeadingRadius: CodyRadius.surface, topTrailingRadius: CodyRadius.surface, style: .circular))
-            : AnyShape(RoundedRectangle(cornerRadius: CodyRadius.surface, style: .circular))
+                topLeadingRadius: PsycheRadius.surface, topTrailingRadius: PsycheRadius.surface, style: .circular))
+            : AnyShape(RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .circular))
     }
 
     func body(content: Content) -> some View {
@@ -237,8 +333,8 @@ struct FolderCardBackground: ViewModifier {
             .overlay {
                 if isDropTarget {
                     ZStack {
-                        dropShape.fill(CodyColors.textAccent.opacity(0.15))
-                        dropShape.stroke(CodyColors.textAccent, lineWidth: 1.5)
+                        dropShape.fill(PsycheColors.textAccent.opacity(0.15))
+                        dropShape.stroke(PsycheColors.textAccent, lineWidth: 1.5)
                     }
                     .allowsHitTesting(false)
                 }
@@ -255,7 +351,114 @@ struct FolderMemberRowBackground: View {
     var body: some View {
         Color.clear
             .modifier(FolderSurface(kind: isLast ? .bottom : .middle))
-            .padding(.horizontal, CodySpacing.xsPlus)
-            .padding(.bottom, isLast ? CodySpacing.xs : 0)
+            .padding(.horizontal, PsycheSpacing.xsPlus)
+            .padding(.bottom, isLast ? PsycheSpacing.xs : 0)
+    }
+}
+
+/// Translucent smoked-glass card surface for compact drawer sections (`Pinned`,
+/// folders, and date-grouped `Chats`) so text stays crisp without opaque
+/// per-row Gaussian fog blobs while letting Psyche's ASCII shimmer through.
+struct DrawerGlassRowBackground: View {
+    let kind: DrawerCardSegmentKind
+    var isHighlighted: Bool = false
+    var isDropTarget: Bool = false
+
+    var body: some View {
+        Color.clear
+            .modifier(DrawerGlassCardSurface(
+                kind: kind,
+                isHighlighted: isHighlighted,
+                isDropTarget: isDropTarget
+            ))
+            .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
+    }
+}
+
+private struct DrawerGlassCardSurface: ViewModifier {
+    let kind: DrawerCardSegmentKind
+    let isHighlighted: Bool
+    let isDropTarget: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var fillColor: Color {
+        if reduceTransparency {
+            return colorScheme == .dark ? PsycheColors.bgPrimary : PsycheColors.bgElevatedPrimary
+        }
+        return colorScheme == .dark
+            ? Color(red: 0.08, green: 0.09, blue: 0.14).opacity(0.56)
+            : Color.white.opacity(0.72)
+    }
+
+    private var hairlineColor: Color {
+        if reduceTransparency {
+            return PsycheColors.borderDefault
+        }
+        return colorScheme == .dark ? Color.white.opacity(0.11) : Color.black.opacity(0.08)
+    }
+
+    private var highlightColor: Color {
+        Color(red: 0.52, green: 0.55, blue: 0.96).opacity(colorScheme == .dark ? 0.22 : 0.14)
+    }
+
+    private var dividerColor: Color {
+        colorScheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.06)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .background(kind.shape.fill(fillColor))
+            .overlay {
+                if isHighlighted {
+                    kind.shape.fill(highlightColor)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                kind.border.stroke(hairlineColor, lineWidth: PsycheSpacing.px)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) {
+                if kind == .top || kind == .middle {
+                    Rectangle()
+                        .fill(dividerColor)
+                        .frame(height: 0.5)
+                        .padding(.leading, 48)
+                        .padding(.trailing, 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if isDropTarget {
+                    ZStack {
+                        kind.shape.fill(PsycheColors.textAccent.opacity(0.15))
+                        kind.shape.stroke(PsycheColors.textAccent, lineWidth: 1.5)
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+/// Subtle translucent pill behind compact drawer section titles (`Pinned`, `Chats`, dates).
+struct DrawerSectionLabelBadge: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let bg = reduceTransparency
+            ? PsycheColors.bgElevatedPrimary
+            : (colorScheme == .dark ? Color(red: 0.08, green: 0.09, blue: 0.14).opacity(0.52) : Color.white.opacity(0.66))
+        let stroke = colorScheme == .dark ? Color.white.opacity(0.09) : Color.black.opacity(0.07)
+        content
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(bg, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(stroke, lineWidth: PsycheSpacing.px)
+                    .allowsHitTesting(false)
+            }
     }
 }

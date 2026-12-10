@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownView.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Bridge - the module's entry point.
 //
@@ -14,7 +14,7 @@
 //  Data flow for one text block:
 //
 //    markdown String
-//      -> CodyMarkdownParser (Agent/Markdown)      [BlockNode] / [InlineNode]
+//      -> PsycheMarkdownParser (Agent/Markdown)      [BlockNode] / [InlineNode]
 //      -> MarkdownNSRenderer (Rendering/)           NSAttributedString with
 //                                                   NSTextAttachments
 //      -> SelectableMarkdownTextView (TextKit/)     UITextView; puts a UIView
@@ -26,15 +26,15 @@
 //    Bridge/       SelectableMarkdownView, +Sizing, +Coordinator,
 //                  +WatchdogProbe (DEBUG)
 //    TextKit/      SelectableMarkdownTextView (core + 6 extension files),
-//                  CodyLayoutManager, SelectionTextExpander
+//                  PsycheLayoutManager, SelectionTextExpander
 //    Attachments/  CodeBlock, Math, Image, Video, Audio, ThematicBreak,
 //                  Table/ (TableAttachment, TableLayoutPlanning,
 //                  TableScrollView, TableCellViews)
 //    Rendering/    MarkdownNSRenderer
 //    Media/        NativeMediaImageCache (+ downsampling helpers),
 //                  MediaPreviewPresentation (tap -> full-screen preview)
-//    Support/      MarkdownTheme, MarkdownLoggers, CodyLinkResolution,
-//                  MarkdownUIKitHelpers, CodyToast (app-wide)
+//    Support/      MarkdownTheme, MarkdownLoggers, PsycheLinkResolution,
+//                  MarkdownUIKitHelpers, PsycheToast (app-wide)
 //
 //  Edges that go against that order - do not add more:
 //    - TextKit -> Bridge: the text view casts its delegate to
@@ -43,7 +43,7 @@
 //      +CellSizing), SelectionTextExpander and the bridge check for concrete
 //      attachment classes.
 //    - App state: table-cell read aloud uses the voice player and chat view
-//      model; cody:// resolution reads the active session id.
+//      model; psyche:// resolution reads the active session id.
 //
 //  Adding an attachment kind touches:
 //    1. Attachments/<Kind>Attachment.swift - NSTextAttachment subclass with
@@ -71,7 +71,7 @@
 //    - extension files wrap their members in `extension <Type> { ... }`.
 //  Large types are split into `Type+Concern.swift` extensions. New code goes
 //  into the file whose concern it belongs to, not back into a catch-all.
-//  Source-scanning tests (CodyTests/Standalone) read every file under
+//  Source-scanning tests (PsycheTests/Standalone) read every file under
 //  Views/Chat/Markdown/, so code can move between these files freely.
 //
 
@@ -105,9 +105,9 @@ struct SelectableMarkdownView: UIViewRepresentable {
     var blankTapEligible: (() -> Bool)? = nil
     /// Called when the user picks "Share…" from the text selection menu.
     var onShareMessages: (() -> Void)?
-    /// [T-selection-menu-cody-tts] "Read from Start" (whole reply) via Cody TTS.
+    /// [T-selection-menu-psyche-tts] "Read from Start" (whole reply) via Psyche TTS.
     var onReadAloud: (() -> Void)?
-    /// [T-selection-menu-cody-tts] "Read Selection" (selected text) via Cody TTS.
+    /// [T-selection-menu-psyche-tts] "Read Selection" (selected text) via Psyche TTS.
     var onSpeakText: ((String) -> Void)?
     @Environment(\.openURL) private var openURL
     /// [T-in-chat-search] Search highlights of the chat this block belongs to
@@ -322,7 +322,7 @@ struct SelectableMarkdownView: UIViewRepresentable {
                         ranges.append(range)
                     }
                 }
-                if !ranges.isEmpty, let lm = textView.layoutManager as? CodyLayoutManager {
+                if !ranges.isEmpty, let lm = textView.layoutManager as? PsycheLayoutManager {
                     for r in ranges {
                         lm.invalidateLayout(forCharacterRange: r, actualCharacterRange: nil)
                     }
@@ -548,11 +548,11 @@ struct SelectableMarkdownView: UIViewRepresentable {
         if !imageMatches.isEmpty {
             for match in imageMatches {
                 let matchStr = String(markdown[match])
-                imgLogger.info("[CodyImage][StreamParse] image markdown found: \(matchStr)")
+                imgLogger.info("[PsycheImage][StreamParse] image markdown found: \(matchStr)")
             }
             let imageBlockCount = content.blocks.flatMap { Self.collectImageNodes(from: $0) }.count
             if imageBlockCount > 0 {
-                imgLogger.info("[CodyImage][StreamParse] parsed \(imageBlockCount) image node(s) from \(content.blocks.count) block(s), markdownLen=\(markdown.count)")
+                imgLogger.info("[PsycheImage][StreamParse] parsed \(imageBlockCount) image node(s) from \(content.blocks.count) block(s), markdownLen=\(markdown.count)")
             }
         }
 
@@ -646,16 +646,16 @@ struct SelectableMarkdownView: UIViewRepresentable {
         //   2. invalidate any stale bitmap if the underlying file was
         //      rewritten since the attachment last loaded (size+mtime
         //      fingerprint mismatch). Skips the on-disk stat for
-        //      non-cody schemes.
+        //      non-psyche schemes.
         attributed.enumerateAttribute(.attachment,
                                       in: NSRange(location: 0, length: attributed.length),
                                       options: []) { value, _, _ in
             guard let att = value as? ImageAttachment else { return }
             if let messageId { att.messageId = messageId }
             if let loadedFp = att.loadedFingerprint {
-                let currentFp = codyMediaCacheKey(for: att.source)
+                let currentFp = psycheMediaCacheKey(for: att.source)
                 if loadedFp != currentFp {
-                    imgLogger.info("[CodyImage][CachedAttr] FINGERPRINT CHANGED src=\(att.source) old=\(loadedFp) new=\(currentFp) — invalidating cached image")
+                    imgLogger.info("[PsycheImage][CachedAttr] FINGERPRINT CHANGED src=\(att.source) old=\(loadedFp) new=\(currentFp) — invalidating cached image")
                     att.invalidateLoadedImage()
                 }
             }

@@ -59,9 +59,9 @@ struct MessageContextMenuPreview: View {
             // which starts at the cap and shrinks to the measured content.
             Text(shown)
                 .font(.system(size: FontSettings.shared.scaledMessage(16.5)))
-                .foregroundStyle(isQueued ? CodyColors.textSecondary : CodyColors.textPrimary)
+                .foregroundStyle(isQueued ? PsycheColors.textSecondary : PsycheColors.textPrimary)
                 .multilineTextAlignment(.leading)
-                .padding(CodySpacing.lg)
+                .padding(PsycheSpacing.lg)
                 .background(
                     // Measure the laid-out text size so the platter can hug
                     // content (short) or cap + wrap/scroll (long).
@@ -89,8 +89,8 @@ private var chatBubbleShape: RoundedRectangle {
 }
 
 enum UserMessageBubbleMetrics {
-    static let horizontalPadding = CodySpacing.lg
-    static let verticalPadding = CodySpacing.smPlus
+    static let horizontalPadding = PsycheSpacing.lg
+    static let verticalPadding = PsycheSpacing.smPlus
 }
 
 /// The preview is composited over an opaque floor, including queued bubbles.
@@ -102,14 +102,14 @@ private struct ContextMenuPreviewSurface: ViewModifier {
         if isUserMessage {
             content
                 .modifier(UserBubbleSurface(isQueued: isQueued))
-                .background(chatBubbleShape.fill(CodyColors.bgCanvas))
+                .background(chatBubbleShape.fill(PsycheColors.bgCanvas))
                 .clipShape(chatBubbleShape)
         } else {
             content
-                .background(chatBubbleShape.fill(CodyColors.bgPrimary))
+                .background(chatBubbleShape.fill(PsycheColors.bgPrimary))
                 .clipShape(chatBubbleShape)
                 .overlay {
-                    chatBubbleShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                    chatBubbleShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                         .allowsHitTesting(false)
                 }
         }
@@ -135,15 +135,15 @@ private struct UserBubbleSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = chatBubbleShape
         content
-            .background(shape.fill(isQueued ? Color.clear : CodyColors.bgUserBubble))
+            .background(shape.fill(isQueued ? Color.clear : PsycheColors.bgUserBubble))
             .background {
                 if snapshotRendering && !isQueued {
-                    shape.fill(CodyColors.bgCanvas)
+                    shape.fill(PsycheColors.bgCanvas)
                 }
             }
             .overlay {
                 if isQueued {
-                    shape.strokeBorder(CodyColors.borderDefault, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+                    shape.strokeBorder(PsycheColors.borderDefault, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                         .allowsHitTesting(false)
                 }
             }
@@ -297,7 +297,7 @@ struct ChatMessageRow: View {
                         .scaleEffect(0.6)
                         .frame(width: 12, height: 12)
                 } else {
-                    CodyIconView(.collapse, size: 10)
+                    PsycheIconView(.collapse, size: 10)
                 }
                 SearchHighlightText(message.content, key: searchKey())
                     .font(.system(size: 12, weight: .medium))
@@ -310,7 +310,7 @@ struct ChatMessageRow: View {
                             showCompactSummary = true
                         }
                     } label: {
-                        CodyIconView(systemName: "info.circle")
+                        PsycheIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                     }
                     .buttonStyle(.plain)
@@ -340,7 +340,7 @@ struct ChatMessageRow: View {
                         .scaleEffect(0.6)
                         .frame(width: 12, height: 12)
                 } else if let icon {
-                    CodyIconView(systemName: icon, size: 10)
+                    PsycheIconView(systemName: icon, size: 10)
                 }
                 SearchHighlightText(message.content, key: searchKey())
                     .font(.system(size: 12, weight: .medium))
@@ -349,8 +349,8 @@ struct ChatMessageRow: View {
             .foregroundStyle(.secondary)
             // [T-browser-download-ux-v4] No .lineLimit(1).fixedSize() here:
             // fixedSize forced the text to its full ideal width, so a long
-            // systemInfo line (e.g. pre-v3 "Downloaded … to /var/cody/… —
-            // cody://…" rows persisted in history) overflowed BOTH screen
+            // systemInfo line (e.g. pre-v3 "Downloaded … to /var/psyche/… —
+            // psyche://…" rows persisted in history) overflowed BOTH screen
             // edges from this centered row. layoutPriority keeps the flexible
             // dividers from squeezing the text; past the available width the
             // text wraps (UIKit breaks unspaced tokens like paths/URLs
@@ -390,7 +390,7 @@ struct ChatMessageRow: View {
                     HStack(spacing: 6) {
                         SearchHighlightText(userDisplayText, key: searchKey())
                             .font(.system(size: FontSettings.shared.scaledMessage(16.5)))
-                            .foregroundStyle(message.isQueued ? CodyColors.textSecondary : CodyColors.textPrimary)
+                            .foregroundStyle(message.isQueued ? PsycheColors.textSecondary : PsycheColors.textPrimary)
                             .padding(.horizontal, UserMessageBubbleMetrics.horizontalPadding)
                             .padding(.vertical, UserMessageBubbleMetrics.verticalPadding)
                             .modifier(UserBubbleSurface(isQueued: message.isQueued))
@@ -400,8 +400,8 @@ struct ChatMessageRow: View {
                                 Button {
                                     onWithdraw()
                                 } label: {
-                                    CodyIconView(.closeCircleFilled, size: 22)
-                                        .foregroundStyle(CodyColors.statusErrorText)
+                                    PsycheIconView(.closeCircleFilled, size: 22)
+                                        .foregroundStyle(PsycheColors.statusErrorText)
                                 }
                                 .accessibilityLabel(Text("Remove queued message"))
                             }
@@ -409,7 +409,7 @@ struct ChatMessageRow: View {
                     }
                 }
             }
-            .modifier(CodyOpenURLHandler())
+            .modifier(PsycheOpenURLHandler())
             .contentShape(Rectangle())
             // The hit area stays rectangular. The lift follows the bubble's shape.
             .contentShape(.contextMenuPreview, chatBubbleShape)
@@ -417,20 +417,20 @@ struct ChatMessageRow: View {
                 Button {
                     UIPasteboard.general.string = message.content
                 } label: {
-                    Label("Copy", image: "cody_copy")
+                    Label("Copy", image: "psyche_copy")
                 }
                 if let onEdit {
                     Button {
                         onEdit()
                     } label: {
-                        Label("Edit", image: "cody_pencil_line")
+                        Label("Edit", image: "psyche_pencil_line")
                     }
                 }
                 if let onRetry {
                     Button {
                         onRetry()
                     } label: {
-                        Label("Retry", image: CodyIcon.restore.rawValue)
+                        Label("Retry", image: PsycheIcon.restore.rawValue)
                     }
                 }
                 // [T-multi-select-share] Copy / Edit / Retry, a divider, then Share
@@ -440,7 +440,7 @@ struct ChatMessageRow: View {
                     Button {
                         onShareMessages()
                     } label: {
-                        Label(AppLocalized("Share Chat…"), image: "cody_share")
+                        Label(AppLocalized("Share Chat…"), image: "psyche_share")
                     }
                 }
                 // [T-in-chat-search]
@@ -449,7 +449,7 @@ struct ChatMessageRow: View {
                     Button {
                         open(nil)
                     } label: {
-                        Label(AppLocalized("Search in Chat"), image: "cody_search")
+                        Label(AppLocalized("Search in Chat"), image: "psyche_search")
                     }
                 }
                 if onDeleteFrom != nil || onCompact != nil {
@@ -459,14 +459,14 @@ struct ChatMessageRow: View {
                     Button(role: .destructive) {
                         showDeleteFromConfirm = true
                     } label: {
-                        Label("Delete From Here", image: "cody_trash")
+                        Label("Delete From Here", image: "psyche_trash")
                     }
                 }
                 if let onCompact {
                     Button(role: .destructive) {
                         onCompact()
                     } label: {
-                        Label("Compact Above", image: "cody_collapse")
+                        Label("Compact Above", image: "psyche_collapse")
                     }
                 }
             } preview: {
@@ -476,7 +476,7 @@ struct ChatMessageRow: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
         // [T-ios-delete-from-message] Suffix deletion is irreversible and takes
         // the following replies with it, so it gets an explicit confirmation
         // rather than firing straight off the menu.
@@ -493,10 +493,10 @@ struct ChatMessageRow: View {
     // MARK: Assistant Row
 
     private var assistantRow: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
             // Assistant label
-            HStack(spacing: CodySpacing.xsPlus) {
-                CodyIconView(systemName: "sparkles")
+            HStack(spacing: PsycheSpacing.xsPlus) {
+                PsycheIconView(systemName: "sparkles")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(
                         LinearGradient(
@@ -508,12 +508,12 @@ struct ChatMessageRow: View {
                     )
                     .accessibilityHidden(true)
                 AssistantSoulName()
-                    .font(CodyTypography.titleMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, CodySpacing.xs)
+            .padding(.top, PsycheSpacing.xs)
 
             ForEach(message.blocks) { block in
                 AssistantBlockView(
@@ -587,7 +587,7 @@ struct ChatMessageRow: View {
                     if showUsage, let completedAt = message.completedAt {
                         Text(Self.completedAtFormatter.string(from: completedAt))
                             .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .opacity(usageContentVisible ? 1 : 0)
                             .accessibilityHidden(!usageContentVisible)
                     }
@@ -632,18 +632,18 @@ struct ChatMessageRow: View {
                         Button {
                             UIPasteboard.general.string = fullReplyText
                         } label: {
-                            Label("Copy All", image: "cody_copy")
+                            Label("Copy All", image: "psyche_copy")
                         }
                         Button {
                             UIPasteboard.general.string = fullReplyText
                         } label: {
-                            Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
+                            Label(AppLocalized("Copy as Markdown"), image: "psyche_quote")
                         }
                         if let onReadAloud {
                             Button {
                                 onReadAloud()
                             } label: {
-                                Label(AppLocalized("Read from Start"), image: "cody_play_circle")
+                                Label(AppLocalized("Read from Start"), image: "psyche_play_circle")
                             }
                             // Greyed out while streaming so it can't clash with the
                             // live streaming TTS of the same reply.
@@ -653,7 +653,7 @@ struct ChatMessageRow: View {
                             Button {
                                 onShareMessages()
                             } label: {
-                                Label(AppLocalized("Share Chat…"), image: "cody_share")
+                                Label(AppLocalized("Share Chat…"), image: "psyche_share")
                             }
                         }
                         // [T-in-chat-search]
@@ -661,7 +661,7 @@ struct ChatMessageRow: View {
                             Button {
                                 open(nil)
                             } label: {
-                                Label(AppLocalized("Search in Chat"), image: "cody_search")
+                                Label(AppLocalized("Search in Chat"), image: "psyche_search")
                             }
                         }
                         if let onCompact {
@@ -669,7 +669,7 @@ struct ChatMessageRow: View {
                             Button(role: .destructive) {
                                 onCompact()
                             } label: {
-                                Label("Compact Above", image: "cody_collapse")
+                                Label("Compact Above", image: "psyche_collapse")
                             }
                         }
                     }
@@ -710,14 +710,14 @@ struct ChatMessageRow: View {
     @ViewBuilder
     private func usageCapsule(_ usage: TokenUsage) -> some View {
         HStack(spacing: 4) {
-            CodyIconView(.speedometer, size: 10)
+            PsycheIconView(.speedometer, size: 10)
             Text(usageSummary(usage))
                 .font(.system(size: 10, design: .monospaced))
         }
-        .foregroundStyle(CodyColors.textSecondary)
+        .foregroundStyle(PsycheColors.textSecondary)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(CodyColors.bgUserBubble)
+        .background(PsycheColors.bgUserBubble)
         .clipShape(Capsule())
         .transition(.opacity.combined(with: .scale(scale: 0.8)))
     }
@@ -748,7 +748,7 @@ struct ChatMessageRow: View {
     private func inlineError(_ error: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
                 // [T-error-detail-visible issue #368] Was lineLimit(2), which
@@ -779,7 +779,7 @@ struct ChatMessageRow: View {
                 Button {
                     UIPasteboard.general.string = error
                 } label: {
-                    Label(AppLocalized("Copy Error"), image: "cody_copy")
+                    Label(AppLocalized("Copy Error"), image: "psyche_copy")
                 }
             }
 
@@ -796,7 +796,7 @@ struct ChatMessageRow: View {
             } else if let onRetry {
                 Button(action: onRetry) {
                     HStack(spacing: 4) {
-                        CodyIconView(systemName: "arrow.clockwise")
+                        PsycheIconView(systemName: "arrow.clockwise")
                             .font(.caption.weight(.semibold))
                         Text("Retry")
                             .font(.caption.weight(.semibold))
@@ -818,7 +818,7 @@ struct ChatMessageRow: View {
     private var resumeBanner: some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                CodyIconView(systemName: "pause.circle.fill")
+                PsycheIconView(systemName: "pause.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                 Text("Interrupted — tap Resume to continue")
@@ -831,7 +831,7 @@ struct ChatMessageRow: View {
             if let onResume {
                 Button(action: onResume) {
                     HStack(spacing: 4) {
-                        CodyIconView(systemName: "play.fill")
+                        PsycheIconView(systemName: "play.fill")
                             .font(.caption.weight(.semibold))
                         Text("Resume")
                             .font(.caption.weight(.semibold))

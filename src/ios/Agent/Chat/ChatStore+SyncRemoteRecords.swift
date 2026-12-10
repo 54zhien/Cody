@@ -1,6 +1,6 @@
 //
 //  ChatStore+SyncRemoteRecords.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, the other synced records: sync devices, remote media, skills,
 //  memories, provider configs and env vars, clearing remote tables, single
@@ -438,31 +438,31 @@ extension ChatStore {
     /// Estimated size of all session files (attachments, offloads, workspace, browser).
     func estimateFilesSize() -> Int64 {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let codyBase = library.appendingPathComponent("CodyChat/cody")
-        return directorySize(codyBase)
+        let psycheBase = library.appendingPathComponent("PsycheChat/psyche")
+        return directorySize(psycheBase)
     }
 
     /// Estimated size of memory files.
     func estimateMemoriesSize() -> Int64 {
-        return directorySize(AIChatViewModel.codyMemoryPersistentDir)
+        return directorySize(AIChatViewModel.psycheMemoryPersistentDir)
     }
 
     /// Estimated size of skills (db entries + skill files).
     func estimateSkillsSize() -> Int64 {
-        return directorySize(AIChatViewModel.codySkillsPersistentDir)
+        return directorySize(AIChatViewModel.psycheSkillsPersistentDir)
     }
 
     /// Estimated size of provider config JSON.
     func estimateProvidersSize() -> Int64 {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let configURL = library.appendingPathComponent("CodyChat/provider-config.json")
+        let configURL = library.appendingPathComponent("PsycheChat/provider-config.json")
         return (try? configURL.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
     }
 
     /// Estimated size of env vars JSON.
     func estimateEnvVarsSize() -> Int64 {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let envURL = library.appendingPathComponent("CodyChat/env-vars.json")
+        let envURL = library.appendingPathComponent("PsycheChat/env-vars.json")
         return (try? envURL.resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0) } ?? 0
     }
 

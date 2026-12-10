@@ -1,8 +1,8 @@
 //
 //  ScheduledOffloadBridge.swift
-//  CodyApp
+//  PsycheApp
 //
-//  Swift bridge for the `cody-scheduled` offload (T-p2-cody-scheduled).
+//  Swift bridge for the `psyche-scheduled` offload (T-p2-psyche-scheduled).
 //  Parses the CLI's argument bag into an AgentJob, arms it via
 //  ScheduledJobRunner, and answers with the same JSON shapes Android's
 //  ScheduledTaskOffloadHandler emits so a Skill written on one platform
@@ -211,7 +211,7 @@ private let logger = AppLogger(category: "ScheduledOffload")
                 }
                 // Defaulted onto a chat that is gone (a stale caller snapshot):
                 // fall back to what an omitted --target used to mean.
-                logger.warning("[cody-scheduled] defaulted follow-up session \(sid.prefix(8)) not found — using new")
+                logger.warning("[psyche-scheduled] defaulted follow-up session \(sid.prefix(8)) not found — using new")
                 target = .new
             }
             let destination = await Self.destination(for: target, callerSid: creatorSessionId,
@@ -225,13 +225,13 @@ private let logger = AppLogger(category: "ScheduledOffload")
             job.creatorSessionId = creatorSessionId
             job.isEnabled = !disabled
             ScheduledJobRunner.arm(job)
-            logger.info("[cody-scheduled] created \(job.logLabel)")
+            logger.info("[psyche-scheduled] created \(job.logLabel)")
             let delivery = ScheduledTargetDelivery.sentence(destination, defaulted: targetDefaulted)
-            logger.info("[cody-scheduled] \(job.id.prefix(8)) \(delivery)")
+            logger.info("[psyche-scheduled] \(job.id.prefix(8)) \(delivery)")
             return ["created": registry.jobDict(job),
                     "delivery": delivery,
                     "deliveryTarget": ScheduledTargetDelivery.summary(destination, defaulted: targetDefaulted),
-                    "note": "Best effort: this timer lives only while the Cody app process is alive. A reminder notification is registered as insurance; for guaranteed background execution use an Apple Shortcuts automation."] as NSDictionary
+                    "note": "Best effort: this timer lives only while the Psyche app process is alive. A reminder notification is registered as insurance; for guaranteed background execution use an Apple Shortcuts automation."] as NSDictionary
         }
     }
 
@@ -300,7 +300,7 @@ private let logger = AppLogger(category: "ScheduledOffload")
                 out["deferred"] = true
                 out["note"] = "The parent conversation already has \(AgentJobRegistry.maxChildJobsPerParent) sub agents running, so this run waits and starts by itself as soon as one finishes. Do not run it again."
             } else {
-                out["note"] = "Returned as soon as the prompt was handed to the session; poll `cody-sessions-cli status --id <sessionId>` for completion."
+                out["note"] = "Returned as soon as the prompt was handed to the session; poll `psyche-sessions-cli status --id <sessionId>` for completion."
             }
             return out as NSDictionary
         }

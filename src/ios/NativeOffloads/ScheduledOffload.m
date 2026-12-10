@@ -1,8 +1,8 @@
 //
 //  ScheduledOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-scheduled` (T-p2-cody-scheduled).
+//  Native offload handler for `psyche-scheduled` (T-p2-psyche-scheduled).
 //  Contract mirrors Android's ScheduledTaskOffloadHandler (list / create /
 //  delete / enable / disable / run, same flags) plus the iOS-side additions
 //  --trigger / --after / --interval / --count / --of and the
@@ -15,8 +15,8 @@
 #include "kernel/native_offload.h"
 #include <unistd.h>
 
-#if __has_include("Cody-Swift.h")
-#import "Cody-Swift.h"
+#if __has_include("Psyche-Swift.h")
+#import "Psyche-Swift.h"
 #else
 @interface ScheduledOffloadBridge : NSObject
 + (NSDictionary * _Nonnull)createWithArgs:(NSDictionary * _Nonnull)args;
@@ -27,14 +27,14 @@
 @end
 #endif
 
-static NSString *const TOOL_NAME = @"cody-scheduled";
+static NSString *const TOOL_NAME = @"psyche-scheduled";
 
 static NSString *const HELP_TEXT =
-    @"cody-scheduled - Schedule prompts to run later in Cody (best effort while the app is alive)\n"
+    @"psyche-scheduled - Schedule prompts to run later in Psyche (best effort while the app is alive)\n"
      "\n"
      "USAGE:\n"
-     "  cody-scheduled list\n"
-     "  cody-scheduled create --prompt \"...\" [--label L] [--target follow-up|new|rerun|child-of-current]\n"
+     "  psyche-scheduled list\n"
+     "  psyche-scheduled create --prompt \"...\" [--label L] [--target follow-up|new|rerun|child-of-current]\n"
      "                         [--trigger once|loop|cron|on-completion]\n"
      "                         [--after 30m]                          # once, relative\n"
      "                         [--interval 10m] [--count N]           # loop\n"
@@ -45,10 +45,10 @@ static NSString *const HELP_TEXT =
      "                         [--thinking off|low|medium|high|xhigh]\n"
      "                         [--command \"<shell>\" [--command-timeout 2m]]  # prefilled first step\n"
      "                         [--tool shell_execute --tool-args '{\"command\":\"...\"}']\n"
-     "  cody-scheduled delete  --id <jobId|label>\n"
-     "  cody-scheduled enable  --id <jobId|label>\n"
-     "  cody-scheduled disable --id <jobId|label>\n"
-     "  cody-scheduled run     --id <jobId|label>     # fire now, off-schedule\n"
+     "  psyche-scheduled delete  --id <jobId|label>\n"
+     "  psyche-scheduled enable  --id <jobId|label>\n"
+     "  psyche-scheduled disable --id <jobId|label>\n"
+     "  psyche-scheduled run     --id <jobId|label>     # fire now, off-schedule\n"
      "\n"
      "TRIGGER (inferred when --trigger is omitted: --after→once, --interval→loop, --time→cron, --of→on-completion):\n"
      "  once           fire once after --after <duration> (30m, 2h, 90s) or at the next --time HH:MM\n"
@@ -77,18 +77,18 @@ static NSString *const HELP_TEXT =
      "another chat, a new chat, a rerun, a helper). Check it; if it is not what the user asked for,\n"
      "`delete --id` and create again with the right --target.\n"
      "\n"
-     "IMPORTANT: timers live in the app process only. If Cody is killed by the system the timer is\n"
+     "IMPORTANT: timers live in the app process only. If Psyche is killed by the system the timer is\n"
      "gone; a reminder notification registered at creation is the only thing that survives, and it\n"
      "says the task was DUE, not that it ran. For guaranteed background execution use an Apple\n"
      "Shortcuts automation instead.\n"
      "\n"
      "EXAMPLES:\n"
-     "  cody-scheduled create --prompt \"Check the build status\" --interval 10m --count 6 --label build-watch\n"
-     "  cody-scheduled create --prompt \"Remind me to drink water\" --after 30m\n"
-     "  cody-scheduled create --prompt \"Morning summary of my notes\" --time 09:00 --repeat weekdays --target new\n"
-     "  cody-scheduled create --prompt \"Summarise today's weather in one line\" --time 08:00 --command \"curl -s 'wttr.in/Shanghai?format=3'\"\n"
-     "  cody-scheduled list\n"
-     "  cody-scheduled delete --id build-watch\n";
+     "  psyche-scheduled create --prompt \"Check the build status\" --interval 10m --count 6 --label build-watch\n"
+     "  psyche-scheduled create --prompt \"Remind me to drink water\" --after 30m\n"
+     "  psyche-scheduled create --prompt \"Morning summary of my notes\" --time 09:00 --repeat weekdays --target new\n"
+     "  psyche-scheduled create --prompt \"Summarise today's weather in one line\" --time 08:00 --command \"curl -s 'wttr.in/Shanghai?format=3'\"\n"
+     "  psyche-scheduled list\n"
+     "  psyche-scheduled delete --id build-watch\n";
 
 static NSString *arg(int argc, char **argv, const char *name) {
     NSString *v = noff_find_arg(argc, argv, name);
@@ -149,7 +149,7 @@ static int cmd_with_id(NSString *action, int argc, char **argv, int stdout_fd, i
     NSString *jobId = arg(argc, argv, "--id") ?: arg(argc, argv, "--label");
     if (!jobId) {
         NSArray *pos = noff_positional_args(argc, argv);
-        if (pos.count >= 2) jobId = pos[1];   // `cody-scheduled delete <id>`
+        if (pos.count >= 2) jobId = pos[1];   // `psyche-scheduled delete <id>`
     }
     if (!jobId) {
         NSDictionary *err = noff_json_error(TOOL_NAME, action, NOFF_ERR_INVALID_ARGS, @"--id <jobId|label> required");
@@ -202,11 +202,11 @@ static int scheduled_handler(int argc, char **argv, int stdin_fd, int stdout_fd,
 }
 
 void scheduled_offload_register(void) {
-    int err = native_offload_add_handler("cody-scheduled", scheduled_handler);
+    int err = noff_add_gated_handler("psyche-scheduled", scheduled_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-scheduled");
-        NSLog(@"NativeOffloads: cody-scheduled handler registered");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-scheduled");
+        NSLog(@"NativeOffloads: psyche-scheduled handler registered");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-scheduled handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-scheduled handler (err=%d)", err);
     }
 }

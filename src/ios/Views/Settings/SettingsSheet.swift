@@ -1,6 +1,6 @@
 //
 //  SettingsSheet.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  The settings screen presented from the home toolbar: its navigation
 //  destinations and the top-level cards linking to every settings page.
@@ -50,7 +50,7 @@ struct SettingsSheet: View {
 
     var body: some View {
         NavigationStack(path: $navPath) {
-            CodySettingsScrollPage {
+            PsycheSettingsScrollPage {
                 accountSection
                 customizeSection
                 capabilitiesSection
@@ -72,7 +72,7 @@ struct SettingsSheet: View {
                     Button { navPath.append(SettingsDestination.about) } label: {
                         toolbarIcon(.info)
                     }
-                    .accessibilityLabel(Text("About Cody"))
+                    .accessibilityLabel(Text("About Psyche"))
                 }
             }
             .navigationDestination(for: SettingsDestination.self) { dest in
@@ -167,43 +167,43 @@ struct SettingsSheet: View {
     }
 
     @ViewBuilder
-    private func toolbarIcon(_ icon: CodyIcon) -> some View {
+    private func toolbarIcon(_ icon: PsycheIcon) -> some View {
         // Match Apple HIG standard 44pt Liquid Glass toolbar glyph proportions:
-        // cody_close spans ~56% of its 24x24 viewBox (28pt -> ~16pt optical X),
-        // cody_info spans ~83% of its 24x24 viewBox (26pt -> ~21.5pt optical circle).
+        // psyche_close spans ~56% of its 24x24 viewBox (28pt -> ~16pt optical X),
+        // psyche_info spans ~83% of its 24x24 viewBox (26pt -> ~21.5pt optical circle).
         let glyphSize: CGFloat = (icon == .close) ? 28 : 26
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
-            CodyIconView(icon, size: glyphSize)
-                .foregroundStyle(CodyColors.iconPrimary)
+            PsycheIconView(icon, size: glyphSize)
+                .foregroundStyle(PsycheColors.iconPrimary)
                 .accessibilityHidden(true)
         } else {
-            CodyIconView(icon, size: glyphSize)
-                .foregroundStyle(CodyColors.iconPrimary)
+            PsycheIconView(icon, size: glyphSize)
+                .foregroundStyle(PsycheColors.iconPrimary)
                 .frame(width: 44, height: 44)
-                .background(CodySettingsHairline.cardFill, in: Circle())
-                .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                .background(PsycheSettingsHairline.cardFill, in: Circle())
+                .overlay { Circle().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px) }
                 .contentShape(Circle())
                 .accessibilityHidden(true)
         }
     }
 
     private var accountSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             NavigationLink {
                 SoulSettingsView()
             } label: {
                 HStack(spacing: 10) {
                     SoulIconView(icon: soul.icon, size: SoulIconImage.isDataURI(soul.icon) ? 28 : 18)
                         .frame(width: 28, height: 28)
-                        .background(CodySettingsHairline.cardFill, in: Circle())
+                        .background(PsycheSettingsHairline.cardFill, in: Circle())
                         .clipShape(Circle())
-                        .overlay { Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                        .overlay { Circle().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px) }
                         .accessibilityHidden(true)
                     Text("Soul")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                    Spacer(minLength: CodySpacing.sm)
-                    value(Text(verbatim: soul.name.isEmpty ? "Cody" : soul.name))
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                    Spacer(minLength: PsycheSpacing.sm)
+                    value(Text(verbatim: soul.name.isEmpty ? "Psyche" : soul.name))
                         .lineLimit(1)
                     SettingsNovaDisclosure()
                 }
@@ -212,9 +212,9 @@ struct SettingsSheet: View {
                 .frame(minHeight: 56)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(CodyPressableButtonStyle())
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Manage Providers", icon: .navProviders) {
+            .buttonStyle(PsychePressableButtonStyle())
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Manage Providers", icon: .navProviders) {
                 value(Text(providers.instances.count, format: .number))
                     .accessibilityLabel(Text("\(providers.instances.count) providers"))
             } destination: {
@@ -224,96 +224,96 @@ struct SettingsSheet: View {
     }
 
     private var customizeSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Customize Cody", subtitle: "Soul, Memory, Skills & MCP", icon: .navCustomize) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaNavRow("Customize Psyche", subtitle: "Soul, Memory, Skills & MCP", icon: .navCustomize) {
                 SoulSettingsView()
             }
         }
     }
 
     private var capabilitiesSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Appearance", icon: .navAppearance) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaNavRow("Appearance", icon: .navAppearance) {
                 value(Text(appearanceLabel))
             } destination: {
                 AppearanceSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Model Groups", icon: .navModelGroups) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Model Groups", icon: .navModelGroups) {
                 ModelGroupsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Token Usage", icon: .navUsage) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Token Usage", icon: .navUsage) {
                 UsageStatsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Agent Tools", icon: .navTools) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Agent Tools", icon: .navTools) {
                 ToolsSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Sub Agents", icon: .navSubAgents) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Sub Agents", icon: .navSubAgents) {
                 HelperSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Skills", icon: .navSkills) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Skills", icon: .navSkills) {
                 SkillsManagementView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Memory", icon: .navMemory) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Memory", icon: .navMemory) {
                 MemoryManagementView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("MCP Integrations", icon: .navMcp) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("MCP Integrations", icon: .navMcp) {
                 MCPIntegrationsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Environment Variables", icon: .navEnvironment) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Environment Variables", icon: .navEnvironment) {
                 EnvironmentVariablesView()
             }
         }
     }
 
     private var dataSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             if #available(iOS 17.0, *) {
-                CodySettingsNovaNavRow("iCloud Sync", icon: .navCloudSync) {
+                PsycheSettingsNovaNavRow("iCloud Sync", icon: .navCloudSync) {
                     CloudSyncSettingsV2View()
                 }
-                CodySettingsNovaDivider(leadingInset: 54)
+                PsycheSettingsNovaDivider(leadingInset: 54)
             }
-            CodySettingsNovaNavRow("Backup & Restore", icon: .navBackup) {
+            PsycheSettingsNovaNavRow("Backup & Restore", icon: .navBackup) {
                 BackupAndRestoreView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Storage", icon: .navStorage) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Storage", icon: .navStorage) {
                 StorageManagementView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Shared Folders", icon: .navFiles) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Shared Folders", icon: .navFiles) {
                 SharedFoldersSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Mount External Folders", icon: .navStorage) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Mount External Folders", icon: .navStorage) {
                 MountedFoldersSettingsView()
             }
         }
     }
 
     private var diagnosticsSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaNavRow("Background & Awake", icon: .sun) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaNavRow("Background & Awake", icon: .sun) {
                 EnhancedBackgroundSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Permissions", icon: .lock) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Permissions", icon: .lock) {
                 OffloadPermissionSettingsView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaNavRow("Diagnostic Logs", icon: .textAlignLeft) {
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaNavRow("Diagnostic Logs", icon: .textAlignLeft) {
                 LogManagementView()
             }
-            CodySettingsNovaDivider(leadingInset: 54)
-            CodySettingsNovaActionRow(
+            PsycheSettingsNovaDivider(leadingInset: 54)
+            PsycheSettingsNovaActionRow(
                 "Linux Terminal",
                 icon: .navTerminal
             ) {
@@ -326,8 +326,8 @@ struct SettingsSheet: View {
     }
 
     private var feedbackSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaActionRow("Feedback", icon: .navFeedback) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaActionRow("Feedback", icon: .navFeedback) {
                 showFeedbackDialog = true
             }
             .confirmationDialog("Feedback", isPresented: $showFeedbackDialog, titleVisibility: .visible) {
@@ -355,8 +355,8 @@ struct SettingsSheet: View {
 
     private func value(_ text: Text) -> some View {
         text
-            .font(CodyTypography.bodySmall)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.bodySmall)
+            .foregroundStyle(PsycheColors.textSecondary)
             .multilineTextAlignment(.trailing)
     }
 
@@ -451,7 +451,7 @@ struct SettingsSheet: View {
         components.scheme = "mailto"
         components.path = "54zhien@users.noreply.github.com"
         components.queryItems = [
-            URLQueryItem(name: "subject", value: "Cody Feedback"),
+            URLQueryItem(name: "subject", value: "Psyche Feedback"),
             URLQueryItem(name: "body", value: body),
         ]
         return components.url
@@ -479,7 +479,7 @@ struct SettingsSheet: View {
         |-------|-------|
         | Platform | iOS |
         | OS Version | iOS \(iosVersion) |
-        | Cody Version | \(appVersion) (build \(build)) |
+        | Psyche Version | \(appVersion) (build \(build)) |
         | Device Model | \(device) |
 
         ## 🔁 Steps to Reproduce
@@ -502,7 +502,7 @@ struct SettingsSheet: View {
 
         """
 
-        var components = URLComponents(string: "https://github.com/54zhien/Cody/issues/new")
+        var components = URLComponents(string: "https://github.com/54zhien/Psyche/issues/new")
         components?.queryItems = [
             URLQueryItem(name: "template", value: "bug_report.md"),
             URLQueryItem(name: "title", value: "[Bug] "),
@@ -528,48 +528,48 @@ struct SettingsSheet: View {
 
 extension View {
     /// Inset a native control or custom label inside a Nova section.
-    func settingsNovaControlRow(minHeight: CGFloat = CodyMetrics.Settings.rowMinHeight) -> some View {
+    func settingsNovaControlRow(minHeight: CGFloat = PsycheMetrics.Settings.rowMinHeight) -> some View {
         self
             .padding(.horizontal, 18)
-            .padding(.vertical, CodySpacing.sm)
-            .font(CodyTypography.bodyLarge)
+            .padding(.vertical, PsycheSpacing.sm)
+            .font(PsycheTypography.bodyLarge)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
             .contentShape(Rectangle())
     }
 
     func settingsNovaField(_ title: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             Text(title)
                 .font(.footnote)
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .padding(.leading, 18)
                 .accessibilityHidden(true)
             self
                 .accessibilityLabel(Text(title))
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .padding(.horizontal, 18)
-                .padding(.vertical, CodySpacing.sm)
+                .padding(.vertical, PsycheSpacing.sm)
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .codySettingsCapsulePill()
+                .psycheSettingsCapsulePill()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Card surface for rows that still need SwiftUI's native List gestures.
-    func settingsNovaListCardRow(minHeight: CGFloat = CodyMetrics.Settings.rowMinHeight) -> some View {
-        CodySettingsNovaSection {
+    func settingsNovaListCardRow(minHeight: CGFloat = PsycheMetrics.Settings.rowMinHeight) -> some View {
+        PsycheSettingsNovaSection {
             settingsNovaControlRow(minHeight: minHeight)
         }
-        .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: CodySpacing.lg,
-                                 bottom: CodySpacing.xs, trailing: CodySpacing.lg))
+        .listRowInsets(EdgeInsets(top: PsycheSpacing.xs, leading: PsycheSpacing.lg,
+                                 bottom: PsycheSpacing.xs, trailing: PsycheSpacing.lg))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }
 
     func settingsNovaFooter() -> some View {
         self
-            .font(CodyTypography.bodySmall)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.bodySmall)
+            .foregroundStyle(PsycheColors.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18)
     }
@@ -577,31 +577,31 @@ extension View {
     func settingsGroupedCanvas() -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgCanvas.ignoresSafeArea())
+            .background(PsycheColors.bgCanvas.ignoresSafeArea())
     }
 
     func settingsSectionHeading() -> some View {
         self
-            .font(CodyTypography.sectionHeader)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.sectionHeader)
+            .foregroundStyle(PsycheColors.textSecondary)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
     }
 
     func settingsSectionFooter() -> some View {
         self
-            .font(CodyTypography.bodySmall)
-            .foregroundStyle(CodyColors.textTertiary)
+            .font(PsycheTypography.bodySmall)
+            .foregroundStyle(PsycheColors.textTertiary)
     }
 
     func settingsRowActionLabel() -> some View {
-        frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard, alignment: .leading)
+        frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard, alignment: .leading)
             .contentShape(Rectangle())
     }
 
     func settingsRowSurface() -> some View {
         listRowSeparator(.hidden)
-            .listRowBackground(CodySettingsHairline.cardFill)
+            .listRowBackground(PsycheSettingsHairline.cardFill)
     }
 }
 
@@ -612,22 +612,22 @@ struct SettingsNovaEditorActions: View {
     let cancel: () -> Void
 
     var body: some View {
-        VStack(spacing: CodySpacing.xs) {
+        VStack(spacing: PsycheSpacing.xs) {
             Button(action: save) {
                 Text(title)
-                    .font(CodyTypography.titleSmall)
+                    .font(PsycheTypography.titleSmall)
                     .frame(minWidth: 120, minHeight: 24)
             }
-            .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+            .buttonStyle(PsychePrimaryCapsuleButtonStyle())
             .disabled(isSaveDisabled)
 
             Button(role: .cancel, action: cancel) {
                 Text("Cancel")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .frame(minWidth: 88, minHeight: 44)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
         }
         .frame(maxWidth: .infinity)
     }
@@ -637,8 +637,8 @@ struct SettingsNovaDisclosure: View {
     var systemImage = "chevron.forward"
 
     var body: some View {
-        CodyIconView(systemName: systemImage, size: 16, fallbackWeight: .semibold)
-            .foregroundStyle(CodyColors.iconDisclosure.opacity(0.75))
+        PsycheIconView(systemName: systemImage, size: 16, fallbackWeight: .semibold)
+            .foregroundStyle(PsycheColors.iconDisclosure.opacity(0.75))
             .accessibilityHidden(true)
     }
 }
@@ -651,7 +651,7 @@ private struct SettingsNavBarChromeModifier: ViewModifier {
             content
         } else {
             content
-                .toolbarBackground(CodyColors.bgCanvas, for: .navigationBar)
+                .toolbarBackground(PsycheColors.bgCanvas, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
         }
     }
@@ -662,10 +662,10 @@ struct SettingsNovaPickerLabel: View {
     let value: Text
 
     var body: some View {
-        CodySettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
+        PsycheSettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
             value
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .multilineTextAlignment(.trailing)
             SettingsNovaDisclosure(systemImage: "chevron.up.chevron.down")
         }
@@ -678,9 +678,9 @@ struct SettingsNovaRowMenu<Actions: View>: View {
 
     var body: some View {
         Menu(content: actions) {
-            CodyIconView(.ellipsis, size: 23)
-                .foregroundStyle(CodyColors.iconSecondary)
-                .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+            PsycheIconView(.ellipsis, size: 23)
+                .foregroundStyle(PsycheColors.iconSecondary)
+                .frame(width: PsycheControlHeight.standard, height: PsycheControlHeight.standard)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(title))
@@ -690,14 +690,14 @@ struct SettingsNovaRowMenu<Actions: View>: View {
 struct SettingsIconLabel: View {
     let title: Text
     let systemImage: String
-    var tint: CodyCategoryTint? = nil
+    var tint: PsycheCategoryTint? = nil
 
     var body: some View {
         Label {
             title
         } icon: {
-            CodyIconView(systemName: systemImage, size: 24)
-                .foregroundStyle(tint == .red ? CodyColors.statusErrorText : CodyColors.iconPrimary)
+            PsycheIconView(systemName: systemImage, size: 24)
+                .foregroundStyle(tint == .red ? PsycheColors.statusErrorText : PsycheColors.iconPrimary)
         }
     }
 }

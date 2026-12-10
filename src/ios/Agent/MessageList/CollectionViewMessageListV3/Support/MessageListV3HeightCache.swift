@@ -1,6 +1,6 @@
 //
 //  MessageListV3HeightCache.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Height cache value types: HeightCacheKey (markdown source + width + font
 //  size) and HeightLRU, used by +HeightMeasurement and the Coordinator's

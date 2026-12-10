@@ -3,7 +3,7 @@ import Foundation
 // [T-p0-agent-job-registry] Component B of the sub-agent / scheduled-task
 // design (docs: subagent_design_v4 §8.1–8.2): the single in-process registry
 // for every job that can inject a prompt into a session later — a
-// `cody-scheduled` timer, a `delegate_task` helper run, a completion hook.
+// `psyche-scheduled` timer, a `delegate_task` helper run, a completion hook.
 //
 // Deliberately NOT persisted. The app being killed empties it; that is the
 // documented "best effort within the session's lifetime" boundary. Anything
@@ -18,13 +18,13 @@ import Foundation
 // P0 ships the data model, lifecycle (register / start / finish / cancel),
 // the loop-end observer that closes running jobs, and the `.followUpParent`
 // hook wired to component A. Nothing registers a job yet — P1's
-// `delegate_task` and P2's `cody-scheduled` are the producers.
+// `delegate_task` and P2's `psyche-scheduled` are the producers.
 
 /// Who created the job.
 enum AgentJobOrigin: String {
     /// The model called a tool (`delegate_task`).
     case tool
-    /// The sandbox CLI (`cody-scheduled`).
+    /// The sandbox CLI (`psyche-scheduled`).
     case cli
     /// An App Intent.
     case shortcut
@@ -32,7 +32,7 @@ enum AgentJobOrigin: String {
 
 /// When the job fires.
 enum AgentJobTrigger: Equatable {
-    /// Run now (helper runs; `cody-scheduled run --id`).
+    /// Run now (helper runs; `psyche-scheduled run --id`).
     case immediate
     /// Once, after a delay from registration.
     case once(after: TimeInterval)
@@ -169,8 +169,8 @@ final class AgentJob: Identifiable {
     /// job. Seeded by the producer at start, merged with the child's live
     /// `lastEffectiveModel` while it runs and once more at finish.
     var modelIdentity: HelperModelIdentity?
-    // [T-p2-cody-scheduled] Scheduler state.
-    /// `cody-scheduled disable`: an armed job that must not fire.
+    // [T-p2-psyche-scheduled] Scheduler state.
+    /// `psyche-scheduled disable`: an armed job that must not fire.
     var isEnabled = true
     /// Next planned fire for timer triggers; nil for event triggers.
     var nextFireAt: Date?
@@ -521,7 +521,7 @@ final class AgentJobRegistry: ObservableObject {
         logger.info("[Jobs] FIRED \(job.logLabel) session=\(sessionId?.prefix(8) ?? "nil") ok=\(ok) fired=\(job.firedCount) remaining=\(job.remaining.map(String.init) ?? "∞")")
     }
 
-    /// `cody-scheduled enable|disable` — re-arms or disarms the trigger.
+    /// `psyche-scheduled enable|disable` — re-arms or disarms the trigger.
     func setEnabled(jobId: String, enabled: Bool) {
         guard let job = jobs[jobId] else { return }
         job.isEnabled = enabled
@@ -732,7 +732,7 @@ final class AgentJobRegistry: ObservableObject {
         logger.info("[Jobs] FINISH \(job.logLabel) elapsed=\(Int(job.elapsed ?? 0))s result=\(result?.count ?? 0)ch")
         // [T-browser-agent-isolation] Give the agent's browser tabs back to
         // the shared pool the moment its job ends, whatever produced it
-        // (delegate_task wait/background, cody-scheduled child-of-current).
+        // (delegate_task wait/background, psyche-scheduled child-of-current).
         if job.target.isChildOfCurrent, let sid = job.runSessionId,
            let vm = ViewModelCache.shared.get(for: sid) {
             vm.browserTabPool.releaseTabs(owner: sid)
@@ -1339,7 +1339,7 @@ final class AgentJobRegistry: ObservableObject {
 
 extension AgentJobRegistry {
     /// [T-agent-terminology] The one place that spells the child-session
-    /// title prefix. delegate_task and `cody-scheduled --target
+    /// title prefix. delegate_task and `psyche-scheduled --target
     /// child-of-current` both go through here so the session list never
     /// shows two different words for the same thing, and the prefix is the
     /// localized "Agent" noun (代理任务 / エージェント …), not a bare English

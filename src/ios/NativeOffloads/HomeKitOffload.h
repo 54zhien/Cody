@@ -1,6 +1,6 @@
 //
 //  HomeKitOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-homekit` — HomeKit.
 //

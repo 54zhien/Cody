@@ -84,7 +84,7 @@ src-bak/
 
 # Xcode debugger state (breakpoints) — personal dev state, never track.
 # "**/" because a pattern with an inner slash is anchored to this directory
-# and never matched src/ios/Cody.xcodeproj/xcshareddata/xcdebugger/.
+# and never matched src/ios/Psyche.xcodeproj/xcshareddata/xcdebugger/.
 **/xcshareddata/xcdebugger/
 
 # Python bytecode from the test/build scripts

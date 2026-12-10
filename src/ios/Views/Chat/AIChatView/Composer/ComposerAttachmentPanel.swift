@@ -14,7 +14,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
         }
     }
 
-    var icon: CodyIcon {
+    var icon: PsycheIcon {
         switch self {
         case .camera: .camera
         case .photos: .photos
@@ -24,7 +24,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
     }
 }
 
-/// Adapts Zen's ComposerKeyboardMenuSession to Cody's existing focus binding
+/// Adapts Zen's ComposerKeyboardMenuSession to Psyche's existing focus binding
 /// and retains the occupied input region until UIKit finishes the handoff.
 @MainActor
 final class ComposerAttachmentPanel: NSObject, ObservableObject {
@@ -36,7 +36,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     weak var sourceView: UIView?
     weak var surfaceView: UIView?
 
-    private enum Phase { case idle, menu, closingMenu, restoringKeyboard }
+    private enum Phase { case idle, preparingMenu, menu, closingMenu, restoringKeyboard }
     private var phase = Phase.idle
     private var presenter: ComposerAttachmentPresenter?
     private var focus: Binding<Bool>?
@@ -44,6 +44,7 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     private var keyboardFrame = CGRect.null
     private var keyboardTiming: (time: CFTimeInterval, duration: TimeInterval, curve: UIView.AnimationCurve)?
     private var expectationWatchdog: Task<Void, Never>?
+    private var handoffTask: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
 
     override init() {
@@ -97,6 +98,16 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     }
 
     func toggle(focus: Binding<Bool>, onAction: @escaping (ComposerAttachmentAction) -> Void) {
+        if phase == .preparingMenu {
+            handoffTask?.cancel()
+            handoffTask = nil
+            setKeyboardReservation(0, animated: false)
+            setKeyboardMenuGlyph(false)
+            phase = .idle
+            self.focus = nil
+            self.onAction = nil
+            return
+        }
         if phase == .menu {
             close(restoringKeyboard: keyboardReservation > 0)
             return
@@ -116,14 +127,26 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         let safeBottom = window.safeAreaInsets.bottom
         // The short shortcut bar of a hardware keyboard can't hold the sheet.
         if focus.wrappedValue, physicalKeyboardHeight - safeBottom >= KeyboardDockRules.minFloatingHeight {
-            keyboardReservation = physicalKeyboardHeight - safeBottom
+            let reservation = physicalKeyboardHeight - safeBottom
+            phase = .preparingMenu
+            setKeyboardReservation(reservation, animated: false)
             setKeyboardMenuGlyph(true)
-            // Swap the panel in as the keyboard leaves. Revealing only after
-            // `keyboardDidHide` made the menu wait out the whole keyboard
-            // animation before it started to grow.
-            reveal(keyboardHeight: keyboardReservation + safeBottom)
-            focus.wrappedValue = false
-            _ = window.endEditing(true)
+            // Let SwiftUI commit the reservation + .ignoresSafeArea(.keyboard)
+            // before UIKit begins dismissing the keyboard, otherwise the two
+            // bottom-inset updates race and bounce the composer.
+            handoffTask = Task { @MainActor [weak self, weak window] in
+                await Task.yield()
+                guard !Task.isCancelled, let self, self.phase == .preparingMenu else { return }
+                guard let window, self.sourceView?.window === window else {
+                    self.finish()
+                    return
+                }
+                self.handoffTask = nil
+                window.layoutIfNeeded()
+                self.reveal(keyboardHeight: reservation + safeBottom)
+                self.focus?.wrappedValue = false
+                _ = window.endEditing(true)
+            }
         } else {
             // Same plus→X turn as the keyboard path; the panel now floats
             // above the composer so the button stays on screen and closes it.
@@ -174,7 +197,10 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     }
 
     @objc private func keyboardDidShow(_ notification: Notification) {
-        if phase == .restoringKeyboard, belongsToWindow(notification) { finish() }
+        if phase == .restoringKeyboard, belongsToWindow(notification) {
+            sourceView?.window?.layoutIfNeeded()
+            finish()
+        }
     }
 
     private func belongsToWindow(_ notification: Notification) -> Bool {
@@ -238,6 +264,8 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
     }
 
     private func finish() {
+        handoffTask?.cancel()
+        handoffTask = nil
         watchdog?.cancel()
         watchdog = nil
         expectationWatchdog?.cancel()
@@ -246,9 +274,22 @@ final class ComposerAttachmentPanel: NSObject, ObservableObject {
         phase = .idle
         focus = nil
         onAction = nil
-        keyboardReservation = 0
+        setKeyboardReservation(0, animated: false)
         keyboardExpected = false
         setKeyboardMenuGlyph(false)
+    }
+
+    private func setKeyboardReservation(_ value: CGFloat, animated: Bool) {
+        guard keyboardReservation != value else { return }
+        if animated {
+            keyboardReservation = value
+        } else {
+            var tx = Transaction()
+            tx.disablesAnimations = true
+            withTransaction(tx) {
+                keyboardReservation = value
+            }
+        }
     }
 
     // Zen's ComposerHostView.setKeyboardMenuGlyph. This follows the tap, even
@@ -274,7 +315,7 @@ struct ComposerAttachmentGlyph: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CodyIconView(.plus, size: 25)
+        PsycheIconView(.plus, size: 25)
             .rotationEffect(.degrees(panel.keyboardGlyphExpanded ? 45 : 0))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: panel.keyboardGlyphExpanded)
     }
@@ -401,7 +442,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         view.frame = window.bounds
         windowSize = window.bounds.size
         overrideUserInterfaceStyle = source?.traitCollection.userInterfaceStyle ?? .unspecified
-        let screenRadius = CodyDisplayGeometry.displayCornerRadius
+        let screenRadius = PsycheDisplayGeometry.displayCornerRadius
         let inset = keyboardHeight == nil ? min(8, screenRadius) : 6
         let keyboardSheet = keyboardHeight != nil
         // The floating panel hangs above the composer, aligned to its leading
@@ -411,7 +452,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         let floatingWidth = min(availableWidth, surfaceFrame?.width ?? availableWidth)
         let width = keyboardSheet ? availableWidth : min(floatingWidth,
             UIFontMetrics(forTextStyle: .body).scaledValue(for: 300, compatibleWith: source?.traitCollection))
-        let leading = keyboardSheet ? inset : (surfaceFrame?.minX ?? inset)
+        let leading = keyboardSheet ? inset : max(inset, surfaceFrame?.minX ?? inset)
         let availableHeight = max(1, window.bounds.height - window.safeAreaInsets.top - inset)
         let floatingBottom = (surfaceFrame?.minY ?? (window.bounds.height - window.safeAreaInsets.bottom)) - inset
         let maxHeight = keyboardHeight.map { min(availableHeight, max(1, $0 - inset)) }
@@ -422,7 +463,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         bottomRadius = screenRadius
         openedRadius = keyboardSheet
             ? max(0, screenRadius - inset)
-            : min(max(0, screenRadius - inset), CodyRaisedComposerGeometry.cornerRadius)
+            : min(max(0, screenRadius - inset), PsycheRaisedComposerGeometry.cornerRadius)
 
         if UIAccessibility.isReduceTransparencyEnabled {
             glass.backgroundColor = .systemBackground
@@ -596,8 +637,8 @@ private struct ComposerAttachmentRows: View {
             rows
             ScrollView { rows }
         }
-        .font(CodyTypography.bodyLarge)
-        .foregroundStyle(CodyColors.textPrimary)
+        .font(PsycheTypography.bodyLarge)
+        .foregroundStyle(PsycheColors.textPrimary)
         .buttonStyle(.plain)
         .frame(width: maximum.width)
         .frame(height: keyboardSheet ? maximum.height : nil)
@@ -612,13 +653,13 @@ private struct ComposerAttachmentRows: View {
             ForEach(ComposerAttachmentAction.allCases, id: \.self) { action in
                 Button { onSelect(action) } label: {
                     HStack(spacing: 12) {
-                        CodyIconView(action.icon, size: 25)
+                        PsycheIconView(action.icon, size: 25)
                             .frame(width: iconDiameter, height: iconDiameter)
                             .background(Color(uiColor: .secondarySystemFill), in: Circle())
                             .accessibilityHidden(true)
                         Text(action.title)
                         Spacer(minLength: 0)
-                        CodyIconView(.chevronRight, size: 14)
+                        PsycheIconView(.chevronRight, size: 14)
                             .accessibilityHidden(true)
                     }
                     .padding(.leading, iconCenter - iconDiameter / 2)

@@ -1,12 +1,12 @@
 //
 //  UserAskCore.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] Pure model of the `user_ask` tool: request parsing and
 //  validation, answers, result encoding, the timeout table, the ask state
 //  machine and the notification category set. No UIKit, no app state — the
 //  runtime (UserAskCenter), the card and the store build on it, and
-//  CodyTests/Standalone/UserAskCoreTests.swift compiles this file by itself.
+//  PsycheTests/Standalone/UserAskCoreTests.swift compiles this file by itself.
 //
 
 import Foundation
@@ -631,9 +631,9 @@ enum UserAskNotificationPlan {
     /// [T-user-ask-confirm-notif-uniform] One confirm category for every
     /// risk: Cancel / Allow. `risk` only colours the card and the
     /// notification title; it never changes which actions the user gets.
-    static let confirmCategory = "cody.confirm"
-    static let openOnlyCategory = "cody.ask.open"
-    static let dynamicPrefix = "cody.ask."
+    static let confirmCategory = "psyche.confirm"
+    static let openOnlyCategory = "psyche.ask.open"
+    static let dynamicPrefix = "psyche.ask."
     static let actionOther = "other"
     static let actionCancel = "confirm.cancel"
     static let actionAllow = "confirm.allow"

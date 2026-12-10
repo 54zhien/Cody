@@ -1,6 +1,6 @@
 //
 //  SkillsManagementView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Settings-level skill management: list, import, edit, delete.
 //
@@ -62,7 +62,7 @@ struct SkillsManagementView: View {
         List {
             if store.skills.isEmpty {
                 Section {
-                    CodyEmptyStateCard(
+                    PsycheEmptyStateCard(
                         systemImage: "doc.text",
                         title: "No skills installed",
                         subtitle: "No skills installed. Tap + to import a SKILL.md from GitHub or paste one manually."
@@ -70,19 +70,19 @@ struct SkillsManagementView: View {
                         Button {
                             showImportSheet = true
                         } label: {
-                            Label(AppLocalized("Import Skill"), image: CodyIcon.download.rawValue)
-                                .font(CodyTypography.labelLarge)
+                            Label(AppLocalized("Import Skill"), image: PsycheIcon.download.rawValue)
+                                .font(PsycheTypography.labelLarge)
                         }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } else if filteredSkills.isEmpty {
                 Section {
                     Text(AppLocalized("No skills match \"\(searchQuery)\"."))
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .font(CodyTypography.bodyMedium)
-                        .codyGroupedRow()
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .psycheGroupedRow()
                 }
             }
 
@@ -90,32 +90,32 @@ struct SkillsManagementView: View {
                 NavigationLink {
                     SkillDetailView(skillId: skill.id)
                 } label: {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(
                             systemImage: importSourceIconName(skill.importSource),
                             tint: importSourceTint(skill.importSource)
                         )
-                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                             Text(skill.name)
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             if !skill.description.isEmpty {
                                 Text(skill.description)
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                                     .lineLimit(2)
                             }
                         }
-                        Spacer(minLength: CodySpacing.sm)
+                        Spacer(minLength: PsycheSpacing.sm)
                         Toggle("", isOn: Binding(
                             get: { skill.isEnabled },
                             set: { store.setEnabled(skill.id, enabled: $0) }
                         ))
                         .labelsHidden()
                     }
-                    .padding(.vertical, CodySpacing.xxs)
+                    .padding(.vertical, PsycheSpacing.xxs)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
                 .modifier(SkillSourceURLContextMenu(url: skill.importSource.copyableURL) {
                     showToast(AppLocalized("Source URL copied"))
                 })
@@ -125,7 +125,7 @@ struct SkillsManagementView: View {
                 for id in ids { store.deleteSkill(id) }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Skills")
         .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text(AppLocalized("Search skills")))
@@ -147,11 +147,11 @@ struct SkillsManagementView: View {
                     } label: {
                         Label(
                             sortAscending ? "Ascending" : "Descending",
-                            image: (sortAscending ? CodyIcon.arrowUp : .arrowDown).rawValue
+                            image: (sortAscending ? PsycheIcon.arrowUp : .arrowDown).rawValue
                         )
                     }
                 } label: {
-                    CodyIconView(.chevronUpDown, size: 17)
+                    PsycheIconView(.chevronUpDown, size: 17)
                 }
                 .accessibilityLabel(Text("Sort By"))
             }
@@ -160,12 +160,12 @@ struct SkillsManagementView: View {
                     Button {
                         showImportSheet = true
                     } label: {
-                        Label(AppLocalized("Import Skill"), image: CodyIcon.download.rawValue)
+                        Label(AppLocalized("Import Skill"), image: PsycheIcon.download.rawValue)
                     }
                     Button {
                         showSkillsBrowser = true
                     } label: {
-                        Label(AppLocalized("Cody Skills"), image: CodyIcon.globe.rawValue)
+                        Label(AppLocalized("Psyche Skills"), image: PsycheIcon.globe.rawValue)
                     }
                     // Skill iCloud sync is wired through SyncV2; hide the
                     // force-sync entry entirely when the user has the
@@ -175,11 +175,11 @@ struct SkillsManagementView: View {
                         Button {
                             forceSyncAllSkills()
                         } label: {
-                            Label(AppLocalized("Force iCloud Sync All"), image: CodyIcon.cloudUpload.rawValue)
+                            Label(AppLocalized("Force iCloud Sync All"), image: PsycheIcon.cloudUpload.rawValue)
                         }
                     }
                 } label: {
-                    CodyIconView(.plus, size: 17)
+                    PsycheIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("Import Skill"))
             }
@@ -190,21 +190,21 @@ struct SkillsManagementView: View {
         .fullScreenCover(isPresented: $showSkillsBrowser, onDismiss: {
             store.reload()
         }) {
-            CodySkillsBrowserView()
+            PsycheSkillsBrowserView()
         }
         .overlay(alignment: .top) {
             if let msg = toastMessage {
                 Text(msg)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.top, CodySpacing.sm)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.top, PsycheSpacing.sm)
                     .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: toastMessage)
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: toastMessage)
     }
 
     private func forceSyncAllSkills() {
@@ -232,7 +232,7 @@ struct SkillsManagementView: View {
         }
     }
 
-    private func importSourceTint(_ source: SkillImportSource) -> CodyCategoryTint {
+    private func importSourceTint(_ source: SkillImportSource) -> PsycheCategoryTint {
         switch source {
         case .url: return .blue
         case .file: return .orange
@@ -261,7 +261,7 @@ struct SkillSourceURLContextMenu: ViewModifier {
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     onCopied()
                 } label: {
-                    Label(title, image: CodyIcon.link.rawValue)
+                    Label(title, image: PsycheIcon.link.rawValue)
                 }
             }
         } else {
@@ -299,19 +299,19 @@ private struct ImportSkillSheet: View {
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
-                .padding(.horizontal, CodySpacing.lg)
+                .padding(.horizontal, PsycheSpacing.lg)
 
                 switch importMode {
                 case .url:
                     Section {
-                        TextField("", text: $urlText, prompt: Text("github.com/user/repo/blob/main/SKILL.md").foregroundColor(CodyColors.textTertiary))
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
+                        TextField("", text: $urlText, prompt: Text("github.com/user/repo/blob/main/SKILL.md").foregroundColor(PsycheColors.textTertiary))
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
-                            .tint(CodyColors.textAccent)
-                            .codyGroupedRow()
+                            .tint(PsycheColors.textAccent)
+                            .psycheGroupedRow()
                     } header: {
                         Text("GitHub URL")
                             .settingsSectionHeading()
@@ -320,12 +320,12 @@ private struct ImportSkillSheet: View {
                 case .paste:
                     Section {
                         TextEditor(text: $pastedContent)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .scrollContentBackground(.hidden)
-                            .background(CodyColors.bgGroupedSurface)
+                            .background(PsycheColors.bgGroupedSurface)
                             .frame(minHeight: 200)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     } header: {
                         Text("SKILL.md Content")
                             .settingsSectionHeading()
@@ -336,10 +336,10 @@ private struct ImportSkillSheet: View {
                         Button(AppLocalized("Choose File…")) {
                             showFilePicker = true
                         }
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textAccent)
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textAccent)
+                        .buttonStyle(PsychePressableButtonStyle())
+                        .psycheGroupedRow()
                     } footer: {
                         Text(AppLocalized("Supports SKILL.md, .skill, and .zip files."))
                             .settingsSectionFooter()
@@ -349,13 +349,13 @@ private struct ImportSkillSheet: View {
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .foregroundStyle(CodyColors.statusErrorText)
-                            .font(CodyTypography.bodySmall)
-                            .codyGroupedRow()
+                            .foregroundStyle(PsycheColors.statusErrorText)
+                            .font(PsycheTypography.bodySmall)
+                            .psycheGroupedRow()
                     }
                 }
             }
-            .codyGroupedFormCanvas()
+            .psycheGroupedFormCanvas()
             .navigationTitle(AppLocalized("Import Skill"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -371,21 +371,21 @@ private struct ImportSkillSheet: View {
             }
             .overlay {
                 if isImporting {
-                    let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+                    let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
                     ProgressView("Importing…")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
-                        .padding(CodySpacing.lg)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .padding(PsycheSpacing.lg)
                         .background {
                             if reduceTransparency {
-                                shape.fill(CodyColors.bgElevatedPrimary)
+                                shape.fill(PsycheColors.bgElevatedPrimary)
                             } else {
                                 shape.fill(.ultraThinMaterial)
                             }
                         }
                         .clipShape(shape)
                         .overlay {
-                            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                 }
@@ -492,10 +492,10 @@ private struct SkillFileDocumentPicker: UIViewControllerRepresentable {
 /// keep the two surfaces identical; don't retune one without the other.
 private struct SettingsActionIcon: View {
     let systemImage: String
-    let tint: CodyCategoryTint
+    let tint: PsycheCategoryTint
 
     var body: some View {
-        CodySettingsIconBadge(systemImage: systemImage, tint: tint, outline: .circle)
+        PsycheSettingsIconBadge(systemImage: systemImage, tint: tint, outline: .circle)
     }
 }
 
@@ -580,8 +580,8 @@ private struct SkillDetailView: View {
                 Section {
                     HStack {
                         Text(AppLocalized("Name"))
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
                         if isEditingName {
                             TextField("Skill name", text: $editingName, onCommit: {
@@ -592,83 +592,83 @@ private struct SkillDetailView: View {
                             .submitLabel(.done)
                         } else {
                             Text(skill.name)
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(skill.name == SkillStore.defaultSkillName ? CodyColors.statusErrorText : CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(skill.name == SkillStore.defaultSkillName ? PsycheColors.statusErrorText : PsycheColors.textSecondary)
                             Button {
                                 editingName = skill.name == SkillStore.defaultSkillName ? "" : skill.name
                                 isEditingName = true
                             } label: {
-                                CodyIconView(.pencil, size: 17)
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.iconSecondary)
+                                PsycheIconView(.pencil, size: 17)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.iconSecondary)
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(Text("Edit"))
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     LabeledContent("Version", value: skill.version)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     if let modDate = latestFileModDate {
                         LabeledContent("Last Modified") {
                             Text(Self.relativeTime(modDate))
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                     LabeledContent("Source") {
                         switch skill.importSource {
                         case .url(let url):
                             if showSourceURLCopied {
                                 Text(AppLocalized("Copied"))
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.statusSuccessText)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.statusSuccessText)
                             } else {
                                 Text(url)
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                                     .lineLimit(1)
                             }
                         case .file:
-                            Text(AppLocalized("File import")).foregroundStyle(CodyColors.textSecondary)
+                            Text(AppLocalized("File import")).foregroundStyle(PsycheColors.textSecondary)
                         case .bundled:
-                            Text(AppLocalized("Built-in")).foregroundStyle(CodyColors.textSecondary)
+                            Text(AppLocalized("Built-in")).foregroundStyle(PsycheColors.textSecondary)
                         case .session:
-                            Text(AppLocalized("Session created")).foregroundStyle(CodyColors.textSecondary)
+                            Text(AppLocalized("Session created")).foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     // [T-skill-copy-source-url] Long-press the Source row; the
                     // URL itself is truncated to one line, so copying is the
                     // only way to get all of it.
                     .modifier(SkillSourceURLContextMenu(url: skill.importSource.copyableURL) {
-                        withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                             showSourceURLCopied = true
                         }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                            withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                                 showSourceURLCopied = false
                             }
                         }
                     })
                     LabeledContent(AppLocalized("Usage")) {
                         let freq = store.usageFrequency(for: skill.id)
-                        CodyStatusPill(localized: usageFrequencyLabel(freq), tone: usageFrequencyTone(freq))
+                        PsycheStatusPill(localized: usageFrequencyLabel(freq), tone: usageFrequencyTone(freq))
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
 
                 // ── Update actions ────────────────────────────────────
                 Section {
                     if case .url = skill.importSource {
                         Button { updateFromURL() } label: {
-                            HStack(spacing: CodySpacing.md) {
+                            HStack(spacing: PsycheSpacing.md) {
                                 Label {
                                     Text("Update from URL")
-                                        .font(CodyTypography.bodyLarge)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.bodyLarge)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                 } icon: {
-                                    CodySettingsIconBadge(systemImage: "arrow.triangle.2.circlepath", tint: .green, outline: .circle)
+                                    PsycheSettingsIconBadge(systemImage: "arrow.triangle.2.circlepath", tint: .green, outline: .circle)
                                 }
                                 Spacer()
                                 if isUpdating {
@@ -676,27 +676,27 @@ private struct SkillDetailView: View {
                                         .controlSize(.small)
                                 } else {
                                     Text(updatedAgoText)
-                                        .foregroundStyle(CodyColors.textSecondary)
-                                        .font(CodyTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
                                 }
                             }
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .disabled(isUpdating)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
 
                     Button { showFilePicker = true } label: {
                         Label {
                             Text("Update from File…")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         } icon: {
                             SettingsActionIcon(systemImage: "doc.badge.arrow.up", tint: .blue)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
 
                     Button {
                         store.rescanFromDisk(skillId)
@@ -706,21 +706,21 @@ private struct SkillDetailView: View {
                         HStack {
                             Label {
                                 Text("Rescan from Disk")
-                                    .font(CodyTypography.bodyLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             } icon: {
                                 SettingsActionIcon(systemImage: "arrow.clockwise", tint: .orange)
                             }
                             Spacer()
                             if showRescanDone {
                                 Text(AppLocalized("Done"))
-                                    .foregroundStyle(CodyColors.statusSuccessText)
-                                    .font(CodyTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.statusSuccessText)
+                                    .font(PsycheTypography.bodySmall)
                             }
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
 
                     // Same iCloud-toggle gate the parent SkillsManagementView
                     // plus-menu uses (47fd61ef). Hide the button outright
@@ -736,21 +736,21 @@ private struct SkillDetailView: View {
                             HStack {
                                 Label {
                                     Text(AppLocalized("Force iCloud Sync"))
-                                        .font(CodyTypography.bodyLarge)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.bodyLarge)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                 } icon: {
                                     SettingsActionIcon(systemImage: "icloud.and.arrow.up", tint: .purple)
                                 }
                                 Spacer()
                                 if showForceSyncDone {
                                     Text(AppLocalized("Queued"))
-                                        .foregroundStyle(CodyColors.statusSuccessText)
-                                        .font(CodyTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.statusSuccessText)
+                                        .font(PsycheTypography.bodySmall)
                                 }
                             }
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .codyGroupedRow()
+                        .buttonStyle(PsychePressableButtonStyle())
+                        .psycheGroupedRow()
                     }
                 }
 
@@ -758,10 +758,10 @@ private struct SkillDetailView: View {
                 if !bodyPreview.isEmpty {
                     Section {
                         Text(bodyPreview)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .lineLimit(nil)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     } header: {
                         Text("Description")
                             .settingsSectionHeading()
@@ -776,13 +776,13 @@ private struct SkillDetailView: View {
                         } label: {
                             Label {
                                 Text(relativePath)
-                                    .font(CodyTypography.code)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.code)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             } icon: {
-                                CodySettingsIconBadge(systemImage: fileIcon(for: relativePath), tint: .neutral)
+                                PsycheSettingsIconBadge(systemImage: fileIcon(for: relativePath), tint: .neutral)
                             }
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Files")
@@ -792,9 +792,9 @@ private struct SkillDetailView: View {
                 if let updateError {
                     Section {
                         Text(updateError)
-                            .foregroundStyle(CodyColors.statusErrorText)
-                            .font(CodyTypography.bodySmall)
-                            .codyGroupedRow()
+                            .foregroundStyle(PsycheColors.statusErrorText)
+                            .font(PsycheTypography.bodySmall)
+                            .psycheGroupedRow()
                     }
                 }
 
@@ -805,29 +805,29 @@ private struct SkillDetailView: View {
                     } label: {
                         HStack {
                             Spacer()
-                            Label(AppLocalized("Delete Skill"), image: CodyIcon.trash.rawValue)
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.statusErrorText)
+                            Label(AppLocalized("Delete Skill"), image: PsycheIcon.trash.rawValue)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.statusErrorText)
                             Spacer()
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
                 }
             } else {
                 Text(AppLocalized("Skill not found."))
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .psycheGroupedRow()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(skill?.name ?? "Skill")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { shareSkill() } label: {
-                    CodyIconView(.share, size: 17)
+                    PsycheIconView(.share, size: 17)
                 }
                 .disabled(skill == nil)
             }
@@ -876,7 +876,7 @@ private struct SkillDetailView: View {
         }
     }
 
-    private func usageFrequencyTone(_ freq: SkillStore.UsageFrequency) -> CodyStatusPill.Tone {
+    private func usageFrequencyTone(_ freq: SkillStore.UsageFrequency) -> PsycheStatusPill.Tone {
         switch freq {
         case .never:   return .neutral
         case .low:     return .accent
@@ -1032,29 +1032,29 @@ private struct SkillFileDetailView: View {
 
     var body: some View {
         TextEditor(text: $content)
-            .font(CodyTypography.code)
-            .foregroundStyle(CodyColors.textPrimary)
+            .font(PsycheTypography.code)
+            .foregroundStyle(PsycheColors.textPrimary)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGroupedSurface)
-            .padding(.horizontal, CodySpacing.sm)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGroupedSurface)
+            .padding(.horizontal, PsycheSpacing.sm)
+            .background(PsycheColors.bgGrouped)
             .onChange(of: content) { _ in hasChanges = true }
             .overlay(alignment: .bottom) {
                 if let saveError {
-                    let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                    let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
                     Text(saveError)
-                        .foregroundStyle(CodyColors.statusErrorText)
-                        .font(CodyTypography.bodySmall)
-                        .padding(CodySpacing.sm)
+                        .foregroundStyle(PsycheColors.statusErrorText)
+                        .font(PsycheTypography.bodySmall)
+                        .padding(PsycheSpacing.sm)
                         .background {
                             if reduceTransparency {
-                                shape.fill(CodyColors.statusErrorBg)
+                                shape.fill(PsycheColors.statusErrorBg)
                             } else {
                                 shape.fill(.ultraThinMaterial)
                             }
                         }
                         .clipShape(shape)
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                 }
             }
             .navigationTitle(fileName)
@@ -1082,11 +1082,11 @@ private struct SkillFileDetailView: View {
     }
 }
 
-// MARK: - Cody Skills Browser
+// MARK: - Psyche Skills Browser
 
 import WebKit
 
-struct CodySkillsBrowserView: View {
+struct PsycheSkillsBrowserView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var coordinator = SkillBrowserCoordinator()
@@ -1105,10 +1105,10 @@ struct CodySkillsBrowserView: View {
                             .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                         Spacer().frame(height: 60)
                     }
-                    .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: coordinator.hudState)
+                    .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: coordinator.hudState)
                 }
             }
-            .navigationTitle("Cody Skills")
+            .navigationTitle("Psyche Skills")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -1134,42 +1134,42 @@ struct CodySkillsBrowserView: View {
 
     @ViewBuilder
     private var hudView: some View {
-        HStack(spacing: CodySpacing.smPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
             switch coordinator.hudState {
             case .importing:
                 ProgressView()
-                    .tint(CodyColors.interactivePrimaryLabel)
+                    .tint(PsycheColors.interactivePrimaryLabel)
                 Text(AppLocalized("Importing…"))
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
             case .success(let name):
-                CodyIconView(.checkCircleFilled, size: 17)
-                    .foregroundStyle(CodyColors.connectionReady)
+                PsycheIconView(.checkCircleFilled, size: 17)
+                    .foregroundStyle(PsycheColors.connectionReady)
                     .accessibilityHidden(true)
                 Text(AppLocalized("\(name) imported"))
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
                     .lineLimit(1)
             case .error(let msg):
-                CodyIconView(.closeCircleFilled, size: 17)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                PsycheIconView(.closeCircleFilled, size: 17)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .accessibilityHidden(true)
                 Text(msg)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
                     .lineLimit(2)
             case .hint(let msg):
-                CodyIconView(.infoCircleFilled, size: 17)
-                    .foregroundStyle(CodyColors.textAccent)
+                PsycheIconView(.infoCircleFilled, size: 17)
+                    .foregroundStyle(PsycheColors.textAccent)
                     .accessibilityHidden(true)
                 Text(msg)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
                     .lineLimit(2)
             case .hidden:
                 EmptyView()
             }
         }
-        .font(CodyTypography.titleSmall)
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.smPlus)
-        .background(CodyColors.interactivePrimaryBg, in: Capsule())
+        .font(PsycheTypography.titleSmall)
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.vertical, PsycheSpacing.smPlus)
+        .background(PsycheColors.interactivePrimaryBg, in: Capsule())
     }
 }
 
@@ -1274,13 +1274,13 @@ private struct SkillBrowserWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         // Use mobile UA so GitHub serves mobile-friendly pages with standard URL routing
-        config.applicationNameForUserAgent = "CodyApp Mobile Safari"
+        config.applicationNameForUserAgent = "PsycheApp Mobile Safari"
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
         webView.allowsBackForwardNavigationGestures = true
         // KVO to track URL changes (GitHub SPA uses pushState)
         context.coordinator.observe(webView)
-        if let url = URL(string: "https://github.com/54zhien/Cody") {
+        if let url = URL(string: "https://github.com/54zhien/Psyche") {
             webView.load(URLRequest(url: url))
         }
         return webView

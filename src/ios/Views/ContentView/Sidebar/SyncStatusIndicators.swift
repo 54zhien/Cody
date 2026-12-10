@@ -1,6 +1,6 @@
 //
 //  SyncStatusIndicators.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Sync feedback on the home screen: the rotating "syncing" title indicator
 //  and the Force Sync confirmation banner.
@@ -25,9 +25,9 @@ struct PulseRotateIcon: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CodyIconView(systemName: "arrow.triangle.2.circlepath")
+        PsycheIconView(systemName: "arrow.triangle.2.circlepath")
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(CodyColors.textSecondary)
+            .foregroundStyle(PsycheColors.textSecondary)
             .rotationEffect(.degrees(reduceMotion ? 0 : rotation))
             .accessibilityLabel(Text("iCloud Sync"))
             .task(id: reduceMotion) {
@@ -71,22 +71,22 @@ struct PulseRotateIcon: View {
 struct ForceSyncToastBanner: View {
     let text: String
     var body: some View {
-        HStack(spacing: CodySpacing.smPlus) {
-            CodyIconView(systemName: "icloud.and.arrow.up")
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: "icloud.and.arrow.up")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.smPlus)
-        .background(CodyColors.bgSecondary, in: Capsule())
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.smPlus)
+        .background(PsycheColors.bgSecondary, in: Capsule())
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
-        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
         .frame(maxWidth: 480)
     }
 }

@@ -1,6 +1,6 @@
 //
 //  FileMentionIndex.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Backing index for the chat input's `@` file-mention feature.
 //  Layered scan (session → shared → mounts) with 10-minute cache and
@@ -52,7 +52,7 @@ struct FileMentionEntry: Identifiable, Equatable, Hashable {
         }
     }
 
-    /// iSH-visible path (e.g. `/var/cody/workspace/foo/bar.py`). Inserted into input.
+    /// iSH-visible path (e.g. `/var/psyche/workspace/foo/bar.py`). Inserted into input.
     let linuxPath: String
     let scope: Scope
     /// Name of the specific mount (only set for `.mount`), used for grouping.
@@ -68,9 +68,9 @@ struct FileMentionEntry: Identifiable, Equatable, Hashable {
         (linuxPath as NSString).lastPathComponent
     }
 
-    /// Path shown in the menu (strips the `/var/cody/` prefix for density).
+    /// Path shown in the menu (strips the `/var/psyche/` prefix for density).
     var displayPath: String {
-        let prefix = "/var/cody/"
+        let prefix = "/var/psyche/"
         if linuxPath.hasPrefix(prefix) {
             return String(linuxPath.dropFirst(prefix.count))
         }
@@ -136,7 +136,7 @@ final class FileMentionIndex: ObservableObject {
 
     private var lastScanAt: Date?
     private var lastScannedSessionId: String?
-    private var scanQueue = DispatchQueue(label: "com.cody.filementionindex", qos: .userInitiated)
+    private var scanQueue = DispatchQueue(label: "com.psyche.filementionindex", qos: .userInitiated)
     /// Monotonic token — cancels stale scans when a new one starts.
     private var currentScanToken: UUID?
     /// Entries produced by the IN-FLIGHT scan only. Main-thread confined (written
@@ -437,14 +437,14 @@ final class FileMentionIndex: ObservableObject {
         return [
             ScanRoot(
                 scope: .workspace,
-                hostURL: AIChatViewModel.codyWorkspacePersistentDir(for: sid),
-                linuxPrefix: AIChatViewModel.codyWorkspaceLinuxDir,
+                hostURL: AIChatViewModel.psycheWorkspacePersistentDir(for: sid),
+                linuxPrefix: AIChatViewModel.psycheWorkspaceLinuxDir,
                 mountName: nil
             ),
             ScanRoot(
                 scope: .attachments,
-                hostURL: AIChatViewModel.codyAttachmentsPersistentDir(for: sid),
-                linuxPrefix: AIChatViewModel.codyAttachmentsLinuxDir,
+                hostURL: AIChatViewModel.psycheAttachmentsPersistentDir(for: sid),
+                linuxPrefix: AIChatViewModel.psycheAttachmentsLinuxDir,
                 mountName: nil
             ),
         ]
@@ -454,20 +454,20 @@ final class FileMentionIndex: ObservableObject {
         [
             ScanRoot(
                 scope: .shared,
-                hostURL: AIChatViewModel.codySharedPersistentDir,
-                linuxPrefix: AIChatViewModel.codySharedLinuxDir,
+                hostURL: AIChatViewModel.psycheSharedPersistentDir,
+                linuxPrefix: AIChatViewModel.psycheSharedLinuxDir,
                 mountName: nil
             ),
             ScanRoot(
                 scope: .skills,
-                hostURL: AIChatViewModel.codySkillsPersistentDir,
-                linuxPrefix: AIChatViewModel.codySkillsLinuxDir,
+                hostURL: AIChatViewModel.psycheSkillsPersistentDir,
+                linuxPrefix: AIChatViewModel.psycheSkillsLinuxDir,
                 mountName: nil
             ),
             ScanRoot(
                 scope: .memory,
-                hostURL: AIChatViewModel.codyMemoryPersistentDir,
-                linuxPrefix: AIChatViewModel.codyMemoryLinuxDir,
+                hostURL: AIChatViewModel.psycheMemoryPersistentDir,
+                linuxPrefix: AIChatViewModel.psycheMemoryLinuxDir,
                 mountName: nil
             ),
         ]
@@ -477,7 +477,7 @@ final class FileMentionIndex: ObservableObject {
         let mgr = MountedFoldersManager.shared
         return mgr.entries.compactMap { entry -> ScanRoot? in
             guard let url = mgr.resolvedURL(for: entry.id) else { return nil }
-            let linuxPrefix = "\(AIChatViewModel.codyMountsLinuxDir)/\(entry.name)"
+            let linuxPrefix = "\(AIChatViewModel.psycheMountsLinuxDir)/\(entry.name)"
             return ScanRoot(scope: .mount, hostURL: url, linuxPrefix: linuxPrefix, mountName: entry.name)
         }
     }
@@ -487,7 +487,7 @@ final class FileMentionIndex: ObservableObject {
     private struct ScanRoot {
         let scope: FileMentionEntry.Scope
         let hostURL: URL
-        /// Linux-visible path prefix (e.g. `/var/cody/workspace`).
+        /// Linux-visible path prefix (e.g. `/var/psyche/workspace`).
         let linuxPrefix: String
         let mountName: String?
     }
@@ -557,7 +557,7 @@ final class FileMentionIndex: ObservableObject {
     ]
 
     /// True if any `/`-delimited component of `path` contains `query` as a
-    /// substring. Lets `@mounts` match `/var/cody/mounts/<name>/...` even
+    /// substring. Lets `@mounts` match `/var/psyche/mounts/<name>/...` even
     /// when the file's basename doesn't contain "mounts".
     private static func anyPathComponentMatches(path: String, query: String) -> Bool {
         for component in path.split(separator: "/") where component.contains(query) {
@@ -566,16 +566,16 @@ final class FileMentionIndex: ObservableObject {
         return false
     }
 
-    /// Is this the immediate child of a scope root (e.g. `/var/cody/skills/foo`,
-    /// `/var/cody/mounts/bar`, `/var/cody/shared/baz`)? These top-level
+    /// Is this the immediate child of a scope root (e.g. `/var/psyche/skills/foo`,
+    /// `/var/psyche/mounts/bar`, `/var/psyche/shared/baz`)? These top-level
     /// directories are first-class `@` targets, boosted above their descendants.
     private static func isTopLevelScopeRoot(_ entry: FileMentionEntry) -> Bool {
         guard entry.isDirectory else { return false }
         let path = entry.linuxPath
         let tops = [
-            "/var/cody/skills/",
-            "/var/cody/mounts/",
-            "/var/cody/shared/",
+            "/var/psyche/skills/",
+            "/var/psyche/mounts/",
+            "/var/psyche/shared/",
         ]
         for top in tops where path.hasPrefix(top) {
             let rest = path.dropFirst(top.count)

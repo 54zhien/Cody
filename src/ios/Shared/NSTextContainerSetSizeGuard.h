@@ -1,6 +1,6 @@
 //
 //  NSTextContainerSetSizeGuard.h
-//  Cody
+//  Psyche
 //
 //  Reentrancy guard for -[NSTextContainer setSize:].
 //

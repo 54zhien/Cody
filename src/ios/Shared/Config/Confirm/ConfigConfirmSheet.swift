@@ -2,7 +2,7 @@ import SwiftUI
 
 private let confirmSheetLogger = AppLogger(category: "ConfigConfirmSheet")
 
-/// The user-facing sheet that gates every cody-config write.
+/// The user-facing sheet that gates every psyche-config write.
 ///
 /// Mounted at app root; observes ConfigConfirmationGate.shared.pending
 /// and presents a sheet whenever a change is queued. Users can:
@@ -159,7 +159,7 @@ private struct ConfigConfirmRow: View {
                         .lineLimit(2)
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)
-                    CodyIconView(systemName: "arrow.right")
+                    PsycheIconView(systemName: "arrow.right")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -181,7 +181,7 @@ private struct ConfigConfirmRow: View {
             if let readable = item.readable, !readable.displayText.isEmpty {
                 ConfigReadableDivider()
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    CodyIconView(systemName: "text.bubble")
+                    PsycheIconView(systemName: "text.bubble")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(verbatim: readable.displayText)
@@ -193,11 +193,11 @@ private struct ConfigConfirmRow: View {
             }
 
             if item.risk == .destructive {
-                Label("This may affect later tool calls.", image: "cody_warning_filled")
+                Label("This may affect later tool calls.", image: "psyche_warning_filled")
                     .font(.caption2)
                     .foregroundStyle(.red)
             } else if item.risk == .sensitive {
-                Label("Reversible, but worth a quick look.", image: "cody_warning")
+                Label("Reversible, but worth a quick look.", image: "psyche_warning")
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }

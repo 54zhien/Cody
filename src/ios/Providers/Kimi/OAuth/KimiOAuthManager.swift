@@ -10,7 +10,7 @@ import Foundation
 ///
 /// ⚠️ Client ID: this uses the OFFICIAL Kimi Code OAuth client, made configurable
 /// (not hardcoded in logic) so it can be swapped for a publicly-registrable
-/// third-party client when one exists. The official id is not issued to Cody and may
+/// third-party client when one exists. The official id is not issued to Psyche and may
 /// be rotated or revoked upstream. We do NOT copy CLIProxyAPI's registration and do NOT implement
 /// anything to circumvent official limits.
 @MainActor
@@ -25,7 +25,7 @@ final class KimiOAuthManager: ObservableObject {
 
     /// The official Kimi Code OAuth client id (the one the first-party Kimi Code
     /// CLI uses, observed via CLIProxyAPI's public source). It is not issued to
-    /// Cody and may be rotated or revoked upstream. It is NOT a copied
+    /// Psyche and may be rotated or revoked upstream. It is NOT a copied
     /// CLIProxyAPI registration, and
     /// nothing here circumvents official rate/usage limits. Kept overridable via
     /// the `KimiOAuthClientID` Info.plist key so it can be swapped for a

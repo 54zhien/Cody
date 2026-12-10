@@ -1,6 +1,6 @@
 //
 //  ClipboardOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-clipboard`.
 //  Subcommands: get, set, clear, status
@@ -36,9 +36,9 @@ static NSString *const HELP_TEXT =
      "\n"
      "EXAMPLES:\n"
      "  apple-clipboard                 (same as: apple-clipboard get)\n"
-     "  apple-clipboard get --image /var/cody/attachments/clipboard_image.png\n"
+     "  apple-clipboard get --image /var/psyche/attachments/clipboard_image.png\n"
      "  apple-clipboard set --text \"Hello World\"\n"
-     "  apple-clipboard set --image /var/cody/attachments/chart.png\n"
+     "  apple-clipboard set --image /var/psyche/attachments/chart.png\n"
      "  echo \"piped text\" | apple-clipboard set\n"
      "  apple-clipboard clear\n"
      "  apple-clipboard status\n";
@@ -311,7 +311,7 @@ static int clipboard_handler(int argc, char **argv,
 }
 
 void clipboard_offload_register(void) {
-    int err = native_offload_add_handler("apple-clipboard", clipboard_handler);
+    int err = noff_add_gated_handler("apple-clipboard", clipboard_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-clipboard");
         NSLog(@"NativeOffloads: apple-clipboard handler registered");

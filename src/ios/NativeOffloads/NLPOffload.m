@@ -1,6 +1,6 @@
 //
 //  NLPOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-nlp`.
 //  Subcommands: language, tokenize, pos, ner, sentiment, embed, analyze
@@ -505,7 +505,7 @@ static int nlp_handler(int argc, char **argv,
 // ── Registration ──
 
 void nlp_offload_register(void) {
-    int err = native_offload_add_handler("apple-nlp", nlp_handler);
+    int err = noff_add_gated_handler("apple-nlp", nlp_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-nlp");
         NSLog(@"NativeOffloads: apple-nlp handler registered");

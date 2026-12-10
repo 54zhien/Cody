@@ -1,6 +1,6 @@
 //
 //  UserActivityMonitor.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-always-on] Tells AlwaysOnController when the user last did something,
 //  so it can tell "watching the task" from "put the phone down".

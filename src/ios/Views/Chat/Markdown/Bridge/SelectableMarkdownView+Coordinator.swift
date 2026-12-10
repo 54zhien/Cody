@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownView+Coordinator.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Bridge - SelectableMarkdownView.Coordinator.
 //
@@ -167,7 +167,7 @@ extension SelectableMarkdownView {
         /// attributedText that hasn't been committed to the on-screen
         /// textView yet. Writing pending text into the live `uiView` from
         /// inside `sizeThatFits` is what caused the watchdog hang seen in
-        /// `Cody-2026-05-13-084827.ips`: it rebuilds attachment subviews
+        /// `Psyche-2026-05-13-084827.ips`: it rebuilds attachment subviews
         /// and calls `addSubview` → `setNeedsLayout` on the textView
         /// during SwiftUI's measurement pass, which then triggers SwiftUI
         /// to re-invoke `sizeThatFits` indefinitely.
@@ -227,10 +227,10 @@ extension SelectableMarkdownView {
         func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem, defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
             switch textItem.content {
             case .link(let url):
-                let copyAction = UIAction(title: AppLocalized("Copy Link"), image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
+                let copyAction = UIAction(title: AppLocalized("Copy Link"), image: PsycheIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
                     UIPasteboard.general.string = url.absoluteString
                 }
-                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: CodyIcon.navOpenBrowser.uiImage(pointSize: 17)) { _ in
+                let openAction = UIAction(title: AppLocalized("Open in Safari"), image: PsycheIcon.navOpenBrowser.uiImage(pointSize: 17)) { _ in
                     UIApplication.shared.open(url)
                 }
                 let menu = UIMenu(children: [copyAction, openAction])
@@ -263,10 +263,10 @@ extension SelectableMarkdownView {
                 // [T-image-save-original] `image` is the display decode (≤2048 px);
                 // copy and save the original file behind it.
                 let source = ImageExport.Source.markdown(imageAttach.source)
-                let copyAction = UIAction(title: AppLocalized("Copy Image"), image: CodyIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
+                let copyAction = UIAction(title: AppLocalized("Copy Image"), image: PsycheIcon.uiImage(for: "doc.on.doc", pointSize: 17)) { _ in
                     Task { await ImageExport.copy(source: source, displayed: image) }
                 }
-                let saveAction = UIAction(title: AppLocalized("Save to Camera Roll"), image: CodyIcon.uiImage(for: "square.and.arrow.down", pointSize: 17)) { _ in
+                let saveAction = UIAction(title: AppLocalized("Save to Camera Roll"), image: PsycheIcon.uiImage(for: "square.and.arrow.down", pointSize: 17)) { _ in
                     ImageExport.saveToPhotos(source: source, displayed: image) { _ in }
                 }
                 let menu = UIMenu(children: [copyAction, saveAction])

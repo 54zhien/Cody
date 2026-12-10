@@ -1,15 +1,15 @@
 //
 //  ISHKernel.m
-//  CodyApp
+//  PsycheApp
 //
 //  Objective-C wrapper for iSH kernel initialization and control
 //
 
 #import "ISHKernel.h"
 #import "CurrentRoot.h"
-#import "../Diagnostics/CrashSignalHandler.h"   // cody_crash_signal_record
-#import "../Diagnostics/CrashSignalPolicy.h"    // cody_signal_finish
-#import "Cody-Swift.h"   // CodyContainerDns (ContainerDnsSettings, NetworkMonitor.swift)
+#import "../Diagnostics/CrashSignalHandler.h"   // psyche_crash_signal_record
+#import "../Diagnostics/CrashSignalPolicy.h"    // psyche_signal_finish
+#import "Psyche-Swift.h"   // PsycheContainerDns (ContainerDnsSettings, NetworkMonitor.swift)
 
 // [T-ios-aojit] AOT runtime entry points (deps/ish asbestos/guest-arm64/jit.h,
 // which is not part of the copied headers). libish is built with -Djit=true
@@ -100,7 +100,7 @@ extern const char *sock_tmp_prefix;
 
 // [fork-guard] Stall guest fork() while the app's memory footprint is too high.
 //
-// Every guest process lives inside Cody.app's own address space, so a burst
+// Every guest process lives inside Psyche.app's own address space, so a burst
 // like `xargs -P 15` running 32MB Go binaries adds ~480MB to the app's iOS
 // footprint and gets the whole app SIGKILLed by Jetsam.
 //
@@ -174,11 +174,11 @@ extern const char *sock_tmp_prefix;
 // The lower clamp keeps a small device from setting a ceiling so low that
 // ordinary operation trips it; the upper clamp keeps a large device from
 // setting one so high the guard can never engage before Jetsam does.
-#define CODY_FORK_GUARD_FOOTPRINT_FRACTION 4          // 1/4 of physical RAM
-#define CODY_FORK_GUARD_FLOOR_BYTES   (500ULL * 1024 * 1024)
-#define CODY_FORK_GUARD_CEIL_BYTES    (2048ULL * 1024 * 1024)
-#define CODY_FORK_GUARD_POLL_US       (50 * 1000)     // 50ms between checks
-#define CODY_FORK_GUARD_MAX_WAIT_US   (2 * 1000000)   // give up after 2s
+#define PSYCHE_FORK_GUARD_FOOTPRINT_FRACTION 4          // 1/4 of physical RAM
+#define PSYCHE_FORK_GUARD_FLOOR_BYTES   (500ULL * 1024 * 1024)
+#define PSYCHE_FORK_GUARD_CEIL_BYTES    (2048ULL * 1024 * 1024)
+#define PSYCHE_FORK_GUARD_POLL_US       (50 * 1000)     // 50ms between checks
+#define PSYCHE_FORK_GUARD_MAX_WAIT_US   (2 * 1000000)   // give up after 2s
 
 static atomic_ullong g_fork_guard_stalls = 0;
 
@@ -190,21 +190,21 @@ static atomic_uint_fast32_t g_fork_guard_pressure = ATOMIC_VAR_INIT(0);
 static dispatch_source_t g_fork_guard_pressure_source = nil;
 
 // Footprint ceiling for this device, computed once at install.
-static uint64_t g_fork_guard_max_footprint = CODY_FORK_GUARD_FLOOR_BYTES;
+static uint64_t g_fork_guard_max_footprint = PSYCHE_FORK_GUARD_FLOOR_BYTES;
 
-static uint64_t cody_fork_guard_compute_ceiling(void) {
+static uint64_t psyche_fork_guard_compute_ceiling(void) {
     uint64_t ram = [NSProcessInfo processInfo].physicalMemory;
     if (ram == 0)
-        return CODY_FORK_GUARD_FLOOR_BYTES;
-    uint64_t ceiling = ram / CODY_FORK_GUARD_FOOTPRINT_FRACTION;
-    if (ceiling < CODY_FORK_GUARD_FLOOR_BYTES)
-        ceiling = CODY_FORK_GUARD_FLOOR_BYTES;
-    if (ceiling > CODY_FORK_GUARD_CEIL_BYTES)
-        ceiling = CODY_FORK_GUARD_CEIL_BYTES;
+        return PSYCHE_FORK_GUARD_FLOOR_BYTES;
+    uint64_t ceiling = ram / PSYCHE_FORK_GUARD_FOOTPRINT_FRACTION;
+    if (ceiling < PSYCHE_FORK_GUARD_FLOOR_BYTES)
+        ceiling = PSYCHE_FORK_GUARD_FLOOR_BYTES;
+    if (ceiling > PSYCHE_FORK_GUARD_CEIL_BYTES)
+        ceiling = PSYCHE_FORK_GUARD_CEIL_BYTES;
     return ceiling;
 }
 
-static void cody_fork_guard_start_pressure_source(void) {
+static void psyche_fork_guard_start_pressure_source(void) {
     if (g_fork_guard_pressure_source != nil)
         return;
     g_fork_guard_pressure_source = dispatch_source_create(
@@ -229,17 +229,17 @@ static void cody_fork_guard_start_pressure_source(void) {
 // [T-resource-diag] Counters live in Swift (ResourceDiagnostics); declared here
 // rather than imported so this file keeps its current include set and the call
 // stays a direct C call on the guest-fork path.
-extern void cody_diag_note_guest_fork(void);
-extern void cody_diag_note_task_info_call(void);
+extern void psyche_diag_note_guest_fork(void);
+extern void psyche_diag_note_task_info_call(void);
 
-static uint64_t cody_read_phys_footprint(void) {
+static uint64_t psyche_read_phys_footprint(void) {
     task_vm_info_data_t info;
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
     // [T-resource-diag] Counted at the ONLY place the guard issues a MIG RPC.
     // The port crash happened because this ran once per guest fork; the
     // counter is what will show that coupling returning, since taskInfoCalls
     // tracking guestForks 1:1 is precisely the regression signature.
-    cody_diag_note_task_info_call();
+    psyche_diag_note_task_info_call();
     kern_return_t kr = task_info(mach_task_self(), TASK_VM_INFO,
                                  (task_info_t) &info, &count);
     if (kr != KERN_SUCCESS)
@@ -248,7 +248,7 @@ static uint64_t cody_read_phys_footprint(void) {
 }
 
 // [T-ish-forkguard-port-exhaustion] Cached footprint, refreshed at most once per
-// CODY_FORK_GUARD_FOOTPRINT_TTL_NS.
+// PSYCHE_FORK_GUARD_FOOTPRINT_TTL_NS.
 //
 // `task_info` is a MIG call, and MIG obtains a per-thread Mach reply port via
 // `mig_get_reply_port`. The guard runs on the CALLING GUEST THREAD inside
@@ -262,7 +262,7 @@ static uint64_t cody_read_phys_footprint(void) {
 // running their own shell pipelines the allocation rate outruns reclamation,
 // and the process is killed with EXC_RESOURCE / PORT_SPACE "Exceeded
 // system-wide per-process Port Limit" (114835 ports) — three such reports on
-// 2026-09-15, two landing exactly in cody_fork_memory_guard -> task_info, with
+// 2026-09-15, two landing exactly in psyche_fork_memory_guard -> task_info, with
 // guest thread ids already past 16000.
 //
 // Caching breaks the coupling between fork RATE and MIG call rate: the value is
@@ -271,12 +271,12 @@ static uint64_t cody_read_phys_footprint(void) {
 // slightly stale footprint is fine for this guard — it is a coarse ceiling
 // check, it already tolerates a 0 ("unknown") reading by allowing the fork, and
 // 250ms is far shorter than the memory swings it is meant to catch.
-#define CODY_FORK_GUARD_FOOTPRINT_TTL_NS (250ull * NSEC_PER_MSEC)
+#define PSYCHE_FORK_GUARD_FOOTPRINT_TTL_NS (250ull * NSEC_PER_MSEC)
 
 static _Atomic uint64_t g_fork_guard_footprint_cached = 0;
 static _Atomic uint64_t g_fork_guard_footprint_stamp = 0;   // mach_absolute_time units
 
-static uint64_t cody_current_phys_footprint(void) {
+static uint64_t psyche_current_phys_footprint(void) {
     static mach_timebase_info_data_t tb;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ mach_timebase_info(&tb); });
@@ -285,24 +285,24 @@ static uint64_t cody_current_phys_footprint(void) {
     uint64_t stamp = atomic_load_explicit(&g_fork_guard_footprint_stamp, memory_order_relaxed);
     if (stamp != 0 && tb.denom != 0) {
         uint64_t elapsed_ns = ((now - stamp) * tb.numer) / tb.denom;
-        if (elapsed_ns < CODY_FORK_GUARD_FOOTPRINT_TTL_NS)
+        if (elapsed_ns < PSYCHE_FORK_GUARD_FOOTPRINT_TTL_NS)
             return atomic_load_explicit(&g_fork_guard_footprint_cached, memory_order_relaxed);
     }
 
-    uint64_t footprint = cody_read_phys_footprint();
+    uint64_t footprint = psyche_read_phys_footprint();
     atomic_store_explicit(&g_fork_guard_footprint_cached, footprint, memory_order_relaxed);
     atomic_store_explicit(&g_fork_guard_footprint_stamp, now, memory_order_relaxed);
     return footprint;
 }
 
-static int cody_fork_memory_guard(void) {
+static int psyche_fork_memory_guard(void) {
     // [T-resource-diag] Every guest fork/clone passes through here, so this is
     // the fork RATE the port-exhaustion diagnosis needed and never had.
-    cody_diag_note_guest_fork();
+    psyche_diag_note_guest_fork();
 
     // A 0 reading means task_info failed; treat that as "no information" and
     // allow the fork rather than stalling every process spawn.
-    uint64_t footprint = cody_current_phys_footprint();
+    uint64_t footprint = psyche_current_phys_footprint();
     if (footprint == 0 || footprint < g_fork_guard_max_footprint)
         return 0;
 
@@ -334,9 +334,9 @@ static int cody_fork_memory_guard(void) {
 
     // Wait for the footprint to fall as earlier guest processes exit. Bounded so
     // a workload whose memory never comes back stalls briefly instead of hanging.
-    while (waited_us < CODY_FORK_GUARD_MAX_WAIT_US) {
-        usleep(CODY_FORK_GUARD_POLL_US);
-        waited_us += CODY_FORK_GUARD_POLL_US;
+    while (waited_us < PSYCHE_FORK_GUARD_MAX_WAIT_US) {
+        usleep(PSYCHE_FORK_GUARD_POLL_US);
+        waited_us += PSYCHE_FORK_GUARD_POLL_US;
 
         // [T-ish-forkguard-port-exhaustion] Deliberately the UNCACHED read: the
         // whole point of this loop is to observe the footprint FALLING, and a
@@ -346,7 +346,7 @@ static int cody_fork_memory_guard(void) {
         // sleeps between polls, so its MIG rate is bounded by the poll interval
         // rather than by the fork rate. Refresh the cache while we are here so
         // concurrent forks see the new value.
-        footprint = cody_read_phys_footprint();
+        footprint = psyche_read_phys_footprint();
         atomic_store_explicit(&g_fork_guard_footprint_cached, footprint, memory_order_relaxed);
         atomic_store_explicit(&g_fork_guard_footprint_stamp, mach_absolute_time(), memory_order_relaxed);
 
@@ -439,7 +439,7 @@ static struct sigaction g_prev_crash_actions[NSIG];
 // (__thread_vars just below it, Swift __bss just above). The pattern is set
 // at install and checked by a timer, so the next occurrence is logged with a
 // timestamp instead of surfacing hours later as an unrelated crash.
-#define BSS_CANARY_PATTERN 0x4d494e4953424453ULL   /* "CODYBDS" */
+#define BSS_CANARY_PATTERN 0x4d494e4953424453ULL   /* "PSYCHEBDS" */
 static void jit_crash_handler(int sig, siginfo_t *info, void *ctx);
 static volatile uint64_t g_bss_canary_before[2];
 static volatile uint64_t g_bss_canary_after[2];
@@ -461,10 +461,10 @@ static void jit_forward_non_ish_signal(int sig, siginfo_t *info, void *ctx) {
         struct sigaction *prev = &g_prev_crash_actions[sig];
         if ((prev->sa_flags & SA_SIGINFO) && prev->sa_sigaction != NULL
             && prev->sa_sigaction != jit_crash_handler) {
-            cody_crash_signal_record(sig, info, ctx, "ish-chained");
+            psyche_crash_signal_record(sig, info, ctx, "ish-chained");
         }
     }
-    cody_signal_finish(sig, info, ctx);
+    psyche_signal_finish(sig, info, ctx);
 }
 
 static void jit_crash_handler(int sig, siginfo_t *info, void *ctx) {
@@ -1051,7 +1051,17 @@ static int ish_tty_write(struct tty *tty, const void *buf, size_t len, bool bloc
     if (len == 0) return 0;
 
     NSData *data = [NSData dataWithBytes:buf length:len];
-    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    // [T-terminal-utf8-nil] Guest output is arbitrary bytes (`cat` of a binary,
+    // a partial multi-byte rune at a chunk boundary), and -initWithData: with
+    // UTF-8 returns nil for it. That nil then reached
+    // -handleCommandOutputInternal: → -appendString: and raised
+    // NSInvalidArgumentException on the main queue. Fall back to a lossy
+    // Latin-1 decode (never nil) so prompt matching still sees the ASCII
+    // bytes; the raw `data` below is unaffected and remains the terminal's
+    // source of truth.
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]
+        ?: [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding]
+        ?: @"";
 
     dispatch_async(dispatch_get_main_queue(), ^{
         // If we're waiting for command completion, buffer the output
@@ -1121,7 +1131,7 @@ static void handle_process_exit(struct task *task, int code) {
     struct tty *_consoleTTY;
     NSString *_rootPath;    // Host filesystem path to fakefs root (contains data/ + meta.db)
     NSString *_dataPath;    // Host filesystem path to fakefs data/ directory
-    NSString *_dnsHostPath; // Host path to resolv.conf (Library/CodyChat/dns/resolv.conf)
+    NSString *_dnsHostPath; // Host path to resolv.conf (Library/PsycheChat/dns/resolv.conf)
 
     // Command execution state
     NSMutableString *_commandOutputBuffer;
@@ -1179,7 +1189,7 @@ static void handle_process_exit(struct task *task, int code) {
         _isBooted = NO;
         _consoleTTY = NULL;
         _commandOutputBuffer = [NSMutableString new];
-        _commandQueue = dispatch_queue_create("com.codyapp.ish.command", DISPATCH_QUEUE_SERIAL);
+        _commandQueue = dispatch_queue_create("com.psycheapp.ish.command", DISPATCH_QUEUE_SERIAL);
     }
     return self;
 }
@@ -1369,18 +1379,18 @@ static void handle_process_exit(struct task *task, int code) {
     [self setUpUnixSocketPrefix];
 
     // 6.5. Install the fork memory guard so guest process bursts can't drive
-    // the app's footprint into the Jetsam limit (see cody_fork_memory_guard).
+    // the app's footprint into the Jetsam limit (see psyche_fork_memory_guard).
     // [T-ish-forkguard-stall] Compute the device-scaled ceiling and start the
     // pressure source BEFORE installing the guard, so the very first fork sees
     // real values rather than the conservative defaults.
-    g_fork_guard_max_footprint = cody_fork_guard_compute_ceiling();
-    cody_fork_guard_start_pressure_source();
-    ish_set_fork_guard(cody_fork_memory_guard);
+    g_fork_guard_max_footprint = psyche_fork_guard_compute_ceiling();
+    psyche_fork_guard_start_pressure_source();
+    ish_set_fork_guard(psyche_fork_memory_guard);
     NSLog(@"ISHKernel: [ForkGuard] installed — max footprint %.0fMB "
           @"(device RAM %.0fMB), waits only under system memory pressure, cap %ums",
           (double) g_fork_guard_max_footprint / (1024.0 * 1024.0),
           (double) [NSProcessInfo processInfo].physicalMemory / (1024.0 * 1024.0),
-          CODY_FORK_GUARD_MAX_WAIT_US / 1000);
+          PSYCHE_FORK_GUARD_MAX_WAIT_US / 1000);
 
     // 7. Register TTY driver and set up console device
     tty_drivers[TTY_CONSOLE_MAJOR] = &ish_console_driver;
@@ -1423,9 +1433,9 @@ static void handle_process_exit(struct task *task, int code) {
     scheduled_offload_register();
     browser_use_offload_register();
     config_offload_register();
-    // Registered in every build: the `cody-debug logs` subcommand reads the
+    // Registered in every build: the `psyche-debug logs` subcommand reads the
     // app's own runtime log in-process (OSLogStore + LoggingManager) and must
-    // work on Release devices (T-ios-cody-debug-logs-oslogstore). The
+    // work on Release devices (T-ios-psyche-debug-logs-oslogstore). The
     // RPC-backed subcommands inside the handler stay DEBUG-gated and
     // self-report as unavailable in Release.
     debug_offload_register();
@@ -1484,7 +1494,7 @@ static void handle_process_exit(struct task *task, int code) {
     // so a network change (which lands here via refreshDns) no longer replaces
     // them. nil = Auto, or Custom with no valid server saved: fall through to
     // the unchanged system-DNS path below.
-    NSString *custom = [CodyContainerDns customResolvConfForKernel];
+    NSString *custom = [PsycheContainerDns customResolvConfForKernel];
     if (custom) {
         NSLog(@"ISHKernel: [DNS] configured: mode=custom (user servers, system DNS ignored)");
         [self writeResolvConf:custom];
@@ -1589,11 +1599,11 @@ static void handle_process_exit(struct task *task, int code) {
 /// that (`deps/ish/fs/sock.c:280`). The compiled-in default is `/tmp/ishsock`
 /// (`fs/sock.c:229`), i.e. the iOS host `/tmp`, which no sandboxed app may
 /// write. Every guest `bind()` therefore failed with EPERM: Terraform/OpenTofu
-/// provider handshakes could never start (GH#175), and the cody-mcp-cli daemon
+/// provider handshakes could never start (GH#175), and the psyche-mcp-cli daemon
 /// had to fall back to loopback TCP.
 ///
 /// Upstream iSH fixed this in 2019 (`7704024a`) inside `app/AppDelegate.m`.
-/// Cody does not compile that file — this class is its equivalent, and it
+/// Psyche does not compile that file — this class is its equivalent, and it
 /// mirrors every other init from it (do_mount, DNS, exit_hook, tty_drivers,
 /// create_stdio) EXCEPT this one line. So this is a re-alignment with upstream,
 /// not a new mechanism, which is also why the fix belongs here rather than in
@@ -1663,14 +1673,14 @@ static void handle_process_exit(struct task *task, int code) {
 
 /// Set up /etc/resolv.conf as a file-level bind mount pointing to a host file.
 /// Called once during boot, after the root filesystem and init process are ready.
-/// The host file lives in Library/CodyChat/dns/resolv.conf and can be freely
+/// The host file lives in Library/PsycheChat/dns/resolv.conf and can be freely
 /// updated by the app at any time — changes are instantly visible inside iSH.
 - (void)mountDnsConfig {
     NSFileManager *fm = [NSFileManager defaultManager];
 
-    // Determine host path: Library/CodyChat/dns/resolv.conf
+    // Determine host path: Library/PsycheChat/dns/resolv.conf
     NSString *library = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
-    NSString *dnsDir = [library stringByAppendingPathComponent:@"CodyChat/dns"];
+    NSString *dnsDir = [library stringByAppendingPathComponent:@"PsycheChat/dns"];
     _dnsHostPath = [dnsDir stringByAppendingPathComponent:@"resolv.conf"];
 
     // Ensure directory and seed file exist before bind mount
@@ -1684,14 +1694,14 @@ static void handle_process_exit(struct task *task, int code) {
         NSLog(@"ISHKernel: [DNS] seeded host resolv.conf at %@", _dnsHostPath);
     }
 
-    // Bind mount: /etc/resolv.conf -> Library/CodyChat/dns/resolv.conf
+    // Bind mount: /etc/resolv.conf -> Library/PsycheChat/dns/resolv.conf
     int err = fakefs_bind_mount("/etc/resolv.conf", _dnsHostPath.fileSystemRepresentation, false);
     if (err < 0) {
         NSLog(@"ISHKernel: [DNS] bind mount FAILED (%d) — writing via VFS fallback", err);
         // [T-container-network-dns] In Custom mode the seed below must be the
         // user's servers, not the public-DNS seed: that seed is exactly what a
         // Fake-IP / private-DNS user switched to Custom to avoid.
-        NSString *customSeed = [CodyContainerDns customResolvConfForKernel];
+        NSString *customSeed = [PsycheContainerDns customResolvConfForKernel];
         if (customSeed) {
             [customSeed writeToFile:_dnsHostPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
         }
@@ -1833,7 +1843,7 @@ static void handle_process_exit(struct task *task, int code) {
         // Mirrors ISHShellExecutor: route browser-open calls to the in-app
         // preview shim. Needed for interactive terminal sessions too, where
         // Python's webbrowser module picks $BROWSER before $DISPLAY probing.
-        KERNEL_ENVP_APPEND("BROWSER=/usr/local/bin/cody-open");
+        KERNEL_ENVP_APPEND("BROWSER=/usr/local/bin/psyche-open");
 
         // Inject device timezone so iSH userspace sees local time.
         // Use POSIX TZ format with a fixed name to avoid abbreviations like "GMT+8"
@@ -2011,7 +2021,7 @@ static void handle_process_exit(struct task *task, int code) {
     [_commandOutputBuffer appendString:output];
 
     // Check if we've received a shell prompt (indicating command completion)
-    // Common prompt patterns: "$ ", "# ", "root@cody:", etc.
+    // Common prompt patterns: "$ ", "# ", "root@psyche:", etc.
     NSString *buffer = _commandOutputBuffer;
 
     // Look for prompt patterns at the end of the buffer
@@ -2604,7 +2614,7 @@ static void gov_tick(void) {
 - (void)beginBackgroundCPUGovernor {
     if (g_gov_timer) return;  // idempotent
     if (!g_gov_queue)
-        g_gov_queue = dispatch_queue_create("com.cody.ish.cpugovernor",
+        g_gov_queue = dispatch_queue_create("com.psyche.ish.cpugovernor",
             dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
 
     g_gov_head = 0;
@@ -2850,7 +2860,7 @@ static void cputop_tick(void) {
 // follows the device's thermal state. Nominal already caps a runaway storm at
 // roughly two cores' worth of exec work; serious/critical squeeze it harder
 // so the phone can cool down while staying responsive.
-static unsigned cody_fork_rate_for_thermal(NSProcessInfoThermalState st) {
+static unsigned psyche_fork_rate_for_thermal(NSProcessInfoThermalState st) {
     switch (st) {
         case NSProcessInfoThermalStateNominal:  return 400;
         case NSProcessInfoThermalStateFair:     return 250;
@@ -2860,9 +2870,9 @@ static unsigned cody_fork_rate_for_thermal(NSProcessInfoThermalState st) {
     return 250;
 }
 
-static void cody_fork_rate_apply(const char *why) {
+static void psyche_fork_rate_apply(const char *why) {
     NSProcessInfoThermalState st = [NSProcessInfo processInfo].thermalState;
-    unsigned rate = cody_fork_rate_for_thermal(st);
+    unsigned rate = psyche_fork_rate_for_thermal(st);
     ish_set_fork_rate_limit(rate, rate * 2);
     NSLog(@"ISHKernel: [ForkRate] thermal=%ld -> limit %u/s burst %u (%s)", (long)st, rate, rate * 2, why);
 }
@@ -2871,10 +2881,10 @@ void ish_fork_rate_governor_start(void) {
     static BOOL started = NO;
     if (started) return;
     started = YES;
-    cody_fork_rate_apply("start");
+    psyche_fork_rate_apply("start");
     [[NSNotificationCenter defaultCenter] addObserverForName:NSProcessInfoThermalStateDidChangeNotification
                                                       object:nil queue:nil
-                                                  usingBlock:^(NSNotification *note) { cody_fork_rate_apply("thermal change"); }];
+                                                  usingBlock:^(NSNotification *note) { psyche_fork_rate_apply("thermal change"); }];
 }
 
 void ish_cpu_top_start(void) {
@@ -2882,7 +2892,7 @@ void ish_cpu_top_start(void) {
     // pthread_main_thread_np() is not in the iOS SDK; the main queue always
     // runs on the main thread, so capture its port from there.
     dispatch_async(dispatch_get_main_queue(), ^{ g_cputop_main_port = pthread_mach_thread_np(pthread_self()); });
-    dispatch_queue_t q = dispatch_queue_create("com.cody.ish.cputop",
+    dispatch_queue_t q = dispatch_queue_create("com.psyche.ish.cputop",
         dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
     g_cputop_timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, q);
     dispatch_source_set_timer(g_cputop_timer, dispatch_time(DISPATCH_TIME_NOW, CPUTOP_INTERVAL_NS),

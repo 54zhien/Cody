@@ -1,6 +1,6 @@
 //
 //  ToolLiveSheet.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Expandable live tool preview — the floating toolbar above the input
 //  bar plus the full-screen sheet that shows tool arguments, streaming
@@ -17,7 +17,7 @@ import WebKit
 /// Detects http(s) URLs in a line of shell output and returns an
 /// AttributedString with each URL marked as a `.link` plus single
 /// underline. Tapping one routes through the SwiftUI `\.openURL`
-/// environment — callers override that to present CodyLinkPreviewView.
+/// environment — callers override that to present PsycheLinkPreviewView.
 ///
 /// Uses NSDataDetector (the same engine UITextView uses for its built-in
 /// link detection) so it handles URLs with or without surrounding
@@ -174,7 +174,7 @@ fileprivate func attributedShellLine(_ text: String) -> AttributedString {
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else { continue }
         // NSDataDetector fabricates http:// for bare domains like "github.com/foo",
-        // which matches path fragments in shell output (e.g. "/Users/.../github.com/Cody/...").
+        // which matches path fragments in shell output (e.g. "/Users/.../github.com/Psyche/...").
         // Require the matched substring itself to begin with an explicit http:// or https:// scheme.
         let matched = ns.substring(with: m.range)
         let lower = matched.lowercased()
@@ -267,7 +267,7 @@ private struct LazyRevealChunks<ChunkView: View>: View {
             Button {
                 revealed = min(revealed + LazyRenderTuning.batchChunks, chunks.count)
             } label: {
-                Label("Load more (\(nextBatch * LazyRenderTuning.chunkLines) lines)", image: "cody_chevron_down")
+                Label("Load more (\(nextBatch * LazyRenderTuning.chunkLines) lines)", image: "psyche_chevron_down")
                     .font(.system(size: 13, weight: .medium))
             }
             Button {
@@ -833,7 +833,7 @@ extension FloatingToolBar {
                     Button(role: .destructive) {
                         Self.closeToolPreview()
                     } label: {
-                        Label(AppLocalized("Close Preview Window"), image: "cody_eye_slash")
+                        Label(AppLocalized("Close Preview Window"), image: "psyche_eye_slash")
                     }
                 }
                 .offset(x: 10)
@@ -859,7 +859,7 @@ extension FloatingToolBar {
 
     static func closeToolPreview() {
         UserDefaults.standard.set(false, forKey: "toolPreviewEnabled")
-        CodyToast.show(AppLocalized("Preview window closed. You can turn it back on in Settings > Appearance."),
+        PsycheToast.show(AppLocalized("Preview window closed. You can turn it back on in Settings > Appearance."),
                         duration: 3.2, systemImage: "eye.slash")
     }
 }
@@ -1025,7 +1025,7 @@ struct ToolLiveSheet: View {
             secs = max(0, Date().timeIntervalSince(started))
             stillRunning = isLive
         }
-        return CodyStepTimestampFormatter.duration(seconds: secs, stillRunning: stillRunning)
+        return PsycheStepTimestampFormatter.duration(seconds: secs, stillRunning: stillRunning)
     }
 
     var body: some View {
@@ -1055,17 +1055,17 @@ struct ToolLiveSheet: View {
         .onAppear {
             startBrowserTimer()
             if isLive && isCurrentShell { resourceMonitor.start() }
-            CodyOpenURLBroker.shared.toolSheetVisible = true
+            PsycheOpenURLBroker.shared.toolSheetVisible = true
         }
         .onDisappear {
             stopBrowserTimer()
             resourceMonitor.stop()
-            CodyOpenURLBroker.shared.toolSheetVisible = false
+            PsycheOpenURLBroker.shared.toolSheetVisible = false
         }
         // Auto-present an in-app browser preview when a shell tool emits an
-        // OSC CodyOpenURL marker while this sheet is visible.
+        // OSC PsycheOpenURL marker while this sheet is visible.
         //
-        // Only intercepts http/https/about: URLs — `cody://` chat-resource
+        // Only intercepts http/https/about: URLs — `psyche://` chat-resource
         // previews (images, markdown, QuickLook, ...) are left for
         // AIChatView to handle since this sheet cannot host file previews.
         //
@@ -1073,10 +1073,10 @@ struct ToolLiveSheet: View {
         // to new subscribers on first attach — without it, opening the
         // sheet after a previous OSC capture would immediately re-present
         // a stale URL.
-        .onReceive(CodyOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
-            guard CodyOpenURLBroker.isWebScheme(url.scheme) else { return }
+        .onReceive(PsycheOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
+            guard PsycheOpenURLBroker.isWebScheme(url.scheme) else { return }
             activeSheet = .linkPreview(url)
-            CodyOpenURLBroker.shared.consume()
+            PsycheOpenURLBroker.shared.consume()
         }
         .onChange(of: isLive) { live in
             if live && isCurrentShell { resourceMonitor.start() } else { resourceMonitor.stop() }
@@ -1118,7 +1118,7 @@ struct ToolLiveSheet: View {
                     BrowserSheetView(pool: pool, isAgentBusy: false)
                 }
             case .linkPreview(let url):
-                CodyLinkPreviewView(url: url, browserPool: browserPool)
+                PsycheLinkPreviewView(url: url, browserPool: browserPool, sessionId: sessionId)
             case .agentTranscript(let target):
                 HelperTranscriptPage(target: target)
                     .helperTranscriptSheetStyle()
@@ -1144,7 +1144,7 @@ struct ToolLiveSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Button { dismiss() } label: {
-                    CodyIconView(systemName: "xmark")
+                    PsycheIconView(systemName: "xmark")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(ChatColors.primaryText)
                         .frame(width: 32, height: 32)
@@ -1159,7 +1159,7 @@ struct ToolLiveSheet: View {
                 // out to the step pill's trailing column (under the
                 // elapsed-duration "5s" text) so it lives next to where the
                 // user is already scanning timing info.
-                Text("Cody Computer")
+                Text("Psyche Computer")
                     .font(.system(size: 15, weight: .semibold))
 
                 Spacer()
@@ -1173,7 +1173,7 @@ struct ToolLiveSheet: View {
                             Image(systemName: "hand.point.up.left")
                                 .font(.system(size: 13, weight: .semibold))
                                 .offset(x: -2, y: -1)
-                            CodyIconView(systemName: "globe")
+                            PsycheIconView(systemName: "globe")
                                 .font(.system(size: 8, weight: .bold))
                                 .offset(x: 5, y: 5)
                         }
@@ -1200,7 +1200,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
+                        PsycheIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1212,7 +1212,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
+                        PsycheIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1226,7 +1226,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
+                        PsycheIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1240,7 +1240,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
+                        PsycheIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1253,7 +1253,7 @@ struct ToolLiveSheet: View {
                         navCopyDone = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { navCopyDone = false }
                     } label: {
-                        CodyIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
+                        PsycheIconView(systemName: navCopyDone ? "checkmark" : "doc.on.doc", size: 14)
                             .foregroundStyle(navCopyDone ? Color.green : ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1278,7 +1278,7 @@ struct ToolLiveSheet: View {
                                 }
                             }
                         } label: {
-                            CodyIconView(systemName: "arrow.clockwise")
+                            PsycheIconView(systemName: "arrow.clockwise")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(HelperAccent.color)
                                 .frame(width: 32, height: 32)
@@ -1318,7 +1318,7 @@ struct ToolLiveSheet: View {
                         let title = block.toolSummary ?? block.toolDescription
                         activeSheet = .agentTranscript(HelperSheetTarget(id: childId, title: title))
                     } label: {
-                        CodyIconView(.textBubble, size: 15)
+                        PsycheIconView(.textBubble, size: 15)
                             .foregroundStyle(ChatColors.primaryText)
                             .frame(width: 32, height: 32)
                             .background(ChatColors.secondaryBg)
@@ -1353,7 +1353,14 @@ struct ToolLiveSheet: View {
                     initCommand: terminalPrefillCommand
                 )
             }
+            .preferredColorScheme(.dark)
         }
+        // [T-applock-cover-bypass] A tool sheet is a child presentation of the
+        // chat page, so the app lock's dismiss-all must reach this cover too;
+        // otherwise the terminal stays live above the lock screen.
+        .modifier(DismissImmersiveCoversListener {
+            if showTerminal { showTerminal = false }
+        })
     }
 
     /// Command to pre-fill in the terminal when the top-right terminal button
@@ -1402,17 +1409,17 @@ struct ToolLiveSheet: View {
     @ViewBuilder
     private var toolIcon: some View {
         switch block.kind {
-        case .shellTool: CodyIconView(systemName: "terminal")
-        case .fileReadTool: CodyIconView(systemName: "doc.text")
-        case .fileWriteTool: CodyIconView(systemName: "doc.text.fill")
-        case .fileEditTool: CodyIconView(systemName: "square.and.pencil")
-        case .browserTool: CodyIconView(systemName: "globe")
-        case .readImageTool: CodyIconView(systemName: "photo")
-        case .memoryTool: CodyIconView(systemName: "brain.head.profile")
+        case .shellTool: PsycheIconView(systemName: "terminal")
+        case .fileReadTool: PsycheIconView(systemName: "doc.text")
+        case .fileWriteTool: PsycheIconView(systemName: "doc.text.fill")
+        case .fileEditTool: PsycheIconView(systemName: "square.and.pencil")
+        case .browserTool: PsycheIconView(systemName: "globe")
+        case .readImageTool: PsycheIconView(systemName: "photo")
+        case .memoryTool: PsycheIconView(systemName: "brain.head.profile")
         case .delegateTool: Image(systemName: HelperAccent.icon)
-        case .userAskTool: CodyIconView(systemName: "questionmark.bubble")
-        case .info: CodyIconView(systemName: "arrow.triangle.2.circlepath")
-        case .text: CodyIconView(systemName: "text.alignleft")
+        case .userAskTool: PsycheIconView(systemName: "questionmark.bubble")
+        case .info: PsycheIconView(systemName: "arrow.triangle.2.circlepath")
+        case .text: PsycheIconView(systemName: "text.alignleft")
         case .thinking: Image("ThinkingIcon")
         }
     }
@@ -1583,7 +1590,7 @@ struct ToolLiveSheet: View {
                     .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 3)
                     .contextMenu {
                         Button { UIPasteboard.general.image = image } label: {
-                            Label("Copy Image", image: "cody_copy")
+                            Label("Copy Image", image: "psyche_copy")
                         }
                     }
                     .padding(.horizontal, 12)
@@ -1594,7 +1601,7 @@ struct ToolLiveSheet: View {
                         VStack(spacing: 0) {
                             // Title bar
                             HStack(spacing: 6) {
-                                CodyIconView(systemName: "globe")
+                                PsycheIconView(systemName: "globe")
                                     .font(.system(size: 12))
                                     .foregroundStyle(Color(UIColor.secondaryLabel))
                                 Text("Result")
@@ -1675,7 +1682,7 @@ struct ToolLiveSheet: View {
                     VStack(spacing: 0) {
                         // Title bar
                         HStack(spacing: 6) {
-                            CodyIconView(systemName: "globe")
+                            PsycheIconView(systemName: "globe")
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color(UIColor.secondaryLabel))
                             Text("Result")
@@ -1800,7 +1807,7 @@ struct ToolLiveSheet: View {
     /// Minimal info stub for file_read in snapshot view — avoids duplicating content already shown in chat.
     private func fileReadInfoView(fileName: String, charCount: Int) -> some View {
         HStack(spacing: 6) {
-            CodyIconView(systemName: "doc.text")
+            PsycheIconView(systemName: "doc.text")
                 .font(.system(size: 12))
                 .foregroundStyle(Color(UIColor.secondaryLabel))
             Text(fileName)
@@ -1818,7 +1825,7 @@ struct ToolLiveSheet: View {
 
     /// Editor-style preview for file_read / file_write tool results.
     /// - Parameter fileContent: The actual file content to display in the editor.
-    /// - Parameter toolResult: Optional tool result info (cody_url etc.) shown below the editor.
+    /// - Parameter toolResult: Optional tool result info (psyche_url etc.) shown below the editor.
     // MARK: - File Edit Diff Helpers
 
     /// Extracts `old_string` and `new_string` from the tool input args JSON for file_edit.
@@ -1881,7 +1888,7 @@ struct ToolLiveSheet: View {
                             VStack(spacing: 0) {
                             // Title bar — filename + byte size only
                             HStack(spacing: 6) {
-                                CodyIconView(systemName: "square.and.pencil")
+                                PsycheIconView(systemName: "square.and.pencil")
                                     .font(.system(size: 12))
                                     .foregroundStyle(.orange)
                                 Text(fileName)
@@ -2080,7 +2087,7 @@ struct ToolLiveSheet: View {
         VStack(spacing: 0) {
             // Title bar
             HStack(spacing: 6) {
-                CodyIconView(systemName: "chevron.left.forwardslash.chevron.right")
+                PsycheIconView(systemName: "chevron.left.forwardslash.chevron.right")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange.opacity(0.7))
                 Text("JavaScript")
@@ -2130,7 +2137,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        CodyIconView(systemName: "brain.head.profile")
+                        PsycheIconView(systemName: "brain.head.profile")
                             .font(.system(size: 12))
                             .foregroundStyle(.pink.opacity(0.6))
                         Text(action)
@@ -2205,7 +2212,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        CodyIconView(systemName: failed ? "exclamationmark.triangle.fill" : "photo", size: 12)
+                        PsycheIconView(systemName: failed ? "exclamationmark.triangle.fill" : "photo", size: 12)
                             .foregroundStyle(failed ? Color.red : Color(UIColor.secondaryLabel))
                         Text(fileName)
                             .font(.system(size: 13, weight: .medium))
@@ -2239,7 +2246,7 @@ struct ToolLiveSheet: View {
 
                 if !path.isEmpty {
                     HStack(spacing: 6) {
-                        CodyIconView(systemName: "info.circle")
+                        PsycheIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(path)
@@ -2285,7 +2292,7 @@ struct ToolLiveSheet: View {
                 VStack(spacing: 0) {
                     // Title bar
                     HStack(spacing: 6) {
-                        CodyIconView(systemName: isRead ? "doc.text" : "doc.text.fill", size: 12)
+                        PsycheIconView(systemName: isRead ? "doc.text" : "doc.text.fill", size: 12)
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(fileName)
                             .font(.system(size: 13, weight: .medium))
@@ -2341,7 +2348,7 @@ struct ToolLiveSheet: View {
                 }()
                 if let fullPath = footerPath {
                     HStack(spacing: 6) {
-                        CodyIconView(systemName: "info.circle")
+                        PsycheIconView(systemName: "info.circle")
                             .font(.system(size: 12))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                         Text(fullPath)
@@ -2427,7 +2434,7 @@ struct ToolLiveSheet: View {
                 Button {
                     revealedChunkCount = min(revealedChunkCount + Self.lazyRenderBatchChunks, totalChunks)
                 } label: {
-                    Label("Load more (\(nextBatch * Self.lazyRenderChunkLines) lines)", image: "cody_chevron_down")
+                    Label("Load more (\(nextBatch * Self.lazyRenderChunkLines) lines)", image: "psyche_chevron_down")
                         .font(.system(size: 13, weight: .medium))
                 }
                 Button {
@@ -2660,7 +2667,7 @@ struct ToolLiveSheet: View {
                             .shadow(color: .black.opacity(0.18), radius: 8, x: 0, y: 3)
                             .contextMenu {
                                 Button { UIPasteboard.general.image = img } label: {
-                                    Label("Copy Image", image: "cody_copy")
+                                    Label("Copy Image", image: "psyche_copy")
                                 }
                             }
                             .padding(.horizontal, 12)
@@ -2696,7 +2703,7 @@ struct ToolLiveSheet: View {
                     }
                     Spacer()
                     VStack(spacing: 8) {
-                        CodyIconView(systemName: "globe")
+                        PsycheIconView(systemName: "globe")
                             .font(.system(size: 32))
                             .foregroundStyle(ChatColors.tertiaryText)
                         Text("Loading...")
@@ -2750,7 +2757,7 @@ struct ToolLiveSheet: View {
                                 .foregroundStyle(ChatColors.tertiaryText)
                         }
                         if let started = block.toolStartTime {
-                            Text(CodyStepTimestampFormatter.string(from: started))
+                            Text(PsycheStepTimestampFormatter.string(from: started))
                                 .font(.system(size: 9, design: .monospaced))
                                 .foregroundStyle(ChatColors.tertiaryText.opacity(0.75))
                         }
@@ -2815,14 +2822,14 @@ struct ToolLiveSheet: View {
                 .scaleEffect(0.7)
                 .frame(width: 20, height: 20)
         case .success:
-            CodyIconView(systemName: "checkmark.circle.fill")
+            PsycheIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 18))
                 .foregroundStyle(.green)
         case .failed:
-            CodyIconView(.closeCircleFilled, size: 18)
+            PsycheIconView(.closeCircleFilled, size: 18)
                 .foregroundStyle(.red)
         case .cancelled:
-            CodyIconView(.stopCircleFilled, size: 18)
+            PsycheIconView(.stopCircleFilled, size: 18)
                 .foregroundStyle(.yellow)
         case nil:
             EmptyView()
@@ -2831,18 +2838,18 @@ struct ToolLiveSheet: View {
 
     private var toolTitle: String {
         switch block.kind {
-        case .shellTool: return "Cody is using Shell"
-        case .fileReadTool: return "Cody is reading File"
-        case .fileWriteTool: return "Cody is using Editor"
-        case .fileEditTool: return "Cody is editing File"
-        case .browserTool: return "Cody is using Browser"
-        case .readImageTool: return "Cody is reading Image"
-        case .memoryTool: return "Cody is using Memory"
-        case .delegateTool: return "Cody is using an Agent"
-        case .userAskTool: return "Cody is asking you"
-        case .info: return "Cody"
-        case .text: return "Cody"
-        case .thinking: return "Cody"
+        case .shellTool: return "Psyche is using Shell"
+        case .fileReadTool: return "Psyche is reading File"
+        case .fileWriteTool: return "Psyche is using Editor"
+        case .fileEditTool: return "Psyche is editing File"
+        case .browserTool: return "Psyche is using Browser"
+        case .readImageTool: return "Psyche is reading Image"
+        case .memoryTool: return "Psyche is using Memory"
+        case .delegateTool: return "Psyche is using an Agent"
+        case .userAskTool: return "Psyche is asking you"
+        case .info: return "Psyche"
+        case .text: return "Psyche"
+        case .thinking: return "Psyche"
         }
     }
 
@@ -3187,7 +3194,7 @@ private struct ToolPreviewThumbnail: View {
             } else {
                 ZStack {
                     Color(red: 0.12, green: 0.12, blue: 0.14)
-                    CodyIconView(systemName: "globe")
+                    PsycheIconView(systemName: "globe")
                         .font(.system(size: 16))
                         .foregroundStyle(.white.opacity(0.2))
                 }
@@ -3467,7 +3474,7 @@ private struct ToolStatusBar: View {
                              enabled: Bool,
                              step: @escaping () -> Void,
                              jump: @escaping () -> Void) -> some View {
-        CodyIconView(systemName: glyph, size: 10, fallbackWeight: .semibold)
+        PsycheIconView(systemName: glyph, size: 10, fallbackWeight: .semibold)
             .foregroundStyle(enabled ? ChatColors.primaryText : ChatColors.tertiaryText)
             .frame(width: 20, height: 20)
             .contentShape(Rectangle())
@@ -3493,14 +3500,14 @@ private struct ToolStatusBar: View {
                 .scaleEffect(0.6)
                 .frame(width: 16, height: 16)
         case .success:
-            CodyIconView(systemName: "checkmark.circle.fill")
+            PsycheIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 15))
                 .foregroundStyle(.green)
         case .failed:
-            CodyIconView(.closeCircleFilled, size: 15)
+            PsycheIconView(.closeCircleFilled, size: 15)
                 .foregroundStyle(.red)
         case .cancelled:
-            CodyIconView(.stopCircleFilled, size: 15)
+            PsycheIconView(.stopCircleFilled, size: 15)
                 .foregroundStyle(.yellow)
         case nil:
             EmptyView()
@@ -3521,7 +3528,7 @@ private struct ToolStatusBar: View {
 /// pay the DateFormatter alloc on every recompose. Locale-independent
 /// numeric format ("posix" + HH:mm:ss) so a CJK locale renders the same
 /// glyphs as an English locale.
-enum CodyStepTimestampFormatter {
+enum PsycheStepTimestampFormatter {
     private static let formatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

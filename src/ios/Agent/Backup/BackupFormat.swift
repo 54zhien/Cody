@@ -1,6 +1,6 @@
 import Foundation
 
-/// On-the-wire types for the `.codybak` backup package.
+/// On-the-wire types for the `.psychebak` backup package.
 ///
 /// Spec: `docs/backup-restore-design.md` §2 / §2.1. Everything in this file is
 /// the FORMAT, deliberately kept free of any read-side dependency so the
@@ -16,10 +16,10 @@ enum BackupFormat {
     /// Format major version. A reader that doesn't recognise it must refuse the
     /// package and tell the user to update (§2.2 rule 1) — never attempt a
     /// best-effort parse.
-    static let current = "codybak/1"
+    static let current = "psychebak/1"
 
     /// File extension registered to the app for "open to import".
-    static let fileExtension = "codybak"
+    static let fileExtension = "psychebak"
 
     /// Cap for a single JSONL shard (§2). Beyond this the writer rolls over to
     /// `messages-0002.jsonl` etc. Exists so the importer never has to hold one
@@ -40,7 +40,7 @@ enum BackupCategory: String, Codable, CaseIterable, Sendable {
     case providers
     case mcpServers = "mcp_servers"
     case voiceCorrections = "voice_corrections"
-    /// Shell environment variables (`Library/CodyChat/env-vars.json`).
+    /// Shell environment variables (`Library/PsycheChat/env-vars.json`).
     ///
     /// Their VALUES were already collected into secrets.json, but the metadata
     /// file — id, key, createdAt, note — never was. Restoring therefore wrote

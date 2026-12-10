@@ -1,6 +1,6 @@
 //
 //  TerminalKeyboardAccessory.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Quick command bar with terminal control buttons
 //
@@ -34,7 +34,18 @@ struct TerminalKeyboardAccessory: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+            quickCommandRow
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+        }
+        .scrollContentBackground(.hidden)
+        .fixedSize(horizontal: false, vertical: true)
+        .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder
+    private var quickCommandRow: some View {
+        HStack(spacing: 8) {
                 // Keyboard toggle — shows/hides the software keyboard.
                 // The label reflects actual software keyboard visibility.
                 // When keyboard is hidden but input view is first responder
@@ -125,10 +136,6 @@ struct TerminalKeyboardAccessory: View {
                     onShowRootfsManagement()
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-        }
-        .background(Color(white: 0.12))
     }
 
     private func sendArrow(_ direction: ArrowDirection) {

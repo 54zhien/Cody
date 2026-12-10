@@ -132,7 +132,7 @@ enum EnvVarRedactor {
 
     private static func loadAllValuesUncached() -> [String] {
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let fileURL = libraryURL.appendingPathComponent("CodyChat/env-vars.json")
+        let fileURL = libraryURL.appendingPathComponent("PsycheChat/env-vars.json")
         guard let data = try? Data(contentsOf: fileURL),
               let entries = try? JSONDecoder().decode([EnvVarEntry].self, from: data) else {
             return []
@@ -141,7 +141,7 @@ enum EnvVarRedactor {
         out.reserveCapacity(entries.count)
         for entry in entries {
             // [T-shortcut-envvar] Shortcut-stored variables carry text the
-            // user sent to Cody precisely so a session can read it (an SMS,
+            // user sent to Psyche precisely so a session can read it (an SMS,
             // a note); masking it would defeat the action. Not secrets.
             if EnvVarStore.isShortcutKey(entry.key) { continue }
             if let v = EnvVarStore.loadValueSync(forKey: entry.key), !v.isEmpty {

@@ -1,6 +1,6 @@
 //
 //  ContentView+SidebarToolbar.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, sidebar toolbar: toolbar items (new chat, tools, settings,
 //  terminal, alarms), the navigation-title sync indicator and the migration /
@@ -87,7 +87,7 @@ extension ContentView {
                 if migrationSubtitle != next { migrationSubtitle = next }
             } else {
                 // No active sync work — hide the subtitle entirely so the
-                // "Cody" title sits at its normal size.
+                // "Psyche" title sits at its normal size.
                 if migrationSubtitle != nil { migrationSubtitle = nil }
             }
         }
@@ -116,90 +116,90 @@ extension ContentView {
             .map { (label: $0.0, count: $0.1) }
     }
 
-    /// Tiny indicator next to the "Cody" title showing the sync state.
+    /// Tiny indicator next to the "Psyche" title showing the sync state.
     @ViewBuilder
     func titleSyncIndicator(for state: SyncSubtitleState?) -> some View {
         switch state {
         case .none, .upToDate:
-            CodyIconView(systemName: "checkmark.circle.fill")
+            PsycheIconView(systemName: "checkmark.circle.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(CodyColors.connectionReady)
+                .foregroundStyle(PsycheColors.connectionReady)
                 .accessibilityLabel(Text("Up to date"))
         case .paused:
-            CodyIconView(.pauseCircleFilled, size: 11)
-                .foregroundStyle(CodyColors.statusWarningText)
+            PsycheIconView(.pauseCircleFilled, size: 11)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityLabel(Text("Sync paused"))
         case .migrating, .syncing:
             PulseRotateIcon()
         case .waiting:
-            CodyIconView(.clock, size: 11)
-                .foregroundStyle(CodyColors.statusWarningText)
+            PsycheIconView(.clock, size: 11)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityLabel(Text("Waiting"))
         }
     }
 
     @ViewBuilder
     private func syncSubtitleView(_ state: SyncSubtitleState) -> some View {
-        HStack(spacing: CodySpacing.xs) {
+        HStack(spacing: PsycheSpacing.xs) {
             switch state {
             case .paused:
-                CodyIconView(.pauseCircleFilled, size: 9)
-                    .foregroundStyle(CodyColors.statusWarningText)
+                PsycheIconView(.pauseCircleFilled, size: 9)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .accessibilityHidden(true)
                 Text("Sync paused")
                     .font(.caption2)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             case .migrating(let pct, let byType):
-                CodyIconView(systemName: "arrow.triangle.2.circlepath")
+                PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
                 Text("\(pct)%")
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 ForEach(byType.indices, id: \.self) { i in
                     syncTypeChip(label: byType[i].label, count: byType[i].count)
                 }
             case .syncing(let byType):
-                CodyIconView(systemName: "arrow.triangle.2.circlepath")
+                PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
                 ForEach(byType.indices, id: \.self) { i in
                     syncTypeChip(label: byType[i].label, count: byType[i].count)
                 }
             case .upToDate:
-                CodyIconView(systemName: "checkmark.circle.fill")
+                PsycheIconView(systemName: "checkmark.circle.fill")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(CodyColors.connectionReady)
+                    .foregroundStyle(PsycheColors.connectionReady)
                     .accessibilityHidden(true)
                 Text("Up to date")
                     .font(.caption2)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             case .waiting:
-                CodyIconView(.clock, size: 9)
-                    .foregroundStyle(CodyColors.statusWarningText)
+                PsycheIconView(.clock, size: 9)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .accessibilityHidden(true)
                 Text("Waiting")
                     .font(.caption2)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, CodySpacing.sm)
-        .padding(.vertical, CodySpacing.xxs)
-        .background(CodyColors.bgSecondary, in: Capsule())
+        .padding(.horizontal, PsycheSpacing.sm)
+        .padding(.vertical, PsycheSpacing.xxs)
+        .background(PsycheColors.bgSecondary, in: Capsule())
     }
 
     @ViewBuilder
     private func syncTypeChip(label: String, count: Int) -> some View {
-        HStack(spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.xxs) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
             Text(formatCompact(count))
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(CodyColors.textSecondary)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
     }
 
@@ -251,7 +251,7 @@ extension ContentView {
                 // Select All, so the narrow sidebar column squeezes it harder.
                 Text(selectedIds.isEmpty ? "Select Sessions" : "\(selectedIds.count) Selected")
                     .font(.headline)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -260,7 +260,7 @@ extension ContentView {
                     if #available(iOS 17.0, *) { return SyncV2Bootstrap.isEnabled }
                     return false
                 }()
-                // Title text comes from SOUL.md (falls back to "Cody"). The
+                // Title text comes from SOUL.md (falls back to "Psyche"). The
                 // leading sync indicator floats as an overlay so it doesn't
                 // take layout space — title stays perfectly centered in the
                 // navigation bar regardless of whether the indicator is visible.
@@ -280,7 +280,7 @@ extension ContentView {
                 // This Text now only READS `soulName`.
                 let titleLabel = Text(soulName)
                     .font(.system(size: 18.5, weight: .semibold))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     // A custom SOUL name can be long, and the width claim below
                     // hands this label the whole column — without a limit a long
                     // name would wrap to two lines inside an inline bar or push
@@ -359,7 +359,7 @@ extension ContentView {
                 Button {
                     activeToolSheet = .settings
                 } label: {
-                    CodyIconView(systemName: "gear")
+                    PsycheIconView(systemName: "gear")
                 }
             }
         }
@@ -376,7 +376,7 @@ extension ContentView {
                 Button {
                     showAlarmList = true
                 } label: {
-                    CodyIconView(systemName: "alarm")
+                    PsycheIconView(systemName: "alarm")
                         .font(.system(size: 15, weight: .medium))
                 }
             }
@@ -387,23 +387,23 @@ extension ContentView {
                     Button {
                         showTerminal = true
                     } label: {
-                        Label("Shell Terminal", image: "cody_nav_terminal")
+                        Label("Shell Terminal", image: "psyche_nav_terminal")
                     }
                     Button {
                         activeToolSheet = .rootfsManagement
                     } label: {
-                        Label("Rootfs Management", image: "cody_nav_storage")
+                        Label("Rootfs Management", image: "psyche_nav_storage")
                     }
                     Divider()
                     Button {
                         activeToolSheet = .browser
                     } label: {
-                        Label("Open Browser", image: CodyIcon.navBrowser.rawValue)
+                        Label("Open Browser", image: PsycheIcon.navBrowser.rawValue)
                     }
                     Button {
                         activeToolSheet = .browserManagement
                     } label: {
-                        Label("Browser Settings", image: "cody_nav_browser")
+                        Label("Browser Settings", image: "psyche_nav_browser")
                     }
                     #if DEBUG
                     Divider()
@@ -411,7 +411,7 @@ extension ContentView {
                     // is foregrounded. Tap toggles; a checkmark shows the current
                     // state. Memory-only (not persisted). DEBUG builds only.
                     Button(action: toggleDebugScreenAwake) {
-                        Label("Keep Screen Awake", image: (keepScreenAwake ? CodyIcon.checkCircleFilled : .sun).rawValue)
+                        Label("Keep Screen Awake", image: (keepScreenAwake ? PsycheIcon.checkCircleFilled : .sun).rawValue)
                     }
                     #endif
                 } label: {

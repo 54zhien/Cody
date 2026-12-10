@@ -1,6 +1,6 @@
 //
 //  ChatStore+Schema.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, database setup: opening the SQLite file, the schema
 //  (createTables), deferred migrations and one-off backfills / cleanups, and

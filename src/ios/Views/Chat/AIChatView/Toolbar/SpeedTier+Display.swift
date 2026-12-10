@@ -1,6 +1,6 @@
 //
 //  SpeedTier+Display.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  SpeedTier display strings and SF Symbols for the speed menu and the
 //  navigation-bar badge.

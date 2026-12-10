@@ -1,6 +1,6 @@
 //
 //  ContentPart+ProviderConversion.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  [ContentPart] -> provider wire formats: Anthropic content blocks (with the
 //  JSON / media-type helpers, private to this file) and Gemini parts.

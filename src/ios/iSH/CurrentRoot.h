@@ -1,6 +1,6 @@
 //
 //  CurrentRoot.h
-//  Cody — adapted from iSH app/CurrentRoot.h
+//  Psyche — adapted from iSH app/CurrentRoot.h
 //
 
 #import <Foundation/Foundation.h>

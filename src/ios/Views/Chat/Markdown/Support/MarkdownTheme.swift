@@ -1,16 +1,16 @@
 //
 //  MarkdownTheme.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Visual vocabulary of rendered markdown.
 //
 //  - NSAttributedString.Key extensions: attributes the renderer writes and
-//    CodyLayoutManager / the text view read back (inline code background and
+//    PsycheLayoutManager / the text view read back (inline code background and
 //    text, blockquote depth).
-//  - codyInlineCodeBackgroundColor: the single source of the inline-code pill
-//    colour, shared by the theme, CodyLayoutManager (the paint site) and table
+//  - psycheInlineCodeBackgroundColor: the single source of the inline-code pill
+//    colour, shared by the theme, PsycheLayoutManager (the paint site) and table
 //    cells, so they cannot drift apart.
-//  - SelectableMarkdownTheme: UIKit mirror of the `.codyChat` MarkdownUI theme
+//  - SelectableMarkdownTheme: UIKit mirror of the `.psycheChat` MarkdownUI theme
 //    (fonts, colours, spacing). Attachments keep a copy of the theme they were
 //    rendered with.
 //  - renderMarkdownBlocks: one-shot render for callers outside the view, e.g.
@@ -29,20 +29,20 @@ import UIKit
 // MARK: - Custom Attributed String Keys
 
 extension NSAttributedString.Key {
-    static let inlineCodeBackground = NSAttributedString.Key("codyInlineCodeBackground")
-    static let inlineCodeText = NSAttributedString.Key("codyInlineCodeText")
-    static let blockquoteDepth = NSAttributedString.Key("codyBlockquoteDepth")
+    static let inlineCodeBackground = NSAttributedString.Key("psycheInlineCodeBackground")
+    static let inlineCodeText = NSAttributedString.Key("psycheInlineCodeText")
+    static let blockquoteDepth = NSAttributedString.Key("psycheBlockquoteDepth")
 }
 
 // MARK: - SelectableMarkdownTheme
 
 /// [T-inline-code-dark-bg-ios] Shared by the theme, layout manager, and table cells.
-let codyInlineCodeBackgroundColor = CodyUIColors.bgInlineCode
+let psycheInlineCodeBackgroundColor = PsycheUIColors.bgInlineCode
 
-/// Mirrors the `.codyChat` MarkdownUI theme using UIKit types.
+/// Mirrors the `.psycheChat` MarkdownUI theme using UIKit types.
 struct SelectableMarkdownTheme {
     let baseFontSize: CGFloat
-    let codeBlockCornerRadius = CodyRadius.control
+    let codeBlockCornerRadius = PsycheRadius.control
     let inlineCodeCornerRadius: CGFloat = 5
 
     init(baseFontSize: CGFloat? = nil) {
@@ -53,13 +53,13 @@ struct SelectableMarkdownTheme {
     var labelColor: UIColor { .label }
     var secondaryLabelColor: UIColor { .secondaryLabel }
     var accentColor: UIColor { .systemOrange }
-    var linkColor: UIColor { CodyUIColors.textLink }
-    var codeBlockBackground: UIColor { CodyUIColors.bgCodeBlock }
-    var codeBlockTextColor: UIColor { CodyUIColors.syntaxDefault }
-    var inlineCodeBackground: UIColor { codyInlineCodeBackgroundColor }
+    var linkColor: UIColor { PsycheUIColors.textLink }
+    var codeBlockBackground: UIColor { PsycheUIColors.bgCodeBlock }
+    var codeBlockTextColor: UIColor { PsycheUIColors.syntaxDefault }
+    var inlineCodeBackground: UIColor { psycheInlineCodeBackgroundColor }
     var inlineCodeColor: UIColor { .systemOrange }
-    var blockquoteBarColor: UIColor { CodyUIColors.borderHeavy }
-    var tableBorderColor: UIColor { CodyUIColors.borderDefault }
+    var blockquoteBarColor: UIColor { PsycheUIColors.borderHeavy }
+    var tableBorderColor: UIColor { PsycheUIColors.borderDefault }
 
     func headingFont(level: Int) -> UIFont {
         let size: CGFloat
@@ -94,7 +94,7 @@ struct SelectableMarkdownTheme {
     }
 
     var codeBlockFont: UIFont {
-        CodyProseMetrics.monospacedFont(ofSize: baseFontSize * 0.85)
+        PsycheProseMetrics.monospacedFont(ofSize: baseFontSize * 0.85)
     }
 }
 

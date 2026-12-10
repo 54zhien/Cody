@@ -1,6 +1,6 @@
 //
 //  ContentView+SelectionToolbar.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, multi-select toolbar: bulk actions on the selected sessions
 //  (move to group, export, delete, force sync / pull).
@@ -19,22 +19,22 @@ extension ContentView {
                 Button {
                     exportSessions(ids: selectedIds, format: .json)
                 } label: {
-                    Label("JSON", image: "cody_file_doc")
+                    Label("JSON", image: "psyche_file_doc")
                 }
                 Button {
                     exportSessions(ids: selectedIds, format: .plainText)
                 } label: {
-                    Label("Plain Text", image: "cody_text_align_left")
+                    Label("Plain Text", image: "psyche_text_align_left")
                 }
             } label: {
-                VStack(spacing: CodySpacing.xs) {
-                    CodyIconView(systemName: "square.and.arrow.up")
+                VStack(spacing: PsycheSpacing.xs) {
+                    PsycheIconView(systemName: "square.and.arrow.up")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Export")
-                        .font(CodyTypography.labelSmall)
+                        .font(PsycheTypography.labelSmall)
                 }
-                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                 .contentShape(Rectangle())
             }
             .disabled(selectedIds.isEmpty)
@@ -44,14 +44,14 @@ extension ContentView {
                 folderPickerRequest = FolderPickerRequest(
                     sessionIds: selectedIds, fromMultiSelect: true, anyFiled: anyFiled)
             } label: {
-                VStack(spacing: CodySpacing.xs) {
-                    CodyIconView(systemName: "folder")
+                VStack(spacing: PsycheSpacing.xs) {
+                    PsycheIconView(systemName: "folder")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Move")
-                        .font(CodyTypography.labelSmall)
+                        .font(PsycheTypography.labelSmall)
                 }
-                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                 .contentShape(Rectangle())
             }
             .disabled(selectedIds.isEmpty)
@@ -66,13 +66,13 @@ extension ContentView {
                 Button {
                     runForceSyncOnSelection()
                 } label: {
-                    VStack(spacing: CodySpacing.xs) {
-                        CodyIconView(systemName: forceSyncInFlight ? "arrow.triangle.2.circlepath" : "icloud.and.arrow.up", size: 20)
+                    VStack(spacing: PsycheSpacing.xs) {
+                        PsycheIconView(systemName: forceSyncInFlight ? "arrow.triangle.2.circlepath" : "icloud.and.arrow.up", size: 20)
                         .accessibilityHidden(true)
                         Text("Force Sync")
-                            .font(CodyTypography.labelSmall)
+                            .font(PsycheTypography.labelSmall)
                     }
-                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                    .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                     .contentShape(Rectangle())
                 }
                 .disabled(selectedIds.isEmpty || forceSyncInFlight)
@@ -89,27 +89,27 @@ extension ContentView {
                     isComputingDelete = false
                 }
             } label: {
-                VStack(spacing: CodySpacing.xs) {
-                    CodyIconView(systemName: "trash")
+                VStack(spacing: PsycheSpacing.xs) {
+                    PsycheIconView(systemName: "trash")
                         .font(.system(size: 20))
                         .accessibilityHidden(true)
                     Text("Delete")
-                        .font(CodyTypography.labelSmall)
+                        .font(PsycheTypography.labelSmall)
                 }
-                .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
+                .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
                 .contentShape(Rectangle())
-                .foregroundStyle(selectedIds.isEmpty ? CodyColors.textTertiary : CodyColors.statusErrorText)
+                .foregroundStyle(selectedIds.isEmpty ? PsycheColors.textTertiary : PsycheColors.statusErrorText)
             }
             .disabled(selectedIds.isEmpty)
         }
-        .foregroundStyle(CodyColors.textPrimary)
-        .tint(CodyColors.textPrimary)
-        .padding(.vertical, CodySpacing.xs)
+        .foregroundStyle(PsycheColors.textPrimary)
+        .tint(PsycheColors.textPrimary)
+        .padding(.vertical, PsycheSpacing.xs)
         .background {
             if isWideLayout {
-                CodyColors.bgElevatedPrimary
+                PsycheColors.bgElevatedPrimary
                     .overlay(alignment: .top) {
-                        CodyColors.borderLight.frame(height: CodySpacing.px)
+                        PsycheColors.borderLight.frame(height: PsycheSpacing.px)
                     }
             } else {
                 Rectangle().fill(.ultraThinMaterial)

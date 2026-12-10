@@ -1,6 +1,6 @@
 //
 //  AIChatView+ShareInjection.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, incoming content: injects items handed over by the share
 //  extension (text, files; Provider-export JSON is offered as an import) and
@@ -21,7 +21,7 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-private let codyLogger = AppLogger(category: "CodyURL")
+private let psycheLogger = AppLogger(category: "PsycheURL")
 
 extension AIChatView {
     // MARK: - Share Injection
@@ -69,23 +69,23 @@ extension AIChatView {
         // destination on the buffer before navigating; a nil stamp (cold
         // launch, where the launch flow owns the choice) still passes.
         guard shareCoordinator.bufferTargets(sessionId, draftId: draftId) else {
-            codyLogger.info("[Share] injectPendingShareIfNeeded — buffer is addressed to another session (mine: sessionId=\(sessionId ?? "nil") draftId=\(draftId ?? "nil")); leaving it")
+            psycheLogger.info("[Share] injectPendingShareIfNeeded — buffer is addressed to another session (mine: sessionId=\(sessionId ?? "nil") draftId=\(draftId ?? "nil")); leaving it")
             return
         }
         guard let pending = shareCoordinator.consumeBuffer() else {
-            codyLogger.info("[Share] injectPendingShareIfNeeded — no buffer or expired")
+            psycheLogger.info("[Share] injectPendingShareIfNeeded — no buffer or expired")
             return
         }
-        codyLogger.info("[Share] Injecting \(pending.items.count) items into chat")
+        psycheLogger.info("[Share] Injecting \(pending.items.count) items into chat")
 
         for (i, item) in pending.items.enumerated() {
             switch item.kind {
             case .inlineText:
-                codyLogger.info("[Share] item[\(i)] inlineText: \(String(item.value.prefix(100)))")
+                psycheLogger.info("[Share] item[\(i)] inlineText: \(String(item.value.prefix(100)))")
                 // [T-share-one-link] The same text already sitting in the
                 // composer as a line of its own is not added a second time.
                 guard ShareItemRules.shouldInject(item.value, into: vm.inputText) else {
-                    codyLogger.info("[Share] item[\(i)] already in the composer — skipped")
+                    psycheLogger.info("[Share] item[\(i)] already in the composer — skipped")
                     continue
                 }
                 if !vm.inputText.isEmpty { vm.inputText += "\n" }
@@ -98,12 +98,12 @@ extension AIChatView {
                 }
             case .attachment:
                 guard let dir = SharedContainerStore.sharedFileDirectory else {
-                    codyLogger.error("[Share] item[\(i)] sharedFileDirectory is nil!")
+                    psycheLogger.error("[Share] item[\(i)] sharedFileDirectory is nil!")
                     continue
                 }
                 let fileURL = dir.appendingPathComponent(item.value)
                 let exists = FileManager.default.fileExists(atPath: fileURL.path)
-                codyLogger.info("[Share] item[\(i)] attachment: \(item.value) exists=\(exists) path=\(fileURL.path)")
+                psycheLogger.info("[Share] item[\(i)] attachment: \(item.value) exists=\(exists) path=\(fileURL.path)")
                 guard exists else { continue }
                 // [T-ios-json-open-provider-import-prompt] If this is a JSON
                 // Provider export, don't silently attach it — ask the user
@@ -117,18 +117,18 @@ extension AIChatView {
                         .appendingPathComponent("provider-share-\(UUID().uuidString).json")
                     try? FileManager.default.copyItem(at: fileURL, to: tempURL)
                     pendingProviderImport = PendingProviderImport(json: json, fileURL: tempURL)
-                    codyLogger.info("[Share] item[\(i)] detected Provider export JSON — prompting import vs attachment")
+                    psycheLogger.info("[Share] item[\(i)] detected Provider export JSON — prompting import vs attachment")
                     continue
                 }
                 vm.addFileAttachment(from: fileURL)
-                codyLogger.info("[Share] item[\(i)] addFileAttachment done, attachments count=\(self.vm.attachments.count)")
+                psycheLogger.info("[Share] item[\(i)] addFileAttachment done, attachments count=\(self.vm.attachments.count)")
             }
         }
 
         // Clean up shared files after ingestion
         SharedContainerStore.cleanSharedFiles()
 
-        codyLogger.info("[Share] Injection complete. inputText='\(String(self.vm.inputText.prefix(100)))' attachments=\(self.vm.attachments.count)")
+        psycheLogger.info("[Share] Injection complete. inputText='\(String(self.vm.inputText.prefix(100)))' attachments=\(self.vm.attachments.count)")
 
         hasInjectedShareContent = true
 
@@ -175,10 +175,10 @@ extension AIChatView {
         }
 
         ViewModelCache.pendingTransfer = nil
-        codyLogger.info("[MoveTo] Injecting transfer: text='\(String(transfer.inputText.prefix(50)))' attachments=\(transfer.attachments.count) existing=\(vm.attachments.count)")
+        psycheLogger.info("[MoveTo] Injecting transfer: text='\(String(transfer.inputText.prefix(50)))' attachments=\(transfer.attachments.count) existing=\(vm.attachments.count)")
         // Clean up any stale unsent attachments on the target VM before injecting
         if !vm.attachments.isEmpty {
-            codyLogger.info("[MoveTo] Clearing \(vm.attachments.count) stale attachments from target session")
+            psycheLogger.info("[MoveTo] Clearing \(vm.attachments.count) stale attachments from target session")
             for a in vm.attachments { try? FileManager.default.removeItem(at: a.cacheURL) }
             vm.attachments.removeAll()
         }

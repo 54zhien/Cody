@@ -1,12 +1,12 @@
 //
 //  ScheduledTaskDetailView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-scheduled-task-detail] The page a scheduled-task card opens.
 //
 //  A scheduled fire lands in a chat as an orange card ("Scheduled task ·
 //  <name> / Run 2 · 28 left · Next in 30 s · loop(60s×30)"). Tapping it used
-//  to open the generic agent sheet: purple "Cody Computer" frame, the status
+//  to open the generic agent sheet: purple "Psyche Computer" frame, the status
 //  "Interrupted" (the envelope's `status="running"` read as a lost agent run),
 //  and the raw envelope text as the "result". Nothing showed what the task
 //  actually is or what it has done.
@@ -244,7 +244,7 @@ enum ScheduledAccent {
 
 // [T-scheduled-banner] BEGIN scheduled-banner-model
 /// One live scheduled job, as the chat's top banner sees it. Foundation-only:
-/// CodyTests/Standalone/ScheduledBannerTests.swift compiles this block.
+/// PsycheTests/Standalone/ScheduledBannerTests.swift compiles this block.
 struct ScheduledBannerJob: Equatable {
     let id: String
     let title: String
@@ -542,7 +542,7 @@ struct ScheduledTaskDetailView: View {
                 .font(.headline)
             HStack {
                 Button { dismiss() } label: {
-                    CodyIconView(systemName: "xmark")
+                    PsycheIconView(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .frame(width: 36, height: 36)
@@ -642,7 +642,7 @@ struct ScheduledTaskDetailView: View {
                     HStack(spacing: 4) {
                         Text(String(store.callback.jobId.prefix(8)))
                             .font(.subheadline.monospaced())
-                        CodyIconView(systemName: "doc.on.doc").font(.caption)
+                        PsycheIconView(systemName: "doc.on.doc").font(.caption)
                     }
                     .foregroundStyle(.primary)
                 }
@@ -663,7 +663,7 @@ struct ScheduledTaskDetailView: View {
                     UIPasteboard.general.string = store.prompt
                     flash(AppLocalized("Copied"))
                 } label: {
-                    CodyIconView(systemName: "doc.on.doc")
+                    PsycheIconView(systemName: "doc.on.doc")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -741,7 +741,7 @@ struct ScheduledTaskDetailView: View {
             }
             Spacer()
             if r.isOtherSession, r.sessionId != nil {
-                CodyIconView(systemName: "chevron.right")
+                PsycheIconView(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
@@ -773,7 +773,7 @@ struct ScheduledTaskDetailView: View {
                 UIPasteboard.general.string = store.prompt
                 flash(AppLocalized("Copied"))
             } label: {
-                Label(AppLocalized("Copy prompt"), image: "cody_copy")
+                Label(AppLocalized("Copy prompt"), image: "psyche_copy")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(cardBackground)
@@ -823,9 +823,9 @@ struct ScheduledTaskDetailView: View {
             Circle().fill(ScheduledAccent.color).frame(width: 8, height: 8)
                 .modifier(PulseModifier())
         } else if r.ok == false {
-            CodyIconView(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.subheadline)
+            PsycheIconView(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.subheadline)
         } else {
-            CodyIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
+            PsycheIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.subheadline)
         }
     }
 
@@ -1012,7 +1012,7 @@ final class ScheduledBannerDismissals: ObservableObject {
 // [T-sched-pill-align] BEGIN scheduled-pill-face
 /// The pill's look, given plain values: the banner below supplies them and
 /// owns every action. Kept apart (SwiftUI only) so a standalone snapshot can
-/// render it — CodyTests/Standalone/ScheduledPillSnapshot.swift.
+/// render it — PsycheTests/Standalone/ScheduledPillSnapshot.swift.
 struct ScheduledPillFace: View {
     /// Share of the wait elapsed, 0...1.
     let ringFraction: Double
@@ -1321,11 +1321,11 @@ struct ScheduledTaskBanner: View {
     private func menu(jobId: String, phase: ScheduledBannerModel.Phase, run: Int) -> some View {
         if runNowOffered(jobId: jobId, phase: phase) {
             Button { runNow(jobId, run: run) } label: {
-                Label(AppLocalized("Run Now"), image: "cody_play")
+                Label(AppLocalized("Run Now"), image: "psyche_play")
             }
         }
         Button { hide() } label: {
-            Label(AppLocalized("Hide This Countdown"), image: "cody_eye_slash")
+            Label(AppLocalized("Hide This Countdown"), image: "psyche_eye_slash")
         }
         // The menu's items are built as it opens, so this is the moment
         // it appears: one medium tap, like the composer's other press-and-
@@ -1336,7 +1336,7 @@ struct ScheduledTaskBanner: View {
             Label(AppLocalized("Skip Next Run"), systemImage: "forward.end")
         }
         Button(role: .destructive) { confirmCancelAll = true } label: {
-            Label(AppLocalized("Cancel All Scheduled Tasks"), image: "cody_close_circle")
+            Label(AppLocalized("Cancel All Scheduled Tasks"), image: "psyche_close_circle")
         }
     }
 

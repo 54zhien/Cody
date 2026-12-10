@@ -1,13 +1,13 @@
 //
 //  MessageListV3Coordinator+HeightMeasurement.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Exact height precalc: attributed-string text heights (HeightLRU cache)
 //  and user-bubble heights.
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +HeightMeasurement" there, or the prelude at the top of the class).
 //
@@ -29,7 +29,7 @@ extension CollectionViewMessageListV3.Coordinator {
         /// calling attachmentBounds() during layout, unlike boundingRect() which
         /// uses the attachment's 1×1px placeholder image.
         /// [T-ios-decel-inv-estimate-calibration] Measure with the REAL render
-        /// engine: an offscreen SelectableMarkdownTextView (CodyLayoutManager +
+        /// engine: an offscreen SelectableMarkdownTextView (PsycheLayoutManager +
         /// 4/4 textContainerInset), exactly what the live cell hosts. The
         /// previous bare-NSLayoutManager measure drifted +4..+21pt on ~30% of
         /// blocks (multi-paragraph / emoji-heading content) — debug.measureCompare

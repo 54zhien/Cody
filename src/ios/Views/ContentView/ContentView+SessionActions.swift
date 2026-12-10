@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionActions.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session actions: what a delete removes (DeleteInfo), deleting
 //  one or many sessions (also when deleted elsewhere), and regenerating a
@@ -47,8 +47,8 @@ extension ContentView {
     private nonisolated static func computeDeleteInfo(for ids: Set<String>, totalSessions: Int) -> DeleteInfo {
         let fm = FileManager.default
         let libBase = fm.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let codyBase = libBase.appendingPathComponent("CodyChat/cody", isDirectory: true)
-        let dbPath = libBase.appendingPathComponent("CodyChat/cody.db")
+        let psycheBase = libBase.appendingPathComponent("PsycheChat/psyche", isDirectory: true)
+        let dbPath = libBase.appendingPathComponent("PsycheChat/psyche.db")
 
         var totalSize: Int64 = 0
 
@@ -59,7 +59,7 @@ extension ContentView {
             totalSize += dbSize * Int64(ids.count) / Int64(totalSessions)
         }
 
-        let m = SessionStorageCleanup.measure(ids, codyBase: codyBase)
+        let m = SessionStorageCleanup.measure(ids, psycheBase: psycheBase)
         totalSize += m.bytes
 
         return DeleteInfo(
@@ -163,7 +163,7 @@ extension ContentView {
         }
     }
 
-    /// Remove persistent cody files for a session (Library/CodyChat/cody/<sessionId>/).
+    /// Remove persistent psyche files for a session (Library/PsycheChat/psyche/<sessionId>/).
     func regenerateTitle(for session: ChatSession) {
         regenerateTitle(sessionId: session.id)
     }

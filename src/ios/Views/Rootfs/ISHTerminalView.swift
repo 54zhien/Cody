@@ -1,6 +1,6 @@
 //
 //  ISHTerminalView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Terminal view for iSH shell interaction
 //
@@ -24,60 +24,59 @@ struct ISHTerminalView: View {
     /// software keyboard can be hidden while the input view remains first
     /// responder and continues to receive hardware key events.
     @State private var softwareKeyboardVisible = false
-    /// URL captured from an OSC `CodyOpenURL` marker emitted by
-    /// /usr/local/bin/cody-open — presented in an in-app WKWebView sheet.
+    /// URL captured from an OSC `PsycheOpenURL` marker emitted by
+    /// /usr/local/bin/psyche-open — presented in an in-app WKWebView sheet.
     @State private var linkPreviewURL: URL?
     /// Track whether a sheet is presented so we can resign first responder
     /// and stop fighting with text fields inside the sheet.
     private var isSheetPresented: Bool { showFileBrowser || showRootfsManagement }
 
     var body: some View {
-        ZStack {
-            TerminalCanvasView(
-                emulator: viewModel.emulator,
-                onResize: { cols, rows in
-                    viewModel.handleResize(cols: cols, rows: rows)
-                },
-                onPaste: { data in
-                    viewModel.sendInput(data)
-                },
-                onTap: {
-                    // Toggle the keyboard. Mirrors TerminalKeyboardAccessory's
-                    // Show/Hide button: if visible, hide; if hidden but input
-                    // view is still first responder (external keyboard / user
-                    // swiped it away), toggle off-then-on to force a fresh
-                    // becomeFirstResponder cycle; otherwise just activate.
-                    if softwareKeyboardVisible {
-                        keyboardActive = false
-                    } else if keyboardActive {
-                        keyboardActive = false
-                        DispatchQueue.main.async { keyboardActive = true }
-                    } else {
-                        keyboardActive = true
+        ZStack(alignment: .bottom) {
+            ZStack {
+                TerminalCanvasView(
+                    emulator: viewModel.emulator,
+                    onResize: { cols, rows in
+                        viewModel.handleResize(cols: cols, rows: rows)
+                    },
+                    onPaste: { data in
+                        viewModel.sendInput(data)
+                    },
+                    onTap: {
+                        // Toggle the keyboard. Mirrors TerminalKeyboardAccessory's
+                        // Show/Hide button: if visible, hide; if hidden but input
+                        // view is still first responder (external keyboard / user
+                        // swiped it away), toggle off-then-on to force a fresh
+                        // becomeFirstResponder cycle; otherwise just activate.
+                        if softwareKeyboardVisible {
+                            keyboardActive = false
+                        } else if keyboardActive {
+                            keyboardActive = false
+                            DispatchQueue.main.async { keyboardActive = true }
+                        } else {
+                            keyboardActive = true
+                        }
+                    },
+                    onDoubleTap: {
+                        viewModel.sendInput(Data([0x09]))
                     }
-                },
-                onDoubleTap: {
-                    viewModel.sendInput(Data([0x09]))
-                }
-            )
+                )
 
-            // Invisible keyboard input capture
-            TerminalInputView(
-                onInput: { data in viewModel.sendInput(data) },
-                applicationCursorKeys: viewModel.emulator.applicationCursorKeys,
-                isActive: $keyboardActive,
-                ctrlActive: $ctrlActive,
-                isTerminalVisible: !isSheetPresented
-            )
-            .frame(width: 1, height: 1)
-            .opacity(0)
-        }
-        // Terminal fills the full screen — keyboard floats on top.
-        // This prevents bounds changes from triggering terminal resize (SIGWINCH).
-        .ignoresSafeArea(.keyboard)
-        // Accessory bar is pinned above the keyboard via safeAreaInset.
-        // It moves with the keyboard but does NOT affect the terminal's frame.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Invisible keyboard input capture
+                TerminalInputView(
+                    onInput: { data in viewModel.sendInput(data) },
+                    applicationCursorKeys: viewModel.emulator.applicationCursorKeys,
+                    isActive: $keyboardActive,
+                    ctrlActive: $ctrlActive,
+                    isTerminalVisible: !isSheetPresented
+                )
+                .frame(width: 1, height: 1)
+                .opacity(0)
+            }
+            // Terminal fills behind the keyboard so bounds changes never trigger SIGWINCH.
+            .ignoresSafeArea(.keyboard)
+
+            // Shortcut capsules float directly over the terminal canvas without a backing bar.
             TerminalKeyboardAccessory(
                 onInput: { data in viewModel.sendInput(data) },
                 ctrlActive: $ctrlActive,
@@ -92,25 +91,41 @@ struct ISHTerminalView: View {
                 }
             )
         }
-        .background(Color.black)
-        .navigationTitle("Cody Shell")
+        .background(Color.black.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
+                            .foregroundStyle(Color.white)
                     }
+                    .environment(\.colorScheme, .dark)
                 }
+            }
+            ToolbarItem(placement: .principal) {
+                Text("Psyche Shell")
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .modifier(PsycheFloatingGlassSurface(shape: Capsule(), interactive: false))
+                    .environment(\.colorScheme, .dark)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.clearScreen()
                 } label: {
-                    CodyIconView(systemName: "paintbrush")
+                    PsycheIconView(systemName: "paintbrush")
+                        .foregroundStyle(Color.white)
                 }
+                .environment(\.colorScheme, .dark)
             }
         }
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
         .onAppear {
             viewModel.startShell(sessionId: sessionId, initCommand: initCommand)
             // Claim the broker so AIChatView (which sits beneath our
@@ -119,10 +134,10 @@ struct ISHTerminalView: View {
             // fullScreenCover is up, SwiftUI dismisses the terminal to make
             // room for the sheet, and the user sees "terminal closes,
             // browser opens, loading forever". Cleared in .onDisappear.
-            CodyOpenURLBroker.shared.terminalVisible = true
+            PsycheOpenURLBroker.shared.terminalVisible = true
         }
         .onDisappear {
-            CodyOpenURLBroker.shared.terminalVisible = false
+            PsycheOpenURLBroker.shared.terminalVisible = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
             let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
@@ -157,32 +172,32 @@ struct ISHTerminalView: View {
                 RootfsManagementView()
             }
         }
-        // In-app WKWebView preview for URLs emitted by `cody-open` via
-        // the OSC 1337 CodyOpenURL marker. `TerminalEmulator` parses the
-        // marker and forwards the URL through `CodyOpenURLBroker`.
+        // In-app WKWebView preview for URLs emitted by `psyche-open` via
+        // the OSC 1337 PsycheOpenURL marker. `TerminalEmulator` parses the
+        // marker and forwards the URL through `PsycheOpenURLBroker`.
         // `.dropFirst()` skips the broker's current value on first attach
         // so a stale URL from an earlier session isn't re-presented.
-        .onReceive(CodyOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
-            // Only web schemes are routed here — cody:// resource
-            // previews need AIChatView's `handleCodyURLTap` and aren't
+        .onReceive(PsycheOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
+            // Only web schemes are routed here — psyche:// resource
+            // previews need AIChatView's `handlePsycheURLTap` and aren't
             // reachable from the standalone terminal. Consume either way
             // so the broker doesn't leak a stale pendingURL back to chat
             // on next attach.
-            if CodyOpenURLBroker.isWebScheme(url.scheme),
+            if PsycheOpenURLBroker.isWebScheme(url.scheme),
                linkPreviewURL?.absoluteString != url.absoluteString {
                 linkPreviewURL = url
             }
-            CodyOpenURLBroker.shared.consume()
+            PsycheOpenURLBroker.shared.consume()
         }
         .sheet(item: $linkPreviewURL) { url in
             // Reuse the exact same preview the AIChat markdown-link tap
-            // uses — `CodyLinkPreviewView` with its toolbar (reload /
+            // uses — `PsycheLinkPreviewView` with its toolbar (reload /
             // stop / Safari / share / expand to fullscreen). The underlying
             // `WebViewHolder` reads the user's Browser Settings UA and
             // shares the global process pool, so cookies / HSTS state /
             // user agent match the rest of the app. `browserPool: nil`
             // is fine — the preview view doesn't actually use it.
-            CodyLinkPreviewView(url: url, browserPool: nil)
+            PsycheLinkPreviewView(url: url, browserPool: nil)
         }
     }
 }
@@ -253,16 +268,35 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
         // accumulated by the time it runs — typically the entire burst.
         let pendingLock = NSLock()
         var pendingData = Data()
+        // [T-terminal-pending-bound] A guest that floods stdout faster than the
+        // main queue drains (yes to /dev/zero, cat of a large binary) grew this
+        // buffer without limit — 4 MiB is far above a normal burst (a whole
+        // `ls -R` coalesces to a few hundred KB) while keeping the wait bounded.
+        // On overflow the OLDEST bytes are dropped: the terminal is a rolling
+        // view, so losing the start of a flood is preferable to unbounded memory
+        // or to discarding the newest output the user is waiting for.
+        let maxPendingBytes = 4 << 20
         ISHKernel.shared.outputCallback = { (data: Data) in
             pendingLock.lock()
             let wasEmpty = pendingData.isEmpty
-            pendingData.append(data)
+            if pendingData.count + data.count > maxPendingBytes {
+                let overflow = pendingData.count + data.count - maxPendingBytes
+                if overflow >= pendingData.count {
+                    pendingData.removeAll(keepingCapacity: true)
+                    pendingData.append(contentsOf: data.suffix(maxPendingBytes))
+                } else {
+                    pendingData.removeFirst(overflow)
+                    pendingData.append(data)
+                }
+            } else {
+                pendingData.append(data)
+            }
             pendingLock.unlock()
             guard wasEmpty else { return }
             DispatchQueue.main.async {
                 pendingLock.lock()
                 let drained = pendingData
-                pendingData.removeAll(keepingCapacity: true)
+                pendingData = Data()
                 pendingLock.unlock()
                 guard !drained.isEmpty else { return }
                 emulator.feed(drained)
@@ -343,7 +377,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
 
         Task { @MainActor in MirrorSpeedTestViewModel.shared.autoDetectOnceIfNeeded() }
 
-        // Mount /var/cody/* for this session BEFORE starting the shell — the
+        // Mount /var/psyche/* for this session BEFORE starting the shell — the
         // shell must see the mounts — but do it ASYNCHRONOUSLY.
         //
         // [T-terminal-mount-watchdog-crash] This used to block the main thread
@@ -425,7 +459,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
         // If opened from a session, cd to the session's shared directory
         if sessionId != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                if let data = "cd /var/cody && clear\n".data(using: .utf8) {
+                if let data = "cd /var/psyche && clear\n".data(using: .utf8) {
                     self?.sendInput(data)
                 }
                 // Pre-fill init command (without newline) so the user can review before pressing Enter
@@ -450,7 +484,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
     /// Serial queue for sending input to the kernel TTY.
     /// tty_input() acquires a pthread mutex that can block when the kernel is busy,
     /// so we must never call it on the main thread.
-    private let inputQueue = DispatchQueue(label: "com.cody.terminal.input")
+    private let inputQueue = DispatchQueue(label: "com.psyche.terminal.input")
 
     func sendInput(_ data: Data) {
         let tEnq = TerminalRedrawLog.nowMs()
@@ -489,17 +523,53 @@ struct QuickCommandButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.caption)
+                    .font(.system(size: 12, weight: .semibold))
                 Text(label)
-                    .font(.caption)
+                    .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(isActive ? Color.blue : Color(white: 0.25))
-            .foregroundColor(isActive ? .white : .green)
-            .cornerRadius(6)
+            .foregroundStyle(isActive ? Color.white : Color(red: 0.56, green: 0.94, blue: 0.68))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 34)
+            .modifier(QuickCommandCapsuleSurface(isActive: isActive))
+        }
+        .buttonStyle(PsychePressableButtonStyle())
+    }
+}
+
+private struct QuickCommandCapsuleSurface: ViewModifier {
+    let isActive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
+            content
+                .glassEffect(isActive ? .regular.tint(.blue).interactive() : .regular.interactive(), in: .capsule)
+                .contentShape(Capsule())
+        } else {
+            content
+                .background {
+                    if reduceTransparency {
+                        Capsule().fill(isActive ? Color.blue : Color(white: 0.22))
+                    } else {
+                        Capsule()
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                Capsule().fill(isActive ? Color.blue.opacity(0.65) : Color.white.opacity(0.08))
+                            }
+                    }
+                }
+                .overlay {
+                    Capsule()
+                        .strokeBorder(isActive ? Color.blue.opacity(0.75) : Color.white.opacity(0.18), lineWidth: PsycheSpacing.px)
+                        .allowsHitTesting(false)
+                }
+                .shadow(color: .black.opacity(0.28), radius: 6, y: 2)
+                .contentShape(Capsule())
         }
     }
 }

@@ -1,6 +1,6 @@
 //
 //  AOJITShellStats.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-aojit-shell-stats] One `[AOJIT] ... exec` line in the app log per
 //  shell_execute, with AOJIT on or off (off gives the baseline):

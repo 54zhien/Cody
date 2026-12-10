@@ -1,6 +1,6 @@
 //
 //  OpenOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-open`.
 //  Opens URLs, URL schemes, and system settings via UIApplication.
@@ -120,7 +120,7 @@ static int open_handler(int argc, char **argv,
 }
 
 void open_offload_register(void) {
-    int err = native_offload_add_handler("apple-open", open_handler);
+    int err = noff_add_gated_handler("apple-open", open_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-open");
         NSLog(@"NativeOffloads: apple-open handler registered");

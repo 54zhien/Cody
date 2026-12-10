@@ -41,7 +41,7 @@ struct BackupHistoryDetailView: View {
                     Button(role: .destructive) {
                         showDeleteConfirm = true
                     } label: {
-                        Label("Delete", image: "cody_trash")
+                        Label("Delete", image: "psyche_trash")
                     }
                 }
             }
@@ -91,7 +91,7 @@ struct BackupHistoryDetailView: View {
             Button(role: .destructive) {
                 BackupRunController.shared.stop()
             } label: {
-                Label("Stop Backup", image: CodyIcon.stopCircle.rawValue)
+                Label("Stop Backup", image: PsycheIcon.stopCircle.rawValue)
             }
 
             // Opt-in, default OFF, and per-run rather than a stored setting —
@@ -111,7 +111,7 @@ struct BackupHistoryDetailView: View {
                     BackupScreenAwake.set(on)
                 }
             )) {
-                Label("Keep Screen Awake", image: "cody_sun")
+                Label("Keep Screen Awake", image: "psyche_sun")
             }
         } footer: {
             Text("Stopping keeps what has been backed up so far, and this run can be resumed later. Deleting the record discards it.")
@@ -128,7 +128,7 @@ struct BackupHistoryDetailView: View {
                 // "Completed", with the row separator drawn across the middle
                 // of it. Measured on device (iPhone 11) before and after.
                 HStack(spacing: 4) {
-                    CodyInlineIcon(BackupHistoryRow.statusIcon(record.status))
+                    PsycheInlineIcon(BackupHistoryRow.statusIcon(record.status))
                     Text(BackupHistoryRow.statusText(record.status))
                 }
                 .foregroundStyle(BackupHistoryRow.statusColour(record.status))
@@ -154,7 +154,7 @@ struct BackupHistoryDetailView: View {
                 // [T-backup-file-row-two-column] `LabeledContent` reflows to a
                 // VERTICAL stack of its own accord once the value cannot sit
                 // comfortably beside the label, and a package name — now
-                // `iPhone-17-Pro-20260823-m0pyx0fq1dg.codybak`, longer than
+                // `iPhone-17-Pro-20260823-m0pyx0fq1dg.psychebak`, longer than
                 // before the device prefix landed — is always past that
                 // threshold. Asking it to wrap the value (`.fixedSize` for
                 // vertical growth) made the value taller and so pushed it
@@ -317,7 +317,7 @@ struct BackupHistoryDetailView: View {
         // as well) — pinning the icon to the first line's baseline left it
         // sitting high against that stack instead of centred on the row.
         HStack(alignment: .center, spacing: 8) {
-            CodyInlineIcon(d.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            PsycheInlineIcon(d.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(d.succeeded ? .green : .orange)
             VStack(alignment: .leading, spacing: 2) {
                 Text(d.name)
@@ -438,7 +438,7 @@ private struct BackupRunningIndicator: View {
         TimelineView(.animation) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             let turns = t / Self.secondsPerTurn
-            CodyIconView(systemName: "arrow.triangle.2.circlepath")
+            PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(turns.truncatingRemainder(dividingBy: 1) * 360))
@@ -460,7 +460,7 @@ struct BackupHistoryRow: View {
             if record.status == .running {
                 BackupRunningIndicator()
             } else {
-                CodyIconView(systemName: Self.statusIcon(record.status), size: 13)
+                PsycheIconView(systemName: Self.statusIcon(record.status), size: 13)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 28, height: 28)

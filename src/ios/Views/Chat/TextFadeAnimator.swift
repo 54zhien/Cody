@@ -1,5 +1,5 @@
 //  TextFadeAnimator.swift
-//  Cody
+//  Psyche
 //
 //  Word-by-word fade-in animation for streaming Markdown output.
 //
@@ -9,7 +9,7 @@
 //  with a small per-word stagger, producing a "ripple" reveal.
 //
 //  Design constraints:
-//   - Display-layer only. Does NOT touch CodyMarkdownParser / AST /
+//   - Display-layer only. Does NOT touch PsycheMarkdownParser / AST /
 //     MarkdownNSRenderer. We mutate the live NSTextStorage's `.foregroundColor`
 //     attribute and rely on TextKit 1's behaviour that a foregroundColor change
 //     does NOT invalidate layout (no `ensureLayout` reflow) — only a redraw.
@@ -55,7 +55,7 @@ final class TextFadeAnimator {
         let colors: [ColorRun]
     }
 
-    private let preset: CodyMotion.StreamingPreset
+    private let preset: PsycheMotion.StreamingPreset
     private let highlight: UIColor?
 
     /// The storage we mutate. Weak — the textView (and its storage) outlives
@@ -72,12 +72,12 @@ final class TextFadeAnimator {
 
     /// - Parameter requestRedraw: invoked on the main thread after each frame's
     ///   alpha mutation. The owner should call `textView.setNeedsDisplay()`.
-    init(preset: CodyMotion.StreamingPreset = .enhanced, requestRedraw: @escaping () -> Void) {
+    init(preset: PsycheMotion.StreamingPreset = .enhanced, requestRedraw: @escaping () -> Void) {
         self.preset = preset
         self.requestRedraw = requestRedraw
         switch preset {
-        case .enhanced, .snappy: highlight = CodyUIColors.streamingHighlight
-        case .neutral: highlight = CodyUIColors.thinkingNeutral
+        case .enhanced, .snappy: highlight = PsycheUIColors.streamingHighlight
+        case .neutral: highlight = PsycheUIColors.thinkingNeutral
         case .fallback: highlight = nil
         }
     }

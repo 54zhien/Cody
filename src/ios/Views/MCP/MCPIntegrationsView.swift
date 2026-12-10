@@ -1,6 +1,6 @@
 //
 //  MCPIntegrationsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Management screen for MCP (Model Context Protocol) servers. Mirrors
 //  SkillsManagementView: a list of servers with status dot + name + transport,
@@ -10,7 +10,7 @@
 import SwiftUI
 
 struct MCPIntegrationsView: View {
-    /// [T-mcp-oauth-deeplink] When set (cody://settings/mcp-servers/<id>),
+    /// [T-mcp-oauth-deeplink] When set (psyche://settings/mcp-servers/<id>),
     /// open this server's edit form on appear — that's where the Authorize
     /// button lives. Unknown/deleted ids fall through to the plain list.
     var initialEditServerId: String? = nil
@@ -30,7 +30,7 @@ struct MCPIntegrationsView: View {
         List {
             if store.servers.isEmpty {
                 Section {
-                    CodyEmptyStateCard(
+                    PsycheEmptyStateCard(
                         systemImage: "square.stack.3d.up",
                         title: "No MCP Servers",
                         subtitle: "Add an MCP server to give the agent extra tools. Tap + to add one manually or import a JSON config."
@@ -38,12 +38,12 @@ struct MCPIntegrationsView: View {
                         Button {
                             showAddForm = true
                         } label: {
-                            Label(AppLocalized("Add Server"), image: CodyIcon.plus.rawValue)
-                                .font(CodyTypography.labelLarge)
+                            Label(AppLocalized("Add Server"), image: PsycheIcon.plus.rawValue)
+                                .font(PsycheTypography.labelLarge)
                         }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } else {
                 Section {
@@ -53,24 +53,24 @@ struct MCPIntegrationsView: View {
                         } label: {
                             row(for: server)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .codyGroupedRow()
+                        .buttonStyle(PsychePressableButtonStyle())
+                        .psycheGroupedRow()
                         // [T-mcp-tools-refresh] Per-server tools entry: opens the
                         // sheet, which force-reconnects + re-pulls tools/list.
                         .contextMenu {
                             Button {
                                 toolsServer = server
                             } label: {
-                                Label(AppLocalized("Refresh Tools"), image: CodyIcon.refresh.rawValue)
+                                Label(AppLocalized("Refresh Tools"), image: PsycheIcon.refresh.rawValue)
                             }
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             Button {
                                 toolsServer = server
                             } label: {
-                                Label(AppLocalized("Tools"), image: CodyIcon.refresh.rawValue)
+                                Label(AppLocalized("Tools"), image: PsycheIcon.refresh.rawValue)
                             }
-                            .tint(CodyColors.textAccent)
+                            .tint(PsycheColors.textAccent)
                         }
                     }
                     .onDelete { offsets in
@@ -80,11 +80,11 @@ struct MCPIntegrationsView: View {
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(Text("MCP Integrations"))
         .navigationBarTitleDisplayMode(.inline)
         // [T-ios-mcp-list-reload-on-appear] Re-read servers.json on appear so a
-        // server written by cody-mcp-cli after launch shows up without an app
+        // server written by psyche-mcp-cli after launch shows up without an app
         // restart (MCPStore.load() otherwise runs only in init). Mirrors
         // SkillsManagementView's .onAppear { store.reload() }.
         .onAppear {
@@ -108,15 +108,15 @@ struct MCPIntegrationsView: View {
                     Button {
                         showAddForm = true
                     } label: {
-                        Label(AppLocalized("Add Server"), image: CodyIcon.plus.rawValue)
+                        Label(AppLocalized("Add Server"), image: PsycheIcon.plus.rawValue)
                     }
                     Button {
                         showJSONImport = true
                     } label: {
-                        Label(AppLocalized("Import JSON"), image: CodyIcon.doc.rawValue)
+                        Label(AppLocalized("Import JSON"), image: PsycheIcon.doc.rawValue)
                     }
                 } label: {
-                    CodyIconView(.plus, size: 17)
+                    PsycheIconView(.plus, size: 17)
                 }
                 .accessibilityLabel(AppLocalized("Add Server"))
             }
@@ -136,37 +136,37 @@ struct MCPIntegrationsView: View {
     }
 
     private func row(for server: MCPServerConfig) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(
                 systemImage: server.isSTDIO ? "terminal" : "globe",
                 tint: server.enabled ? .blue : .neutral
             )
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Circle()
-                        .fill(server.enabled ? CodyColors.connectionReady : CodyColors.iconTertiary)
+                        .fill(server.enabled ? PsycheColors.connectionReady : PsycheColors.iconTertiary)
                         .frame(width: 7, height: 7)
                         .accessibilityHidden(true)
                     Text(server.id)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                    CodyStatusPill(
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                    PsycheStatusPill(
                         localized: server.isHTTP ? "HTTP" : (server.isSTDIO ? "STDIO" : "—"),
                         tone: server.enabled ? .accent : .neutral
                     )
                 }
                 Text(server.transportSummary)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Spacer(minLength: CodySpacing.sm)
-            CodyIconView(.chevronRight, size: CodyMetrics.Settings.disclosureSize)
-                .foregroundStyle(CodyColors.iconDisclosure)
+            Spacer(minLength: PsycheSpacing.sm)
+            PsycheIconView(.chevronRight, size: PsycheMetrics.Settings.disclosureSize)
+                .foregroundStyle(PsycheColors.iconDisclosure)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityValue(server.enabled ? Text(AppLocalized("Enabled")) : Text(AppLocalized("Disabled")))
@@ -176,7 +176,7 @@ struct MCPIntegrationsView: View {
 // MARK: - Tools sheet [T-mcp-tools-refresh]
 
 /// Live tools list for one server. Opening the sheet performs a FORCED
-/// refresh (`cody-mcp-cli refresh <name>`: evict the daemon session,
+/// refresh (`psyche-mcp-cli refresh <name>`: evict the daemon session,
 /// re-handshake, tools/list) so tools the remote server added after we first
 /// connected appear without restarting the app or the daemon.
 struct MCPToolsSheet: View {
@@ -190,46 +190,46 @@ struct MCPToolsSheet: View {
         NavigationStack {
             List {
                 if isLoading {
-                    HStack(spacing: CodySpacing.smPlus) {
+                    HStack(spacing: PsycheSpacing.smPlus) {
                         ProgressView()
                         Text("Reconnecting and fetching tools…")
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } else if let errorText {
                     Section {
-                        HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            CodyIconView(.warningCircle, size: 17)
-                                .foregroundStyle(CodyColors.statusWarningText)
+                        HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                            PsycheIconView(.warningCircle, size: 17)
+                                .foregroundStyle(PsycheColors.statusWarningText)
                                 .accessibilityHidden(true)
                             Text(errorText)
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } else if tools.isEmpty {
                     Text("The server reported no tools.")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .psycheGroupedRow()
                 } else {
                     Section {
                         ForEach(tools) { tool in
-                            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                 Text(tool.name)
-                                    .font(CodyTypography.code)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.code)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 if !tool.description.isEmpty {
                                     Text(tool.description)
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                         .lineLimit(3)
                                 }
                             }
-                            .padding(.vertical, CodySpacing.xxs)
-                            .codyGroupedRow()
+                            .padding(.vertical, PsycheSpacing.xxs)
+                            .psycheGroupedRow()
                         }
                     } footer: {
                         Text("Fetched live from the server just now.")
@@ -237,7 +237,7 @@ struct MCPToolsSheet: View {
                     }
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle(Text(verbatim: serverName))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -245,7 +245,7 @@ struct MCPToolsSheet: View {
                     Button {
                         Task { await refresh() }
                     } label: {
-                        CodyIconView(.refresh, size: 17)
+                        PsycheIconView(.refresh, size: 17)
                     }
                     .disabled(isLoading)
                     .accessibilityLabel(Text("Refresh tools"))

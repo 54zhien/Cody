@@ -1,6 +1,6 @@
 //
 //  QuotaAdapters.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-provider-quota] Vendor detection, the adapter protocol / registry, and
 //  the P1 active-query adapters (DeepSeek, Moonshot, SiliconFlow, OpenRouter)
@@ -831,7 +831,7 @@ struct ClaudeSubscriptionQuotaAdapter: ProviderQuotaAdapter {
 
 /// [T-quota-console-links] The vendor's own page for usage or balance, opened
 /// in the in-app browser from the quota section and sheet. It is offered even
-/// where Cody cannot query the figure itself (API-key Claude / OpenAI, Kimi
+/// where Psyche cannot query the figure itself (API-key Claude / OpenAI, Kimi
 /// Code, Xiaomi MiMo), so the user still gets there in one tap. Fixed per
 /// vendor: never built from a user-supplied base URL, and nil for relays and
 /// unknown hosts.
@@ -1098,10 +1098,10 @@ struct CodexSubscriptionQuotaAdapter: ProviderQuotaAdapter {
 /// Claude's / Codex's: the worst window decides the status. A window carries
 /// the upstream counts (total = limit, used / remaining as given); its percent
 /// is computed from them. An entry without a positive limit and a used or
-/// remaining count is skipped - the CLI shows such a row as "0 used", Cody
+/// remaining count is skipped - the CLI shows such a row as "0 used", Psyche
 /// shows nothing rather than an invented number.
 ///
-/// Requests go out with Cody's own User-Agent (the transport sets none): Kimi
+/// Requests go out with Psyche's own User-Agent (the transport sets none): Kimi
 /// Code's terms forbid spoofing the client identity.
 struct KimiCodeQuotaAdapter: ProviderQuotaAdapter {
     var adapterId: String { "kimicode.usages" }

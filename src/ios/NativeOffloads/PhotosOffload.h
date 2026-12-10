@@ -1,6 +1,6 @@
 //
 //  PhotosOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-photos` — PhotoKit framework.
 //

@@ -1,6 +1,6 @@
 //
 //  ContentView+Export.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, export: streams the selected sessions to JSON or plain text,
 //  zips them, and hands the file to ExportPreviewSheet.
@@ -31,7 +31,7 @@ extension ContentView {
 
             // Per-export workspace under tmp
             let tmpRoot = FileManager.default.temporaryDirectory
-                .appendingPathComponent("cody-export-\(UUID().uuidString)", isDirectory: true)
+                .appendingPathComponent("psyche-export-\(UUID().uuidString)", isDirectory: true)
             let workDir = tmpRoot.appendingPathComponent("payload", isDirectory: true)
             do {
                 try FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)
@@ -46,7 +46,7 @@ extension ContentView {
                     .replacingOccurrences(of: "/", with: "-")
                     .replacingOccurrences(of: ":", with: "-")
             } else {
-                baseName = "cody-sessions-\(ids.count)"
+                baseName = "psyche-sessions-\(ids.count)"
             }
             let payloadURL = workDir.appendingPathComponent("\(baseName).\(ext)")
 
@@ -338,7 +338,7 @@ extension ContentView {
                 done += 1
                 if msg.isToolResultOnly { continue }
 
-                let role = msg.role == .user ? "User" : "Cody"
+                let role = msg.role == .user ? "User" : "Psyche"
                 let time = timeFmt.string(from: msg.createdAt)
                 var parts: [String] = []
                 for part in msg.parts {

@@ -1,6 +1,6 @@
 //
 //  WebPreviewSheet.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Safari-style full-screen web preview + half-sheet link preview,
 //  plus the shared WKWebView holder that is re-parented between the
@@ -29,6 +29,12 @@ final class WebViewHolder: NSObject, ObservableObject {
 
     private var observations: [NSKeyValueObservation] = []
 
+    /// [T-ios-psycheurl-cross-session-isolation] Keep the per-view `psyche://`
+    /// handler alive with the configuration that registered it. The handler is
+    /// bound to `sessionId` — it has no frontmost-session or all-sessions
+    /// fallback, so this page can only read its own session's files.
+    private let psycheSchemeHandler: PsycheURLSchemeHandler
+
     /// Pending navigation request — deferred until `startIfNeeded()` is
     /// called by the hosting SwiftUI view in `.onAppear`. See the comment
     /// inside `startIfNeeded()` for why we can't load at init-time.
@@ -37,7 +43,7 @@ final class WebViewHolder: NSObject, ObservableObject {
     private var didStart: Bool = false
     private var windowWaitRetries: Int = 0
 
-    init(url: URL, localFile: Bool) {
+    init(url: URL, localFile: Bool, sessionId: String? = nil) {
         let config = WKWebViewConfiguration()
         // Match BrowserUseManager verbatim: shared process pool, default
         // data store, JS on, fullscreen enabled. This keeps the in-chat
@@ -47,10 +53,12 @@ final class WebViewHolder: NSObject, ObservableObject {
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.preferences.isElementFullscreenEnabled = true
-        config.setURLSchemeHandler(BrowserUseManager.sharedCodySchemeHandler, forURLScheme: "cody")
+        let handler = PsycheURLSchemeHandler(sessionId: sessionId)
+        self.psycheSchemeHandler = handler
+        config.setURLSchemeHandler(handler, forURLScheme: "psyche")
 
         // Bridge JS window.print() to the native print dialog, matching
-        // BrowserUseManager so cody:// HTML opened from chat (which routes
+        // BrowserUseManager so psyche:// HTML opened from chat (which routes
         // through this holder, not the agent browser) can print too.
         config.userContentController.addUserScript(BrowserUseManager.printBridgeScript())
 
@@ -63,7 +71,12 @@ final class WebViewHolder: NSObject, ObservableObject {
             // this one was not, which is the whole hazard (same object, same risk, one
             // line apart). Same treatment for both: keep the behaviour, survive removal.
             SafeKVCSetTrue.apply(prefs, key: "allowFileAccessFromFileURLs")
-            SafeKVCSetTrue.apply(prefs, key: "allowUniversalAccessFromFileURLs")
+            // [T-ios-psycheurl-cross-session-isolation] The universal-access
+            // preference is deliberately NOT set: it lets a file:// page issue
+            // cross-origin requests to ANY file URL, which turned a local HTML
+            // preview into a reader for the whole container. Same-directory
+            // relative resources still load because `loadFileRequest` is scoped
+            // with `allowingReadAccessTo:` the file's directory.
         }
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -145,7 +158,7 @@ final class WebViewHolder: NSObject, ObservableObject {
     /// every 50ms, up to ~2s) until `webView.window != nil`.
     ///
     /// Rationale: when the preview is presented via `.sheet(item:)` from
-    /// inside a `.fullScreenCover` (the iSH terminal → `cody-open` flow
+    /// inside a `.fullScreenCover` (the iSH terminal → `psyche-open` flow
     /// on Mac Catalyst), SwiftUI attaches the webview to a superview
     /// before attaching it to a window. A WKWebView that calls `load()`
     /// while detached from a window enters a pathological state: WebKit
@@ -278,7 +291,7 @@ struct WebPreviewMoreMenu: View {
     /// Inverse of `onExpand` — fullscreen preview wires it up to return to
     /// the sheet presentation. Sheet preview passes nil.
     var onCollapse: (() -> Void)? = nil
-    /// Only the cody:// HTML preview wires this up — it triggers the
+    /// Only the psyche:// HTML preview wires this up — it triggers the
     /// existing `WebAppAddToHomeSheet` flow. http(s) previews pass nil so
     /// the entry is hidden (Safari shortcut sheets aren't reachable from
     /// inside our app anyway).
@@ -290,27 +303,27 @@ struct WebPreviewMoreMenu: View {
                 Button {
                     holder.stopLoading()
                 } label: {
-                    Label(AppLocalized("Stop"), image: CodyIcon.closeCircle.rawValue)
+                    Label(AppLocalized("Stop"), image: PsycheIcon.closeCircle.rawValue)
                 }
             } else {
                 Button {
                     holder.reload()
                 } label: {
-                    Label(AppLocalized("Reload"), image: "cody_refresh")
+                    Label(AppLocalized("Reload"), image: "psyche_refresh")
                 }
             }
             if let onExpand {
                 Button {
                     onExpand()
                 } label: {
-                    Label(AppLocalized("Fullscreen"), image: "cody_expand")
+                    Label(AppLocalized("Fullscreen"), image: "psyche_expand")
                 }
             }
             if let onCollapse {
                 Button {
                     onCollapse()
                 } label: {
-                    Label(AppLocalized("Exit Fullscreen"), image: "cody_collapse")
+                    Label(AppLocalized("Exit Fullscreen"), image: "psyche_collapse")
                 }
             }
             if let onAddToHomeScreen {
@@ -325,16 +338,16 @@ struct WebPreviewMoreMenu: View {
                 holder.setDesktopMode(desktopMode)
             } label: {
                 if desktopMode {
-                    Label(AppLocalized("Request Mobile Site"), image: "cody_phone")
+                    Label(AppLocalized("Request Mobile Site"), image: "psyche_phone")
                 } else {
-                    Label(AppLocalized("Request Desktop Site"), image: "cody_monitor")
+                    Label(AppLocalized("Request Desktop Site"), image: "psyche_monitor")
                 }
             }
             if allowOpenInSafari {
                 Button {
                     UIApplication.shared.open(url)
                 } label: {
-                    Label(AppLocalized("Open in Safari"), image: CodyIcon.navOpenBrowser.rawValue)
+                    Label(AppLocalized("Open in Safari"), image: PsycheIcon.navOpenBrowser.rawValue)
                 }
             }
             Button {
@@ -345,15 +358,15 @@ struct WebPreviewMoreMenu: View {
             Button {
                 showShareSheet = true
             } label: {
-                Label(AppLocalized("Share"), image: "cody_share")
+                Label(AppLocalized("Share"), image: "psyche_share")
             }
             Button {
                 UIPasteboard.general.string = url.absoluteString
             } label: {
-                Label(AppLocalized("Copy Link"), image: "cody_copy")
+                Label(AppLocalized("Copy Link"), image: "psyche_copy")
             }
         } label: {
-            CodyIconView(systemName: "ellipsis.circle")
+            PsycheIconView(systemName: "ellipsis.circle")
         }
     }
 }
@@ -694,7 +707,7 @@ struct WebViewDismissArbiterGate: UIViewRepresentable {
 /// swiping down from the top edge; the host swaps back to the sheet
 /// preview via `onCollapse` so all the menu actions (share, reload,
 /// desktop-mode, …) are reachable again.
-struct CodySafariView: View {
+struct PsycheSafariView: View {
     @StateObject private var holder: WebViewHolder
     let shareURL: URL
     let isLocalFile: Bool
@@ -704,8 +717,8 @@ struct CodySafariView: View {
 
     @State private var showShareSheet: Bool = false
 
-    init(url: URL, localFile: Bool, onCollapse: (() -> Void)? = nil) {
-        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: localFile))
+    init(url: URL, localFile: Bool, sessionId: String? = nil, onCollapse: (() -> Void)? = nil) {
+        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: localFile, sessionId: sessionId))
         self.shareURL = url
         self.isLocalFile = localFile
         self.onCollapse = onCollapse
@@ -748,7 +761,7 @@ struct CodySafariView: View {
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
         .sheet(isPresented: $showShareSheet) {
-            CodyShareSheet(url: shareURL)
+            PsycheShareSheet(url: shareURL)
         }
     }
 
@@ -762,13 +775,13 @@ struct CodySafariView: View {
                 Button {
                     exitFullscreen(returnToSheet: true)
                 } label: {
-                    Label(AppLocalized("Exit Fullscreen"), image: "cody_collapse")
+                    Label(AppLocalized("Exit Fullscreen"), image: "psyche_collapse")
                 }
             }
             Button {
                 reload()
             } label: {
-                Label(AppLocalized("Reload"), image: "cody_refresh")
+                Label(AppLocalized("Reload"), image: "psyche_refresh")
             }
             Button {
                 holder.printPage()
@@ -778,16 +791,16 @@ struct CodySafariView: View {
             Button {
                 showShareSheet = true
             } label: {
-                Label(AppLocalized("Share"), image: "cody_share")
+                Label(AppLocalized("Share"), image: "psyche_share")
             }
             Divider()
             Button(role: .destructive) {
                 exitFullscreen(returnToSheet: false)
             } label: {
-                Label(AppLocalized("Close"), image: "cody_close")
+                Label(AppLocalized("Close"), image: "psyche_close")
             }
         } label: {
-            CodyIconView(systemName: "ellipsis")
+            PsycheIconView(systemName: "ellipsis")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
@@ -837,7 +850,7 @@ struct CodySafariView: View {
 
 // MARK: - Sheet Link Preview
 
-struct CodyLinkPreviewView: View {
+struct PsycheLinkPreviewView: View {
     let url: URL
     let browserPool: BrowserTabPool?
     var onExpand: ((WebViewHolder) -> Void)? = nil
@@ -847,11 +860,11 @@ struct CodyLinkPreviewView: View {
     @State private var showShareSheet = false
     @State private var desktopMode: Bool = false
 
-    init(url: URL, browserPool: BrowserTabPool?, onExpand: ((WebViewHolder) -> Void)? = nil) {
+    init(url: URL, browserPool: BrowserTabPool?, sessionId: String? = nil, onExpand: ((WebViewHolder) -> Void)? = nil) {
         self.url = url
         self.browserPool = browserPool
         self.onExpand = onExpand
-        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: false))
+        _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: false, sessionId: sessionId))
     }
 
     var body: some View {
@@ -889,7 +902,7 @@ struct CodyLinkPreviewView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: {
-                            CodyIconView(systemName: "xmark")
+                            PsycheIconView(systemName: "xmark")
                         }
                     }
                     ToolbarItem(placement: .primaryAction) {
@@ -919,7 +932,7 @@ struct CodyLinkPreviewView: View {
         // and leaving dismiss enabled preserves nav-bar pull-down + xmark.
         .preferredColorScheme(appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : nil)
         .sheet(isPresented: $showShareSheet) {
-            CodyShareSheet(url: url)
+            PsycheShareSheet(url: url)
         }
     }
 }

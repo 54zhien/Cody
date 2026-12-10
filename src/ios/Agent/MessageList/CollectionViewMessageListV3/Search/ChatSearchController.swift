@@ -1,6 +1,6 @@
 //
 //  ChatSearchController.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] State of "Search in Chat" for one conversation: the
 //  query, the results, the current one, and the work that keeps them fresh.

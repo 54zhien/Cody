@@ -1,6 +1,6 @@
 //
 //  SidebarActionChannels.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Action channels between closure-free row / FAB views and ContentView.
 //
@@ -41,7 +41,7 @@ final class SessionMenuActionChannel {
 /// closure captures only this one reference, never the view struct.
 @MainActor
 final class FABActionChannel {
-    enum Action { case newChat, newChatInGroup(String), openSearch }
+    enum Action { case newChat, newChatInGroup(String), newChatGroupMenu, openSearch }
     var handler: ((Action) -> Void)?
     func send(_ action: Action) { handler?(action) }
 }

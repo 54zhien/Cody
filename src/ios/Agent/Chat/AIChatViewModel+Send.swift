@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+Send.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, starting a turn: send() (composer, programmatic prompts,
 //  edit re-send, compaction gate, queueing while busy), retry() of the failed
@@ -278,7 +278,7 @@ extension AIChatViewModel {
             // Copy attachment files to session uploads dir and build metadata
             let fm = FileManager.default
             let sid = self.sessionId ?? "unknown"
-            let uploadsDir = Self.codyUploadsDir(for: sid)
+            let uploadsDir = Self.psycheUploadsDir(for: sid)
             try? fm.createDirectory(at: uploadsDir, withIntermediateDirectories: true)
 
             let isoFormatter = ISO8601DateFormatter()
@@ -339,7 +339,7 @@ extension AIChatViewModel {
                     continue
                 }
                 try? fm.setAttributes([.creationDate: fileDate, .modificationDate: fileDate], ofItemAtPath: destURL.path)
-                let linuxPath = "/var/cody/attachments/uploads/\(safeName)"
+                let linuxPath = "/var/psyche/attachments/uploads/\(safeName)"
                 let meta = AttachmentMeta(path: linuxPath, size: fileSize, modified: fileDate)
                 attachmentMetas.append(meta)
                 logger.info("📎[SEND-ASYNC]   saved \(safeName): \(fileSize) bytes → \(linuxPath)")
@@ -435,7 +435,7 @@ extension AIChatViewModel {
                 // a plain assignment here would wipe them.
                 userMsg.attachments = attachmentMetas + pastePlanned.metas
                 if !attachmentMetas.isEmpty {
-                    NotificationCenter.default.post(name: .codyUserAttachmentsMounted,
+                    NotificationCenter.default.post(name: .psycheUserAttachmentsMounted,
                                                     object: userMsg.id)
                 }
             }
@@ -444,7 +444,7 @@ extension AIChatViewModel {
             if !attachmentMetas.isEmpty {
                 var xml = "<user-attached-files>\n"
                 for meta in attachmentMetas {
-                    xml += "  <file path=\"\(meta.path)\" url=\"\(meta.codyURL)\" size=\"\(meta.size)\" modified=\"\(nowStr)\" />\n"
+                    xml += "  <file path=\"\(meta.path)\" url=\"\(meta.psycheURL)\" size=\"\(meta.size)\" modified=\"\(nowStr)\" />\n"
                 }
                 xml += "</user-attached-files>"
                 userParts.append(.text(xml))
@@ -484,7 +484,7 @@ extension AIChatViewModel {
                     if !extra.isEmpty {
                         await MainActor.run {
                             userMsg.attachments.append(contentsOf: extra)
-                            NotificationCenter.default.post(name: .codyUserAttachmentsMounted,
+                            NotificationCenter.default.post(name: .psycheUserAttachmentsMounted,
                                                             object: userMsg.id)
                         }
                     }

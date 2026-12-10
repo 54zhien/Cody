@@ -1,6 +1,6 @@
 //
 //  SessionLoadingCard.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  LoadingDotsView (the three-dot loading indicator used across the session
 //  entry path) and SessionLoadingCard (shown while a session's messages load).
@@ -18,7 +18,7 @@ import SwiftUI
 /// old system spinner never appears after / alongside the new loading UI.
 struct LoadingDotsView: View {
     var dotSize: CGFloat = 10
-    var color: Color = CodyColors.iconSecondary
+    var color: Color = PsycheColors.iconSecondary
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animating = false
 
@@ -50,25 +50,25 @@ struct LoadingDotsView: View {
 }
 
 /// Calm skeleton + shimmering status card shown while ENTERING a session whose
-/// messages haven't loaded yet. Respects Reduce Motion via CodySkeletonView
-/// and CodyShimmeringText.
+/// messages haven't loaded yet. Respects Reduce Motion via PsycheSkeletonView
+/// and PsycheShimmeringText.
 struct SessionLoadingCard: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.md) {
-            HStack(spacing: CodySpacing.sm) {
-                LoadingDotsView(dotSize: CodySpacing.xsPlus, color: CodyColors.iconSecondary)
-                    .frame(height: CodySpacing.lg)
-                CodyShimmeringText("Loading…")
-                    .font(CodyTypography.labelLarge)
+        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
+            HStack(spacing: PsycheSpacing.sm) {
+                LoadingDotsView(dotSize: PsycheSpacing.xsPlus, color: PsycheColors.iconSecondary)
+                    .frame(height: PsycheSpacing.lg)
+                PsycheShimmeringText("Loading…")
+                    .font(PsycheTypography.labelLarge)
             }
-            VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                CodySkeletonView(height: CodySpacing.md, cornerRadius: CodyRadius.sm)
-                CodySkeletonView(width: 180, height: CodySpacing.md, cornerRadius: CodyRadius.sm)
+            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                PsycheSkeletonView(height: PsycheSpacing.md, cornerRadius: PsycheRadius.sm)
+                PsycheSkeletonView(width: 180, height: PsycheSpacing.md, cornerRadius: PsycheRadius.sm)
             }
         }
-        .padding(CodySpacing.lg)
+        .padding(PsycheSpacing.lg)
         .frame(maxWidth: 260, alignment: .leading)
-        .modifier(CodySurfaceModifier(radius: CodyRadius.surface))
+        .modifier(PsycheSurfaceModifier(radius: PsycheRadius.surface))
         .accessibilityElement(children: .combine)
     }
 }

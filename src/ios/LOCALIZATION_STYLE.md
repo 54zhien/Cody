@@ -31,7 +31,7 @@ download/upload, email, link, password, backup, folder, server, online/offline.
 | Link | **Tautan** | — | Common in-app; `link` is also heard, but `tautan` is not marked. |
 | Edit | **Ubah** | ~~Edit~~ | `Edit` as a value identical to the English source is also indistinguishable from a missing translation. |
 
-Deliberately left in English across all locales: product names (Cody, iCloud,
+Deliberately left in English across all locales: product names (Psyche, iCloud,
 HealthKit, Alpine Linux), protocol/format literals (MCP, SMB, WebDAV, JSON,
 HTTP, SSE), and API parameter identifiers (`enable_thinking`,
 `reasoning_effort`, `thinkingBudget`, `live_activity.status.*`). "Skill" is a

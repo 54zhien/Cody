@@ -1,8 +1,8 @@
 //
 //  ModelUseOffloadBridge.swift
-//  CodyApp
+//  PsycheApp
 //
-//  Swift bridge for cody-model-use offload — lists, searches,
+//  Swift bridge for psyche-model-use offload — lists, searches,
 //  and invokes LLM models using configured providers.
 //
 
@@ -83,7 +83,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
     ///      preferred when the model_id itself contains slashes.
     /// `entry_id` (UUID) also works but is opaque; prefer the human-readable forms.
     private static let usageHint =
-        "To invoke a model, pass `--model <model_id>` to `cody-model-use run`. " +
+        "To invoke a model, pass `--model <model_id>` to `psyche-model-use run`. " +
         "If multiple providers expose the same `model_id`, disambiguate either with " +
         "`--model <instance_label>/<model_id>` (e.g. `--model deepseek/deepseek-v4-flash`) " +
         "or with `--model <model_id> --provider <instance_label>` " +
@@ -255,7 +255,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
         // generated media is saved. It was mountedSessionIdSnapshot — the chat
         // that started a shell command last — so with several chats running,
         // images landed in another chat's attachments and the returned
-        // cody:// link pointed at a file the caller does not have. Same root
+        // psyche:// link pointed at a file the caller does not have. Same root
         // cause as the browser crosstalk fix (T-browser-pool-caller-session).
         let caller = ISHExecutionCoordinator.callerSessionId(fsContext: fsContext)
         logger.info("[ModelUse] run caller=\(caller.sid?.prefix(8) ?? "nil") via=\(caller.source)")
@@ -383,11 +383,12 @@ private let logger = AppLogger(category: "ModelUseOffload")
             return try await Self.performRawPassthrough(
                 spec: ptSpec, entry: entry, openAI: openAI,
                 inputJSON: inputJSON, systemPrompt: systemPrompt,
-                maxTokens: maxTokens, outputHostPath: outputHostPath)
+                maxTokens: maxTokens, outputHostPath: outputHostPath,
+                callerSid: callerSid)
         }
 
         // 2. Parse OpenAI-format messages and optional generation config
-        let messages = try parseOpenAIMessages(inputJSON)
+        let messages = try parseOpenAIMessages(inputJSON, sessionId: callerSid)
         let generationConfig = Self.parseGenerationConfig(inputJSON)
 
         // [T-model-use-chat-passthrough GH#72] Standard mode: promote the
@@ -827,17 +828,17 @@ private let logger = AppLogger(category: "ModelUseOffload")
 
             // Save media attachments to files.
             // Write directly to the session-specific persistent directory
-            // instead of through the /var/cody/attachments symlink, which
+            // instead of through the /var/psyche/attachments symlink, which
             // is racy under concurrent sessions (symlink target can change
             // mid-write when another session's view appears).
             var mediaFiles: [[String: Any]] = []
             let callerSid = callerSid ?? ""
             let attachDir: String
             if !callerSid.isEmpty {
-                attachDir = AIChatViewModel.codyAttachmentsPersistentDir(for: callerSid).path
+                attachDir = AIChatViewModel.psycheAttachmentsPersistentDir(for: callerSid).path
             } else {
                 attachDir = RootfsManager.shared.dataPath
-                    .appendingPathComponent("var/cody/attachments").path
+                    .appendingPathComponent("var/psyche/attachments").path
             }
             let modelSlug = entry.model.id.replacingOccurrences(of: "/", with: "_")
             let sessionShort = callerSid
@@ -863,7 +864,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
                 } else {
                     // No --output, or a STRUCTURED (.json/.yaml) --output whose
                     // media belongs in attachments and is REFERENCED by the
-                    // structured file → /var/cody/attachments/.
+                    // structured file → /var/psyche/attachments/.
                     // [T-model-use-media-path-mismatch] Aligns this save site
                     // with buildMediaResult (which already guarded structured
                     // output): previously a structured --output in workspace
@@ -958,7 +959,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
                 return inst.label.lowercased() == pf || inst.id.lowercased() == pf
             }
             if filtered.isEmpty {
-                throw ModelUseError.modelNotFound("No provider matches --provider '\(providerFilter)'. Use 'cody-model-use list' to see provider labels.")
+                throw ModelUseError.modelNotFound("No provider matches --provider '\(providerFilter)'. Use 'psyche-model-use list' to see provider labels.")
             }
             agentEntries = filtered
         }
@@ -1017,7 +1018,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
 
     // MARK: - OpenAI Message Parsing
 
-    private static func parseOpenAIMessages(_ json: String) throws -> [LLMMessage] {
+    private static func parseOpenAIMessages(_ json: String, sessionId: String?) throws -> [LLMMessage] {
         guard let data = json.data(using: .utf8) else {
             throw ModelUseError.invalidInput("Failed to decode input as UTF-8")
         }
@@ -1076,14 +1077,14 @@ private let logger = AppLogger(category: "ModelUseOffload")
                               let imgObj = part["image_url"] as? [String: Any],
                               let url = imgObj["url"] as? String {
                         // [T-model-use-image-url-resolution] resolveImageURL
-                        // now throws on unresolvable URLs (cody:// to a
+                        // now throws on unresolvable URLs (psyche:// to a
                         // missing file, file:// to nonexistent path, http(s)
                         // not yet supported, unknown scheme). Previously it
                         // returned nil silently, so the agent's call would
                         // succeed with the image dropped and the model would
                         // hallucinate ("unknown color"). Surface the failure
                         // as a hard input error instead.
-                        let img = try Self.resolveImageURL(url)
+                        let img = try Self.resolveImageURL(url, sessionId: sessionId)
                         images.append(img)
                     } else if partType == "input_audio" {
                         // [GH#67] input_audio was previously skipped with no
@@ -1470,7 +1471,8 @@ private let logger = AppLogger(category: "ModelUseOffload")
         inputJSON: String,
         systemPrompt: String?,
         maxTokens: Int,
-        outputHostPath: String?
+        outputHostPath: String?,
+        callerSid: String?
     ) async throws -> [String: Any] {
         // Baseline body for merge mode: the standard OpenAI-shape conversion
         // of the input (messages + system + max_tokens), so callers add ONLY
@@ -1486,7 +1488,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
             }
         } else {
             var baseline: [String: Any] = ["model": entry.model.id]
-            if let msgs = try? parseOpenAIMessages(inputJSON), !msgs.isEmpty {
+            if let msgs = try? parseOpenAIMessages(inputJSON, sessionId: callerSid), !msgs.isEmpty {
                 var arr: [[String: Any]] = []
                 if let sys = systemPrompt, !sys.isEmpty {
                     arr.append(["role": "system", "content": sys])
@@ -1652,10 +1654,10 @@ private let logger = AppLogger(category: "ModelUseOffload")
         let callerSid2 = callerSid ?? ""
         let attachDir: String
         if !callerSid2.isEmpty {
-            attachDir = AIChatViewModel.codyAttachmentsPersistentDir(for: callerSid2).path
+            attachDir = AIChatViewModel.psycheAttachmentsPersistentDir(for: callerSid2).path
         } else {
             attachDir = RootfsManager.shared.dataPath
-                .appendingPathComponent("var/cody/attachments").path
+                .appendingPathComponent("var/psyche/attachments").path
         }
         let modelSlug = entry.model.id.replacingOccurrences(of: "/", with: "_")
         let sessionShort = callerSid2
@@ -1746,13 +1748,13 @@ private let logger = AppLogger(category: "ModelUseOffload")
     /// Supports:
     ///   - `data:<mime>;base64,...` — decode inline base64
     ///   - `file:///path` — read local file, infer MIME from extension
-    ///   - `cody://<scope>/<path>` — resolve to host storage via the
+    ///   - `psyche://<scope>/<path>` — resolve to host storage via the
     ///     per-session lookup used by the in-app image preview
     ///     (attachments, workspace, offloads, shared, skills, memory,
     ///     mounts). Active session id is inferred from the calling
     ///     agent's chat context.
-    ///   - `/var/cody/<scope>/<path>` — bare Linux paths under
-    ///     `/var/cody/`, mapped to the same scopes as `cody://`.
+    ///   - `/var/psyche/<scope>/<path>` — bare Linux paths under
+    ///     `/var/psyche/`, mapped to the same scopes as `psyche://`.
     ///   - `/<absolute/host/path>` (other) — fall back to direct iSH
     ///     rootfs lookup.
     ///
@@ -1761,7 +1763,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
     ///     egressing user content; require the caller to download
     ///     explicitly with shell_execute + curl first.
     ///   - Anything else (unknown scheme, relative path).
-    private static func resolveImageURL(_ url: String) throws -> LLMMessage.ImageAttachment {
+    private static func resolveImageURL(_ url: String, sessionId: String?) throws -> LLMMessage.ImageAttachment {
         // data: URL — inline base64.
         if url.hasPrefix("data:") {
             let rest = url.dropFirst(5)
@@ -1777,37 +1779,45 @@ private let logger = AppLogger(category: "ModelUseOffload")
             return LLMMessage.ImageAttachment(mimeType: mime, data: data)
         }
 
-        // cody:// — route through the in-app cody URL resolver so
+        // psyche:// — route through the in-app psyche URL resolver so
         // attachments/workspace/shared/etc. all work without the caller
         // knowing host paths.
-        if url.hasPrefix("cody://") {
+        if url.hasPrefix("psyche://") {
             guard let parsed = URL(string: url),
-                  let resolved = AIChatViewModel.resolveCodyURL(parsed) else {
-                throw ModelUseError.invalidInput("Could not resolve cody:// URL '\(url)' — file not found in any session scope. Try /var/cody/<scope>/<path> or file:///<host-path>.")
+                  let resolved = AIChatViewModel.resolvePsycheURL(
+                    parsed,
+                    sessionId: sessionId,
+                    allowActiveSessionFallback: false
+                  ) else {
+                throw ModelUseError.invalidInput("Could not resolve psyche:// URL '\(url)' — file not found in any session scope. Try /var/psyche/<scope>/<path> or file:///<host-path>.")
             }
             guard let data = FileManager.default.contents(atPath: resolved.path) else {
-                throw ModelUseError.invalidInput("cody:// URL '\(url)' resolved to \(resolved.path) but the file is unreadable")
+                throw ModelUseError.invalidInput("psyche:// URL '\(url)' resolved to \(resolved.path) but the file is unreadable")
             }
             let mime = Self.imageMimeForExtension(url)
             return LLMMessage.ImageAttachment(mimeType: mime, data: data)
         }
 
-        // /var/cody/<scope>/<path> — Linux bare path equivalent of
-        // cody://<scope>/<path>. Rewrite to a cody:// URL and reuse
+        // /var/psyche/<scope>/<path> — Linux bare path equivalent of
+        // psyche://<scope>/<path>. Rewrite to a psyche:// URL and reuse
         // the same resolver so behavior is identical.
-        if url.hasPrefix("/var/cody/") {
-            let stripped = String(url.dropFirst("/var/cody/".count))
-            // Split into scope + subpath. The cody URL "host" is the
+        if url.hasPrefix("/var/psyche/") {
+            let stripped = String(url.dropFirst("/var/psyche/".count))
+            // Split into scope + subpath. The psyche URL "host" is the
             // first path component.
             let parts = stripped.split(separator: "/", maxSplits: 1).map(String.init)
             guard !parts.isEmpty, !parts[0].isEmpty else {
-                throw ModelUseError.invalidInput("/var/cody/ path must include a scope (attachments, workspace, shared, etc.): '\(url)'")
+                throw ModelUseError.invalidInput("/var/psyche/ path must include a scope (attachments, workspace, shared, etc.): '\(url)'")
             }
             let scope = parts[0]
             let sub = parts.count > 1 ? parts[1] : ""
-            let codyURLStr = sub.isEmpty ? "cody://\(scope)" : "cody://\(scope)/\(sub)"
-            guard let parsed = URL(string: codyURLStr),
-                  let resolved = AIChatViewModel.resolveCodyURL(parsed) else {
+            let psycheURLStr = sub.isEmpty ? "psyche://\(scope)" : "psyche://\(scope)/\(sub)"
+            guard let parsed = URL(string: psycheURLStr),
+                  let resolved = AIChatViewModel.resolvePsycheURL(
+                    parsed,
+                    sessionId: sessionId,
+                    allowActiveSessionFallback: false
+                  ) else {
                 throw ModelUseError.invalidInput("Could not resolve '\(url)' — file not found in scope '\(scope)'. Check the path and that the file exists.")
             }
             guard let data = FileManager.default.contents(atPath: resolved.path) else {
@@ -1819,7 +1829,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
 
         // http(s):// — not supported. Tell the agent how to do it.
         if url.hasPrefix("http://") || url.hasPrefix("https://") {
-            throw ModelUseError.invalidInput("http(s):// image URLs are not supported by cody-model-use. Download first with `shell_execute` (curl/wget) into /var/cody/workspace/, then reference the local path.")
+            throw ModelUseError.invalidInput("http(s):// image URLs are not supported by psyche-model-use. Download first with `shell_execute` (curl/wget) into /var/psyche/workspace/, then reference the local path.")
         }
 
         // file:// — keep behavior, but throw on missing.
@@ -1842,14 +1852,14 @@ private let logger = AppLogger(category: "ModelUseOffload")
                 let mime = Self.imageMimeForExtension(url)
                 return LLMMessage.ImageAttachment(mimeType: mime, data: data)
             }
-            throw ModelUseError.invalidInput("Image file not found at '\(url)'. For cody-scope files prefer /var/cody/<scope>/<path> or cody://<scope>/<path>.")
+            throw ModelUseError.invalidInput("Image file not found at '\(url)'. For psyche-scope files prefer /var/psyche/<scope>/<path> or psyche://<scope>/<path>.")
         }
 
-        throw ModelUseError.invalidInput("Unsupported image_url '\(url)'. Use a data: URL, file:///host/path, /var/cody/<scope>/<path>, or cody://<scope>/<path>.")
+        throw ModelUseError.invalidInput("Unsupported image_url '\(url)'. Use a data: URL, file:///host/path, /var/psyche/<scope>/<path>, or psyche://<scope>/<path>.")
     }
 
     /// Read a file given a Linux-side path. Tries the iSH rootfs data
-    /// directory first (where bind-mounted /var/cody/* and /tmp/* land
+    /// directory first (where bind-mounted /var/psyche/* and /tmp/* land
     /// for direct host access), then the literal host path.
     private static func readImageFile(linuxPath: String) -> Data? {
         let hostPath = RootfsManager.shared.dataPath.appendingPathComponent(linuxPath).path
@@ -1881,7 +1891,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
     // MARK: - Output
 
     /// Convert a host filesystem path back to the Linux (shell) path.
-    /// e.g. "/private/var/mobile/.../Documents/alpine-rootfs/data/var/cody/foo" → "/var/cody/foo"
+    /// e.g. "/private/var/mobile/.../Documents/alpine-rootfs/data/var/psyche/foo" → "/var/psyche/foo"
     private static func toLinuxPath(_ hostPath: String) -> String {
         let dataPrefix = RootfsManager.shared.dataPath.path
         // Try with and without /private prefix (iOS symlink)
@@ -1902,25 +1912,25 @@ private let logger = AppLogger(category: "ModelUseOffload")
         return hostPath
     }
 
-    /// [T-model-use-media-path-mismatch] Derive the guest (`/var/cody/...`)
+    /// [T-model-use-media-path-mismatch] Derive the guest (`/var/psyche/...`)
     /// path a just-saved media file is actually reachable at, from the REAL
     /// host `filePath` it was written to — so the response `media_files[].path`
     /// always matches where the bytes landed.
     ///
     /// Two host-storage shapes exist and each maps to a different guest path:
-    ///   1. Session-persistent dirs under app Library (`.../cody/<sid>/{attachments,
+    ///   1. Session-persistent dirs under app Library (`.../psyche/<sid>/{attachments,
     ///      workspace,offloads}/`). These are NOT under rootfs `dataPath`, so
     ///      `toLinuxPath` can't strip them — they're reachable in the guest only
-    ///      via the per-session symlinks `ensureCodySymlinks` maintains
-    ///      (`/var/cody/attachments` → `.../<sid>/attachments`, etc.). Map by
+    ///      via the per-session symlinks `ensurePsycheSymlinks` maintains
+    ///      (`/var/psyche/attachments` → `.../<sid>/attachments`, etc.). Map by
     ///      matching the persistent-dir prefix for THIS caller session and
-    ///      substituting the corresponding `/var/cody/<name>` root, preserving
+    ///      substituting the corresponding `/var/psyche/<name>` root, preserving
     ///      any sub-path + filename.
     ///   2. A path already inside rootfs `dataPath` (e.g. a user `--output`
-    ///      under `/var/cody/...` resolved by the CLI). `toLinuxPath` strips
+    ///      under `/var/psyche/...` resolved by the CLI). `toLinuxPath` strips
     ///      it directly.
     ///
-    /// The previous code hardcoded `/var/cody/attachments/<filename>` in the
+    /// The previous code hardcoded `/var/psyche/attachments/<filename>` in the
     /// fallback branch regardless of where the file actually went — so a media
     /// file saved next to a `--output` in workspace was announced under
     /// attachments and read back as "file not found".
@@ -1934,12 +1944,12 @@ private let logger = AppLogger(category: "ModelUseOffload")
         // Case 1: match a session-persistent dir prefix for this caller.
         if !callerSid.isEmpty {
             let mappings: [(persistDir: String, linuxDir: String)] = [
-                (AIChatViewModel.codyAttachmentsPersistentDir(for: callerSid).path,
-                 AIChatViewModel.codyAttachmentsLinuxDir),
-                (AIChatViewModel.codyWorkspacePersistentDir(for: callerSid).path,
-                 AIChatViewModel.codyWorkspaceLinuxDir),
-                (AIChatViewModel.codyOffloadsPersistentDir(for: callerSid).path,
-                 AIChatViewModel.codyOffloadsLinuxDir),
+                (AIChatViewModel.psycheAttachmentsPersistentDir(for: callerSid).path,
+                 AIChatViewModel.psycheAttachmentsLinuxDir),
+                (AIChatViewModel.psycheWorkspacePersistentDir(for: callerSid).path,
+                 AIChatViewModel.psycheWorkspaceLinuxDir),
+                (AIChatViewModel.psycheOffloadsPersistentDir(for: callerSid).path,
+                 AIChatViewModel.psycheOffloadsLinuxDir),
             ]
             for (persistDir, linuxDir) in mappings {
                 for prefix in [persistDir, "/private" + persistDir] {
@@ -1957,7 +1967,7 @@ private let logger = AppLogger(category: "ModelUseOffload")
         // Last resort: preserve prior behavior (announce under attachments by
         // basename). Only reachable when the file is neither under dataPath nor
         // any known persistent dir — shouldn't happen for our own save paths.
-        return AIChatViewModel.codyAttachmentsLinuxDir + "/" + (filePath as NSString).lastPathComponent
+        return AIChatViewModel.psycheAttachmentsLinuxDir + "/" + (filePath as NSString).lastPathComponent
     }
 
     /// Strip MIME parameters (e.g. "audio/L16;codec=pcm;rate=24000" → "audio/L16")
@@ -2199,11 +2209,11 @@ enum ModelUseError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotFound(let id):
-            return "Model '\(id)' not found. Use 'cody-model-use list' to see available models."
+            return "Model '\(id)' not found. Use 'psyche-model-use list' to see available models."
         case .invalidInput(let msg):
             return msg
         case .modalityNotSupported(let model, let required, let supported):
-            return "Model '\(model)' does not support \(required). Supported modalities: \(supported.joined(separator: ", ")). Use 'cody-model-use list' to find a model with the required capability."
+            return "Model '\(model)' does not support \(required). Supported modalities: \(supported.joined(separator: ", ")). Use 'psyche-model-use list' to find a model with the required capability."
         }
     }
 }

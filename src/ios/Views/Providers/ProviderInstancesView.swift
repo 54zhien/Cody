@@ -38,7 +38,7 @@ struct ProviderInstancesView: View {
                             } label: {
                                 InstanceRow(instance: instance)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                             // [T-provider-group-swipe-actions] Swipe actions and
                             // `.onMove` coexist without extra work: UIKit routes a
                             // horizontal drag to the row's swipe actions and a
@@ -54,14 +54,14 @@ struct ProviderInstancesView: View {
                                 Button(role: .destructive) {
                                     pendingDeleteInstance = instance
                                 } label: {
-                                    Label("Delete", image: "cody_trash")
+                                    Label("Delete", image: "psyche_trash")
                                 }
                                 Button {
                                     editingInstanceId = instance.id
                                 } label: {
-                                    Label("Edit", image: "cody_pencil_line")
+                                    Label("Edit", image: "psyche_pencil_line")
                                 }
-                                .tint(CodyColors.textAccent)
+                                .tint(PsycheColors.textAccent)
                             }
                         }
                         .onMove { source, destination in
@@ -69,7 +69,7 @@ struct ProviderInstancesView: View {
                         }
                     } header: {
                         Text(type.displayName)
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                     }
                 }
             }
@@ -83,16 +83,16 @@ struct ProviderInstancesView: View {
                 Section {
                     if store.hasFoldedShadowDuplicates() {
                         // Non-destructive hint: same MiMo service configured twice.
-                        HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            CodyIconView(systemName: "info.circle")
-                                .foregroundStyle(CodyColors.iconSecondary)
+                        HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                            PsycheIconView(systemName: "info.circle")
+                                .foregroundStyle(PsycheColors.iconSecondary)
                                 .accessibilityHidden(true)
                             Text("A voice service is configured more than once. Voice is merged into a single row here; you can delete the extra provider above if you want.",
                                  comment: "Duplicate voice provider hint")
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                     ForEach(shadows) { shadow in
                         NavigationLink {
@@ -100,17 +100,17 @@ struct ProviderInstancesView: View {
                         } label: {
                             ShadowVoiceRow(shadow: shadow)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Voice Services")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 }
             }
 
             if store.instances.isEmpty {
                 Section {
-                    CodyEmptyStateCard(
+                    PsycheEmptyStateCard(
                         systemImage: "key.slash",
                         title: "No providers configured",
                         subtitle: "Add a provider to get started."
@@ -118,16 +118,16 @@ struct ProviderInstancesView: View {
                         Button {
                             showAddProvider = true
                         } label: {
-                            Label(AppLocalized("Add Provider"), image: "cody_plus")
-                                .font(CodyTypography.labelLarge)
+                            Label(AppLocalized("Add Provider"), image: "psyche_plus")
+                                .font(PsycheTypography.labelLarge)
                         }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Providers")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -141,12 +141,12 @@ struct ProviderInstancesView: View {
                     Button {
                         showAddProvider = true
                     } label: {
-                        Label(AppLocalized("Add Provider"), image: "cody_plus")
+                        Label(AppLocalized("Add Provider"), image: "psyche_plus")
                     }
                     Button {
                         showImportFile = true
                     } label: {
-                        Label(AppLocalized("Import Provider"), image: "cody_download")
+                        Label(AppLocalized("Import Provider"), image: "psyche_download")
                     }
                     if #available(iOS 17.0, *), iCloudSyncEnabled {
                         Divider()
@@ -158,7 +158,7 @@ struct ProviderInstancesView: View {
                         }
                     }
                 } label: {
-                    CodyIconView(systemName: "plus")
+                    PsycheIconView(systemName: "plus")
                 }
                 .accessibilityLabel(AppLocalized("Add Provider"))
             }
@@ -237,22 +237,22 @@ struct ProviderInstancesView: View {
         .overlay(alignment: .top) {
             if let msg = forceSyncToast {
                 Text(msg)
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
                     .overlay {
                         Capsule()
-                            .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                    .padding(.top, CodySpacing.sm)
+                    .padding(.top, PsycheSpacing.sm)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: forceSyncToast)
     }
 
     @available(iOS 17.0, *)
@@ -447,57 +447,57 @@ private struct InstanceRow: View {
 
     var body: some View {
         let _ = store.authRevision  // subscribe to OAuth state changes
-        let visual = CodyProviderVisuals.icon(for: instance.providerType)
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(systemImage: visual.systemImage, tint: visual.tint)
+        let visual = PsycheProviderVisuals.icon(for: instance.providerType)
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(systemImage: visual.systemImage, tint: visual.tint)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(instance.label)
-                    .font(CodyTypography.titleMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(instance.credentialType == .apiKey ? "API Key" : "OAuth")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                     Text("·")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                     Text(credentialSummary)
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .foregroundStyle(credentialDisplay.needsReauth ? CodyColors.statusErrorText : CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .foregroundStyle(credentialDisplay.needsReauth ? PsycheColors.statusErrorText : PsycheColors.textSecondary)
                         .lineLimit(1)
                 }
                 if modelCount > 0 {
                     Text(AppLocalized("\(modelCount) models"))
-                        .font(CodyTypography.labelSmall.monospacedDigit())
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
             }
 
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
 
             statusBadge
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 
     @ViewBuilder
     private var statusBadge: some View {
         if !instance.isEnabled {
-            CodyStatusPill("Disabled", tone: .neutral)
+            PsycheStatusPill("Disabled", tone: .neutral)
         } else if credentialDisplay.needsReauth {
-            CodyStatusPill(localized: AppLocalized("Sign-in expired"), tone: .error, dotColor: CodyColors.statusErrorText)
+            PsycheStatusPill(localized: AppLocalized("Sign-in expired"), tone: .error, dotColor: PsycheColors.statusErrorText)
         } else if isConfigured {
             if instance.credentialType == .oauth {
-                CodyStatusPill(localized: "OAuth", tone: .success, dotColor: CodyColors.connectionReady)
+                PsycheStatusPill(localized: "OAuth", tone: .success, dotColor: PsycheColors.connectionReady)
             } else {
-                CodyStatusPill("Active", tone: .success, dotColor: CodyColors.connectionReady)
+                PsycheStatusPill("Active", tone: .success, dotColor: PsycheColors.connectionReady)
             }
         } else {
             Circle()
-                .fill(CodyColors.iconTertiary.opacity(0.45))
-                .frame(width: CodySpacing.sm, height: CodySpacing.sm)
+                .fill(PsycheColors.iconTertiary.opacity(0.45))
+                .frame(width: PsycheSpacing.sm, height: PsycheSpacing.sm)
                 .accessibilityHidden(true)
         }
     }
@@ -517,22 +517,22 @@ private struct ShadowVoiceRow: View {
     let shadow: ProviderConfigStore.ShadowVoiceProvider
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(systemImage: "waveform", tint: .purple)
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(systemImage: "waveform", tint: .purple)
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(shadow.displayName)
-                    .font(CodyTypography.titleMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 let asr = shadow.inputModels.count
                 let tts = shadow.outputModels.count
                 Text(voiceSummary(asr: asr, tts: tts))
-                    .font(CodyTypography.labelSmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textTertiary)
             }
-            Spacer(minLength: CodySpacing.sm)
-            CodyStatusPill("Voice", tone: .neutral)
+            Spacer(minLength: PsycheSpacing.sm)
+            PsycheStatusPill("Voice", tone: .neutral)
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 
     private func voiceSummary(asr: Int, tts: Int) -> String {
@@ -546,33 +546,33 @@ private struct ShadowVoiceRow: View {
 // MARK: - Shared Provider UI Design System Helpers
 
 extension View {
-    func codyGroupedListCanvas() -> some View {
+    func psycheGroupedListCanvas() -> some View {
         self
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
     }
 
-    func codyGroupedFormCanvas() -> some View {
+    func psycheGroupedFormCanvas() -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
     }
 
-    func codyGroupedRow() -> some View {
+    func psycheGroupedRow() -> some View {
         self
-            .listRowBackground(CodyColors.bgGroupedSurface)
-            .listRowSeparatorTint(CodyColors.separator)
+            .listRowBackground(PsycheColors.bgGroupedSurface)
+            .listRowSeparatorTint(PsycheColors.separator)
     }
 
-    func codySectionHeaderText() -> some View {
+    func psycheSectionHeaderText() -> some View {
         self
-            .font(CodyTypography.sectionHeader)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.sectionHeader)
+            .foregroundStyle(PsycheColors.textSecondary)
     }
 }
 
-struct CodyStatusPill: View {
+struct PsycheStatusPill: View {
     enum Tone {
         case neutral, success, warning, error, accent
     }
@@ -598,25 +598,25 @@ struct CodyStatusPill: View {
 
     private var backgroundColor: Color {
         switch tone {
-        case .neutral, .accent: return CodyColors.bgSecondary
-        case .success: return CodyColors.statusSuccessBg
-        case .warning: return CodyColors.statusWarningBg
-        case .error: return CodyColors.statusErrorBg
+        case .neutral, .accent: return PsycheColors.bgSecondary
+        case .success: return PsycheColors.statusSuccessBg
+        case .warning: return PsycheColors.statusWarningBg
+        case .error: return PsycheColors.statusErrorBg
         }
     }
 
     private var foregroundColor: Color {
         switch tone {
-        case .neutral: return CodyColors.textSecondary
-        case .accent: return CodyColors.textAccent
-        case .success: return CodyColors.statusSuccessText
-        case .warning: return CodyColors.statusWarningText
-        case .error: return CodyColors.statusErrorText
+        case .neutral: return PsycheColors.textSecondary
+        case .accent: return PsycheColors.textAccent
+        case .success: return PsycheColors.statusSuccessText
+        case .warning: return PsycheColors.statusWarningText
+        case .error: return PsycheColors.statusErrorText
         }
     }
 
     var body: some View {
-        HStack(spacing: CodySpacing.xs) {
+        HStack(spacing: PsycheSpacing.xs) {
             if let dotColor {
                 Circle()
                     .fill(dotColor)
@@ -631,17 +631,17 @@ struct CodyStatusPill: View {
                     .lineLimit(1)
             }
         }
-        .font(CodyTypography.labelSmall.weight(.semibold))
+        .font(PsycheTypography.labelSmall.weight(.semibold))
         .foregroundStyle(foregroundColor)
-        .padding(.horizontal, CodySpacing.sm)
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.horizontal, PsycheSpacing.sm)
+        .padding(.vertical, PsycheSpacing.xxs)
         .background(backgroundColor, in: Capsule())
         .fixedSize()
     }
 }
 
-enum CodyProviderVisuals {
-    static func icon(for type: ProviderType) -> (systemImage: String, tint: CodyCategoryTint) {
+enum PsycheProviderVisuals {
+    static func icon(for type: ProviderType) -> (systemImage: String, tint: PsycheCategoryTint) {
         switch type {
         case .anthropic: return ("sparkles", .purple)
         case .gemini: return ("diamond", .blue)
@@ -656,7 +656,7 @@ enum CodyProviderVisuals {
         }
     }
 
-    static func tint(forProviderName provider: String) -> CodyCategoryTint {
+    static func tint(forProviderName provider: String) -> PsycheCategoryTint {
         switch provider {
         case "Anthropic": return .purple
         case "Google", "Google Gemini": return .blue
@@ -667,7 +667,7 @@ enum CodyProviderVisuals {
         }
     }
 
-    static func tint(forVoiceTemplateId id: String) -> CodyCategoryTint {
+    static func tint(forVoiceTemplateId id: String) -> PsycheCategoryTint {
         switch id {
         case "elevenlabs": return .neutral
         case "deepgram": return .green
@@ -693,21 +693,21 @@ enum CodyProviderVisuals {
     }
 }
 
-struct CodyModalityCapsule: View {
+struct PsycheModalityCapsule: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(CodyTypography.labelSmall.weight(.medium))
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodySpacing.xsPlus)
+            .font(PsycheTypography.labelSmall.weight(.medium))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheSpacing.xsPlus)
             .padding(.vertical, 1)
-            .background(CodyColors.bgSecondary, in: Capsule())
+            .background(PsycheColors.bgSecondary, in: Capsule())
             .fixedSize()
     }
 }
 
-struct CodyEmptyStateCard<Action: View>: View {
+struct PsycheEmptyStateCard<Action: View>: View {
     let systemImage: String
     let title: LocalizedStringKey
     let subtitle: LocalizedStringKey
@@ -726,31 +726,31 @@ struct CodyEmptyStateCard<Action: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: CodySpacing.md) {
-            CodyIconView(systemName: systemImage, size: 30, fallbackWeight: .medium)
-                .foregroundStyle(CodyColors.iconTertiary)
-                .frame(width: CodySpacing.s56, height: CodySpacing.s56)
-                .background(CodyColors.bgListIcon, in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous))
+        VStack(spacing: PsycheSpacing.md) {
+            PsycheIconView(systemName: systemImage, size: 30, fallbackWeight: .medium)
+                .foregroundStyle(PsycheColors.iconTertiary)
+                .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
+                .background(PsycheColors.bgListIcon, in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                        .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                    RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                        .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                         .allowsHitTesting(false)
                 }
                 .accessibilityHidden(true)
 
-            VStack(spacing: CodySpacing.xs) {
+            VStack(spacing: PsycheSpacing.xs) {
                 Text(title)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Text(subtitle)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
                     .multilineTextAlignment(.center)
             }
 
             action()
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, CodySpacing.xl)
+        .padding(.vertical, PsycheSpacing.xl)
     }
 }

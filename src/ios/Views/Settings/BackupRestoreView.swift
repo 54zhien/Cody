@@ -16,7 +16,7 @@ private let logger = AppLogger(category: "Backup")
 /// opposite: nothing local is deleted, and a newer local copy wins.
 struct BackupRestoreView: View {
     /// Optional package to open immediately — set when the flow is entered by
-    /// opening a `.codybak` file from Files rather than from this screen.
+    /// opening a `.psychebak` file from Files rather than from this screen.
     var initialPackageURL: URL?
     /// True when hosted inside `BackupAndRestoreView`, which owns the title.
     var embedded = false
@@ -52,7 +52,7 @@ struct BackupRestoreView: View {
     @State private var showConfirm = false
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             if report == nil {
                 // Chosen package FIRST. Everything below is about finding one;
                 // once found, what it is and the button that acts on it are
@@ -84,10 +84,10 @@ struct BackupRestoreView: View {
             }
 
             if let errorText {
-                CodySettingsNovaSection {
+                PsycheSettingsNovaSection {
                     Text(errorText)
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                         .settingsNovaControlRow()
                 }
             }
@@ -154,9 +154,9 @@ struct BackupRestoreView: View {
     private var destinationsSection: some View {
         let folders = BackupDestinations.selectedFolders
         if !folders.isEmpty || !remotes.isEmpty {
-            CodySettingsNovaSection("Backup Destinations", footer: "Tap a destination to browse its folders and pick a backup.") {
+            PsycheSettingsNovaSection("Backup Destinations", footer: "Tap a destination to browse its folders and pick a backup.") {
                 ForEach(folders) { folder in
-                    if folder.id != folders.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
+                    if folder.id != folders.first?.id { PsycheSettingsNovaDivider(leadingInset: 18) }
                     NavigationLink {
                         FolderPackageListView(folder: folder, onPicked: load)
                     } label: {
@@ -164,13 +164,13 @@ struct BackupRestoreView: View {
                             name: folder.name,
                             subtitle: AppLocalized("Shared Folder")
                         )
-                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                            .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(isWorking)
                 }
                 ForEach(remotes) { r in
-                    if !folders.isEmpty || r.id != remotes.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
+                    if !folders.isEmpty || r.id != remotes.first?.id { PsycheSettingsNovaDivider(leadingInset: 18) }
                     NavigationLink {
                         ServerPackageListView(remote: r, onPicked: load)
                     } label: {
@@ -178,9 +178,9 @@ struct BackupRestoreView: View {
                             name: r.name,
                             subtitle: "\(r.backend.uppercased()) · /\(r.path)"
                         )
-                            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                            .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(isWorking)
                 }
             }
@@ -188,17 +188,17 @@ struct BackupRestoreView: View {
     }
 
     private func destinationRow(name: String, subtitle: String) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.md) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(verbatim: name)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text(verbatim: subtitle)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             SettingsNovaDisclosure()
         }
     }
@@ -213,14 +213,14 @@ struct BackupRestoreView: View {
     /// Servers…" leads to a sheet that can add one, and anything added there
     /// becomes a destination and moves up into the list above.
     private var otherSourcesSection: some View {
-        CodySettingsNovaSection("Other Sources", footer: "Pick a .codybak file from Files, iCloud Drive, or any connected storage — or add a server your backups were saved to.") {
-            CodySettingsNovaActionRow("Choose from Files…", systemImage: nil) {
+        PsycheSettingsNovaSection("Other Sources", footer: "Pick a .psychebak file from Files, iCloud Drive, or any connected storage — or add a server your backups were saved to.") {
+            PsycheSettingsNovaActionRow("Choose from Files…", systemImage: nil) {
                 showPicker = true
             }
             .disabled(isWorking)
 
-            CodySettingsNovaDivider(leadingInset: 18)
-            CodySettingsNovaActionRow("Browse Other Servers…", systemImage: nil) {
+            PsycheSettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaActionRow("Browse Other Servers…", systemImage: nil) {
                 showServerPicker = true
             }
             .disabled(isWorking)
@@ -243,7 +243,7 @@ struct BackupRestoreView: View {
     ///  - a Cancel, because until now the only way out of a slow open was to
     ///    kill the app, and doing that leaves the scratch copy behind.
     private var inspectingSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             HStack(spacing: 12) {
                 ProgressView()
                 VStack(alignment: .leading, spacing: 2) {
@@ -283,7 +283,7 @@ struct BackupRestoreView: View {
     /// immediately after picking one — especially when several packages in a
     /// folder differ only by date.
     private func selectedPackageSection(_ m: BackupManifest) -> some View {
-        CodySettingsNovaSection("Selected Backup") {
+        PsycheSettingsNovaSection("Selected Backup") {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -299,7 +299,7 @@ struct BackupRestoreView: View {
             }
             .settingsNovaControlRow()
 
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             LabeledContent("Created",
                            value: m.createdAt.formatted(date: .abbreviated, time: .shortened))
                 .settingsNovaControlRow()
@@ -308,16 +308,16 @@ struct BackupRestoreView: View {
             // not in the package, and the user should see that before
             // deciding this is the backup they want.
             if let snapshotAt = m.snapshotAt, snapshotAt != m.createdAt {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Data as of",
                                value: snapshotAt.formatted(date: .abbreviated, time: .shortened))
                     .settingsNovaControlRow()
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             LabeledContent("From", value: "\(m.deviceName) · \(m.app.platform) \(m.app.version)")
                 .settingsNovaControlRow()
             if m.encryption != nil {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Encrypted", value: AppLocalized("Yes"))
                     .settingsNovaControlRow()
             }
@@ -326,14 +326,14 @@ struct BackupRestoreView: View {
                 // can restore conversations but none of their attachments.
                 // Saying "size limit" here would be misleading — nothing was
                 // too big, the user chose to leave files out.
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("File contents",
                                value: "Not included (\(m.limits.skippedFiles) file(s) listed)")
                     .settingsNovaControlRow()
             } else if let limits = m.limits.maxFileBytes, limits > 0 {
                 // §3.4 — the package is known-incomplete, and the user should
                 // learn that here rather than after restoring.
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Excluded (size limit)",
                                value: "\(m.limits.skippedFiles) file(s)")
                     .settingsNovaControlRow()
@@ -342,8 +342,8 @@ struct BackupRestoreView: View {
             // Escape hatch, kept with the thing it replaces rather than in the
             // pickers below: having chosen the wrong package, "choose another"
             // is the next action, and it should be where the user is looking.
-            CodySettingsNovaDivider(leadingInset: 18)
-            CodySettingsNovaActionRow("Choose a Different Backup", systemImage: nil) {
+            PsycheSettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaActionRow("Choose a Different Backup", systemImage: nil) {
                 clearSelection()
             }
             .disabled(isWorking)
@@ -435,17 +435,17 @@ struct BackupRestoreView: View {
     }
 
     private func categorySection(_ m: BackupManifest) -> some View {
-        CodySettingsNovaSection("Restore", footer: "Merge: items are matched by id. Existing items are only replaced when the backup's copy is newer. Nothing is deleted.") {
+        PsycheSettingsNovaSection("Restore", footer: "Merge: items are matched by id. Existing items are only replaced when the backup's copy is newer. Nothing is deleted.") {
             let categories = availableCategories(m)
             ForEach(categories, id: \.self) { category in
-                if category != categories.first { CodySettingsNovaDivider(leadingInset: 18) }
+                if category != categories.first { PsycheSettingsNovaDivider(leadingInset: 18) }
                 Toggle(isOn: binding(for: category)) {
-                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                         Text(displayName(category))
                         if let stat = m.categories[category.rawValue] {
                             Text(detailText(category, stat))
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
                 }
@@ -456,7 +456,7 @@ struct BackupRestoreView: View {
     }
 
     private var passphraseSection: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             // [T-restore-lock-passphrase] A focused field raised the keyboard
             // over the progress line while the passphrase was in use.
             SecureField("Passphrase", text: $passphrase)
@@ -470,31 +470,31 @@ struct BackupRestoreView: View {
     }
 
     private var actionSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             Button {
                 // [T-restore-lock-passphrase] Put the keyboard away before the
                 // confirmation, so it is not left up for the whole restore.
                 passphraseFocused = false
                 showConfirm = true
             } label: {
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     if isWorking {
                         ProgressView()
-                            .tint(CodyColors.interactivePrimaryLabel)
+                            .tint(PsycheColors.interactivePrimaryLabel)
                             .accessibilityHidden(true)
                         Text(statusText.isEmpty ? AppLocalized("Working…") : statusText)
                     } else {
-                        CodyIconView(systemName: "arrow.down.doc.fill")
+                        PsycheIconView(systemName: "arrow.down.doc.fill")
                             .accessibilityHidden(true)
                         Text("Start Restore")
                     }
                 }
-                .font(CodyTypography.titleMedium)
+                .font(PsycheTypography.titleMedium)
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+            .buttonStyle(PsychePrimaryCapsuleButtonStyle())
             .disabled(isWorking || selected.isEmpty || !passphraseReady)
-            .padding(.vertical, CodySpacing.xs)
+            .padding(.vertical, PsycheSpacing.xs)
             .settingsNovaControlRow()
         }
     }
@@ -508,42 +508,42 @@ struct BackupRestoreView: View {
     /// literal a `LocalizedStringKey`.
     private func restoreNotice(_ text: Text) -> some View {
         VStack(spacing: 0) {
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             Label {
                 text
             } icon: {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                     .accessibilityHidden(true)
             }
-            .font(CodyTypography.bodySmall)
+            .font(PsycheTypography.bodySmall)
             .foregroundStyle(.orange)
             .settingsNovaControlRow()
         }
     }
 
     private func reportSection(_ r: BackupImporter.Report) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection {
                 LabeledContent("Restored", value: "\(r.totalImported)")
                     .settingsNovaControlRow()
                 if r.totalUpdated > 0 {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     LabeledContent("Updated", value: "\(r.totalUpdated)")
                         .settingsNovaControlRow()
                 }
                 // "Skipped" is the expected outcome for anything already present,
                 // so it is labelled as such rather than looking like a failure.
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent("Already up to date", value: "\(r.totalSkipped)")
                     .settingsNovaControlRow()
                 if r.totalUnreadable > 0 {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     LabeledContent("Unreadable", value: "\(r.totalUnreadable)")
                         .settingsNovaControlRow()
                 }
                 let credsRestored = r.categories.reduce(0) { $0 + $1.credentialsRestored }
                 if credsRestored > 0 {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     LabeledContent("API keys restored", value: "\(credsRestored)")
                         .settingsNovaControlRow()
                 }
@@ -557,7 +557,7 @@ struct BackupRestoreView: View {
                 // gone fine.
                 ForEach(r.categories, id: \.category) { c in
                     if let failed = c.failed {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                         Text("\(displayNameRaw(c.category)): \(failed)")
                             .font(.caption)
                             .foregroundStyle(.red)
@@ -854,7 +854,7 @@ struct BackupRestoreView: View {
 
 // MARK: - Browse one shared folder
 
-/// The `.codybak` packages inside a single mounted destination folder.
+/// The `.psychebak` packages inside a single mounted destination folder.
 ///
 /// [T-restore-destinations-first] The counterpart of `ServerPackageListView`
 /// for folder destinations, so both kinds of destination behave the same way:
@@ -897,10 +897,10 @@ struct FolderPackageListView: View {
                 // Hand-rolled rather than ContentUnavailableView: the
                 // deployment target is iOS 16 and that is iOS 17+.
                 VStack(spacing: 10) {
-                    CodyIconView(systemName: "externaldrive.badge.questionmark")
+                    PsycheIconView(systemName: "externaldrive.badge.questionmark")
                         .font(.system(size: 40))
                         .foregroundStyle(.secondary)
-                    Text("No .codybak files in this folder.")
+                    Text("No .psychebak files in this folder.")
                         .font(.headline)
                     Text("If it's on a server, open it once in the Files app to reconnect, then pull down to refresh.")
                         .font(.footnote)
@@ -938,21 +938,21 @@ struct FolderPackageListView: View {
                     Button(role: .destructive) {
                         pendingDelete = pkg
                     } label: {
-                        Label(AppLocalized("Delete"), image: "cody_trash")
+                        Label(AppLocalized("Delete"), image: "psyche_trash")
                     }
                 }
-                    .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                    .settingsNovaListCardRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
             }
 
             if let errorText {
                 Text(errorText)
-                    .font(CodyTypography.sectionHeader)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .font(PsycheTypography.sectionHeader)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .settingsNovaListCardRow()
             }
             } footer: {
                 if !packages.isEmpty {
-                    Text("Showing .codybak files in this folder.")
+                    Text("Showing .psychebak files in this folder.")
                         .settingsSectionFooter()
                 }
             }
@@ -1031,37 +1031,37 @@ struct ServerRestorePickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            CodySettingsScrollPage {
+            PsycheSettingsScrollPage {
                 if !remotes.isEmpty {
-                    CodySettingsNovaSection("Servers") {
+                    PsycheSettingsNovaSection("Servers") {
                         ForEach(remotes) { r in
                             if r.id != remotes.first?.id {
-                                CodySettingsNovaDivider(leadingInset: 18)
+                                PsycheSettingsNovaDivider(leadingInset: 18)
                             }
                             NavigationLink {
                                 ServerPackageListView(remote: r, onPicked: onPicked)
                             } label: {
-                                HStack(spacing: CodySpacing.md) {
+                                HStack(spacing: PsycheSpacing.md) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(verbatim: r.name)
-                                            .font(CodyTypography.bodyLarge)
-                                            .foregroundStyle(CodyColors.textPrimary)
+                                            .font(PsycheTypography.bodyLarge)
+                                            .foregroundStyle(PsycheColors.textPrimary)
                                         Text(verbatim: "\(r.backend.uppercased()) · /\(r.path)")
-                                            .font(CodyTypography.bodySmall)
-                                            .foregroundStyle(CodyColors.textSecondary)
+                                            .font(PsycheTypography.bodySmall)
+                                            .foregroundStyle(PsycheColors.textSecondary)
                                     }
-                                    Spacer(minLength: CodySpacing.sm)
+                                    Spacer(minLength: PsycheSpacing.sm)
                                     SettingsNovaDisclosure()
                                 }
-                                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                                .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
+                            .buttonStyle(PsychePressableButtonStyle())
                         }
                     }
                 }
 
-                CodySettingsNovaSection(footer: "Add the server your backups were saved to. Servers added here are also available as backup destinations.") {
-                    CodySettingsNovaActionRow("Add Server…", systemImage: nil) {
+                PsycheSettingsNovaSection(footer: "Add the server your backups were saved to. Servers added here are also available as backup destinations.") {
+                    PsycheSettingsNovaActionRow("Add Server…", systemImage: nil) {
                         showAddServer = true
                     }
                 }
@@ -1105,7 +1105,7 @@ final class CancelFlag: ObservableObject {
 }
 
 /// Browse ONE directory of a server, a level at a time, and pick a
-/// `.codybak` to restore from.
+/// `.psychebak` to restore from.
 ///
 /// [T-restore-browse-tree] This used to list every package under the
 /// destination's configured folder in one shot. That is an expensive listing
@@ -1209,7 +1209,7 @@ struct ServerPackageListView: View {
 
                     entryRows
                 } footer: {
-                    Text("Open folders to browse. Only .codybak files are shown.")
+                    Text("Open folders to browse. Only .psychebak files are shown.")
                         .settingsSectionFooter()
                 }
             }
@@ -1311,12 +1311,12 @@ struct ServerPackageListView: View {
                 Button {
                     goUp()
                 } label: {
-                    CodyIconView(systemName: "chevron.backward")
+                    PsycheIconView(systemName: "chevron.backward")
                         .font(.body.weight(.semibold))
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .disabled(path.isEmpty || loading)
                 .foregroundStyle(path.isEmpty || loading ? AnyShapeStyle(.tertiary)
                                                          : AnyShapeStyle(.tint))
@@ -1327,7 +1327,7 @@ struct ServerPackageListView: View {
                         HStack(spacing: 2) {
                             crumb(title: remote.name, target: "", isLast: path.isEmpty)
                             ForEach(Array(crumbs.enumerated()), id: \.offset) { i, c in
-                                CodyIconView(systemName: "chevron.compact.right")
+                                PsycheIconView(systemName: "chevron.compact.right")
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                                 crumb(title: c.name, target: c.path,
@@ -1352,10 +1352,10 @@ struct ServerPackageListView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(CodyColors.bgCanvas)
+            .background(PsycheColors.bgCanvas)
 
             Rectangle()
-                .fill(CodySettingsHairline.dividerColor)
+                .fill(PsycheSettingsHairline.dividerColor)
                 .frame(height: 0.5)
         }
     }
@@ -1379,7 +1379,7 @@ struct ServerPackageListView: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .foregroundStyle(.tint)
             .disabled(loading)
         }
@@ -1416,20 +1416,20 @@ struct ServerPackageListView: View {
                         descend(into: e)
                     } label: {
                         HStack(spacing: 14) {
-                            CodyIconView(systemName: "folder")
+                            PsycheIconView(systemName: "folder")
                                 .font(.system(size: 19, weight: .regular))
-                                .foregroundStyle(CodyColors.iconPrimary)
+                                .foregroundStyle(PsycheColors.iconPrimary)
                                 .frame(width: 24, height: 24, alignment: .center)
                                 .accessibilityHidden(true)
                             Text(verbatim: e.name)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Spacer(minLength: 8)
                             SettingsNovaDisclosure()
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(downloadingKey != nil || loading)
                         .settingsNovaListCardRow()
                 } else {
@@ -1445,13 +1445,13 @@ struct ServerPackageListView: View {
                             Text(e.name)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text(subtitle(e.asPackage))
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(downloadingKey != nil)
                     // [T-restore-list-swipe-delete] Swipe to delete the file
                     // on the server, as in the destination detail screen:
@@ -1461,18 +1461,18 @@ struct ServerPackageListView: View {
                         Button(role: .destructive) {
                             pendingConfirm = .delete(e.asPackage)
                         } label: {
-                            Label(AppLocalized("Delete"), image: "cody_trash")
+                            Label(AppLocalized("Delete"), image: "psyche_trash")
                         }
                         .disabled(downloadingKey != nil || loading)
                     }
-                        .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                        .settingsNovaListCardRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                 }
             }
 
             if let errorText {
                 Text(errorText)
-                    .font(CodyTypography.sectionHeader)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .font(PsycheTypography.sectionHeader)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .settingsNovaListCardRow()
             }
         }
@@ -1490,7 +1490,7 @@ struct ServerPackageListView: View {
 
             // Determinate where possible: the package size is known up front,
             // so a bar beats a spinner at answering "how much longer".
-            CodyProgressBar(progress: downloadFraction)
+            PsycheProgressBar(progress: downloadFraction)
             Text(progressText)
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -1722,7 +1722,7 @@ struct ServerPackageListView: View {
 }
 
 // Keep the restore result's header separate from the status rows.
-private extension CodySettingsNovaSection {
+private extension PsycheSettingsNovaSection {
     init(@ViewBuilder content: @escaping () -> Content, header: () -> LocalizedStringKey) {
         self.init(header(), content: content)
     }

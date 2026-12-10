@@ -1,6 +1,6 @@
 //
 //  WeatherOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-weather`.
 //  Subcommands: current, hourly, daily, alerts, report
@@ -16,7 +16,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreLocation/CoreLocation.h>
 #import "NativeOffloadUtils.h"
-#import "Cody-Swift.h"
+#import "Psyche-Swift.h"
 #include "kernel/native_offload.h"
 #include <unistd.h>
 
@@ -125,7 +125,7 @@ static CLLocation *get_location_sync(int argc, char **argv) {
                                userInfo:@{NSLocalizedDescriptionKey:
                                    @"Location access denied. To grant access, open "
                                     "Settings > Privacy & Security > Location Services "
-                                    "and enable Cody."}];
+                                    "and enable Psyche."}];
             dispatch_semaphore_signal(delegate.semaphore);
         }
     });
@@ -266,7 +266,7 @@ static int weather_handler(int argc, char **argv,
 }
 
 void weather_offload_register(void) {
-    int err = native_offload_add_handler("apple-weather", weather_handler);
+    int err = noff_add_gated_handler("apple-weather", weather_handler);
     if (err == 0) {
         noff_ensure_guest_stub("/usr/local/bin/apple-weather");
         NSLog(@"NativeOffloads: apple-weather handler registered");

@@ -14,32 +14,32 @@ struct AIDataSharingConsentView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: CodySpacing.xl) {
-                    VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                        HStack(spacing: CodySpacing.smPlus) {
-                            CodySettingsIconBadge(systemImage: "hand.raised.fill", tint: .blue)
+                VStack(alignment: .leading, spacing: PsycheSpacing.xl) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                        HStack(spacing: PsycheSpacing.smPlus) {
+                            PsycheSettingsIconBadge(systemImage: "hand.raised.fill", tint: .blue)
                             Text("AI Data Sharing Notice")
-                                .font(CodyTypography.headlineSmall)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.headlineSmall)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         }
                         Text("Please review how your data is handled before adding an AI provider.")
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
 
                     consentCard {
-                        VStack(alignment: .leading, spacing: CodySpacing.md) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                             Text("We Do Not Collect Your Data")
-                                .font(CodyTypography.titleMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
-                            Text("Cody does not operate any server and does not collect, store, or process any of your personal data. All data stays on your device.")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.titleMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
+                            Text("Psyche does not operate any server and does not collect, store, or process any of your personal data. All data stays on your device.")
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Text("However, when you add a third-party AI provider and use it for conversations, the following data may be sent directly from your device to that provider's servers:")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
 
-                            VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+                            VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
                                 dataItem("Your chat messages and conversation history")
                                 dataItem("Files, images, and documents you attach or share")
                                 dataItem("System information you authorize (calendar, health, contacts, etc.) when using agent features")
@@ -48,120 +48,120 @@ struct AIDataSharingConsentView: View {
                     }
 
                     consentCard {
-                        VStack(alignment: .leading, spacing: CodySpacing.md) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                             Text("Third-Party AI Providers")
-                                .font(CodyTypography.titleMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.titleMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text("Depending on which provider you configure, your data will be sent directly to one or more of the following third-party services:")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
 
-                            VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                                providerRow("Anthropic", description: "Claude models (anthropic.com)", color: CodyCategoryTint.purple.color)
-                                providerRow("OpenAI", description: "GPT and o-series models (openai.com)", color: CodyCategoryTint.green.color)
-                                providerRow("Google", description: "Gemini models (google.com)", color: CodyCategoryTint.blue.color)
-                                providerRow("OpenRouter", description: "Multi-provider routing (openrouter.ai)", color: CodyCategoryTint.blue.color)
-                                providerRow("Custom Endpoints", description: "Self-hosted or third-party compatible APIs you configure", color: CodyCategoryTint.neutral.color)
+                            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                                providerRow("Anthropic", description: "Claude models (anthropic.com)", color: PsycheCategoryTint.purple.color)
+                                providerRow("OpenAI", description: "GPT and o-series models (openai.com)", color: PsycheCategoryTint.green.color)
+                                providerRow("Google", description: "Gemini models (google.com)", color: PsycheCategoryTint.blue.color)
+                                providerRow("OpenRouter", description: "Multi-provider routing (openrouter.ai)", color: PsycheCategoryTint.blue.color)
+                                providerRow("Custom Endpoints", description: "Self-hosted or third-party compatible APIs you configure", color: PsycheCategoryTint.neutral.color)
                             }
 
                             Text("Each provider has its own privacy policy and terms of service that govern how they handle your data.")
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
 
                     consentCard {
-                        VStack(alignment: .leading, spacing: CodySpacing.md) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                             Text("Your Control")
-                                .font(CodyTypography.titleMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.titleMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
 
-                            VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+                            VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
                                 dataItem("API keys and tokens are stored only in the iOS Keychain on your device and are never sent to us")
                                 dataItem("Data is sent only to the specific provider you choose for each conversation")
                                 dataItem("You can remove any provider and its credentials at any time from Settings")
-                                dataItem("No data is shared with Cody or any other party beyond the provider you select")
+                                dataItem("No data is shared with Psyche or any other party beyond the provider you select")
                             }
                         }
                     }
 
-                    Link("Read our full Privacy Policy", destination: URL(string: "https://54zhien.github.io/Cody/privacy-policy.html")!)
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textLink)
+                    Link("Read our full Privacy Policy", destination: URL(string: "https://54zhien.github.io/Psyche/privacy-policy.html")!)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textLink)
 
-                    Spacer(minLength: CodySpacing.s64)
+                    Spacer(minLength: PsycheSpacing.s64)
                 }
-                .padding(CodySpacing.lg)
+                .padding(PsycheSpacing.lg)
             }
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .safeAreaInset(edge: .bottom) {
-                VStack(spacing: CodySpacing.smPlus) {
+                VStack(spacing: PsycheSpacing.smPlus) {
                     Button {
                         UserDefaults.standard.set(true, forKey: aiDataSharingConsentKey)
                         onAccept()
                     } label: {
                         Text("I Understand & Agree")
-                            .font(CodyTypography.titleMedium)
+                            .font(PsycheTypography.titleMedium)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
 
                     Button("Cancel", role: .cancel) {
                         onDecline()
                     }
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .padding(CodySpacing.lg)
+                .padding(PsycheSpacing.lg)
                 .background {
                     if reduceTransparency {
-                        CodyColors.bgGroupedSurface
+                        PsycheColors.bgGroupedSurface
                     } else {
                         Rectangle().fill(.bar)
                     }
                 }
                 .overlay(alignment: .top) {
-                    CodyColors.separator.frame(height: CodySpacing.px)
+                    PsycheColors.separator.frame(height: PsycheSpacing.px)
                 }
             }
         }
     }
 
     private func consentCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
         return content()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(CodySpacing.lg)
-            .background(shape.fill(CodyColors.bgGroupedSurface))
+            .padding(PsycheSpacing.lg)
+            .background(shape.fill(PsycheColors.bgGroupedSurface))
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
 
     private func dataItem(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: CodySpacing.sm) {
+        HStack(alignment: .top, spacing: PsycheSpacing.sm) {
             Text("•")
-                .foregroundStyle(CodyColors.textTertiary)
+                .foregroundStyle(PsycheColors.textTertiary)
             Text(text)
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
         }
     }
 
     private func providerRow(_ name: String, description: String, color: Color) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
             Circle()
                 .fill(color)
-                .frame(width: CodySpacing.sm, height: CodySpacing.sm)
+                .frame(width: PsycheSpacing.sm, height: PsycheSpacing.sm)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text(description)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
     }
@@ -322,8 +322,8 @@ struct AddProviderView: View {
         List {
             steppedContent
         }
-        .codyGroupedListCanvas()
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: currentStep)
+        .psycheGroupedListCanvas()
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: currentStep)
         .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -345,7 +345,7 @@ struct AddProviderView: View {
                     Button {
                         requestExit()
                     } label: {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
                     }
                     .accessibilityLabel(Text("Cancel"))
                 }
@@ -510,7 +510,7 @@ struct AddProviderView: View {
     private var typePickerSection: some View {
         Section {
             ForEach(visibleProviderTypes, id: \.self) { type in
-                let visual = CodyProviderVisuals.icon(for: type)
+                let visual = PsycheProviderVisuals.icon(for: type)
                 Button {
                     selectedType = type
                     // Only seed the label when the user hasn't typed
@@ -526,33 +526,33 @@ struct AddProviderView: View {
                         labelInput = defaultLabel(for: type)
                     }
                 } label: {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: visual.systemImage, tint: visual.tint)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: visual.systemImage, tint: visual.tint)
 
-                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                             Text(providerPickerLabel(type))
-                                .font(CodyTypography.titleMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.titleMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text(type.pickerSubtitle)
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
 
-                        Spacer(minLength: CodySpacing.sm)
+                        Spacer(minLength: PsycheSpacing.sm)
 
-                        CodyIconView(systemName: "chevron.right")
-                            .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                            .foregroundStyle(CodyColors.iconDisclosure)
+                        PsycheIconView(systemName: "chevron.right")
+                            .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                            .foregroundStyle(PsycheColors.iconDisclosure)
                             .accessibilityHidden(true)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
         } header: {
             Text("Choose Provider")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text("You can add multiple instances of the same provider (e.g. work and personal accounts).")
                 Text("OpenAI and Anthropic also work with compatible third-party endpoints — set a custom API Base URL after choosing the matching protocol.")
             }
@@ -564,22 +564,22 @@ struct AddProviderView: View {
             Button {
                 showImportFile = true
             } label: {
-                HStack(spacing: CodySpacing.md) {
-                    CodySettingsIconBadge(systemImage: "square.and.arrow.down", tint: .blue)
+                HStack(spacing: PsycheSpacing.md) {
+                    PsycheSettingsIconBadge(systemImage: "square.and.arrow.down", tint: .blue)
 
                     Text("Or Import Provider from File")
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
 
-                    Spacer(minLength: CodySpacing.sm)
+                    Spacer(minLength: PsycheSpacing.sm)
 
-                    CodyIconView(systemName: "chevron.right")
-                        .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                        .foregroundStyle(CodyColors.iconDisclosure)
+                    PsycheIconView(systemName: "chevron.right")
+                        .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                        .foregroundStyle(PsycheColors.iconDisclosure)
                         .accessibilityHidden(true)
                 }
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } footer: {
             Text("Import a provider configuration that was exported from another device.")
         }
@@ -596,36 +596,36 @@ struct AddProviderView: View {
                 Button {
                     applyVoiceTemplate(template)
                 } label: {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(
                             systemImage: template.symbol,
-                            tint: CodyProviderVisuals.tint(forVoiceTemplateId: template.id)
+                            tint: PsycheProviderVisuals.tint(forVoiceTemplateId: template.id)
                         )
 
-                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                             Text(template.name)
-                                .font(CodyTypography.titleMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.titleMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text(template.capability)
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
 
-                        Spacer(minLength: CodySpacing.sm)
+                        Spacer(minLength: PsycheSpacing.sm)
 
-                        CodyIconView(systemName: "chevron.right")
-                            .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                            .foregroundStyle(CodyColors.iconDisclosure)
+                        PsycheIconView(systemName: "chevron.right")
+                            .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                            .foregroundStyle(PsycheColors.iconDisclosure)
                             .accessibilityHidden(true)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
         } header: {
             Text("Voice Chat Providers")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text("Speech-to-text and text-to-speech vendors. The provider type and base URL are prefilled — just add your API key.")
                 ForEach(notes, id: \.self) { note in
                     Text(note)
@@ -664,35 +664,35 @@ struct AddProviderView: View {
                         Button {
                             selectedCredential = cred
                         } label: {
-                            HStack(spacing: CodySpacing.md) {
-                                CodySettingsIconBadge(
+                            HStack(spacing: PsycheSpacing.md) {
+                                PsycheSettingsIconBadge(
                                     systemImage: cred == .apiKey ? "key" : "person.badge.shield.checkmark",
                                     tint: cred == .apiKey ? .blue : .purple
                                 )
 
-                                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                     Text(cred == .apiKey ? "API Key" : "OAuth")
-                                        .font(CodyTypography.titleMedium)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.titleMedium)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                     Text(credentialDescription(type: type, credential: cred))
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                 }
 
-                                Spacer(minLength: CodySpacing.sm)
+                                Spacer(minLength: PsycheSpacing.sm)
 
-                                CodyIconView(systemName: "chevron.right")
-                                    .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                                    .foregroundStyle(CodyColors.iconDisclosure)
+                                PsycheIconView(systemName: "chevron.right")
+                                    .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                                    .foregroundStyle(PsycheColors.iconDisclosure)
                                     .accessibilityHidden(true)
                             }
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 }
             } header: {
                 Text("Authentication")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             }
 
             // "Responses API" is now integrated as API Format picker in Step 3
@@ -761,10 +761,10 @@ struct AddProviderView: View {
                         }
                         labelEdited = true
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text("Label")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             }
 
             if selectedCredential == .apiKey {
@@ -776,10 +776,10 @@ struct AddProviderView: View {
             if let error = errorMessage {
                 Section {
                     Text(error)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                         .textSelection(.enabled)
-                        .listRowBackground(CodyColors.statusErrorBg)
+                        .listRowBackground(PsycheColors.statusErrorBg)
                 }
             }
         }
@@ -791,7 +791,7 @@ struct AddProviderView: View {
                     HStack {
                         if showApiKeyPlaintext {
                             TextField(keyPlaceholder, text: $apiKeyInput)
-                                .font(CodyTypography.code)
+                                .font(PsycheTypography.code)
                                 // [T-provider-label-keyboard] Same opt-out as the
                                 // SecureField below — the plaintext branch is the
                                 // SAME field, so leaving it undeclared would let
@@ -829,16 +829,16 @@ struct AddProviderView: View {
                         Button {
                             showApiKeyPlaintext.toggle()
                         } label: {
-                            CodyIconView(systemName: showApiKeyPlaintext ? "eye.slash" : "eye", size: 17)
-                                .foregroundStyle(CodyColors.iconSecondary)
+                            PsycheIconView(systemName: showApiKeyPlaintext ? "eye.slash" : "eye", size: 17)
+                                .foregroundStyle(PsycheColors.iconSecondary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(showApiKeyPlaintext ? AppLocalized("Hide") : AppLocalized("Show"))
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } header: {
                     Text("API Key")
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 } footer: {
                     Text("Your key is stored securely in the iOS Keychain and never leaves the device.")
                 }
@@ -854,7 +854,7 @@ struct AddProviderView: View {
                         Text("Chat Completions").tag(false)
                         Text("Responses API").tag(true)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 } footer: {
                     Text(useResponsesAPI
                         ? "Uses /v1/responses endpoint format. Required for some Responses-API-only services."
@@ -871,18 +871,18 @@ struct AddProviderView: View {
                         if isSaving {
                             ProgressView()
                                 .controlSize(.small)
-                                .tint(CodyColors.interactivePrimaryLabel)
+                                .tint(PsycheColors.interactivePrimaryLabel)
                         } else {
                             Text("Add Provider")
-                                .font(CodyTypography.titleMedium)
+                                .font(PsycheTypography.titleMedium)
                         }
                         Spacer()
                     }
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .disabled((apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !emptyKeyAllowedForCurrentInput) || isSaving)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: 0, bottom: CodySpacing.xs, trailing: 0))
+                .listRowInsets(EdgeInsets(top: PsycheSpacing.xs, leading: 0, bottom: PsycheSpacing.xs, trailing: 0))
             }
         }
     }
@@ -891,47 +891,47 @@ struct AddProviderView: View {
     private var oauthSection: some View {
         Section {
             if pendingOAuthDone {
-                HStack(spacing: CodySpacing.sm) {
-                    CodyStatusPill(localized: AppLocalized("Authenticated"), tone: .success, dotColor: CodyColors.connectionReady)
+                HStack(spacing: PsycheSpacing.sm) {
+                    PsycheStatusPill(localized: AppLocalized("Authenticated"), tone: .success, dotColor: PsycheColors.connectionReady)
                     Spacer()
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
                 if let masked = oauthMaskedToken {
-                    VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                         Text("Token")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Text(masked)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .padding(.horizontal, CodySpacing.md)
-                            .padding(.vertical, CodySpacing.sm)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textPrimary)
+                            .padding(.horizontal, PsycheSpacing.md)
+                            .padding(.vertical, PsycheSpacing.sm)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(CodyColors.bgCodeBlock, in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous))
+                            .background(PsycheColors.bgCodeBlock, in: RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous))
                             .overlay {
-                                RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                                RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                                    .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                     .allowsHitTesting(false)
                             }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
 
                 if let authTime = oauthAuthTime {
                     HStack {
                         Text("Authorized")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Spacer()
                         Text(authTime, style: .date)
-                            .font(CodyTypography.bodySmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Text(authTime, style: .time)
-                            .font(CodyTypography.bodySmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } else {
                 Button {
@@ -948,17 +948,17 @@ struct AddProviderView: View {
                     HStack {
                         Spacer()
                         Text(oauthSignInLabel)
-                            .font(CodyTypography.titleMedium)
+                            .font(PsycheTypography.titleMedium)
                         Spacer()
                     }
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: 0, bottom: CodySpacing.xs, trailing: 0))
+                .listRowInsets(EdgeInsets(top: PsycheSpacing.xs, leading: 0, bottom: PsycheSpacing.xs, trailing: 0))
             }
         } header: {
             Text("OAuth")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         }
 
         // Manual OAuth entry — available for all providers (supports proxy services, Coding Plan tokens, etc.)
@@ -974,21 +974,21 @@ struct AddProviderView: View {
         if selectedType != .antigravity && selectedType != .githubCopilot && !pendingOAuthDone {
             Section {
                 TextField(defaultBaseURL, text: $customBaseURLInput)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                 SecureField("Bearer Token", text: $manualOAuthTokenInput)
-                    .font(CodyTypography.code)
+                    .font(PsycheTypography.code)
                     // [T-provider-label-keyboard] Same AutoFill opt-out as the
                     // API Key field — this SecureField is in the same form as
                     // the Label field and would otherwise trigger the identical
                     // username/password pairing.
                     .textContentType(.oneTimeCode)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
                 Button {
                     saveManualOAuthInstance()
@@ -996,17 +996,17 @@ struct AddProviderView: View {
                     HStack {
                         Spacer()
                         Text("Add Provider")
-                            .font(CodyTypography.titleMedium)
+                            .font(PsycheTypography.titleMedium)
                         Spacer()
                     }
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .disabled(manualOAuthTokenInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: CodySpacing.sm, leading: 0, bottom: CodySpacing.xs, trailing: 0))
+                .listRowInsets(EdgeInsets(top: PsycheSpacing.sm, leading: 0, bottom: PsycheSpacing.xs, trailing: 0))
             } header: {
                 Text("Or Configure Manually")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
             } footer: {
                 Text("For third-party Coding Plans (e.g. MiniMax, Kimi) or compatible proxy endpoints, enter the API base URL and bearer token manually.")
             }
@@ -1020,13 +1020,13 @@ struct AddProviderView: View {
                     HStack {
                         Spacer()
                         Text("Save Provider")
-                            .font(CodyTypography.titleMedium)
+                            .font(PsycheTypography.titleMedium)
                         Spacer()
                     }
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: 0, bottom: CodySpacing.xs, trailing: 0))
+                .listRowInsets(EdgeInsets(top: PsycheSpacing.xs, leading: 0, bottom: PsycheSpacing.xs, trailing: 0))
             }
         }
     }
@@ -1036,20 +1036,20 @@ struct AddProviderView: View {
     private var customBaseURLSection: some View {
         Section {
             TextField(defaultBaseURL, text: $customBaseURLInput)
-                .font(CodyTypography.code)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
-                .codyGroupedRow()
+                .psycheGroupedRow()
 
             if !enteredViaVoiceTemplate, selectedType != .gemini {
                 Toggle("Auto Append \"/v1\"", isOn: $appendV1SuffixInput)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             }
         } header: {
             Text("Custom API Base (Optional)")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         } footer: {
             if enteredViaVoiceTemplate {
                 Text("The voice service endpoint URL.")

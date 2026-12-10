@@ -7,7 +7,7 @@ import Foundation
 /// through LogRedaction before they are written.
 ///
 /// Foundation only (no UIKit, no app singletons): the caller hands in the
-/// sources, so CodyTests/Standalone/CrashDiagnosticsExportTests.swift can run
+/// sources, so PsycheTests/Standalone/CrashDiagnosticsExportTests.swift can run
 /// it as shipped.
 enum CrashDiagnosticsExport {
     /// How much of the newest log goes into the bundle.
