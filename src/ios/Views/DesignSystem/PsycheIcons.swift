@@ -397,7 +397,7 @@ struct PsycheAppIconPreview: View {
 
     var body: some View {
         if mode == 2 || (mode != 1 && colorScheme == .dark) {
-            Image("LadySereneIconDark")
+            Image("PsycheSereneIconDark")
                 .resizable()
                 .scaledToFit()
                 .scaleEffect(1.2)
@@ -406,7 +406,7 @@ struct PsycheAppIconPreview: View {
         } else if let light = UIImage(named: "AppIcon60x60") {
             Image(uiImage: light).resizable().scaledToFit()
         } else {
-            Image("LadySereneIconLight").resizable().scaledToFit()
+            Image("PsycheSereneIconLight").resizable().scaledToFit()
         }
     }
 }

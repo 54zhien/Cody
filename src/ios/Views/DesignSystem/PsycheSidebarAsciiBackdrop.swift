@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Renders the gradual-reveal ("渐显") ASCII art backdrop for the Psyche sidebar,
-/// weaving Lady's questions to Master, praises, and interjections into a
-/// left-to-right diminishing, multi-tone Lady character matrix with living motion.
+/// weaving Psyche's questions to Master, praises, and interjections into a
+/// left-to-right diminishing, multi-tone Psyche character matrix with living motion.
 struct PsycheSidebarAsciiBackdrop: View {
     let visibility: CGFloat
     let isOpen: Bool
@@ -45,7 +45,7 @@ struct PsycheSidebarAsciiBackdrop: View {
                         renderField = PsycheSidebarAsciiField(size: size)
                     }
 
-                    let palette = LadyPalette(isDark: isDark)
+                    let palette = PsychePalette(isDark: isDark)
                     let schemeScale: Float = isDark ? 1.0 : 0.76
                     let time = Float(shimmerPhase.truncatingRemainder(dividingBy: 3600))
 
@@ -68,7 +68,7 @@ struct PsycheSidebarAsciiBackdrop: View {
         .accessibilityHidden(true)
     }
 
-    private struct LadyPalette {
+    private struct PsychePalette {
         let mistNeutral: Color
         let periwinkleLavender: Color
         let orchidViolet: Color
@@ -114,7 +114,7 @@ struct PsycheSidebarAsciiBackdrop: View {
         animateShimmer: Bool,
         time: Float,
         schemeScale: Float,
-        palette: LadyPalette
+        palette: PsychePalette
     ) {
         let font = Font.system(size: PsycheSidebarAsciiField.fontSize, weight: .medium, design: .monospaced)
         let boldFont = Font.system(size: PsycheSidebarAsciiField.fontSize, weight: .semibold, design: .monospaced)
@@ -180,16 +180,16 @@ struct PsycheSidebarAsciiBackdrop: View {
                 hueWaveShift = normalizedWave * 0.28 + driftNorm * 0.16
 
                 // Gentle stardust vertical float for outer particles and shimmer peaks.
-                if !cell.isCodeLady || combined > 0.55 {
-                    driftOffsetY = CGFloat(combined * (cell.isCodeLady ? 0.75 : 1.35))
+                if !cell.isPsyche || combined > 0.55 {
+                    driftOffsetY = CGFloat(combined * (cell.isPsyche ? 0.75 : 1.35))
                 }
 
                 // Living glyph sparkle: ~20% of ambient cells and contour highlights
                 // gently pulse through expressive precursor/sparkle glyphs.
-                if !cell.isCodeLady && cell.shimmerSeed < 56 && combined > 0.64 {
+                if !cell.isPsyche && cell.shimmerSeed < 56 && combined > 0.64 {
                     let pIdx = Int(cell.precursorIndex) % precursorGlyphs.count
                     twinklePrecursorIndex = pIdx
-                } else if cell.isCodeLady && cell.shimmerSeed < 28 && combined > 0.78 {
+                } else if cell.isPsyche && cell.shimmerSeed < 28 && combined > 0.78 {
                     twinklePrecursorIndex = 2 + (Int(cell.shimmerSeed) % precursorTailCount)
                 }
             }
@@ -206,7 +206,7 @@ struct PsycheSidebarAsciiBackdrop: View {
             } else if let twinkleIdx = twinklePrecursorIndex {
                 resolvedText = precursorGlyphs[twinkleIdx]
             } else {
-                let tier = selectLadyColorTier(
+                let tier = selectPsycheColorTier(
                     lavenderMix: cell.lavenderMix,
                     colorBias: cell.colorBias,
                     hueShift: hueWaveShift,
@@ -220,7 +220,7 @@ struct PsycheSidebarAsciiBackdrop: View {
         }
     }
 
-    private static func selectLadyColorTier(
+    private static func selectPsycheColorTier(
         lavenderMix: Float,
         colorBias: Float,
         hueShift: Float,
@@ -238,7 +238,7 @@ struct PsycheSidebarAsciiBackdrop: View {
             if hue < 0.86 { return 1 }      // periwinkleLavender
             return 3                        // sakuraRose
         }
-        // Lady core & phrase accents sweep across Periwinkle -> Orchid -> Sakura Rose -> Ice Blue.
+        // Psyche core & phrase accents sweep across Periwinkle -> Orchid -> Sakura Rose -> Ice Blue.
         if hue < 0.30 { return 1 }          // periwinkleLavender
         if hue < 0.58 { return 2 }          // orchidViolet
         if hue < 0.84 { return 3 }          // sakuraRose

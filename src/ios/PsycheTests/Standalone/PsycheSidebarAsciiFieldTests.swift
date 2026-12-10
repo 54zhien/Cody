@@ -30,12 +30,12 @@ enum PsycheSidebarAsciiFieldTests {
         assert(midCount > rightCount, "Expected more ASCII cells in the middle (\(midCount)) than right (\(rightCount))")
         assert(field.cells.allSatisfy { $0.u < 0.92 }, "Expected trailing right edge to clear cleanly")
 
-        // 3. Expressive Lady phrases (questions, praises, interjections) are present.
+        // 3. Expressive Psyche phrases (questions, praises, interjections) are present.
         let renderedGlyphs = Set(field.cells.map { PsycheSidebarAsciiField.glyphPalette[Int($0.glyphIndex)] })
         let expectedPunctuationAndLetters: Set<String> = ["?", "!", "M", "A", "S", "T", "E", "R"]
         assert(expectedPunctuationAndLetters.isSubset(of: renderedGlyphs),
                "Expected Master/question/exclamation glyphs in field")
-        assert(field.cells.contains { $0.isWide }, "Expected wide CJK Lady phrase cells")
+        assert(field.cells.contains { $0.isWide }, "Expected wide CJK Psyche phrase cells")
 
         // 4. Wide cells reserve the trailing column so adjacent characters never overlap.
         var occupied = Set<Int>()

@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Rasterizes the Code Lady silhouette and generates a left-to-right diminishing
-/// ASCII character field woven with Lady's questions to Master, praises, and
+/// Rasterizes the Psyche silhouette and generates a left-to-right diminishing
+/// ASCII character field woven with Psyche's questions to Master, praises, and
 /// expressive interjections / exclamations.
 struct PsycheSidebarAsciiField: Sendable {
     struct Cell: Sendable, Equatable {
@@ -20,9 +20,9 @@ struct PsycheSidebarAsciiField: Sendable {
         let isWide: Bool
         /// Target opacity at `visibility == 1` (`0...1`).
         let baseAlpha: Float
-        /// `0` = neutral ink, `1` = Code Lady lavender accent.
+        /// `0` = neutral ink, `1` = Psyche lavender accent.
         let lavenderMix: Float
-        /// Smooth spatial + phrase hue bias (`0...1`) across Lady color stops.
+        /// Smooth spatial + phrase hue bias (`0...1`) across Psyche color stops.
         let colorBias: Float
         /// Progress threshold (`0...1`) where this cell starts materializing.
         let revealStart: Float
@@ -30,8 +30,8 @@ struct PsycheSidebarAsciiField: Sendable {
         let revealSpan: Float
         /// Deterministic per-cell phase seed for subtle open-state shimmer.
         let shimmerSeed: UInt8
-        /// True when this cell belongs to Code Lady's cloud silhouette / edge.
-        let isCodeLady: Bool
+        /// True when this cell belongs to Psyche's cloud silhouette / edge.
+        let isPsyche: Bool
     }
 
     private struct TokenSlot {
@@ -41,7 +41,7 @@ struct PsycheSidebarAsciiField: Sendable {
     }
 
     /// Character palette combining ASCII luminance glyphs, punctuation, English
-    /// letters, and curated CJK characters for Lady's dialogue with Master.
+    /// letters, and curated CJK characters for Psyche's dialogue with Master.
     static let glyphPalette: [String] = {
         var list: [String] = [
             // 0...21: ASCII luminance + expressive punctuation
@@ -51,7 +51,7 @@ struct PsycheSidebarAsciiField: Sendable {
         ]
         let existing = Set(list)
         var seen = existing
-        for phrase in ladyPhrases {
+        for phrase in psychePhrases {
             for ch in phrase {
                 let s = String(ch)
                 if seen.insert(s).inserted {
@@ -65,8 +65,8 @@ struct PsycheSidebarAsciiField: Sendable {
     /// Precursor glyphs shown transiently as a cell materializes during reveal.
     static let precursorPalette: [String] = [".", "·", ":", "?", "!", "+"]
 
-    /// Lady's thoughtful questions to Master, poetic praises, and quiet murmurs.
-    static let ladyPhrases: [String] = [
+    /// Psyche's thoughtful questions to Master, poetic praises, and quiet murmurs.
+    static let psychePhrases: [String] = [
         // Thoughtful Questions to Master
         "MASTER?",
         "STILL·AWAKE,MASTER?",
@@ -83,7 +83,7 @@ struct PsycheSidebarAsciiField: Sendable {
         "灵感降至,听见了吗?",
         // Poetic & Meaningful Praises
         "LIKE·STARLIGHT,MASTER!",
-        "SOUL·IN·CODE,MASTER!",
+        "SOUL·IN·PSYCHE,MASTER!",
         "QUIET·BRILLIANCE!",
         "BEYOND·HORIZON!",
         "PURE·CLARITY!",
@@ -161,7 +161,7 @@ struct PsycheSidebarAsciiField: Sendable {
         var step = 0
         while cursor < cols {
             let pickHash = hash01(col: cursor, row: row + step * 7, salt: 0xA24B_AED4)
-            let phrase = ladyPhrases[Int(pickHash * Float(ladyPhrases.count)) % ladyPhrases.count]
+            let phrase = psychePhrases[Int(pickHash * Float(psychePhrases.count)) % psychePhrases.count]
             let usePhrase = (row + step) % 3 != 2
 
             if usePhrase {
@@ -199,7 +199,7 @@ struct PsycheSidebarAsciiField: Sendable {
     }
 
     private static func generateCells(size: CGSize, cols: Int, rows: Int) -> [Cell] {
-        let mask = CodeLadyMask.shared
+        let mask = PsycheMask.shared
         let isLandscape = size.width > size.height
         let portraitSize = isLandscape
             ? min(size.width * 0.42, size.height * 0.72, 320)
@@ -254,7 +254,7 @@ struct PsycheSidebarAsciiField: Sendable {
                 let structural = falloff * (sample.fill * 0.52 + sample.edge * 0.42 + sample.halo * 0.18)
                 let energy = min(max(ambient + structural, 0), 1)
 
-                let isCodeLady = sample.fill > 0.22 || sample.edge > 0.24
+                let isPsyche = sample.fill > 0.22 || sample.edge > 0.24
                 let slot = rowStream[col]
 
                 // If placing a 2-column CJK glyph, ensure the trailing column is also
@@ -295,27 +295,27 @@ struct PsycheSidebarAsciiField: Sendable {
 
                 let precursorIndex = UInt8(min(precursorPalette.count - 1, Int(jitter * Float(precursorPalette.count))))
 
-                // Target opacity: subtle enough to keep sidebar text crisp, stronger on Code Lady
-                // and slightly boosted on Lady dialogue glyphs.
+                // Target opacity: subtle enough to keep sidebar text crisp, stronger on Psyche
+                // and slightly boosted on Psyche dialogue glyphs.
                 let phraseBoost: Float = (slot?.isPhraseChar == true) ? 0.06 : 0
                 let baseAlpha: Float
-                if isCodeLady {
+                if isPsyche {
                     baseAlpha = min(max(0.20 + energy * 0.56 + phraseBoost, 0.14), 0.80) * min(1, falloff * 1.35 + 0.15)
                 } else {
                     baseAlpha = min(max(0.08 + energy * 0.32 + phraseBoost, 0.05), 0.44) * falloff
                 }
 
-                // Lavender tint concentrates on Code Lady's body, contour, and phrase accents.
+                // Lavender tint concentrates on Psyche's body, contour, and phrase accents.
                 let lavenderMix = min(max(sample.fill * 0.85 + sample.edge * 0.95 + sample.halo * 0.45, 0), 1)
                 let spatialMix: Float = u * 0.55 + v * 0.45 + jitter * 0.18
                 let waveBias: Float = spatialMix.truncatingRemainder(dividingBy: 1.0)
                 let punctuationBoost: Float = (glyphIndex == 15 || glyphIndex == 16) ? 0.22 : 0
                 let colorBias = min(max(waveBias + punctuationBoost, 0), 1)
 
-                let coreLead = isCodeLady ? Float(0.14) : Float(0)
+                let coreLead = isPsyche ? Float(0.14) : Float(0)
                 let startRaw = u * 0.44 + (1 - energy) * 0.16 + jitter * 0.16 - coreLead
                 let revealStart = min(max(startRaw, 0.0), 0.70)
-                let revealSpan: Float = isCodeLady ? 0.26 : 0.30
+                let revealSpan: Float = isPsyche ? 0.26 : 0.30
                 let shimmerSeed = UInt8(truncatingIfNeeded: Int(jitter * 255))
 
                 let drawX = isWideCell ? (x + cellWidth * 0.5) : x
@@ -335,7 +335,7 @@ struct PsycheSidebarAsciiField: Sendable {
                     revealStart: revealStart,
                     revealSpan: revealSpan,
                     shimmerSeed: shimmerSeed,
-                    isCodeLady: isCodeLady
+                    isPsyche: isPsyche
                 ))
 
                 if isWideCell {
@@ -372,10 +372,10 @@ struct PsycheSidebarAsciiField: Sendable {
     }
 }
 
-// MARK: - Code Lady Vector Mask Rasterizer
+// MARK: - Psyche Vector Mask Rasterizer
 
-private final class CodeLadyMask: Sendable {
-    static let shared = CodeLadyMask()
+private final class PsycheMask: Sendable {
+    static let shared = PsycheMask()
 
     struct Sample {
         let fill: Float
@@ -421,7 +421,7 @@ private final class CodeLadyMask: Sendable {
             ctx.scaleBy(x: scale, y: scale)
 
             ctx.setFillColor(gray: 1.0, alpha: 1.0)
-            ctx.addPath(Self.makeLadySerenePath())
+            ctx.addPath(Self.makePsycheSerenePath())
             ctx.fillPath(using: .evenOdd)
         }
 
@@ -502,9 +502,9 @@ private final class CodeLadyMask: Sendable {
         return out
     }
 
-    /// Official "Psyche · Code Lady · Lady Serene" silhouette & facial cutouts
-    /// (`Resources/IconSources/LadySerene-Dark-Lavender.svg`, 1024x1024 space).
-    private static func makeLadySerenePath() -> CGPath {
+    /// Official "Psyche · Serene" silhouette & facial cutouts
+    /// (`Resources/IconSources/PsycheSerene-Dark-Lavender.svg`, 1024x1024 space).
+    private static func makePsycheSerenePath() -> CGPath {
         let path = CGMutablePath()
 
         // Outer cloud contour

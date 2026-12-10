@@ -53,7 +53,7 @@
 ### 构建与产物（2026-12-01）
 
 - 首次 CI（46561768533）失败：`GreetingDeckLayout.Cache` 为 `private`，不满足 `Layout` 关联类型可见性；改为 `fileprivate` 并把三个协议方法标为 `fileprivate` 后通过
-- 成功构建：run **46564009123**（commit `988e6b1`，含 Codex 图标提交 `23e8cba`/`7503697`、Lady Serene App 图标、`branding/`）
+- 成功构建：run **46564009123**（commit `988e6b1`，含 Codex 图标提交 `23e8cba`/`7503697`、Psyche Serene App 图标、`branding/`）
 - IPA：`artifacts/ipa/Psyche-0.1.0-988e6b1-unsigned.ipa`（92,887,649 bytes）
 - SHA-256：`96889720221428aeff6522cfd6f18506ec682280002372f1ab92424d84e6feb9`
 - 旧包 `Psyche-0.1.0-dfae1a8-unsigned.ipa` 已删除

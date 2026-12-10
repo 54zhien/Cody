@@ -4,8 +4,8 @@
       "layers": [
         {
           "glass": true,
-          "image-name": "LadySerene-Light.svg",
-          "name": "Lady Serene",
+          "image-name": "PsycheSerene-Light.svg",
+          "name": "Psyche Serene",
           "position": {
             "scale": 1.2,
             "translation-in-points": [
@@ -33,8 +33,8 @@
         },
         {
           "glass": true,
-          "image-name": "LadySerene-Dark-Lavender.png",
-          "name": "Lady Serene (Dark)",
+          "image-name": "PsycheSerene-Dark-Lavender.png",
+          "name": "Psyche Serene (Dark)",
           "position": {
             "scale": 1.2,
             "translation-in-points": [
