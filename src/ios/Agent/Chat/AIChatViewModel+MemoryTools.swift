@@ -200,8 +200,8 @@ extension AIChatViewModel {
                 // This Bot's own long-term memory comes first.
                 let botMemoryFile = BotDirectoryLayout.botMemoryFileURL(for: binding.botId)
                 if fm.fileExists(atPath: botMemoryFile.path) {
-                    let content = (try? String(contentsOf: botMemoryFile, encoding: .utf8))?
-                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let content = ((try? String(contentsOf: botMemoryFile, encoding: .utf8)) ?? "")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
                     if !content.isEmpty {
                         filesToSearch.append(("BOT_MEMORY.md", botMemoryFile))
                     }
@@ -210,8 +210,8 @@ extension AIChatViewModel {
                 if !binding.isPrivate {
                     let globalFile = Self.psycheMemoryPersistentDir.appendingPathComponent("GLOBAL.md")
                     if fm.fileExists(atPath: globalFile.path) {
-                        let content = (try? String(contentsOf: globalFile, encoding: .utf8))?
-                            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                        let content = ((try? String(contentsOf: globalFile, encoding: .utf8)) ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
                         if content.isEmpty {
                             globalEmpty = true
                         } else {

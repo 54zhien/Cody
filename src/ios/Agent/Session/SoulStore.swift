@@ -682,7 +682,9 @@ enum SoulStore {
     /// Per-Bot SOUL.md address. `nil` (or an invalid id) keeps the legacy
     /// global file, so every existing call site is unchanged.
     static func fileURL(for botId: String?) -> URL {
-        guard let botId, BotDirectoryLayout.isValidBotId(botId) else { return SoulStore.fileURL }
+        guard let botId, BotDirectoryLayout.isValidBotId(botId) else {
+            return AIChatViewModel.psycheMemoryPersistentDir.appendingPathComponent("SOUL.md")
+        }
         return BotDirectoryLayout.soulFileURL(for: botId)
     }
 
@@ -716,7 +718,10 @@ enum SoulStore {
     /// Per-Bot icon sidecar address. `nil` (or an invalid id) keeps the
     /// legacy global sidecar.
     static func iconFileURL(for botId: String?) -> URL {
-        guard let botId, BotDirectoryLayout.isValidBotId(botId) else { return SoulStore.iconFileURL }
+        guard let botId, BotDirectoryLayout.isValidBotId(botId) else {
+            return AIChatViewModel.psycheMemoryPersistentDir
+                .appendingPathComponent(SoulIconImage.sidecarName)
+        }
         return BotDirectoryLayout.soulIconURL(for: botId)
     }
 
