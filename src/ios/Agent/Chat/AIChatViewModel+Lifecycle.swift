@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+Lifecycle.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, lifecycle outside init / deinit: marking long-running
 //  background browser tasks on foreground return, invalidating attributed

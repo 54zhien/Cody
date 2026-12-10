@@ -47,8 +47,8 @@ extension BackupImporter {
         // gigabytes to undo a merge that is itself idempotent.
         let liveDirs: [URL]
         switch category {
-        case .sharedFiles: liveDirs = [AIChatViewModel.codySharedPersistentDir]
-        case .memory: liveDirs = [AIChatViewModel.codyMemoryPersistentDir]
+        case .sharedFiles: liveDirs = [AIChatViewModel.psycheSharedPersistentDir]
+        case .memory: liveDirs = [AIChatViewModel.psycheMemoryPersistentDir]
         case .mcpServers: liveDirs = [MCPStore.syncFileURL.deletingLastPathComponent()]
         // [review B3] Providers had NO rollback at all. It is a single JSON
         // file rather than a directory, so it is snapshotted via a dedicated
@@ -214,10 +214,10 @@ extension BackupImporter {
         let files = try restoreFileTree(
             root: root, fileIndex: fileIndex, category: .chats,
             destinationFor: { path in
-                // "chats/<sid>/<rel…>" → Library/CodyChat/cody/<sid>/<rel…>
+                // "chats/<sid>/<rel…>" → Library/PsycheChat/psyche/<sid>/<rel…>
                 let parts = path.split(separator: "/", maxSplits: 2).map(String.init)
                 guard parts.count >= 3, parts[0] == "chats" else { return nil }
-                return AIChatViewModel.codyPersistentBase
+                return AIChatViewModel.psychePersistentBase
                     .appendingPathComponent(parts[1], isDirectory: true)
                     .appendingPathComponent(parts[2])
             })
@@ -239,7 +239,7 @@ extension BackupImporter {
     private func importSharedFiles(root: URL, fileIndex: [BackupFileIndexEntry]) throws
         -> CategoryReport {
         var report = CategoryReport(category: BackupCategory.sharedFiles.rawValue)
-        let base = AIChatViewModel.codySharedPersistentDir
+        let base = AIChatViewModel.psycheSharedPersistentDir
         let files = try restoreFileTree(
             root: root, fileIndex: fileIndex, category: .sharedFiles,
             destinationFor: { path in
@@ -289,7 +289,7 @@ extension BackupImporter {
             destinationFor: { path in
                 let parts = path.split(separator: "/", maxSplits: 2).map(String.init)
                 guard parts.count >= 3, parts[0] == "skills" else { return nil }
-                return AIChatViewModel.codySkillsPersistentDir
+                return AIChatViewModel.psycheSkillsPersistentDir
                     .appendingPathComponent(parts[1], isDirectory: true)
                     .appendingPathComponent(parts[2])
             })
@@ -317,12 +317,12 @@ extension BackupImporter {
                 })
             var registered = 0
             for skillId in restoredSkillIds.sorted() {
-                let hostDir = AIChatViewModel.codySkillsPersistentDir
+                let hostDir = AIChatViewModel.psycheSkillsPersistentDir
                     .appendingPathComponent(skillId, isDirectory: true)
                 guard FileManager.default.fileExists(atPath: hostDir.path) else { continue }
                 registered += await ISHExecutionCoordinator.shared.registerFakefsMetadataRecursively(
                     for: hostDir,
-                    linuxPrefix: "\(AIChatViewModel.codySkillsLinuxDir)/\(skillId)")
+                    linuxPrefix: "\(AIChatViewModel.psycheSkillsLinuxDir)/\(skillId)")
             }
             logger.info("[Backup] skills: registered \(registered) meta.db entries for \(restoredSkillIds.count) restored skill dir(s)")
         }
@@ -336,7 +336,7 @@ extension BackupImporter {
         let fm = FileManager.default
         let src = root.appendingPathComponent("data/memory", isDirectory: true)
         guard fm.fileExists(atPath: src.path) else { return report }
-        let dst = AIChatViewModel.codyMemoryPersistentDir
+        let dst = AIChatViewModel.psycheMemoryPersistentDir
         try fm.createDirectory(at: dst, withIntermediateDirectories: true)
 
         // [T-soul-icon-sidecar] Mirror the exporter: the icon sidecar is not a
@@ -855,15 +855,15 @@ extension BackupImporter {
     /// bound.
     func containmentRoot(for category: BackupCategory) -> URL {
         switch category {
-        case .chats: return AIChatViewModel.codyPersistentBase
-        case .sharedFiles: return AIChatViewModel.codySharedPersistentDir
-        case .skills: return AIChatViewModel.codySkillsPersistentDir
-        case .memory: return AIChatViewModel.codyMemoryPersistentDir
+        case .chats: return AIChatViewModel.psychePersistentBase
+        case .sharedFiles: return AIChatViewModel.psycheSharedPersistentDir
+        case .skills: return AIChatViewModel.psycheSkillsPersistentDir
+        case .memory: return AIChatViewModel.psycheMemoryPersistentDir
         case .providers, .mcpServers, .voiceCorrections, .environmentVariables:
             // These write single known files, not index-driven trees; give them
             // the app-group root so the check is still meaningful if one ever
             // starts using restoreFileTree.
-            return AIChatViewModel.codyAppGroupRoot
+            return AIChatViewModel.psycheAppGroupRoot
         }
     }
 
@@ -880,7 +880,7 @@ extension BackupImporter {
     ///   - `resolvingSymlinksInPath()` is the filesystem half. Without it a
     ///     symlink anywhere in the path (a parent component inside the root, or
     ///     the leaf itself) could point outside `root` while the lexical form
-    ///     still looked contained. `codyAppGroupRoot`'s shared/skills/memory
+    ///     still looked contained. `psycheAppGroupRoot`'s shared/skills/memory
     ///     are exposed to iOS Files via the FileProvider extension, so their
     ///     contents are not solely under this app's control.
     ///

@@ -99,7 +99,7 @@ enum CopilotConstants {
     ///
     /// SOURCE: the `Iv1.` id used by the `ericc-ch/copilot-api` project. The
     /// alternative seen in the wild is `Ov23li8tweQw6odWQebz` (`sst/opencode`).
-    /// Neither is issued to Cody — they belong to editor integrations — which
+    /// Neither is issued to Psyche — they belong to editor integrations — which
     /// is the crux of why this is unofficial. If sign-in starts failing with
     /// `unauthorized_client`, this is the first value to re-check.
     static let clientId = "Iv1.b507a08c87ecfe98"

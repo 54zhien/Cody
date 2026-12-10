@@ -1,6 +1,6 @@
 //
 //  RawMessage+Conversion.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  RawMessage -> what the app shows and sends: toChatMessage (UI rows, with
 //  attachment-marker / system-reminder stripping and long-text splitting) and
@@ -149,7 +149,7 @@ extension RawMessage {
                 }
                 // Strip model-facing attachment markers from user-visible text.
                 // These are generated in AIChatViewModel when building the LLM payload
-                // (`[attached image: /var/cody/...]` next to inline image data, and
+                // (`[attached image: /var/psyche/...]` next to inline image data, and
                 // `[image omitted to save context — ...]` when eviction replaces
                 // image bytes with a text placeholder). The UI already renders the
                 // real attachments via `msg.attachments` parsed from the
@@ -194,9 +194,9 @@ extension RawMessage {
                             if !textContent.isEmpty { textContent += "\n" }
                             textContent += PastePlaceholder.literal(for: pastedId)
                         }
-                        // Path must be under /var/cody/ for AttachmentMeta to
-                        // derive a resolvable `cody://` URL — the host path
-                        // would fall through codyURL's guard unchanged and the
+                        // Path must be under /var/psyche/ for AttachmentMeta to
+                        // derive a resolvable `psyche://` URL — the host path
+                        // would fall through psycheURL's guard unchanged and the
                         // card's tap would try to open a raw filesystem path.
                         // Rebuilt from relativePath (`<sid>/attachments/<uuid>.txt`)
                         // rather than ref.linuxPath, which is deliberately nil:
@@ -206,7 +206,7 @@ extension RawMessage {
                         // The stored file is named by UUID, so the DISPLAY name
                         // comes from originalFileName (`Pasted#N.txt`) — without
                         // this the card would show a bare UUID.
-                        // relativePath is `<sid>/pasted/<uuid>.txt`; the cody://
+                        // relativePath is `<sid>/pasted/<uuid>.txt`; the psyche://
                         // resolver looks up `<base>/<sid>/<host>/<subPath>`, so
                         // host+subPath must be the REAL on-disk name (the uuid),
                         // not the display name — pointing it at `Pasted#N.txt`
@@ -215,7 +215,7 @@ extension RawMessage {
                         let realName = rel.lastPathComponent
                         let host = (rel.deletingLastPathComponent as NSString).lastPathComponent
                         userAttachments.append(AttachmentMeta(
-                            path: "/var/cody/\(host)/\(realName)",
+                            path: "/var/psyche/\(host)/\(realName)",
                             size: size,
                             modified: Date(),
                             displayName: ref.originalFileName,

@@ -85,7 +85,7 @@ struct SessionStackRow: View {
         .overlay {
             if isRegeneratingTitle {
                 ProgressView()
-                    .padding(.trailing, CodySpacing.sm)
+                    .padding(.trailing, PsycheSpacing.sm)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .allowsHitTesting(false)
             }
@@ -149,7 +149,7 @@ struct SessionSplitRow: View {
     let isLastInFolder: Bool
     let menuActions: SessionMenuActionChannel
 
-    private static let highlightFill = CodyColors.bgSecondary
+    private static let highlightFill = PsycheColors.bgSecondary
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
@@ -166,20 +166,20 @@ struct SessionSplitRow: View {
                     if isHighlighted {
                         UnevenRoundedRectangle(
                             topLeadingRadius: 0,
-                            bottomLeadingRadius: isLastInFolder ? CodyRadius.surface : 0,
-                            bottomTrailingRadius: isLastInFolder ? CodyRadius.surface : 0,
+                            bottomLeadingRadius: isLastInFolder ? PsycheRadius.surface : 0,
+                            bottomTrailingRadius: isLastInFolder ? PsycheRadius.surface : 0,
                             topTrailingRadius: 0,
                             style: .circular
                         )
                         .fill(Self.highlightFill)
-                        .padding(.horizontal, CodySpacing.xsPlus + CodySpacing.px / 2)
-                        .padding(.bottom, isLastInFolder ? CodySpacing.xs + CodySpacing.px / 2 : 0)
+                        .padding(.horizontal, PsycheSpacing.xsPlus + PsycheSpacing.px / 2)
+                        .padding(.bottom, isLastInFolder ? PsycheSpacing.xs + PsycheSpacing.px / 2 : 0)
                     }
                 } else {
-                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+                    RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
                         .fill(isHighlighted ? Self.highlightFill : Color.clear)
-                        .padding(.horizontal, CodySpacing.xsPlus)
-                        .padding(.vertical, CodySpacing.xxs)
+                        .padding(.horizontal, PsycheSpacing.xsPlus)
+                        .padding(.vertical, PsycheSpacing.xxs)
                 }
             }
         )
@@ -198,14 +198,14 @@ struct SessionSplitRow: View {
         .overlay {
             if isRegeneratingTitle {
                 ZStack {
-                    CodyColors.bgCanvas.opacity(0.7)
+                    PsycheColors.bgCanvas.opacity(0.7)
                     ProgressView()
                 }
             }
         }
         // [T-ios-selected-session-contextmenu] On the row CONTENT, below the
         // selection layer, so it fires on the selected row too (GH#30).
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: PsycheRadius.control))
         .contextMenu {
             if let menuSid {
                 SessionContextMenu(
@@ -243,9 +243,9 @@ struct SessionRowPressStyle: ButtonStyle {
             .contentShape(Rectangle())
             .background {
                 if configuration.isPressed {
-                    RoundedRectangle(cornerRadius: CodyRadius.control)
-                        .fill(CodyColors.bgSecondary)
-                        .padding(.horizontal, CodySpacing.xsPlus)
+                    RoundedRectangle(cornerRadius: PsycheRadius.control)
+                        .fill(PsycheColors.bgSecondary)
+                        .padding(.horizontal, PsycheSpacing.xsPlus)
                         .allowsHitTesting(false)
                 }
             }
@@ -269,14 +269,14 @@ struct SessionMenuPreview: View {
     var body: some View {
         let width = min(328, UIScreen.main.bounds.width - 44)
 
-        VStack(alignment: .leading, spacing: CodySpacing.md) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
             if isLocked {
-                Label("Locked", image: "cody_lock")
-                    .font(CodyTypography.titleSmall)
+                Label("Locked", image: "psyche_lock")
+                    .font(PsycheTypography.titleSmall)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Text(verbatim: session.title ?? AppLocalized("New Chat"))
-                    .font(CodyTypography.titleSmall)
+                    .font(PsycheTypography.titleSmall)
                     .lineLimit(1)
 
                 if !excerpts.isEmpty {
@@ -292,8 +292,8 @@ struct SessionMenuPreview: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(18)
         .frame(width: width, height: isLocked ? 130 : 286)
-        .foregroundStyle(CodyColors.textPrimary)
-        .background(CodyColors.bgCanvas)
+        .foregroundStyle(PsycheColors.textPrimary)
+        .background(PsycheColors.bgCanvas)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .task(id: isLocked) {
             excerpts = []
@@ -309,12 +309,12 @@ struct SessionMenuPreview: View {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         let content = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
         return Text(content)
-            .font(CodyTypography.bodyMedium)
-            .foregroundStyle(isUser ? CodyColors.textSecondary : CodyColors.textPrimary)
+            .font(PsycheTypography.bodyMedium)
+            .foregroundStyle(isUser ? PsycheColors.textSecondary : PsycheColors.textPrimary)
             .lineLimit(lineLimit)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, isUser ? 10 : 0)
             .padding(.vertical, isUser ? 8 : 0)
-            .background(isUser ? CodyColors.bgSecondary : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .background(isUser ? PsycheColors.bgSecondary : .clear, in: RoundedRectangle(cornerRadius: 12))
     }
 }

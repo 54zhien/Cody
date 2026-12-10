@@ -1,6 +1,6 @@
 #!/bin/sh
 # [T-aojit-restore] AOJIT fallback: put musl or busybox back to the build
-# bundled with Cody, when the installed build matches none of the AOT images
+# bundled with Psyche, when the installed build matches none of the AOT images
 # linked into the app. Run by the app (AOJITSettingsModel.restore) after the
 # user confirmed; the .apk files next to this script are the original signed
 # Alpine 3.21.0 packages (the Alpine repository no longer carries them).
@@ -25,7 +25,7 @@
 set -u
 [ $# -ge 2 ] || { echo "usage: restore.sh <apk dir> <package>..."; exit 10; }
 SRC=$1; shift
-ROLLBACK=/var/cache/cody-aojit/rollback
+ROLLBACK=/var/cache/psyche-aojit/rollback
 DB=/lib/apk/db/installed
 
 installed_version() {

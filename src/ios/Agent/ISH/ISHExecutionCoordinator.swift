@@ -54,7 +54,7 @@ actor ISHExecutionCoordinator {
     ///
     /// Serial on purpose: concurrent sweeps would contend on the same kernel
     /// lock and multiply the wait rather than shorten it.
-    static let killQueue = DispatchQueue(label: "com.cody.ish.killpg", qos: .userInitiated)
+    static let killQueue = DispatchQueue(label: "com.psyche.ish.killpg", qos: .userInitiated)
 
     /// [T-ish-shell-timeout-preserve-output] Cap on the partial output a
     /// timed-out command may hand back.
@@ -102,14 +102,14 @@ actor ISHExecutionCoordinator {
 
     /// Set of sessions for which the static (memory/skills/shared/external)
     /// mount layer has been initialized. The per-session 4 buckets are now
-    /// handled by CodyFsRouter's hook, not by bind_mount, so they don't
+    /// handled by PsycheFsRouter's hook, not by bind_mount, so they don't
     /// need to be re-mounted on session switch.
     private var staticMountsInitialized: Set<String> = []
 
-    /// Maps linux mount paths (e.g. "/var/cody/memory") to their host
+    /// Maps linux mount paths (e.g. "/var/psyche/memory") to their host
     /// persistent URLs. Holds only the static (global) mounts and external
     /// folders today. Per-session buckets are no longer in this map; use
-    /// CodyFsRouter to resolve their host paths.
+    /// PsycheFsRouter to resolve their host paths.
     private var mountedPaths: [String: URL] = [:]
 
     // MARK: - Constants
@@ -148,7 +148,7 @@ actor ISHExecutionCoordinator {
         mountedSessionId = sessionId
         ensureStaticMountsInitialized(for: sessionId)
 
-        let fsContext = CodyFsRouter.shared.context(for: sessionId)
+        let fsContext = PsycheFsRouter.shared.context(for: sessionId)
 
         defer {
             // Dequeue self. No waiters to wake — concurrent dispatch.
@@ -173,7 +173,7 @@ actor ISHExecutionCoordinator {
     }
 
     /// Called from loadSession() for UI readiness. Per-session buckets are
-    /// routed by CodyFsRouter's hook now (no bind-mount swap needed), so
+    /// routed by PsycheFsRouter's hook now (no bind-mount swap needed), so
     /// this just kicks off the one-time static mount layer and remembers
     /// the most-recently-active session for backward-compat consumers.
     func mountForSession(_ sessionId: String) {
@@ -187,7 +187,7 @@ actor ISHExecutionCoordinator {
             mountedSessionId = nil
             return
         }
-        _ = CodyFsRouter.shared.context(for: sessionId)
+        _ = PsycheFsRouter.shared.context(for: sessionId)
         ensureStaticMountsInitialized(for: sessionId)
         mountedSessionId = sessionId
     }
@@ -207,7 +207,7 @@ actor ISHExecutionCoordinator {
         // Static mounts are session-independent, but performMount needs a sid
         // to log against; once the first session has initialized them, all
         // others are no-ops. The per-session buckets are NOT touched here —
-        // they're hooked by CodyFsRouter.
+        // they're hooked by PsycheFsRouter.
         if !staticMountsInitialized.isEmpty { return }
         performMount(sessionId)
         staticMountsInitialized.insert(sessionId)
@@ -221,9 +221,9 @@ actor ISHExecutionCoordinator {
     }
     #endif
 
-    /// Resolve a Linux path under /var/cody/ to its current host URL.
+    /// Resolve a Linux path under /var/psyche/ to its current host URL.
     /// Tries the static bind-mount table first (memory/skills/shared +
-    /// external folders), then falls back to CodyFsRouter for the per-
+    /// external folders), then falls back to PsycheFsRouter for the per-
     /// session buckets. Per-session lookups need a sessionId because the
     /// router routes by fs_context; pass it via `sessionId` for those paths.
     func hostURL(for linuxPath: String, sessionId: String? = nil) -> URL? {
@@ -237,7 +237,7 @@ actor ISHExecutionCoordinator {
             }
         }
         if let sid = sessionId ?? mountedSessionId,
-           let url = CodyFsRouter.shared.hostURL(forGuest: linuxPath, sid: sid) {
+           let url = PsycheFsRouter.shared.hostURL(forGuest: linuxPath, sid: sid) {
             return url
         }
         return nil
@@ -541,7 +541,7 @@ actor ISHExecutionCoordinator {
                 Self.unregisterAbandon(myId)
                 Task { await self.recordInflightPid(sessionId: sessionId, id: myId, pid: 0) }
                 pidCallback(0)
-                let notice = "[Stopped by user. The command did not exit within \(Int(Self.stopAbandonGrace))s of the stop signal - it is probably blocked in file I/O (for example an iCloud folder waiting to sync) - so Cody stopped waiting for it.]"
+                let notice = "[Stopped by user. The command did not exit within \(Int(Self.stopAbandonGrace))s of the stop signal - it is probably blocked in file I/O (for example an iCloud folder waiting to sync) - so Psyche stopped waiting for it.]"
                 let output = outputEndingWith(notice, emptyNotice: notice)
                 logger.warning("[ShellStop] abandoned pid=\(pid) sid=\(sessionId.prefix(8)) — no exit \(Self.stopAbandonGrace)s after stop")
                 continuation.resume(returning: ISHCommandResult(output: output, exitCode: -1))
@@ -604,7 +604,7 @@ actor ISHExecutionCoordinator {
 
     // MARK: - Mount Logic
 
-    /// Bind-mount a session's cody directories into iSH-visible /var/cody/.
+    /// Bind-mount a session's psyche directories into iSH-visible /var/psyche/.
     private func performMount(_ sid: String) {
         let mountStart = CFAbsoluteTimeGetCurrent()
         let fm = FileManager.default
@@ -622,19 +622,19 @@ actor ISHExecutionCoordinator {
         logger.info("MOUNT-DIAG performMount-entry sid=\(sid) booted=\(booted) snapshotCount=\(extSnap.count) staticInit=\(self.staticMountsInitialized.count)")
 
         // Ensure parent dirs exist in meta.db
-        ensureParentDirsInMetaDB(for: "\(AIChatViewModel.codyLinuxBaseDir)/placeholder")
-        ensureFakefsMetadata(for: AIChatViewModel.codyLinuxBaseDir, isDirectory: true)
+        ensureParentDirsInMetaDB(for: "\(AIChatViewModel.psycheLinuxBaseDir)/placeholder")
+        ensureFakefsMetadata(for: AIChatViewModel.psycheLinuxBaseDir, isDirectory: true)
 
         // Only the global (cross-session) directories are bind-mounted here.
         // The per-session buckets (offloads/attachments/workspace/browser) are
-        // routed dynamically by CodyFsRouter's path-translate hook based on
+        // routed dynamically by PsycheFsRouter's path-translate hook based on
         // the calling task's fs_context, so they don't need a static mount and
         // don't need to be swapped on session change.
         let subdirs: [(persistDir: URL, linuxDir: String)] = [
-            (AIChatViewModel.codyMemoryPersistentDir, AIChatViewModel.codyMemoryLinuxDir),
-            (AIChatViewModel.codySkillsPersistentDir, AIChatViewModel.codySkillsLinuxDir),
-            (AIChatViewModel.codySharedPersistentDir, AIChatViewModel.codySharedLinuxDir),
-            (AIChatViewModel.codyMcpServersPersistentDir, AIChatViewModel.codyMcpServersLinuxDir),
+            (AIChatViewModel.psycheMemoryPersistentDir, AIChatViewModel.psycheMemoryLinuxDir),
+            (AIChatViewModel.psycheSkillsPersistentDir, AIChatViewModel.psycheSkillsLinuxDir),
+            (AIChatViewModel.psycheSharedPersistentDir, AIChatViewModel.psycheSharedLinuxDir),
+            (AIChatViewModel.psycheMcpServersPersistentDir, AIChatViewModel.psycheMcpServersLinuxDir),
         ]
 
         for (idx, (persistDir, linuxDir)) in subdirs.enumerated() {
@@ -687,11 +687,11 @@ actor ISHExecutionCoordinator {
                         }
                     }
                     // Force-remove whatever is at hostDir (file, dir, or non-empty dir)
-                    // Safety: only remove paths under data/var/cody/ to avoid accidentally
+                    // Safety: only remove paths under data/var/psyche/ to avoid accidentally
                     // deleting other fakefs directories (e.g. data/dev/) due to path bugs.
-                    let dataVarCody = RootfsManager.shared.dataPath.appendingPathComponent("var/cody").path
-                    guard hostDir.path.hasPrefix(dataVarCody) else {
-                        logger.error("MOUNT [\(idx)] SAFETY: refusing removeItem outside var/cody: \(hostDir.path)")
+                    let dataVarPsyche = RootfsManager.shared.dataPath.appendingPathComponent("var/psyche").path
+                    guard hostDir.path.hasPrefix(dataVarPsyche) else {
+                        logger.error("MOUNT [\(idx)] SAFETY: refusing removeItem outside var/psyche: \(hostDir.path)")
                         break
                     }
                     let kind = isDir ? "dir" : "file"
@@ -741,7 +741,7 @@ actor ISHExecutionCoordinator {
 
         // After session-scoped mounts, also bind-mount every user-mounted
         // external folder (see MountedFoldersManager) so iSH shell can read/write
-        // them just like /var/cody/shared.
+        // them just like /var/psyche/shared.
         mountExternalFoldersLocked()
 
         let elapsed = (CFAbsoluteTimeGetCurrent() - mountStart) * 1000
@@ -928,7 +928,7 @@ actor ISHExecutionCoordinator {
     /// names whichever chat started a command last, not the caller. Falls back
     /// to it only when the command carries no fs_context (interactive terminal).
     nonisolated static func callerSessionId(fsContext: UInt64) -> (sid: String?, source: String) {
-        if let sid = CodyFsRouter.shared.sid(for: fsContext) { return (sid, "fs_context") }
+        if let sid = PsycheFsRouter.shared.sid(for: fsContext) { return (sid, "fs_context") }
         return (mountedSessionIdSnapshot, fsContext == 0 ? "mounted (no fs_context)" : "mounted (unknown fs_context)")
     }
 
@@ -993,10 +993,10 @@ actor ISHExecutionCoordinator {
 
         guard !snapshot.isEmpty else { return }
 
-        // Ensure the parent /var/cody/mounts dir exists in meta.db so fakefs
+        // Ensure the parent /var/psyche/mounts dir exists in meta.db so fakefs
         // can list it.
-        ensureParentDirsInMetaDB(for: "\(AIChatViewModel.codyMountsLinuxDir)/placeholder")
-        ensureFakefsMetadata(for: AIChatViewModel.codyMountsLinuxDir, isDirectory: true)
+        ensureParentDirsInMetaDB(for: "\(AIChatViewModel.psycheMountsLinuxDir)/placeholder")
+        ensureFakefsMetadata(for: AIChatViewModel.psycheMountsLinuxDir, isDirectory: true)
 
         for (idx, entry) in snapshot.enumerated() {
             logger.info("MOUNT external [\(idx)] \(entry.linuxDir) -> \(entry.hostPath) (ro=\(entry.readOnly))")

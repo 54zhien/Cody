@@ -1,9 +1,9 @@
 //
 //  AIChatView+LinkAndDrop.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, taps and drops routed to this page: markdown image taps open
-//  the session-wide gallery, cody:// / http(s) links open the right preview
+//  the session-wide gallery, psyche:// / http(s) links open the right preview
 //  or the folder browser, full-screen covers are cleared before another
 //  presentation takes over, and items dropped from other apps become
 //  attachments.
@@ -23,7 +23,7 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-private let codyLogger = AppLogger(category: "CodyURL")
+private let psycheLogger = AppLogger(category: "PsycheURL")
 
 extension AIChatView {
     // MARK: - Input Bar
@@ -31,7 +31,7 @@ extension AIChatView {
     // MARK: - Drag & Drop Import
 
     /// Handle items dropped onto the chat from outside the app (Files, Photos, Safari, etc.).
-    /// Handle a cody:// or http(s):// URL tap forwarded from a cell-level
+    /// Handle a psyche:// or http(s):// URL tap forwarded from a cell-level
     /// view. Routes deep links and opens the appropriate file preview sheet
     /// (state lives on AIChatView so sheet animations play correctly).
     /// Route a tap on a markdown-embedded image into a paged gallery covering
@@ -55,7 +55,7 @@ extension AIChatView {
         if showCamera { showCamera = false }
         // [T-applock-cover-bypass] The app lock posts the same notification
         // when it engages, and every one of these is a presentation layer the
-        // lock overlay (a ZStack sibling in CodyApp) cannot cover. Clearing
+        // lock overlay (a ZStack sibling in PsycheApp) cannot cover. Clearing
         // them is what keeps a returning-to-foreground lock from leaving a
         // file preview / browser / picker interactive above the lock screen.
         if previewAudioFile != nil { previewAudioFile = nil }
@@ -103,7 +103,7 @@ extension AIChatView {
                     let src = content.substring(with: match.range(at: 2))
                     let alt = content.substring(with: match.range(at: 1))
                     let ext = (URL(string: src)?.pathExtension ?? (src as NSString).pathExtension).lowercased()
-                    if codyVideoExtensions.contains(ext) || codyAudioExtensions.contains(ext) { return }
+                    if psycheVideoExtensions.contains(ext) || psycheAudioExtensions.contains(ext) { return }
                     let title = alt.isEmpty ? ((src as NSString).lastPathComponent) : alt
                     refs.append(MarkdownImageRef(messageId: message.id, source: src, title: title))
                 }
@@ -135,7 +135,7 @@ extension AIChatView {
             // regex scan are resolved the same way the inline markdown
             // renderer resolves them.
             let canonical = ImageAttachment.canonicalizeMarkdownImageSource(ref.source)
-            let fpKey = codyMediaCacheKey(for: canonical)
+            let fpKey = psycheMediaCacheKey(for: canonical)
             return GalleryItem(
                 id: "\(index)|\(ref.messageId)|\(fpKey)",
                 title: ref.title,
@@ -147,7 +147,7 @@ extension AIChatView {
         imageGallery = GalleryPresentation(items: items, startIndex: startIndex)
     }
 
-    /// Load a markdown image source (already canonicalized to cody:// or
+    /// Load a markdown image source (already canonicalized to psyche:// or
     /// http(s)://) off the main thread. Caches in the shared
     /// `NativeMediaImageCache` using a fingerprint-derived key so
     /// in-place rewrites of local files are picked up on the next render.
@@ -158,8 +158,8 @@ extension AIChatView {
         }
         guard let url = URL(string: source) else { return nil }
         let img: UIImage?
-        if url.scheme == "cody" {
-            guard let fileURL = resolveCodyFileURLCached(url: url),
+        if url.scheme == "psyche" {
+            guard let fileURL = resolvePsycheFileURLCached(url: url),
                   let data = try? Data(contentsOf: fileURL) else { return nil }
             img = downsampleImageData(data, maxPixelSize: 2048)
         } else {
@@ -170,14 +170,14 @@ extension AIChatView {
         return img
     }
 
-    func handleCodyURLTap(_ url: URL) -> OpenURLAction.Result {
+    func handlePsycheURLTap(_ url: URL) -> OpenURLAction.Result {
         if let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" {
             withAnimation { safariURL = url }
             return .handled
         }
-        guard url.scheme == "cody" else { return .systemAction }
+        guard url.scheme == "psyche" else { return .systemAction }
 
-        // Terminal deep link: cody://open_terminal?init_command=...
+        // Terminal deep link: psyche://open_terminal?init_command=...
         if url.host == "open_terminal" {
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let initCmd = comps?.queryItems?.first(where: { $0.name == "init_command" })?.value
@@ -186,12 +186,12 @@ extension AIChatView {
             dl.showTerminal = true
             return .handled
         }
-        // View deep links: cody://views/alarm
+        // View deep links: psyche://views/alarm
         if url.host == "views" && url.path == "/alarm" {
             DeepLinkCoordinator.shared.showAlarmList = true
             return .handled
         }
-        // Any cody://settings/<path> goes through DeepLinkRouter so all
+        // Any psyche://settings/<path> goes through DeepLinkRouter so all
         // supported settings sub-paths (logs, providers, model-groups,
         // usage, skills, memory, storage, mounts, shared-folders,
         // appearance, background, about, permissions, environments,
@@ -202,37 +202,37 @@ extension AIChatView {
             DeepLinkRouter.handle(url: url, shareCoordinator: shareCoordinator)
             return .handled
         }
-        // [T-codyurl-wrong-active-session] Scope to THIS chat's session: the
+        // [T-psycheurl-wrong-active-session] Scope to THIS chat's session: the
         // tapped link lives in this view's message list, so its owner is
         // vm.sessionId regardless of what any concurrent background session
         // did to the frontmost pointer.
-        if let fileURL = resolveCodyFileURL(url: url, sessionId: vm.sessionId) {
+        if let fileURL = resolvePsycheFileURL(url: url, sessionId: vm.sessionId) {
             let ext = url.pathExtension.lowercased()
-            // [T-cody-folder-link] A trailing slash marks a folder whatever
+            // [T-psyche-folder-link] A trailing slash marks a folder whatever
             // its name looks like (a folder called `site.html/` is still one).
             if url.hasDirectoryPath {
-                openCodyFolderOrShare(url: url, fileURL: fileURL)
+                openPsycheFolderOrShare(url: url, fileURL: fileURL)
                 return .handled
             }
             withAnimation {
-                if codyImageExtensions.contains(ext) {
+                if psycheImageExtensions.contains(ext) {
                     previewImageFile = fileURL
-                } else if codyVideoExtensions.contains(ext) {
+                } else if psycheVideoExtensions.contains(ext) {
                     previewVideoFile = fileURL
-                } else if codyAudioExtensions.contains(ext) {
+                } else if psycheAudioExtensions.contains(ext) {
                     previewAudioFile = fileURL
-                } else if codyMarkdownExtensions.contains(ext) {
+                } else if psycheMarkdownExtensions.contains(ext) {
                     previewMarkdownFile = fileURL
-                } else if codyTextExtensions.contains(ext) {
+                } else if psycheTextExtensions.contains(ext) {
                     previewTextFile = fileURL
-                } else if codyHTMLExtensions.contains(ext) {
+                } else if psycheHTMLExtensions.contains(ext) {
                     previewHTMLFile = fileURL
-                } else if codyDocumentExtensions.contains(ext) {
+                } else if psycheDocumentExtensions.contains(ext) {
                     previewDocumentFile = fileURL
                 } else {
                     // No known extension: usually a folder (the agent wrote
-                    // cody://workspace/dir), otherwise an unknown file type.
-                    openCodyFolderOrShare(url: url, fileURL: fileURL)
+                    // psyche://workspace/dir), otherwise an unknown file type.
+                    openPsycheFolderOrShare(url: url, fileURL: fileURL)
                 }
             }
         } else {
@@ -240,26 +240,26 @@ extension AIChatView {
             // session, or iCloud sync hasn't brought it down yet. Surface
             // a dismissable alert so the tap isn't silently ignored.
             let name = url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent
-            missingCodyFileName = name.isEmpty ? url.absoluteString : name
+            missingPsycheFileName = name.isEmpty ? url.absoluteString : name
         }
         return .handled
     }
 
-    /// [T-cody-folder-link] Open a folder link in the in-app file browser,
+    /// [T-psyche-folder-link] Open a folder link in the in-app file browser,
     /// or share it when it turns out to be a file. The directory test runs off
     /// the main thread: on a user-mounted folder, stat can be a synchronous
     /// FileProvider round-trip, and the resolver hands back such paths
     /// unverified on main for exactly that reason.
-    private func openCodyFolderOrShare(url: URL, fileURL: URL) {
+    private func openPsycheFolderOrShare(url: URL, fileURL: URL) {
         Task { @MainActor in
             let isDirectory = await Task.detached(priority: .userInitiated) { () -> Bool in
                 var isDir: ObjCBool = false
                 return FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDir) && isDir.boolValue
             }.value
             if isDirectory {
-                let (root, label) = codyFolderBrowseRoot(url: url, resolved: fileURL, sessionId: vm.sessionId)
-                codyLogger.info("[CodyLink] folder \(url.absoluteString) → browser root=\(root.path) label=\(label)")
-                browseCodyFolder = CodyFolderBrowseTarget(root: root, folder: fileURL, label: label)
+                let (root, label) = psycheFolderBrowseRoot(url: url, resolved: fileURL, sessionId: vm.sessionId)
+                psycheLogger.info("[PsycheLink] folder \(url.absoluteString) → browser root=\(root.path) label=\(label)")
+                browsePsycheFolder = PsycheFolderBrowseTarget(root: root, folder: fileURL, label: label)
             } else {
                 withAnimation { shareFile = fileURL }
             }
@@ -267,10 +267,10 @@ extension AIChatView {
     }
 
     func handleDropProviders(_ providers: [NSItemProvider]) {
-        codyLogger.info("[Drop] handleDropProviders called with \(providers.count) provider(s)")
+        psycheLogger.info("[Drop] handleDropProviders called with \(providers.count) provider(s)")
         for (index, provider) in providers.enumerated() {
             let types = provider.registeredTypeIdentifiers
-            codyLogger.info("[Drop] provider[\(index)] types=\(types) suggestedName=\(provider.suggestedName ?? "nil")")
+            psycheLogger.info("[Drop] provider[\(index)] types=\(types) suggestedName=\(provider.suggestedName ?? "nil")")
 
             // Determine if this provider represents a file (vs. inline text).
             let hasFileType = types.contains { id in
@@ -283,30 +283,30 @@ extension AIChatView {
                 !($0 as NSString).pathExtension.isEmpty
             } ?? false
 
-            codyLogger.info("[Drop] provider[\(index)] hasFileType=\(hasFileType) hasFileName=\(hasFileName)")
+            psycheLogger.info("[Drop] provider[\(index)] hasFileType=\(hasFileType) hasFileName=\(hasFileName)")
 
             guard hasFileType || hasFileName else {
-                codyLogger.info("[Drop] provider[\(index)] SKIPPED — no file type or filename")
+                psycheLogger.info("[Drop] provider[\(index)] SKIPPED — no file type or filename")
                 continue
             }
 
             // 1. File URL (most common on iPad — files, images, videos, documents)
             let hasFileURL = provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
             let canLoadImage = provider.canLoadObject(ofClass: UIImage.self)
-            codyLogger.info("[Drop] provider[\(index)] hasFileURL=\(hasFileURL) canLoadImage=\(canLoadImage)")
+            psycheLogger.info("[Drop] provider[\(index)] hasFileURL=\(hasFileURL) canLoadImage=\(canLoadImage)")
 
             if hasFileURL {
                 provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { item, error in
                     if let error {
-                        codyLogger.error("[Drop] provider[\(index)] loadItem fileURL error: \(error.localizedDescription)")
+                        psycheLogger.error("[Drop] provider[\(index)] loadItem fileURL error: \(error.localizedDescription)")
                         return
                     }
                     guard let data = item as? Data,
                           let url = URL(dataRepresentation: data, relativeTo: nil) else {
-                        codyLogger.error("[Drop] provider[\(index)] loadItem fileURL failed to parse — item type: \(type(of: item))")
+                        psycheLogger.error("[Drop] provider[\(index)] loadItem fileURL failed to parse — item type: \(type(of: item))")
                         return
                     }
-                    codyLogger.info("[Drop] provider[\(index)] fileURL loaded: \(url.path)")
+                    psycheLogger.info("[Drop] provider[\(index)] fileURL loaded: \(url.path)")
                     DispatchQueue.main.async { vm.addFileAttachment(from: url) }
                 }
                 continue
@@ -315,14 +315,14 @@ extension AIChatView {
             if canLoadImage {
                 provider.loadObject(ofClass: UIImage.self) { item, error in
                     if let error {
-                        codyLogger.error("[Drop] provider[\(index)] loadObject UIImage error: \(error.localizedDescription)")
+                        psycheLogger.error("[Drop] provider[\(index)] loadObject UIImage error: \(error.localizedDescription)")
                         return
                     }
                     guard let image = item as? UIImage else {
-                        codyLogger.error("[Drop] provider[\(index)] loadObject UIImage returned nil")
+                        psycheLogger.error("[Drop] provider[\(index)] loadObject UIImage returned nil")
                         return
                     }
-                    codyLogger.info("[Drop] provider[\(index)] UIImage loaded: \(image.size)")
+                    psycheLogger.info("[Drop] provider[\(index)] UIImage loaded: \(image.size)")
                     DispatchQueue.main.async { vm.addImageAttachment(image) }
                 }
                 continue
@@ -332,29 +332,29 @@ extension AIChatView {
                 guard let ut = UTType(id) else { return false }
                 return ut.conforms(to: .data)
             }) {
-                codyLogger.info("[Drop] provider[\(index)] fallback loadFileRepresentation contentType=\(contentType)")
+                psycheLogger.info("[Drop] provider[\(index)] fallback loadFileRepresentation contentType=\(contentType)")
                 provider.loadFileRepresentation(forTypeIdentifier: contentType) { url, error in
                     if let error {
-                        codyLogger.error("[Drop] provider[\(index)] loadFileRepresentation error: \(error.localizedDescription)")
+                        psycheLogger.error("[Drop] provider[\(index)] loadFileRepresentation error: \(error.localizedDescription)")
                         return
                     }
                     guard let url else {
-                        codyLogger.error("[Drop] provider[\(index)] loadFileRepresentation returned nil URL")
+                        psycheLogger.error("[Drop] provider[\(index)] loadFileRepresentation returned nil URL")
                         return
                     }
                     let tmp = FileManager.default.temporaryDirectory
                         .appendingPathComponent(UUID().uuidString.prefix(8) + "_" + url.lastPathComponent)
                     do {
                         try FileManager.default.copyItem(at: url, to: tmp)
-                        codyLogger.info("[Drop] provider[\(index)] file copied to: \(tmp.path)")
+                        psycheLogger.info("[Drop] provider[\(index)] file copied to: \(tmp.path)")
                         DispatchQueue.main.async { vm.addFileAttachment(from: tmp) }
                     } catch {
-                        codyLogger.error("[Drop] provider[\(index)] copyItem failed: \(error.localizedDescription)")
+                        psycheLogger.error("[Drop] provider[\(index)] copyItem failed: \(error.localizedDescription)")
                     }
                 }
                 continue
             }
-            codyLogger.info("[Drop] provider[\(index)] NO handler matched — dropped")
+            psycheLogger.info("[Drop] provider[\(index)] NO handler matched — dropped")
         }
     }
 }

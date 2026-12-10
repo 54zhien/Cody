@@ -43,7 +43,7 @@ final class SyncDirtyScanner {
     private var knownModDates: [String: Date] = [:]
 
     private var skillsDir: URL {
-        AIChatViewModel.codySkillsPersistentDir
+        AIChatViewModel.psycheSkillsPersistentDir
     }
 
     private init() {}
@@ -108,7 +108,7 @@ final class SyncDirtyScanner {
     /// Return the max file modification date for a given skill ID.
     /// Used by CloudSyncEngine to detect filesystem changes not reflected in the DB.
     static func maxModDate(inSkill skillId: String) -> Date {
-        let dir = AIChatViewModel.codySkillsPersistentDir.appendingPathComponent(skillId)
+        let dir = AIChatViewModel.psycheSkillsPersistentDir.appendingPathComponent(skillId)
         return SyncDirtyScanner.shared.maxModDate(in: dir)
     }
 
@@ -202,8 +202,8 @@ final class SyncDirtyScanner {
     private func scanConfigFiles() async {
         let library = fm.urls(for: .libraryDirectory, in: .userDomainMask).first!
         let files: [(path: String, recordType: String, recordId: String)] = [
-            ("CodyChat/provider-config.json", "ProviderConfig", "provider-config"),
-            ("CodyChat/env-vars.json", "EnvVar", "env-vars"),
+            ("PsycheChat/provider-config.json", "ProviderConfig", "provider-config"),
+            ("PsycheChat/env-vars.json", "EnvVar", "env-vars"),
         ]
         for file in files {
             let url = library.appendingPathComponent(file.path)
@@ -224,8 +224,8 @@ final class SyncDirtyScanner {
         }
 
         // [T-mcp-per-server-sync] mcp-servers/servers.json lives in the
-        // CodyConfig persistent dir (bind-mounted at /var/cody/mcp-servers),
-        // and is also written by the in-guest cody-mcp-cli — so an mtime scan
+        // PsycheConfig persistent dir (bind-mounted at /var/psyche/mcp-servers),
+        // and is also written by the in-guest psyche-mcp-cli — so an mtime scan
         // is the only way to catch CLI edits. The mtime is only the cheap
         // trigger: the actual dirty marking is per-server, done by
         // MCPStore.scanExternalChanges() against its persisted semantic
@@ -254,7 +254,7 @@ final class SyncDirtyScanner {
     // MARK: - Memory Files
 
     private func scanMemoryFiles() async {
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
+        let memDir = AIChatViewModel.psycheMemoryPersistentDir
         guard fm.fileExists(atPath: memDir.path),
               let files = try? fm.contentsOfDirectory(at: memDir,
                                                        includingPropertiesForKeys: [.contentModificationDateKey],

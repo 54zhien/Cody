@@ -1,6 +1,6 @@
 //
 //  TerminalKeyboardAccessory.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Quick command bar with terminal control buttons
 //

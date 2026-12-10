@@ -1,10 +1,10 @@
 //
 //  MountedFoldersSettingsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Settings screen for managing user-mounted external folders. Lets the user
 //  pick a folder from iOS Files (e.g. an Obsidian vault in iCloud Drive),
-//  give it a custom name, and mount it at /var/cody/mounts/<name>.
+//  give it a custom name, and mount it at /var/psyche/mounts/<name>.
 //
 
 import SwiftUI
@@ -32,15 +32,15 @@ struct MountedFoldersSettingsView: View {
     @State private var errorText: String?
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection {
                 InfoBanner()
                     .settingsNovaControlRow()
             }
 
             if model.entries.isEmpty {
-                CodySettingsNovaSection {
-                    VStack(spacing: CodySpacing.smPlus) {
+                PsycheSettingsNovaSection {
+                    VStack(spacing: PsycheSpacing.smPlus) {
                         Text("No mounted folders")
                             .font(.headline)
                         Text("Tap + to pick a folder from Files (e.g. an Obsidian vault in iCloud Drive).")
@@ -49,7 +49,7 @@ struct MountedFoldersSettingsView: View {
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, CodySpacing.lg)
+                    .padding(.vertical, PsycheSpacing.lg)
                     .settingsNovaControlRow()
                 }
             } else {
@@ -63,8 +63,8 @@ struct MountedFoldersSettingsView: View {
                 Button {
                     showingPicker = true
                 } label: {
-                    CodyIconView(.plus, size: 24)
-                        .foregroundStyle(CodyColors.iconPrimary)
+                    PsycheIconView(.plus, size: 24)
+                        .foregroundStyle(PsycheColors.iconPrimary)
                         .accessibilityLabel(Text("Mount External Folders"))
                 }
                 .disabled(model.isAtCapacity)
@@ -136,7 +136,7 @@ struct MountedFoldersSettingsView: View {
 
     /// Build the MountDetailView context for an external-mount entry.
     private var mountList: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Mounted Folders",
             footer: model.isAtCapacity
                 ? "Mount limit reached. Remove an existing mount before adding a new one."
@@ -144,7 +144,7 @@ struct MountedFoldersSettingsView: View {
         ) {
             ForEach(model.entries) { entry in
                 if entry.id != model.entries.first?.id {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                 }
                 HStack(spacing: 0) {
                     NavigationLink {
@@ -158,24 +158,24 @@ struct MountedFoldersSettingsView: View {
                             state: model.state(for: entry.id),
                             sourceURL: model.resolvedURL(for: entry.id)
                         )
-                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     SettingsNovaRowMenu(title: "Actions for \(entry.name)") {
                         Button(role: .destructive) {
                             model.remove(id: entry.id)
                         } label: {
-                            Label("Remove", image: "cody_trash")
+                            Label("Remove", image: "psyche_trash")
                         }
                     }
-                    .padding(.trailing, CodySpacing.sm)
+                    .padding(.trailing, PsycheSpacing.sm)
                 }
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             LabeledContent("Mounted Folders") {
                 Text("\(model.entries.count) / \(MountedFoldersManager.maxMountCount)")
                     .monospacedDigit()
-                    .foregroundStyle(model.isAtCapacity ? CodyColors.statusWarningText : CodyColors.textSecondary)
+                    .foregroundStyle(model.isAtCapacity ? PsycheColors.statusWarningText : PsycheColors.textSecondary)
             }
             .settingsNovaControlRow()
         }
@@ -183,13 +183,13 @@ struct MountedFoldersSettingsView: View {
 
     private func detailContext(for entry: MountedFolderEntry) -> MountDetailContext {
         // Host URL for Browse Files goes through the fakefs symlink so the
-        // breadcrumb shows /var/cody/mounts/<name>.
+        // breadcrumb shows /var/psyche/mounts/<name>.
         let mountPath = RootfsManager.shared.dataPath
-            .appendingPathComponent("var/cody/mounts", isDirectory: true)
+            .appendingPathComponent("var/psyche/mounts", isDirectory: true)
             .appendingPathComponent(entry.name)
         return MountDetailContext(
             kind: .external,
-            linuxPath: "/var/cody/mounts/\(entry.name)",
+            linuxPath: "/var/psyche/mounts/\(entry.name)",
             sourceDisplayName: entry.sourceDisplayName,
             hostURL: mountPath,
             subtitle: nil,
@@ -267,7 +267,7 @@ private struct InfoBanner: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Mount external folders")
                 .font(.subheadline.weight(.semibold))
-            Text("Picked folders are bind-mounted at /var/cody/mounts/<name>. You can browse them in Browse Files and read/write them directly from the iSH shell, just like /var/cody/shared. Up to 10 folders can be mounted at a time.")
+            Text("Picked folders are bind-mounted at /var/psyche/mounts/<name>. You can browse them in Browse Files and read/write them directly from the iSH shell, just like /var/psyche/shared. Up to 10 folders can be mounted at a time.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -283,25 +283,25 @@ private struct MountedFolderRow: View {
     let sourceURL: URL?
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
-                HStack(spacing: CodySpacing.sm) {
+        HStack(spacing: PsycheSpacing.md) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
+                HStack(spacing: PsycheSpacing.sm) {
                     Text(entry.name)
-                        .font(CodyTypography.titleMedium)
+                        .font(PsycheTypography.titleMedium)
                     accessBadge
                 }
-                Text("/var/cody/mounts/\(entry.name)")
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textSecondary)
+                Text("/var/psyche/mounts/\(entry.name)")
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(verbatim: "← \(sourceURL?.path ?? entry.sourceDisplayName)")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             SettingsNovaDisclosure()
         }
         .padding(.vertical, 2)
@@ -316,20 +316,20 @@ private struct MountedFolderRow: View {
         if !entry.isWritable {
             badgePill(
                 text: AppLocalized("Read-only"),
-                foreground: CodyColors.statusWarningText,
-                background: CodyColors.statusWarningBg
+                foreground: PsycheColors.statusWarningText,
+                background: PsycheColors.statusWarningBg
             )
         } else if !entry.userAllowWrite {
             badgePill(
                 text: AppLocalized("Locked"),
-                foreground: CodyCategoryTint.purple.color,
-                background: CodyColors.interactiveSecondaryBg
+                foreground: PsycheCategoryTint.purple.color,
+                background: PsycheColors.interactiveSecondaryBg
             )
         } else {
             badgePill(
                 text: AppLocalized("R/W"),
-                foreground: CodyColors.statusSuccessText,
-                background: CodyColors.statusSuccessBg
+                foreground: PsycheColors.statusSuccessText,
+                background: PsycheColors.statusSuccessBg
             )
         }
     }
@@ -355,18 +355,18 @@ private struct AddMountSheet: View {
 
     var body: some View {
         NavigationStack {
-            CodySettingsScrollPage {
+            PsycheSettingsScrollPage {
                 if let url = sourceURL {
-                    CodySettingsNovaSection(
+                    PsycheSettingsNovaSection(
                         footer: "The path above is how iOS exposes the folder you picked. Use it to confirm which app this data belongs to."
                     ) {
-                        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                             Text("Source path")
                                 .font(.footnote)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Text(url.path)
-                                .font(CodyTypography.code)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.code)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -374,16 +374,16 @@ private struct AddMountSheet: View {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     TextField("name", text: $name)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .settingsNovaField("Mount name")
-                    Text("This will be the folder name under /var/cody/mounts/")
+                    Text("This will be the folder name under /var/psyche/mounts/")
                         .settingsNovaFooter()
                 }
 
-                CodySettingsNovaSection(
+                PsycheSettingsNovaSection(
                     "Permissions",
                     footer: "You can change the write permission later from the mount details page."
                 ) {
@@ -393,8 +393,8 @@ private struct AddMountSheet: View {
                             Text(allowWrite
                                 ? AppLocalized("AI, shell, and Files browser can modify files in this mount.")
                                 : AppLocalized("This mount will be exposed as read-only. Useful for reference vaults you don't want the AI to touch."))
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
                     .tint(.green)

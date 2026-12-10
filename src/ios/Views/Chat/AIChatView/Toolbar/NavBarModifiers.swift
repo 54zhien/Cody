@@ -1,6 +1,6 @@
 //
 //  NavBarModifiers.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Navigation bar modifiers: NavTitleFrameModifier (also used by
 //  HelperTranscriptPage) and NavBarStyleModifier (bar appearance and the top

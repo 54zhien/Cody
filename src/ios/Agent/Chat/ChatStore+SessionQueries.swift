@@ -1,6 +1,6 @@
 //
 //  ChatStore+SessionQueries.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, session reads and small updates: the metadata / message queries
 //  behind the agent's sessions tools (querySessionsMeta, searchMessages,
@@ -19,7 +19,7 @@ import os.log
 extension ChatStore {
     // MARK: - Sessions Get Tool
 
-    /// Lightweight session metadata for the cody-sessions-cli offload.
+    /// Lightweight session metadata for the psyche-sessions-cli offload.
     struct SessionMeta {
         let id: String
         let title: String?
@@ -162,7 +162,7 @@ extension ChatStore {
 
         let whereClause = conditions.joined(separator: " AND ")
         // [T-search-cli-title] LEFT JOIN sessions so each hit can report its
-        // owning session's title to cody-sessions-cli — otherwise the CLI
+        // owning session's title to psyche-sessions-cli — otherwise the CLI
         // user sees only session_id values and can't tell which conversation
         // a hit belongs to. LEFT JOIN (not INNER) so a stray message whose
         // session row is missing still surfaces with sessionTitle=nil rather

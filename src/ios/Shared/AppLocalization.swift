@@ -1,13 +1,13 @@
 //
 //  AppLocalization.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-ios-inapp-language-string-localized] Makes the in-app language picker
 //  actually apply to every localized string, not just some of them.
 //
 //  The problem
 //  -----------
-//  `Bundle.enableLanguageOverride()` (CodyApp.swift) swizzles
+//  `Bundle.enableLanguageOverride()` (PsycheApp.swift) swizzles
 //  `Bundle.localizedString(forKey:value:table:)` so the in-app language choice
 //  is honoured without an app restart. That works for `Text("…")` and UIKit,
 //  which route through that ObjC method — but `String(localized:)` does NOT.
@@ -48,7 +48,7 @@ import Foundation
 /// Mirrors `Bundle.main.languageBundle` (set by `Bundle.setLanguage(_:)`), so
 /// the in-app picker and this helper can never disagree about which language is
 /// active. Falls back to `Bundle.main` when the user explicitly selects System;
-/// CodyApp seeds the first launch with `defaultLanguageCode`.
+/// PsycheApp seeds the first launch with `defaultLanguageCode`.
 enum AppBundle {
     /// First-launch language. An explicit Settings choice, including System,
     /// continues to take precedence over this default.

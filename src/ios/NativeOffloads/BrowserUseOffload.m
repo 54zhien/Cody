@@ -1,8 +1,8 @@
 //
 //  BrowserUseOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-browser-use`.
+//  Native offload handler for `psyche-browser-use`.
 //  Exposes the in-app browser_use tool (WKWebView automation) as a CLI
 //  inside the ish guest. Supports the same action + parameter set as the
 //  browser_use agent tool, plus a --help surface.
@@ -16,21 +16,21 @@
 #include <unistd.h>
 
 // Swift bridge — generated header
-#if __has_include("Cody-Swift.h")
-#import "Cody-Swift.h"
-#elif __has_include("CodyApp-Swift.h")
-#import "CodyApp-Swift.h"
+#if __has_include("Psyche-Swift.h")
+#import "Psyche-Swift.h"
+#elif __has_include("PsycheApp-Swift.h")
+#import "PsycheApp-Swift.h"
 #endif
 
-static NSString *const TOOL_NAME = @"cody-browser-use";
+static NSString *const TOOL_NAME = @"psyche-browser-use";
 
 static NSString *const HELP_TEXT =
-    @"cody-browser-use - Drive the in-app WebView from the shell\n"
+    @"psyche-browser-use - Drive the in-app WebView from the shell\n"
      "\n"
      "USAGE:\n"
-     "  cody-browser-use <action> [options]\n"
-     "  cody-browser-use --json '<json>'\n"
-     "  cody-browser-use --help\n"
+     "  psyche-browser-use <action> [options]\n"
+     "  psyche-browser-use --json '<json>'\n"
+     "  psyche-browser-use --help\n"
      "\n"
      "ACTIONS:\n"
      "  navigate        --url <url>\n"
@@ -81,8 +81,8 @@ static NSString *const HELP_TEXT =
      "  --json '<s>'     Pass the full input object as JSON (matches browser_use schema)\n"
      "  --with-base64    Also include image_base64 in the screenshot output.\n"
      "                   Off by default — screenshots are saved to\n"
-     "                   /var/cody/browser/ and referenced via image_path +\n"
-     "                   cody_url, so shells don't get flooded with base64.\n"
+     "                   /var/psyche/browser/ and referenced via image_path +\n"
+     "                   psyche_url, so shells don't get flooded with base64.\n"
      "  --compact        Minimize JSON output\n"
      "  -q, --quiet      Output only the data field\n"
      "  -h, --help       Show this help message\n"
@@ -93,23 +93,23 @@ static NSString *const HELP_TEXT =
      "    success           true / false\n"
      "    page_url          URL after the action (when applicable)\n"
      "    image_path        Linux path of the persisted JPEG, e.g.\n"
-     "                      /var/cody/browser/screenshot_<ms>.jpg\n"
-     "    cody_url         cody://browser/<filename> — stable reference for\n"
+     "                      /var/psyche/browser/screenshot_<ms>.jpg\n"
+     "    psyche_url         psyche://browser/<filename> — stable reference for\n"
      "                      read_image / downstream tools\n"
      "    image_base64      Base64 JPEG (only when --with-base64 is set)\n"
      "    fetched_file      Filename of the downloaded resource (fetch action)\n"
      "    fetched_path      Linux path of the persisted download under\n"
-     "                      /var/cody/browser/\n"
-     "    fetched_cody_url cody://browser/<filename> for the download\n"
+     "                      /var/psyche/browser/\n"
+     "    fetched_psyche_url psyche://browser/<filename> for the download\n"
      "\n"
      "EXAMPLES:\n"
-     "  cody-browser-use navigate --url https://example.com\n"
-     "  cody-browser-use screenshot\n"
-     "  cody-browser-use screenshot --full-page\n"
-     "  cody-browser-use click --selector '.btn-primary'\n"
-     "  cody-browser-use type --selector 'input[name=q]' --text 'hello'\n"
-     "  cody-browser-use execute_js --script 'return document.title'\n"
-     "  cody-browser-use --json '{\"action\":\"navigate\",\"url\":\"https://x.com\"}'\n";
+     "  psyche-browser-use navigate --url https://example.com\n"
+     "  psyche-browser-use screenshot\n"
+     "  psyche-browser-use screenshot --full-page\n"
+     "  psyche-browser-use click --selector '.btn-primary'\n"
+     "  psyche-browser-use type --selector 'input[name=q]' --text 'hello'\n"
+     "  psyche-browser-use execute_js --script 'return document.title'\n"
+     "  psyche-browser-use --json '{\"action\":\"navigate\",\"url\":\"https://x.com\"}'\n";
 
 // ── Netscape cookies.txt parsing ──
 
@@ -228,7 +228,7 @@ static NSDictionary *buildInputJson(int argc, char **argv, NSString **errOut) {
     // Cookies: a JSON array of cookie objects for set_cookies. Either inline via
     // --cookies '<json>' or, to dodge busybox-ash shell mangling of the quotes /
     // braces / colons in the JSON, from a file via --cookies-file <path>
-    // (mirrors `cody-config set --file`). Parse failures are surfaced as an
+    // (mirrors `psyche-config set --file`). Parse failures are surfaced as an
     // explicit error rather than silently dropped — a dropped array used to
     // reach set_cookies as empty and read as a confusing "array is empty".
     NSString *cookiesFile = noff_find_arg(argc, argv, "--cookies-file");
@@ -333,7 +333,7 @@ static int browser_use_handler(int argc, char **argv,
     // Give the bridge a generous window.
     long waitErr = dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 90 * NSEC_PER_SEC));
     if (waitErr != 0 || resultDict == nil) {
-        // [T-browser-cli-timeout-reclaim] Cody#245. Giving up here used
+        // [T-browser-cli-timeout-reclaim] Psyche#245. Giving up here used
         // to leave the action running natively. It kept holding the tab's
         // serial slot until the pool's 300s dead-tab ceiling, so for ~5
         // minutes every later command on that tab failed its slot wait. Tell
@@ -367,11 +367,11 @@ static int browser_use_handler(int argc, char **argv,
 }
 
 void browser_use_offload_register(void) {
-    int err = noff_add_gated_handler("cody-browser-use", browser_use_handler);
+    int err = noff_add_gated_handler("psyche-browser-use", browser_use_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-browser-use");
-        NSLog(@"NativeOffloads: cody-browser-use handler registered");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-browser-use");
+        NSLog(@"NativeOffloads: psyche-browser-use handler registered");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-browser-use handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-browser-use handler (err=%d)", err);
     }
 }

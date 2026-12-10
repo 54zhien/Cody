@@ -1,10 +1,10 @@
 //
 //  MarkdownNSRenderer.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Rendering.
 //
-//  Turns [BlockNode] (from Agent/Markdown/CodyMarkdownParser) into the
+//  Turns [BlockNode] (from Agent/Markdown/PsycheMarkdownParser) into the
 //  NSAttributedString shown by SelectableMarkdownTextView. Text becomes
 //  attributed runs; anything TextKit cannot draw by itself (code blocks,
 //  tables, math, images, video, audio, rules) becomes an NSTextAttachment
@@ -52,11 +52,11 @@ final class MarkdownNSRenderer {
     func updateFontSize(_ size: CGFloat) {
         theme = SelectableMarkdownTheme(baseFontSize: size)
     }
-    private var bodyLineSpacing: CGFloat { CodyProseMetrics.bodyLineSpacing(for: theme.baseFont) }
+    private var bodyLineSpacing: CGFloat { PsycheProseMetrics.bodyLineSpacing(for: theme.baseFont) }
     private var quoteLineSpacing: CGFloat {
-        max(0, CodyProseMetrics.quoteLineHeight * theme.baseFontSize / CodyProseMetrics.baseBodySize - theme.baseFont.lineHeight)
+        max(0, PsycheProseMetrics.quoteLineHeight * theme.baseFontSize / PsycheProseMetrics.baseBodySize - theme.baseFont.lineHeight)
     }
-    private let listItemTopMargin = CodyMetrics.Conversation.listItemSpacing
+    private let listItemTopMargin = PsycheMetrics.Conversation.listItemSpacing
 
     /// Reuse existing media attachments across re-renders to avoid reload flicker during streaming.
     var imageAttachmentCache: [String: ImageAttachment] = [:]
@@ -76,7 +76,7 @@ final class MarkdownNSRenderer {
     /// every TableAttachment was rebuilt and its `cachedLayout` reset to
     /// nil — forcing typesetter to run a full per-cell `boundingRect`
     /// pass on each `attachmentBounds` query. On a 6-table message that
-    /// was 27 s of main-thread typesetter pin (ips Cody-2026-05-14-094312).
+    /// was 27 s of main-thread typesetter pin (ips Psyche-2026-05-14-094312).
     /// Keying by contentHash lets re-rendered identical tables hit the
     /// previously-built attachment + its `cachedLayout`.
     var tableAttachmentCache: [Int: TableAttachment] = [:]
@@ -201,7 +201,7 @@ final class MarkdownNSRenderer {
             let suppressBottom = tightSpacing && !previous.isBlockAttachment && !current.isBlockAttachment
             let previousBottom = suppressBottom ? 0 : (previous.bottomMargin ?? 0)
             let spacing = previous.isDivider || current.isDivider
-                ? CodySpacing.sm
+                ? PsycheSpacing.sm
                 : max(current.topMargin ?? 0, previousBottom)
             // Apply spacing as paragraphSpacing on the last paragraph of the accumulated result
             addSpacingAfterBlock(result, spacing: spacing)
@@ -257,7 +257,7 @@ final class MarkdownNSRenderer {
         return RenderedBlock(
             attributed: renderInlines(inlines, baseAttributes: baseAttrs),
             topMargin: 0,
-            bottomMargin: listDepth > 0 ? CodySpacing.md : CodyMetrics.Conversation.paragraphSpacing
+            bottomMargin: listDepth > 0 ? PsycheSpacing.md : PsycheMetrics.Conversation.paragraphSpacing
         )
     }
 
@@ -268,8 +268,8 @@ final class MarkdownNSRenderer {
         let font = theme.headingFont(level: level)
         attrs[.font] = font
         let style = NSMutableParagraphStyle()
-        let scale = theme.baseFontSize / CodyProseMetrics.baseBodySize
-        let target = level == 3 ? CodyProseMetrics.h3LineHeight : CodyProseMetrics.bodyLineHeight
+        let scale = theme.baseFontSize / PsycheProseMetrics.baseBodySize
+        let target = level == 3 ? PsycheProseMetrics.h3LineHeight : PsycheProseMetrics.bodyLineHeight
         style.lineSpacing = max(0, target * scale - font.lineHeight)
         if quoteDepth > 0 {
             style.headIndent = CGFloat(quoteDepth) * Self.quoteIndentPerLevel
@@ -278,8 +278,8 @@ final class MarkdownNSRenderer {
         attrs[.paragraphStyle] = style
         return RenderedBlock(
             attributed: renderInlines(content, baseAttributes: attrs),
-            topMargin: CodyMetrics.Conversation.paragraphSpacing,
-            bottomMargin: CodySpacing.sm
+            topMargin: PsycheMetrics.Conversation.paragraphSpacing,
+            bottomMargin: PsycheSpacing.sm
         )
     }
 
@@ -348,12 +348,12 @@ final class MarkdownNSRenderer {
             for range in deeperRanges {
                 result.addAttribute(.blockquoteDepth, value: newDepth, range: range)
             }
-            // codyChat blockquote uses secondaryText color
+            // psycheChat blockquote uses secondaryText color
             result.addAttribute(.foregroundColor, value: theme.secondaryLabelColor, range: fullRange)
         }
         return RenderedBlock(
             attributed: result,
-            topMargin: CodyMetrics.Conversation.paragraphSpacing,
+            topMargin: PsycheMetrics.Conversation.paragraphSpacing,
             bottomMargin: renderedChildren.bottomMargin
         )
     }
@@ -369,7 +369,7 @@ final class MarkdownNSRenderer {
         // Bullet glyphs MUST be Unicode characters, NOT NSTextAttachments.
         // Build 13 reverted bullets to SF-symbol NSTextAttachments per
         // user request to restore visual size — within 90s of install the
-        // device hit a fresh 0x8BADF00D watchdog (ips Cody-2026-05-14-
+        // device hit a fresh 0x8BADF00D watchdog (ips Psyche-2026-05-14-
         // 163330). Main-thread frame #1: `NSConcreteTextStorage
         // attribute:atIndex:effectiveRange:` — fillLayoutHole scanning
         // attribute runs. A 6-item list produces 6 image-attachment runs;
@@ -679,7 +679,7 @@ final class MarkdownNSRenderer {
         let attachment = ThematicBreakAttachment(theme: theme)
         let result = NSMutableAttributedString(attachment: attachment)
         result.addAttribute(.font, value: theme.baseFont, range: NSRange(location: 0, length: result.length))
-        return RenderedBlock(attributed: result, topMargin: CodySpacing.sm, bottomMargin: CodySpacing.sm,
+        return RenderedBlock(attributed: result, topMargin: PsycheSpacing.sm, bottomMargin: PsycheSpacing.sm,
                              isBlockAttachment: true, isDivider: true)
     }
 
@@ -700,23 +700,23 @@ final class MarkdownNSRenderer {
         let attachment: ImageAttachment
         if let cached = imageAttachmentCache[source] {
             AppLogger(category: "AttachHotPath").info("[IMG][RENDER] REUSE src=\(ImageAttachment.shortSrc(source)) ptr=\(ObjectIdentifier(cached).hashValue & 0xFFFFFF) loaded=\(cached.loadedImage != nil)")
-            imgLogger.info("[CodyImage][RenderAttach] REUSE cached attachment src=\(source) loaded=\(cached.loadedImage != nil) imgSize=\(cached.loadedImage.map { "\($0.size.width)x\($0.size.height)" } ?? "nil")")
+            imgLogger.info("[PsycheImage][RenderAttach] REUSE cached attachment src=\(source) loaded=\(cached.loadedImage != nil) imgSize=\(cached.loadedImage.map { "\($0.size.width)x\($0.size.height)" } ?? "nil")")
             // Keep messageId fresh on reused attachments — the same renderer
             // instance may survive across different messages during cell reuse.
             cached.messageId = messageId
             // Fingerprint check: if the underlying file has been rewritten
             // since we last loaded (size or mtime changed), drop the
             // cached bitmap so the next draw re-reads from disk.
-            let currentFp = codyMediaCacheKey(for: source)
+            let currentFp = psycheMediaCacheKey(for: source)
             if let loadedFp = cached.loadedFingerprint, loadedFp != currentFp {
                 AppLogger(category: "AttachHotPath").info("[IMG][RENDER] FINGERPRINT-DROP src=\(ImageAttachment.shortSrc(source)) old=\(loadedFp) new=\(currentFp) — bitmap invalidated, will reload")
-                imgLogger.info("[CodyImage][RenderAttach] FINGERPRINT CHANGED src=\(source) old=\(loadedFp) new=\(currentFp) — invalidating cached image")
+                imgLogger.info("[PsycheImage][RenderAttach] FINGERPRINT CHANGED src=\(source) old=\(loadedFp) new=\(currentFp) — invalidating cached image")
                 cached.invalidateLoadedImage()
             }
             attachment = cached
         } else {
             AppLogger(category: "AttachHotPath").info("[IMG][RENDER] CREATE src=\(ImageAttachment.shortSrc(source)) cacheCount=\(self.imageAttachmentCache.count) — fresh ImageAttachment, ObjectIdentifier changed, view WILL be rebuilt")
-            imgLogger.info("[CodyImage][RenderAttach] CREATE new ImageAttachment src=\(source) cacheCount=\(self.imageAttachmentCache.count)")
+            imgLogger.info("[PsycheImage][RenderAttach] CREATE new ImageAttachment src=\(source) cacheCount=\(self.imageAttachmentCache.count)")
             attachment = ImageAttachment(source: source, theme: theme, messageId: messageId)
             imageAttachmentCache[source] = attachment
         }
@@ -757,7 +757,7 @@ final class MarkdownNSRenderer {
     /// double percent-encoding when present.
     ///
     /// [T-ios-file-preview-stale-cache] file_write returns a singly-encoded
-    /// cody_url (e.g. `cody://workspace/GitHub%E7%83%AD….md`). When the model
+    /// psyche_url (e.g. `psyche://workspace/GitHub%E7%83%AD….md`). When the model
     /// embeds it in `[text](url)` and it passes through the markdown render
     /// pipeline, the literal `%` can get re-encoded to `%25`, yielding a
     /// double-encoded destination (`…%25E7…`). `URL(string:).path` then only
@@ -769,23 +769,23 @@ final class MarkdownNSRenderer {
     /// resolver-side `subPathCandidates` tolerance stays as a backstop.
     private func normalizedLinkURL(from destination: String) -> URL? {
         let fallback = URL(string: destination)
-        // Only cody:// links are affected; everything else is untouched.
-        guard destination.hasPrefix("cody://") else {
+        // Only psyche:// links are affected; everything else is untouched.
+        guard destination.hasPrefix("psyche://") else {
             return fallback
         }
-        // [T-cody-url-fullwidth-pipe-ios] URL(string:) returned nil — on iOS
+        // [T-psyche-url-fullwidth-pipe-ios] URL(string:) returned nil — on iOS
         // Foundation this happens when the destination carries raw non-ASCII in
         // the path (e.g. a filename with U+FF5C `｜`, CJK, emoji that the LLM
-        // emitted unencoded inside a cody:// link). The link would otherwise be
+        // emitted unencoded inside a psyche:// link). The link would otherwise be
         // dead (no .link attribute → not tappable). Percent-encode the path
         // portion segment-by-segment and retry. Idempotent: a segment that is
         // ALREADY validly encoded is left untouched, so an already-%EF%BD%9C URL
         // is never double-encoded (it also wouldn't reach here, since URL(string:)
         // accepts it — this is belt-and-suspenders).
         guard let base = fallback else {
-            return encodeRawCodyURL(destination)
+            return encodeRawPsycheURL(destination)
         }
-        // A correctly singly-encoded cody_url decodes cleanly: `base.path`
+        // A correctly singly-encoded psyche_url decodes cleanly: `base.path`
         // contains no stray `%`. A double-encoded one (`%25E7…`) peels only one
         // layer here, leaving a literal `%E7…` in `.path`. That residual `%` is
         // the double-encoding signal — decode one more layer. A filename that
@@ -794,7 +794,7 @@ final class MarkdownNSRenderer {
         // existence check (subPathCandidates) remains the final disambiguator.
         guard base.path.contains("%"),
               let once = destination.removingPercentEncoding,
-              once.hasPrefix("cody://"),
+              once.hasPrefix("psyche://"),
               let fixed = URL(string: once) else {
             return base
         }
@@ -893,7 +893,7 @@ final class MarkdownNSRenderer {
             codeAttrs[.foregroundColor] = theme.inlineCodeColor
             codeAttrs[.inlineCodeBackground] = true
             codeAttrs[.inlineCodeText] = code
-            // Set .backgroundColor to trigger fillBackgroundRectArray in CodyLayoutManager
+            // Set .backgroundColor to trigger fillBackgroundRectArray in PsycheLayoutManager
             // The actual color is drawn there with rounded corners; this just triggers the callback.
             codeAttrs[.backgroundColor] = theme.inlineCodeBackground
             // Add hair spaces for visual padding inside the background highlight.
@@ -947,17 +947,17 @@ final class MarkdownNSRenderer {
         case .image(let source, let children):
             let ext = URL(string: source)?.pathExtension.lowercased() ?? ""
             let altText = children.plainText
-            imgLogger.info("[CodyImage][InlineParse] .image node src=\(source) ext=\(ext) alt=\(altText)")
+            imgLogger.info("[PsycheImage][InlineParse] .image node src=\(source) ext=\(ext) alt=\(altText)")
             if nativeAudioExts.contains(ext) {
                 return renderAudioAttachment(source: source)
             } else if nativeVideoExts.contains(ext) {
                 return renderVideoAttachment(source: source)
             } else if nativeImageExts.contains(ext) || ext.isEmpty {
-                imgLogger.info("[CodyImage][InlineParse] routing to IMAGE attachment src=\(source)")
+                imgLogger.info("[PsycheImage][InlineParse] routing to IMAGE attachment src=\(source)")
                 return renderImageAttachment(source: source)
             } else {
                 // Unknown extension — render as image attachment (best guess)
-                imgLogger.info("[CodyImage][InlineParse] unknown ext=\(ext), routing to IMAGE attachment (best guess) src=\(source)")
+                imgLogger.info("[PsycheImage][InlineParse] unknown ext=\(ext), routing to IMAGE attachment (best guess) src=\(source)")
                 return renderImageAttachment(source: source)
             }
 
@@ -977,7 +977,7 @@ final class MarkdownNSRenderer {
 
     // MARK: Helpers
 
-    /// Per-depth indent: 3pt bar + 10pt leading padding (matches codyChat blockquote padding)
+    /// Per-depth indent: 3pt bar + 10pt leading padding (matches psycheChat blockquote padding)
     private static let quoteIndentPerLevel: CGFloat = 13
     private static let listIndentPerLevel: CGFloat = 24
 

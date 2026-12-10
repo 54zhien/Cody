@@ -174,7 +174,7 @@ final class OffloadPermissionManager: ObservableObject {
     /// Photos / Location / clipboard with no prompt. Privacy commands now start
     /// at `.askOnce`; media/system commands keep `.bypass` (they carry no
     /// personal data and were never surfaced in Settings), and unknown
-    /// offloads (cody-config, ffmpeg, debug helpers) stay `.bypass`.
+    /// offloads (psyche-config, ffmpeg, debug helpers) stay `.bypass`.
     static func defaultLevel(for command: String) -> OffloadPermissionLevel {
         guard let info = allCommands.first(where: { $0.name == command }) else {
             return .bypass
@@ -292,7 +292,7 @@ final class OffloadPermissionManager: ObservableObject {
 
         case .notAllowed:
             logger.info("Permission denied (Not Allowed): \(command)")
-            return .denied("Permission denied: the user has disabled '\(command)'. To enable it, go to Settings > Permissions or tap: [Open Permissions](cody://settings/permissions)")
+            return .denied("Permission denied: the user has disabled '\(command)'. To enable it, go to Settings > Permissions or tap: [Open Permissions](psyche://settings/permissions)")
 
         case .askOnce:
             // Check session grant
@@ -333,9 +333,9 @@ final class OffloadPermissionManager: ObservableObject {
                 logger.info("Permission denied (Ask Once): \(command)")
                 if sessionGrants[sessionId]?.contains(command) == true {
                     // Was granted via timeout race — treat as denied
-                    return .denied("Permission denied: authorization for '\(command)' timed out. To change permissions: [Open Permissions](cody://settings/permissions)")
+                    return .denied("Permission denied: authorization for '\(command)' timed out. To change permissions: [Open Permissions](psyche://settings/permissions)")
                 }
-                return .denied("Permission denied: the user declined '\(command)' for this session. To change permissions: [Open Permissions](cody://settings/permissions)")
+                return .denied("Permission denied: the user declined '\(command)' for this session. To change permissions: [Open Permissions](psyche://settings/permissions)")
             }
         }
     }

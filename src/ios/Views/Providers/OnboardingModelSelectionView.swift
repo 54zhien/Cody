@@ -42,36 +42,36 @@ struct OnboardingModelSelectionView: View {
                     // provider detail page uses, so a model added here lands in
                     // the store exactly as one added later would.
                     Section {
-                        VStack(alignment: .leading, spacing: CodySpacing.md) {
-                            HStack(alignment: .top, spacing: CodySpacing.sm) {
-                                CodyIconView(systemName: "exclamationmark.triangle")
-                                    .font(CodyTypography.titleSmall)
-                                    .foregroundStyle(CodyColors.statusWarningText)
+                        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
+                            HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                                PsycheIconView(systemName: "exclamationmark.triangle")
+                                    .font(PsycheTypography.titleSmall)
+                                    .foregroundStyle(PsycheColors.statusWarningText)
                                     .accessibilityHidden(true)
                                 Text("Could not fetch the model list automatically.")
-                                    .font(CodyTypography.bodyMedium)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyMedium)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             }
                             // The detail line is the provider's own error; skip it
                             // when all we have is the generic headline again.
                             if fetchError != AppLocalized("Could not fetch the model list automatically.") {
                                 Text(fetchError)
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
-                            HStack(spacing: CodySpacing.md) {
+                            HStack(spacing: PsycheSpacing.md) {
                                 Button {
                                     fetchMissingModels()
                                 } label: {
-                                    Label("Retry", image: "cody_refresh")
-                                        .font(CodyTypography.labelLarge)
-                                        .foregroundStyle(CodyColors.textPrimary)
-                                        .padding(.horizontal, CodySpacing.md)
-                                        .frame(minHeight: CodyControlHeight.compact)
-                                        .background(CodyColors.interactiveSecondaryBg, in: Capsule())
+                                    Label("Retry", image: "psyche_refresh")
+                                        .font(PsycheTypography.labelLarge)
+                                        .foregroundStyle(PsycheColors.textPrimary)
+                                        .padding(.horizontal, PsycheSpacing.md)
+                                        .frame(minHeight: PsycheControlHeight.compact)
+                                        .background(PsycheColors.interactiveSecondaryBg, in: Capsule())
                                         .overlay {
                                             Capsule()
-                                                .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                                                .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                                 .allowsHitTesting(false)
                                         }
                                 }
@@ -79,32 +79,32 @@ struct OnboardingModelSelectionView: View {
                                 manualAddButton
                             }
                         }
-                        .padding(.vertical, CodySpacing.xs)
-                        .codyGroupedRow()
+                        .padding(.vertical, PsycheSpacing.xs)
+                        .psycheGroupedRow()
                     } header: {
                         Text("Models")
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                     }
                 } else {
                     Section {
-                        VStack(alignment: .leading, spacing: CodySpacing.md) {
-                            CodyShimmeringText("Loading models...")
-                                .font(CodyTypography.bodyMedium)
-                            VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                                CodySkeletonView(height: CodySpacing.lg, cornerRadius: CodyRadius.sm)
-                                CodySkeletonView(width: 210, height: CodySpacing.lg, cornerRadius: CodyRadius.sm)
-                                CodySkeletonView(width: 160, height: CodySpacing.lg, cornerRadius: CodyRadius.sm)
+                        VStack(alignment: .leading, spacing: PsycheSpacing.md) {
+                            PsycheShimmeringText("Loading models...")
+                                .font(PsycheTypography.bodyMedium)
+                            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                                PsycheSkeletonView(height: PsycheSpacing.lg, cornerRadius: PsycheRadius.sm)
+                                PsycheSkeletonView(width: 210, height: PsycheSpacing.lg, cornerRadius: PsycheRadius.sm)
+                                PsycheSkeletonView(width: 160, height: PsycheSpacing.lg, cornerRadius: PsycheRadius.sm)
                             }
                         }
-                        .padding(.vertical, CodySpacing.xs)
-                        .codyGroupedRow()
+                        .padding(.vertical, PsycheSpacing.xs)
+                        .psycheGroupedRow()
                     } header: {
                         Text("Models")
-                            .codySectionHeaderText()
+                            .psycheSectionHeaderText()
                     } footer: {
                         Text("Fetching model list from your provider…")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                     }
                 }
             } else {
@@ -118,24 +118,24 @@ struct OnboardingModelSelectionView: View {
                         Section {
                             ForEach(entries) { entry in
                                 modelRow(entry: entry)
-                                    .codyGroupedRow()
+                                    .psycheGroupedRow()
                             }
                         } header: {
                             Text(instance.label)
-                                .codySectionHeaderText()
+                                .psycheSectionHeaderText()
                         }
                     }
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .searchable(text: $searchText, prompt: "Filter models")
         .navigationTitle("Select Models")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Skip") { dismiss() }
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -144,23 +144,23 @@ struct OnboardingModelSelectionView: View {
                     createGroupAndDismiss()
                 } label: {
                     Text("Next")
-                        .font(CodyTypography.titleMedium)
+                        .font(PsycheTypography.titleMedium)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 .disabled(selectedModelEntryIds.isEmpty)
-                .padding(.horizontal, CodySpacing.lg)
-                .padding(.vertical, CodySpacing.md)
+                .padding(.horizontal, PsycheSpacing.lg)
+                .padding(.vertical, PsycheSpacing.md)
             }
             .background {
                 if reduceTransparency {
-                    CodyColors.bgGroupedSurface
+                    PsycheColors.bgGroupedSurface
                 } else {
                     Rectangle().fill(.bar)
                 }
             }
             .overlay(alignment: .top) {
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
             }
         }
         .sheet(item: $manualAddTarget) { target in
@@ -193,15 +193,15 @@ struct OnboardingModelSelectionView: View {
     }
 
     private var manualAddLabel: some View {
-        Label("Add Model Manually", image: "cody_plus")
-            .font(CodyTypography.labelLarge)
-            .foregroundStyle(CodyColors.textPrimary)
-            .padding(.horizontal, CodySpacing.md)
-            .frame(minHeight: CodyControlHeight.compact)
-            .background(CodyColors.interactiveSecondaryBg, in: Capsule())
+        Label("Add Model Manually", image: "psyche_plus")
+            .font(PsycheTypography.labelLarge)
+            .foregroundStyle(PsycheColors.textPrimary)
+            .padding(.horizontal, PsycheSpacing.md)
+            .frame(minHeight: PsycheControlHeight.compact)
+            .background(PsycheColors.interactiveSecondaryBg, in: Capsule())
             .overlay {
                 Capsule()
-                    .strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                    .strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
@@ -271,33 +271,33 @@ struct OnboardingModelSelectionView: View {
                 selectedModelEntryIds.append(entry.id)
             }
         } label: {
-            HStack(spacing: CodySpacing.md) {
+            HStack(spacing: PsycheSpacing.md) {
                 Text(entry.model.displayName)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                Spacer(minLength: CodySpacing.sm)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                Spacer(minLength: PsycheSpacing.sm)
                 ZStack {
                     Circle()
-                        .fill(isSelected ? CodyColors.interactivePrimaryBg : Color.clear)
-                        .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)
+                        .fill(isSelected ? PsycheColors.interactivePrimaryBg : Color.clear)
+                        .frame(width: PsycheSpacing.xxl, height: PsycheSpacing.xxl)
                     Circle()
                         .strokeBorder(
-                            isSelected ? CodyColors.interactivePrimaryBg : CodyColors.borderHeavy,
+                            isSelected ? PsycheColors.interactivePrimaryBg : PsycheColors.borderHeavy,
                             lineWidth: 1.5
                         )
-                        .frame(width: CodySpacing.xxl, height: CodySpacing.xxl)
+                        .frame(width: PsycheSpacing.xxl, height: PsycheSpacing.xxl)
                     if isSelected {
-                        CodyIconView(systemName: "checkmark")
+                        PsycheIconView(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(CodyColors.interactivePrimaryLabel)
+                            .foregroundStyle(PsycheColors.interactivePrimaryLabel)
                     }
                 }
                 .accessibilityHidden(true)
             }
-            .frame(minHeight: CodyControlHeight.standard)
+            .frame(minHeight: PsycheControlHeight.standard)
             .contentShape(Rectangle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

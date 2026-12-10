@@ -1,4 +1,4 @@
-module github.com/54zhien/cody-rclone
+module github.com/54zhien/psyche-rclone
 
 go 1.25.5
 

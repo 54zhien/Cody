@@ -1,6 +1,6 @@
 //
 //  AIChatView+InputBar.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, input bar: wires the composer's key callbacks through
 //  ComposerActionChannel (return, arrows, tab, caret) and builds `inputBar` -
@@ -86,7 +86,7 @@ extension AIChatView {
 
         // A short draft can still wrap on a narrow phone or in a wider script.
         guard inputBottomRowWidth > 0, !vm.inputText.isEmpty else { return true }
-        let available = inputBottomRowWidth + 2 * CodyMetrics.Composer.paddingH
+        let available = inputBottomRowWidth + 2 * PsycheMetrics.Composer.paddingH
         let font = UIFont.systemFont(ofSize: FontSettings.shared.scaledChatInput(16.5))
         let textWidth = (vm.inputText as NSString).size(withAttributes: [.font: font]).width
         return ceil(textWidth) <= available - ComposerRowsLayout.compactChromeWidth
@@ -99,46 +99,46 @@ extension AIChatView {
                 || (inputFocused && (composerAttachmentPanel.keyboardVisible || GCKeyboard.coalesced != nil))
                 || composerAttachmentPanel.keyboardReservation > 0)
         let edgeToEdge = UIDevice.current.userInterfaceIdiom == .phone && maxContentWidth == nil
-        let restingInsets = CodyRaisedComposerGeometry.restingInsets(
+        let restingInsets = PsycheRaisedComposerGeometry.restingInsets(
             compact: compact, edgeToEdge: edgeToEdge
         )
         return VStack(spacing: 0) {
             if vm.isSuspended {
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(CodyColors.statusWarningText)
+                        .tint(PsycheColors.statusWarningText)
                     Text("Waiting for other tasks to complete...")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
-                .padding(.horizontal, CodyMetrics.Composer.paddingH)
-                .padding(.vertical, CodySpacing.sm)
+                .padding(.horizontal, PsycheMetrics.Composer.paddingH)
+                .padding(.vertical, PsycheSpacing.sm)
                 .frame(maxWidth: .infinity)
                 .background {
-                    RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                        .fill(CodyColors.statusWarningBg)
+                    RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
+                        .fill(PsycheColors.statusWarningBg)
                 }
                 .frame(maxWidth: maxContentWidth)
-                .padding(.horizontal, CodyMetrics.Composer.outerMarginH)
+                .padding(.horizontal, PsycheMetrics.Composer.outerMarginH)
             }
 
             // [T-ios-chat-body-stack-erase] Same as body: erase the composer
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
             let isExpanded = raised || !compact
-            let leadingWidth = edgeToEdge ? CodySplitComposerGeometry.leadingPillWidth : CodySplitComposerGeometry.restingHeight
-            let outerBleed = edgeToEdge ? CodySplitComposerGeometry.outerBleed : 0
-            CodyLiquidGlassContainer(spacing: 12) {
+            let leadingWidth = edgeToEdge ? PsycheSplitComposerGeometry.leadingPillWidth : PsycheSplitComposerGeometry.restingHeight
+            let outerBleed = edgeToEdge ? PsycheSplitComposerGeometry.outerBleed : 0
+            PsycheLiquidGlassContainer(spacing: 12) {
                 SplitComposerRowLayout(
                     leadingWidth: leadingWidth,
-                    gap: CodySplitComposerGeometry.splitGap,
-                    minHeight: CodySplitComposerGeometry.restingHeight,
+                    gap: PsycheSplitComposerGeometry.splitGap,
+                    minHeight: PsycheSplitComposerGeometry.restingHeight,
                     outerBleed: outerBleed
                 ) {
                     leadingSplitCapsule(isExpanded: isExpanded, raised: raised, edgeToEdge: edgeToEdge)
 
-                    AnyView(VStack(spacing: CodySpacing.xs) {
+                    AnyView(VStack(spacing: PsycheSpacing.xs) {
                         // [T-paste-placeholder] Stashed long pastes referenced by the
                         // draft. Removal also strips the literal from the input text.
                         if !vm.pastedTexts.isEmpty {
@@ -181,18 +181,18 @@ extension AIChatView {
                         if hasInjectedShareContent && hasMovableShareContent {
                             Button { showMoveToSheet = true } label: {
                                 Label("Move to…", systemImage: "arrow.right.circle")
-                                    .font(CodyTypography.labelMedium)
-                                    .foregroundStyle(CodyColors.textSecondary)
-                                    .padding(.horizontal, CodySpacing.sm)
-                                    .padding(.vertical, CodySpacing.xs)
+                                    .font(PsycheTypography.labelMedium)
+                                    .foregroundStyle(PsycheColors.textSecondary)
+                                    .padding(.horizontal, PsycheSpacing.sm)
+                                    .padding(.vertical, PsycheSpacing.xs)
                                     .background {
-                                        RoundedRectangle(cornerRadius: CodyRadius.pill, style: .continuous)
-                                            .fill(CodyColors.interactiveSecondaryBg)
+                                        RoundedRectangle(cornerRadius: PsycheRadius.pill, style: .continuous)
+                                            .fill(PsycheColors.interactiveSecondaryBg)
                                     }
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            .padding(.top, CodySpacing.xsPlus)
-                            .padding(.trailing, CodyMetrics.Composer.paddingH + outerBleed)
+                            .buttonStyle(PsychePressableButtonStyle())
+                            .padding(.top, PsycheSpacing.xsPlus)
+                            .padding(.trailing, PsycheMetrics.Composer.paddingH + outerBleed)
                         }
                     }
                     .modifier(ComposerSurface(isRaised: raised, edgeToEdge: edgeToEdge))
@@ -229,11 +229,11 @@ extension AIChatView {
             }
             .background { ComposerAttachmentAnchor(panel: composerAttachmentPanel, isSurface: true) }
             .environment(\.isCompactComposer, compact)
-            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: compact)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: compact)
             .frame(maxWidth: maxContentWidth)
-            .padding(.horizontal, edgeToEdge ? 0 : (raised ? CodyRaisedComposerGeometry.edgeInset : restingInsets.leading))
-            .padding(.top, CodySpacing.xs)
-            .padding(.bottom, raised ? CodyRaisedComposerGeometry.bottomSpacing : restingInsets.bottom)
+            .padding(.horizontal, edgeToEdge ? 0 : (raised ? PsycheRaisedComposerGeometry.edgeInset : restingInsets.leading))
+            .padding(.top, PsycheSpacing.xs)
+            .padding(.bottom, raised ? PsycheRaisedComposerGeometry.bottomSpacing : restingInsets.bottom)
             .animation(reduceMotion ? nil : composerAttachmentPanel.raisedAnimation, value: raised)
             // [T-ios-geometry-observer-crash] onGeometryChange replaces the
             // GeometryReader scaffold (async-renderer SIGTRAP — see the

@@ -4,8 +4,8 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.imzhien.cody.liveactivity-refresh</string>
-		<string>com.imzhien.cody.continued.*</string>
+		<string>com.imzhien.psyche.liveactivity-refresh</string>
+		<string>com.imzhien.psyche.continued.*</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
@@ -25,14 +25,14 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Cody Backup</string>
+			<string>Psyche Backup</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.cody.app.codybak</string>
+				<string>com.psyche.app.psychebak</string>
 			</array>
 		</dict>
 	</array>
@@ -64,15 +64,15 @@
 			<string>Claude OAuth Callback</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.imzhien.cody</string>
+				<string>com.imzhien.psyche</string>
 			</array>
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>Cody Share</string>
+			<string>Psyche Share</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>cody</string>
+				<string>psyche</string>
 			</array>
 		</dict>
 		<dict>
@@ -80,7 +80,7 @@
 			<string>MCP OAuth Callback</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>cody-mcp</string>
+				<string>psyche-mcp</string>
 			</array>
 		</dict>
 	</array>
@@ -89,52 +89,52 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NFCReaderUsageDescription</key>
-	<string>Cody uses NFC so the AI agent can read and write NFC tags on your behalf.</string>
+	<string>Psyche uses NFC so the AI agent can read and write NFC tags on your behalf.</string>
 	<key>NSAlarmKitUsageDescription</key>
-	<string>Cody uses AlarmKit so the AI agent can set alarms and timers on your behalf.</string>
+	<string>Psyche uses AlarmKit so the AI agent can set alarms and timers on your behalf.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Cody uses media library access so the AI agent can search your music library and control playback on your behalf.</string>
+	<string>Psyche uses media library access so the AI agent can search your music library and control playback on your behalf.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Cody uses Bluetooth so the AI agent can scan for, connect to, and communicate with nearby BLE devices on your behalf.</string>
+	<string>Psyche uses Bluetooth so the AI agent can scan for, connect to, and communicate with nearby BLE devices on your behalf.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Cody uses Bluetooth so the AI agent can scan for, connect to, and communicate with nearby BLE devices on your behalf.</string>
+	<string>Psyche uses Bluetooth so the AI agent can scan for, connect to, and communicate with nearby BLE devices on your behalf.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Cody uses calendar access so the AI agent can query your schedule, check availability, and create events on your behalf.</string>
+	<string>Psyche uses calendar access so the AI agent can query your schedule, check availability, and create events on your behalf.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Cody uses calendar access so the AI agent can query your schedule, check availability, and create events on your behalf.</string>
+	<string>Psyche uses calendar access so the AI agent can query your schedule, check availability, and create events on your behalf.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Cody needs camera access to take photos for AI conversations.</string>
+	<string>Psyche needs camera access to take photos for AI conversations.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Cody uses Face ID to protect locked chat sessions so only you can view their contents.</string>
+	<string>Psyche uses Face ID to protect locked chat sessions so only you can view their contents.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Cody uses HealthKit access so the AI agent can read your health data such as steps, heart rate, sleep, and workouts on your behalf.</string>
+	<string>Psyche uses HealthKit access so the AI agent can read your health data such as steps, heart rate, sleep, and workouts on your behalf.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Cody uses HealthKit write access so the AI agent can log health data such as steps, weight, and water intake on your behalf.</string>
+	<string>Psyche uses HealthKit write access so the AI agent can log health data such as steps, weight, and water intake on your behalf.</string>
 	<key>NSHomeKitUsageDescription</key>
-	<string>Cody uses HomeKit access so the AI agent can query and control your smart home accessories on your behalf.</string>
+	<string>Psyche uses HomeKit access so the AI agent can query and control your smart home accessories on your behalf.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Cody uses local network access for the debug server and to let the AI agent communicate with locally-hosted services.</string>
+	<string>Psyche uses local network access for the debug server and to let the AI agent communicate with locally-hosted services.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Cody uses background location to keep agent tasks running when the app is in the background. Location data is only used to record session connection history.</string>
+	<string>Psyche uses background location to keep agent tasks running when the app is in the background. Location data is only used to record session connection history.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Cody uses your location to record where agent sessions are started for your session history.</string>
+	<string>Psyche uses your location to record where agent sessions are started for your session history.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Cody needs microphone access for voice-to-text input in chat.</string>
+	<string>Psyche needs microphone access for voice-to-text input in chat.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Cody needs permission to save videos and images to your photo library.</string>
+	<string>Psyche needs permission to save videos and images to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Cody needs photo library access to attach images to AI conversations.</string>
+	<string>Psyche needs photo library access to attach images to AI conversations.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Cody uses reminders access so the AI agent can query and create reminders on your behalf.</string>
+	<string>Psyche uses reminders access so the AI agent can query and create reminders on your behalf.</string>
 	<key>NSRemindersUsageDescription</key>
-	<string>Cody uses reminders access so the AI agent can query and create reminders on your behalf.</string>
+	<string>Psyche uses reminders access so the AI agent can query and create reminders on your behalf.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Cody uses speech recognition to convert your voice into text messages.</string>
+	<string>Psyche uses speech recognition to convert your voice into text messages.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
@@ -155,18 +155,18 @@
 				<string>public.archive</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Cody Backup</string>
+			<string>Psyche Backup</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.cody.app.codybak</string>
+			<string>com.psyche.app.psychebak</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>codybak</string>
+					<string>psychebak</string>
 				</array>
 				<key>public.mime-type</key>
 				<array>
-					<string>application/x-codybak</string>
+					<string>application/x-psychebak</string>
 				</array>
 			</dict>
 		</dict>

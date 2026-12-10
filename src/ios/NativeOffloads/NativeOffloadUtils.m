@@ -1,12 +1,12 @@
 //
 //  NativeOffloadUtils.m
-//  CodyApp
+//  PsycheApp
 //
 //  Shared utilities for native offload CLI tools.
 //
 
 #import "NativeOffloadUtils.h"
-#import "Cody-Swift.h"   // OffloadDispatchGate (T-offload-dispatch-gate)
+#import "Psyche-Swift.h"   // OffloadDispatchGate (T-offload-dispatch-gate)
 #include "kernel/native_offload.h"
 #include "kernel/fs.h"
 #include "kernel/task.h"

@@ -1,6 +1,6 @@
 //
 //  TerminalEmulator.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Core terminal emulator: connects ANSIParser → TerminalBuffer, handles all sequences
 //
@@ -570,9 +570,9 @@ final class TerminalEmulator: ObservableObject {
             break
         case 2: // Set Window Title
             title = payload
-        case 1337: // iTerm2 proprietary — used by /usr/local/bin/cody-open
-            // Payload looks like `CodyOpenURL=https://example.com`. Forward
-            // the URL to CodyOpenURLBroker so the host can present the in-app
+        case 1337: // iTerm2 proprietary — used by /usr/local/bin/psyche-open
+            // Payload looks like `PsycheOpenURL=https://example.com`. Forward
+            // the URL to PsycheOpenURLBroker so the host can present the in-app
             // WKWebView preview. ANSIParser already stripped the ESC]…BEL
             // envelope, so `payload` is just `key=value` here.
             handleITermOSC(payload: payload)
@@ -582,10 +582,10 @@ final class TerminalEmulator: ObservableObject {
     }
 
     private func handleITermOSC(payload: String) {
-        // Payload is `key=value` — we only recognise `CodyOpenURL=<url>`,
-        // emitted by `/usr/local/bin/cody-open` in the rootfs overlay.
+        // Payload is `key=value` — we only recognise `PsycheOpenURL=<url>`,
+        // emitted by `/usr/local/bin/psyche-open` in the rootfs overlay.
         guard let eq = payload.firstIndex(of: "="),
-              payload[..<eq] == "CodyOpenURL" else { return }
+              payload[..<eq] == "PsycheOpenURL" else { return }
         let urlString = String(payload[payload.index(after: eq)...])
         guard !urlString.isEmpty, let url = URL(string: urlString) else { return }
         // The broker is @MainActor. `feed()` is already called on the main
@@ -593,8 +593,8 @@ final class TerminalEmulator: ObservableObject {
         // through a `Task { @MainActor }` keeps the compiler happy without
         // an explicit `DispatchQueue.main` dance.
         Task { @MainActor in
-            guard CodyOpenURLBroker.isSupportedScheme(url.scheme) else { return }
-            CodyOpenURLBroker.shared.offer(url)
+            guard PsycheOpenURLBroker.isSupportedScheme(url.scheme) else { return }
+            PsycheOpenURLBroker.shared.offer(url)
         }
     }
 

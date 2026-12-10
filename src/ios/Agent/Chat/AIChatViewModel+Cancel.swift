@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+Cancel.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, stopping work: cancel() (the Stop button) and cancelling
 //  everything still bound to the previous model after a mid-conversation model

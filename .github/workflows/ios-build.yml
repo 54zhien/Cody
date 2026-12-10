@@ -30,12 +30,12 @@ concurrency:
 
 jobs:
   build-ios:
-    name: Build Cody iOS (Xcode 26)
+    name: Build Psyche iOS (Xcode 26)
     runs-on: macos-26
     timeout-minutes: 90
 
     steps:
-      - name: Checkout Cody
+      - name: Checkout Psyche
         uses: actions/checkout@v4
 
       - name: Select Xcode 26
@@ -56,10 +56,10 @@ jobs:
       - name: Verify Nova tab bar geometry
         run: |
           set -euo pipefail
-          xcrun swiftc src/ios/Views/DesignSystem/CodyNovaBarGeometry.swift \
-            src/ios/CodyTests/Standalone/CodyNovaBarGeometryChecks.swift \
-            -o "$RUNNER_TEMP/cody-nova-bar-checks"
-          "$RUNNER_TEMP/cody-nova-bar-checks"
+          xcrun swiftc src/ios/Views/DesignSystem/PsycheNovaBarGeometry.swift \
+            src/ios/PsycheTests/Standalone/PsycheNovaBarGeometryChecks.swift \
+            -o "$RUNNER_TEMP/psyche-nova-bar-checks"
+          "$RUNNER_TEMP/psyche-nova-bar-checks"
 
       - name: Ensure Metal Toolchain
         run: |
@@ -154,7 +154,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/SourcePackages
-          key: ios-spm-v1-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('src/ios/Cody.xcodeproj/project.pbxproj') }}
+          key: ios-spm-v1-xcode${{ steps.xcode.outputs.version }}-${{ hashFiles('src/ios/Psyche.xcodeproj/project.pbxproj') }}
           restore-keys: |
             ios-spm-v1-xcode${{ steps.xcode.outputs.version }}-
 
@@ -165,22 +165,22 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER=$(xcodebuild -project src/ios/Cody.xcodeproj -scheme Cody -configuration Release -showBuildSettings 2>/dev/null | awk '/^[[:space:]]*MARKETING_VERSION = / && !v {v=$3} END {print v}')
+            VER=$(xcodebuild -project src/ios/Psyche.xcodeproj -scheme Psyche -configuration Release -showBuildSettings 2>/dev/null | awk '/^[[:space:]]*MARKETING_VERSION = / && !v {v=$3} END {print v}')
             VER="${VER:-0.1.0}"
           fi
           CONFIG="${{ inputs.configuration || 'Release' }}"
           echo "value=$VER" >> "$GITHUB_OUTPUT"
           echo "config=$CONFIG" >> "$GITHUB_OUTPUT"
-          echo "Building Cody $VER ($CONFIG)"
+          echo "Building Psyche $VER ($CONFIG)"
 
-      - name: Build Cody iOS with Xcode 26
+      - name: Build Psyche iOS with Xcode 26
         run: |
           set -euo pipefail
           mkdir -p build
           set -o pipefail
           xcodebuild build \
-            -project src/ios/Cody.xcodeproj \
-            -scheme Cody \
+            -project src/ios/Psyche.xcodeproj \
+            -scheme Psyche \
             -configuration "${{ steps.version.outputs.config }}" \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
@@ -204,12 +204,12 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          APP_PATH="build/DerivedData/Build/Products/${{ steps.version.outputs.config }}-iphoneos/Cody.app"
+          APP_PATH="build/DerivedData/Build/Products/${{ steps.version.outputs.config }}-iphoneos/Psyche.app"
           test -d "$APP_PATH"
-          IPA_NAME="Cody-${{ steps.version.outputs.value }}-unsigned.ipa"
+          IPA_NAME="Psyche-${{ steps.version.outputs.value }}-unsigned.ipa"
           rm -rf build/ipa Payload
           mkdir -p build/ipa/Payload
-          cp -R "$APP_PATH" build/ipa/Payload/Cody.app
+          cp -R "$APP_PATH" build/ipa/Payload/Psyche.app
           (cd build/ipa && zip -r -y "../$IPA_NAME" Payload >/dev/null)
           ls -lh "build/$IPA_NAME"
           echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
@@ -226,7 +226,7 @@ jobs:
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cody-${{ steps.version.outputs.value }}-${{ steps.version.outputs.config }}-unsigned-ipa
+          name: Psyche-${{ steps.version.outputs.value }}-${{ steps.version.outputs.config }}-unsigned-ipa
           path: ${{ steps.package.outputs.ipa_path }}
 
       - name: Publish GitHub Release
@@ -241,6 +241,6 @@ jobs:
             gh release upload "$TAG" "$IPA" --clobber
           else
             gh release create "$TAG" "$IPA" \
-              --title "Cody $TAG" \
+              --title "Psyche $TAG" \
               --generate-notes
           fi

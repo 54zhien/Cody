@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exposes per-provider thinking rules to `cody-config` under
+/// Exposes per-provider thinking rules to `psyche-config` under
 /// `thinkingrules.<instanceId>:<ruleId>.…`.
 ///
 /// WHY THE COMPOSITE CHILD ID. A rule belongs to a provider instance, so the natural

@@ -234,27 +234,27 @@ struct AlarmListView: View {
         NavigationStack {
             Group {
                 if vm.alarms.isEmpty && !vm.isLoading {
-                    VStack(spacing: CodySpacing.md) {
-                        CodyIconView(systemName: "alarm")
+                    VStack(spacing: PsycheSpacing.md) {
+                        PsycheIconView(systemName: "alarm")
                             .font(.system(size: 32, weight: .medium))
-                            .foregroundStyle(CodyColors.iconTertiary)
-                            .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+                            .foregroundStyle(PsycheColors.iconTertiary)
+                            .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
                             .background(
-                                CodyColors.bgListIcon,
-                                in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                                PsycheColors.bgListIcon,
+                                in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
                             )
                             .overlay {
-                                RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                                    .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                                RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                                    .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                     .allowsHitTesting(false)
                             }
                             .accessibilityHidden(true)
                         Text("No Alarms")
-                            .font(CodyTypography.titleLarge)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.titleLarge)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(CodyColors.bgGrouped)
+                    .background(PsycheColors.bgGrouped)
                 } else {
                     List {
                         let sections = vm.groupedByWeek
@@ -262,7 +262,7 @@ struct AlarmListView: View {
                             Section {
                                 ForEach(section.alarms) { alarm in
                                     AlarmRowView(alarm: alarm)
-                                        .codyGroupedRow()
+                                        .psycheGroupedRow()
                                 }
                                 .onDelete { indexSet in
                                     for idx in indexSet {
@@ -276,7 +276,7 @@ struct AlarmListView: View {
                             }
                         }
                     }
-                    .codyGroupedListCanvas()
+                    .psycheGroupedListCanvas()
                 }
             }
             .navigationTitle("Alarms")
@@ -315,34 +315,34 @@ private struct AlarmRowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.md) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(alarm.displayTime)
                     .font(.system(size: 34, weight: .thin, design: .default))
                     .monospacedDigit()
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 if !alarm.label.isEmpty {
                     Text(alarm.label)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
                 if !alarm.subtitle.isEmpty {
                     Text(alarm.subtitle)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: CodySpacing.xs) {
+            VStack(alignment: .trailing, spacing: PsycheSpacing.xs) {
                 stateIndicator
                 if let day = alarm.weekdayLabel {
                     Text(day)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
         }
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 
     @ViewBuilder
@@ -351,17 +351,17 @@ private struct AlarmRowView: View {
         case "alerting":
             if #available(iOS 17.0, *) {
                 Image(systemName: "bell.fill")
-                    .foregroundStyle(CodyColors.statusWarningText)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .symbolEffect(.pulse, isActive: !reduceMotion)
                     .accessibilityHidden(true)
             } else {
                 Image(systemName: "bell.fill")
-                    .foregroundStyle(CodyColors.statusWarningText)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .accessibilityHidden(true)
             }
         case "countdown":
             Image(systemName: "timer")
-                .foregroundStyle(CodyColors.textAccent)
+                .foregroundStyle(PsycheColors.textAccent)
                 .accessibilityHidden(true)
         default:
             EmptyView()

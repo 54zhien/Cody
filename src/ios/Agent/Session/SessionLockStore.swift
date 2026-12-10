@@ -1,6 +1,6 @@
 //
 //  SessionLockStore.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Per-session biometric lock state. Lock metadata lives in a side-channel
 //  (UserDefaults) rather than on `ChatSession`, so the in-DB session model
@@ -296,7 +296,7 @@ final class SessionLockStore: ObservableObject {
     /// True when app should show the lock screen.
     ///
     /// [T-applock-cover-bypass] The lock screen is a ZStack sibling of
-    /// `ContentView` in `CodyApp`, so any fullScreenCover presented by the app
+    /// `ContentView` in `PsycheApp`, so any fullScreenCover presented by the app
     /// (Settings, WebApp, the terminal, chat previews) animates OVER it. The
     /// guest content is unreachable by then but still fully interactive — the
     /// cover belongs to a different presentation layer than the ZStack. Posting
@@ -481,7 +481,7 @@ enum BiometricAuth {
 
     /// Prompt the user. Tries biometrics first, falls back to passcode if
     /// biometrics is unavailable / not enrolled / locked-out — matches
-    /// the user's intent ("Face ID OR passcode unlocks Cody sessions").
+    /// the user's intent ("Face ID OR passcode unlocks Psyche sessions").
     /// Returns true on success, false on any error/cancellation.
     @MainActor
     static func authenticate(reason: String) async -> Bool {
@@ -492,7 +492,7 @@ enum BiometricAuth {
         // LAError.userFallback (and biometry lockout returns .biometryLockout),
         // so the user taps "Use Passcode" and nothing happens (the reported bug).
         // `.deviceOwnerAuthentication` natively chains biometrics → system-managed
-        // passcode fallback, which is exactly "Face ID OR passcode unlocks Cody".
+        // passcode fallback, which is exactly "Face ID OR passcode unlocks Psyche".
         // Do NOT set localizedFallbackTitle: under this policy the system manages
         // the fallback button; an empty/custom title can suppress the immediate
         // passcode affordance.

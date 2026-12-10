@@ -10,13 +10,13 @@ private let sheetLogger = AppLogger(category: "WebAppAddSheet")
 ///   1. Classify the host URL into `(scope, scopeContext, htmlPath)` and
 ///      persist a `WebAppShortcut` row so deep-link return can re-resolve
 ///      the file by id (or by session+path).
-///   2. Build an `https://54zhien.github.io/Cody/launch.html?…` URL whose query
+///   2. Build an `https://54zhien.github.io/Psyche/launch.html?…` URL whose query
 ///      encodes the scope-prefixed path + session + a category-driven
 ///      icon key, with the title in the fragment.
 ///   3. `UIApplication.shared.open(url)` hands the user off to Safari so
 ///      they can use Share → Add to Home Screen. The pinned tile loads
 ///      the launcher; when launched in standalone mode it deep-links back
-///      to `cody://open?session=…&path=…`, which `DeepLinkRouter` routes
+///      to `psyche://open?session=…&path=…`, which `DeepLinkRouter` routes
 ///      into the immersive WebView.
 struct WebAppAddToHomeSheet: View {
     let htmlURL: URL
@@ -46,7 +46,7 @@ struct WebAppAddToHomeSheet: View {
                        classification?.scope != .mount {
                         Section {
                             HStack {
-                                CodyIconView(systemName: "link").foregroundStyle(.secondary)
+                                PsycheIconView(systemName: "link").foregroundStyle(.secondary)
                                 Text("Associated with session")
                                 Spacer()
                                 Text(sid.prefix(8))
@@ -108,7 +108,7 @@ struct WebAppAddToHomeSheet: View {
                         .foregroundStyle(.secondary)
                 }
             } icon: {
-                CodyIconView(systemName: "exclamationmark.triangle")
+                PsycheIconView(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
         }
@@ -256,7 +256,7 @@ struct WebAppAddToHomeSheet: View {
         var components = URLComponents()
         components.scheme = "https"
         components.host = "54zhien.github.io"
-        components.path = "/Cody/launch.html"
+        components.path = "/Psyche/launch.html"
 
         var items: [URLQueryItem] = [
             URLQueryItem(name: "icon", value: category.rawValue),
@@ -293,7 +293,7 @@ struct WebAppAddToHomeSheet: View {
 // MARK: - Launcher category
 
 /// The 16 home-screen-tile categories. Each one maps 1:1 to:
-///   - a PNG at cody.app/icons/category/<rawValue>.png
+///   - a PNG at psyche.app/icons/category/<rawValue>.png
 ///   - the `(systemName, color)` pair shown in the iOS Category UI
 ///     (ContentView's session-category picker) so the sheet and the
 ///     home-screen tile feel like the same visual language.
@@ -384,7 +384,7 @@ private struct LauncherTilePreview: View {
             ZStack {
                 // Aurora-ish background — a lightweight on-device
                 // approximation; the actual home-screen tile uses the
-                // exact PNG from cody.app.
+                // exact PNG from psyche.app.
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(
                         LinearGradient(

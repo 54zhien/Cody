@@ -1,6 +1,6 @@
 //
 //  AIChatView+Send.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, sending: whether the composer can send or enqueue, waiting for
 //  voice recognition to finish before sending, and performEnqueue /
@@ -21,7 +21,7 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-private let codyLogger = AppLogger(category: "CodyURL")
+private let psycheLogger = AppLogger(category: "PsycheURL")
 
 extension AIChatView {
     var canSend: Bool {
@@ -85,7 +85,7 @@ extension AIChatView {
     /// "voice still owes text" - recognition can come back empty.
     func submitAfterVoice() {
         guard voiceInputActive else {
-            codyLogger.info("[voice-send] recognition finished after voice mode was left — not sending")
+            psycheLogger.info("[voice-send] recognition finished after voice mode was left — not sending")
             return
         }
         let transcript = voiceVM.transcript
@@ -99,7 +99,7 @@ extension AIChatView {
         } else if vm.isReady && !vm.hasLoadingAttachments && (hasText || hasReadyAttachment) {
             performSend(afterVoice: true)
         } else {
-            codyLogger.info("[voice-send] nothing to send after recognition finished (text=\(hasText) attachment=\(hasReadyAttachment) ready=\(vm.isReady))")
+            psycheLogger.info("[voice-send] nothing to send after recognition finished (text=\(hasText) attachment=\(hasReadyAttachment) ready=\(vm.isReady))")
         }
     }
 
@@ -145,7 +145,7 @@ extension AIChatView {
         // Intercept slash commands — execute instead of sending to LLM
         if vm.tryExecuteInputAsSlashCommand() { return }
 
-        codyLogger.info("🔑DRAFT performSend vm=\(vm.vmInstanceId) vm.sessionId=\(vm.sessionId ?? "nil") draftId=\(draftId ?? "nil") inputText='\(String(vm.inputText.prefix(50)))' isProcessing=\(vm.isProcessing)")
+        psycheLogger.info("🔑DRAFT performSend vm=\(vm.vmInstanceId) vm.sessionId=\(vm.sessionId ?? "nil") draftId=\(draftId ?? "nil") inputText='\(String(vm.inputText.prefix(50)))' isProcessing=\(vm.isProcessing)")
         // Keep SwiftUI focus when a hardware keyboard is connected — dropping
         // it would force the user to tap the field again before typing the
         // next message. With only the software keyboard, clear focus and

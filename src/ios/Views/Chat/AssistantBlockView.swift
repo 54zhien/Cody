@@ -14,7 +14,7 @@ struct AssistantBlockView: View {
     /// capsule sits under; when set, blank taps only count in its last lines.
     var blankTapEligible: (() -> Bool)? = nil
     var onShareMessages: (() -> Void)?
-    /// [T-selection-menu-cody-tts] Selection-menu read-aloud hooks, plumbed
+    /// [T-selection-menu-psyche-tts] Selection-menu read-aloud hooks, plumbed
     /// down to SelectableMarkdownView (nil for non-text or streaming contexts).
     var onReadAloud: (() -> Void)?
     var onSpeakText: ((String) -> Void)?
@@ -102,36 +102,36 @@ struct AssistantBlockView: View {
             let lines = ChatSearchDisplayText.infoLines(block.content)
             let displayReasons = lines.reasons
             let switchedLine = lines.switched
-            let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-            HStack(alignment: .top, spacing: CodySpacing.sm) {
-                CodyListIconBadge(systemImage: switchedLine == nil ? "info.circle" : "arrow.triangle.2.circlepath", tint: .orange)
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            let shape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+            HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                PsycheListIconBadge(systemImage: switchedLine == nil ? "info.circle" : "arrow.triangle.2.circlepath", tint: .orange)
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     ForEach(Array(displayReasons.enumerated()), id: \.offset) { i, line in
                         SearchHighlightText(line, blockId: block.id, field: .line(i), messageId: message.id)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .lineLimit(2)
                     }
                     if let switchedLine {
                         SearchHighlightText(switchedLine, blockId: block.id, field: .title, messageId: message.id)
-                            .font(CodyTypography.labelMedium)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.labelMedium)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .lineLimit(2)
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(CodySpacing.sm)
-            .background(CodyColors.bgPrimary, in: shape)
+            .padding(PsycheSpacing.sm)
+            .background(PsycheColors.bgPrimary, in: shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                     .allowsHitTesting(false)
             }
             .contextMenu {
                 Button {
                     UIPasteboard.general.string = block.content
                 } label: {
-                    Label(AppLocalized("Copy Error"), image: "cody_copy")
+                    Label(AppLocalized("Copy Error"), image: "psyche_copy")
                 }
             }
         }
@@ -152,7 +152,7 @@ struct AssistantBlockView: View {
             onSpeakText: onSpeakText
         )
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(CodyOpenURLHandler())
+        .modifier(PsycheOpenURLHandler())
     }
 }
 
@@ -161,7 +161,7 @@ struct AssistantBlockView: View {
 struct ToolCapsuleView: View {
     @ObservedObject var block: AssistantBlock
     let icon: String
-    let category: CodyCategoryTint
+    let category: PsycheCategoryTint
     var commandStartTime: Date?
     var onStop: (() -> Void)?
     var browserPool: BrowserTabPool?
@@ -306,19 +306,19 @@ struct ToolCapsuleView: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         HStack {
-            HStack(spacing: CodySpacing.sm) {
-                CodyListIconBadge(systemImage: icon, tint: iconTint)
+            HStack(spacing: PsycheSpacing.sm) {
+                PsycheListIconBadge(systemImage: icon, tint: iconTint)
 
                 HStack(spacing: 0) {
                     SearchHighlightText(displayText, blockId: block.id, field: .body, messageId: searchMessageId)
-                        .font(CodyTypography.sectionHeader.weight(.medium))
-                        .foregroundStyle(isSubAgentControl ? category.color : CodyColors.textPrimary)
+                        .font(PsycheTypography.sectionHeader.weight(.medium))
+                        .foregroundStyle(isSubAgentControl ? category.color : PsycheColors.textPrimary)
                         .lineLimit(1)
                     if case .streaming? = block.toolStatus {
-                        CodyShimmeringText(Text("…"))
-                            .font(CodyTypography.sectionHeader)
+                        PsycheShimmeringText(Text("…"))
+                            .font(PsycheTypography.sectionHeader)
                             .accessibilityHidden(true)
                     }
                 }
@@ -331,7 +331,7 @@ struct ToolCapsuleView: View {
                 if let dur = durationText {
                     Text(dur)
                         .font(.system(size: 11, weight: .regular, design: .monospaced))
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 // Stop button for running commands
@@ -344,7 +344,7 @@ struct ToolCapsuleView: View {
                         // padding pins the *layout* footprint back to 18×18 so the
                         // capsule width/height is identical to before.
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(CodyColors.statusErrorText)
+                            .fill(PsycheColors.statusErrorText)
                             .frame(width: 10, height: 10)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
@@ -354,11 +354,11 @@ struct ToolCapsuleView: View {
                     .accessibilityLabel(Text(AppLocalized("Stop")))
                 }
             }
-            .padding(.horizontal, CodySpacing.md)
-            .frame(height: CodyControlHeight.compact)
-            .background(CodyColors.bgPrimary, in: shape)
+            .padding(.horizontal, PsycheSpacing.md)
+            .frame(height: PsycheControlHeight.compact)
+            .background(PsycheColors.bgPrimary, in: shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                     .allowsHitTesting(false)
             }
             .contentShape(shape)
@@ -386,14 +386,14 @@ struct ToolCapsuleView: View {
                     Button {
                         UIPasteboard.general.string = toolDetailsClipboard
                     } label: {
-                        Label(AppLocalized("Copy Tool Details"), image: "cody_copy")
+                        Label(AppLocalized("Copy Tool Details"), image: "psyche_copy")
                     }
                     // [T-in-chat-search] Read at tap time, like the clipboard dump.
                     if let open = searchHighlights?.openSearch {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), image: "cody_search")
+                            Label(AppLocalized("Search in Chat"), image: "psyche_search")
                         }
                     }
                     // [T-ios-retry-hide-when-processing] Only expose the
@@ -417,7 +417,7 @@ struct ToolCapsuleView: View {
                                 userInfo: ["blockId": block.id]
                             )
                         } label: {
-                            Label(AppLocalized("Re-run From Here"), image: "cody_refresh")
+                            Label(AppLocalized("Re-run From Here"), image: "psyche_refresh")
                         }
                     }
                     // [T-ios-memory-write-revoke] Undo the daily-log entry this
@@ -443,7 +443,7 @@ struct ToolCapsuleView: View {
                 Button {
                     showBgHintAlert = true
                 } label: {
-                    CodyIconView(.infoCircleFilled, size: 15)
+                    PsycheIconView(.infoCircleFilled, size: 15)
                         .foregroundStyle(.yellow)
                 }
                 .buttonStyle(.plain)
@@ -461,7 +461,7 @@ struct ToolCapsuleView: View {
             Button(AppLocalized("Go Enable")) {
                 // Deep-link to Settings → Permissions → Background, nudging the
                 // recommended rows ON — they highlight only while still OFF
-                // (= cody://settings/background?focus=…:true,…:true). Location
+                // (= psyche://settings/background?focus=…:true,…:true). Location
                 // Tracking is included too: it is the background heartbeat that
                 // keeps the Live Activity refreshing.
                 DeepLinkCoordinator.shared.setFocus(
@@ -504,7 +504,7 @@ struct ToolCapsuleView: View {
         }
     }
 
-    private var iconTint: CodyCategoryTint {
+    private var iconTint: PsycheCategoryTint {
         switch block.toolStatus {
         case .success where !isSubAgentControl: return .green
         case .failed: return .red
@@ -584,7 +584,7 @@ struct ToolGroupRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 5) {
-                CodyIconView(systemName: "chevron.right")
+                PsycheIconView(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 Text(title)
@@ -635,7 +635,7 @@ extension Notification.Name {
     /// caches so cells re-measure. notification.object is the source URL
     /// string (for logging only — handler invalidates all visible cells).
     /// [T-attachment-size-invalidate 2026-05-21]
-    static let codyAttachmentSizeChanged = Notification.Name("codyAttachmentSizeChanged")
+    static let psycheAttachmentSizeChanged = Notification.Name("psycheAttachmentSizeChanged")
     /// Posted from a tool capsule's long-press menu "Re-run from here".
     /// userInfo["blockId"] is the AssistantBlock.id (UUID) of the tapped
     /// tool_use. The active AIChatView listens, maps the block to its
@@ -825,27 +825,27 @@ struct ThinkingBlockView: View {
 
     var body: some View {
         let cardShape = RoundedRectangle(
-            cornerRadius: isExpanded.wrappedValue ? CodyRadius.card : CodyRadius.control,
+            cornerRadius: isExpanded.wrappedValue ? PsycheRadius.card : PsycheRadius.control,
             style: .continuous
         )
         VStack(alignment: .leading, spacing: 0) {
             // Header
-            HStack(spacing: CodySpacing.xsPlus) {
-                CodyIconView(systemName: "brain.head.profile")
+            HStack(spacing: PsycheSpacing.xsPlus) {
+                PsycheIconView(systemName: "brain.head.profile")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(CodyCategoryTint.neutral.color)
-                    .frame(width: CodySpacing.lg, height: CodySpacing.lg)
-                    .background(CodyColors.bgListIcon, in: RoundedRectangle(cornerRadius: CodyRadius.xs))
+                    .foregroundStyle(PsycheCategoryTint.neutral.color)
+                    .frame(width: PsycheSpacing.lg, height: PsycheSpacing.lg)
+                    .background(PsycheColors.bgListIcon, in: RoundedRectangle(cornerRadius: PsycheRadius.xs))
                     .accessibilityHidden(true)
                 let title = Text(AppLocalized("Deep Thinking"))
                 Group {
                     if isStreaming {
-                        CodyShimmeringText(title)
+                        PsycheShimmeringText(title)
                     } else {
-                        title.foregroundStyle(CodyColors.textSecondary)
+                        title.foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
-                .font(CodyTypography.sectionHeader.weight(.semibold))
+                .font(PsycheTypography.sectionHeader.weight(.semibold))
                 Spacer()
                 // [T-thinking-count-beside-chevron] The character count sits at
                 // the RIGHT end, tight against the chevron, matching Android
@@ -861,10 +861,10 @@ struct ThinkingBlockView: View {
                         let charCount = max(block.content.count, block.thinkingContentBuffer.count)
                         Text(charCount > 1000 ? "\(charCount / 1000)K" : "\(charCount)")
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    CodyIconView(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .medium)
-                        .foregroundStyle(CodyColors.iconDisclosure)
+                    PsycheIconView(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .medium)
+                        .foregroundStyle(PsycheColors.iconDisclosure)
                         .accessibilityHidden(true)
                 }
             }
@@ -1009,7 +1009,7 @@ struct ThinkingBlockView: View {
                         if len > 3000 {
                             proxy.scrollTo("thinkingBottom", anchor: .bottom)
                         } else {
-                            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                            withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                                 proxy.scrollTo("thinkingBottom", anchor: .bottom)
                             }
                         }
@@ -1041,10 +1041,10 @@ struct ThinkingBlockView: View {
         .onDisappear {
             ThinkingHitchMonitor.shared.stop(owner: block.id)
         }
-        .background(CodyColors.bgPrimary, in: cardShape)
+        .background(PsycheColors.bgPrimary, in: cardShape)
         .clipShape(cardShape)
         .overlay {
-            cardShape.strokeBorder(CodyColors.borderLight, lineWidth: CodyMetrics.AgentCard.borderWidth)
+            cardShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheMetrics.AgentCard.borderWidth)
                 .allowsHitTesting(false)
         }
         .task(id: block.id) {
@@ -1143,7 +1143,7 @@ extension ThinkingBlockView {
         NotificationCenter.default.post(name: .thinkingBlockToggled, object: block.id)
     }
 
-    // Kept byte-identical with CodyTests/Standalone/ThinkingExpandHeightTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/ThinkingExpandHeightTests.swift.
     // BEGIN remeasureHeight
     /// The capped body height to report, or nil when the cell need not be
     /// re-measured: the first visible height, each ~line of growth, and the
@@ -1174,14 +1174,14 @@ struct TypingIndicator: View {
     /// `.soulMdChanged` Notification — same wiring used by `AssistantSoulName`.
     @State private var soulName: String = {
         let n = SoulStore.cachedMetadata.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? "Cody" : n
+        return n.isEmpty ? "Psyche" : n
     }()
 
     var body: some View {
-        CodyShimmeringText(Text("\(soulName) is thinking"))
+        PsycheShimmeringText(Text("\(soulName) is thinking"))
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             let n = SoulStore.cachedMetadata.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            soulName = n.isEmpty ? "Cody" : n
+            soulName = n.isEmpty ? "Psyche" : n
         }
         .font(.system(size: 15, weight: .medium))
     }
@@ -1222,7 +1222,7 @@ struct ThinkingLevelSheetView: View {
                     .foregroundStyle(.primary)
                 Spacer()
                 if isSelected {
-                    CodyIconView(systemName: "checkmark")
+                    PsycheIconView(systemName: "checkmark")
                         .foregroundStyle(.blue)
                         .fontWeight(.semibold)
                 }
@@ -1246,7 +1246,7 @@ private struct ToolCopyButton: View {
                 copied = false
             }
         } label: {
-            CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 11)
+            PsycheIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 11)
                 .frame(width: 16, height: 16)
                 .foregroundStyle(copied ? accentColor : accentColor.opacity(0.4))
         }

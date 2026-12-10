@@ -32,7 +32,7 @@ private let logger = AppLogger(category: "SubAgentStore")
 /// ## Shape
 ///
 /// Modelled on `EnvVarStore`: a `@MainActor` singleton over one atomic JSON
-/// file in `Library/CodyChat`, publishing its list, emitting per-item
+/// file in `Library/PsycheChat`, publishing its list, emitting per-item
 /// `markDirty` on every mutation. Sync is per-record (`SubAgentV3`) rather than
 /// whole-file, so two devices editing different agents merge as a natural union
 /// instead of one overwriting the other.
@@ -47,7 +47,7 @@ final class SubAgentStore: ObservableObject {
 
     init() {
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let baseURL = libraryURL.appendingPathComponent("CodyChat", isDirectory: true)
+        let baseURL = libraryURL.appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
         self.fileURL = baseURL.appendingPathComponent("sub-agents.json")
         self.subAgents = Self.load(from: fileURL)

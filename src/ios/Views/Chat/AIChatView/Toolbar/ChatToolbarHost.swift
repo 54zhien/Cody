@@ -1,6 +1,6 @@
 //
 //  ChatToolbarHost.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  The chat page's toolbar, kept stable while a reply streams: the DEBUG
 //  NavbarEvalStats counters, EquatableByValue, the NavTitleKey /
@@ -250,9 +250,9 @@ private struct ChatNovaDrawerButton: View {
             openNovaDrawer?()
         } label: {
             // Bare glyph (no fixed 40pt frame) so iOS 26 wraps it in a perfect 1:1 circular Liquid Glass button.
-            CodyDrawerGlyph(size: 23)
+            PsycheDrawerGlyph(size: 23)
         }
-        .modifier(CodyDrawerAccessibility())
+        .modifier(PsycheDrawerAccessibility())
     }
 }
 
@@ -269,8 +269,8 @@ private struct ChatNovaNewChatButton: View {
                 fallback()
             }
         } label: {
-            CodyIconView(.chatAdd, size: 23)
-                .foregroundStyle(CodyColors.iconPrimary)
+            PsycheIconView(.chatAdd, size: 23)
+                .foregroundStyle(PsycheColors.iconPrimary)
         }
         .accessibilityLabel(Text("New Chat"))
     }
@@ -368,19 +368,19 @@ private struct ChatTrailingMenu: View, Equatable {
         #endif
         return Menu {
             Button { onNewChat() } label: {
-                Label(AppLocalized("New Chat"), image: "cody_chat_add")
+                Label(AppLocalized("New Chat"), image: "psyche_chat_add")
             }
 
             Divider()
 
             // [T-chat-menu-compact-entry] Compact above Clear Chat.
             Button { onCompact() } label: {
-                Label(AppLocalized("Compact Messages"), image: "cody_collapse")
+                Label(AppLocalized("Compact Messages"), image: "psyche_collapse")
             }
             .disabled(messagesEmpty)
 
             Button(role: .destructive) { onClearChat() } label: {
-                Label(AppLocalized("Clear Chat"), image: "cody_trash")
+                Label(AppLocalized("Clear Chat"), image: "psyche_trash")
             }
             .disabled(messagesEmpty)
 
@@ -390,12 +390,12 @@ private struct ChatTrailingMenu: View, Equatable {
             // iCloud Sync toggle on.
             if #available(iOS 17.0, *), iCloudSyncEnabled {
                 Button { onForceSync() } label: {
-                    Label(AppLocalized("Force iCloud Sync"), image: "cody_cloud_upload")
+                    Label(AppLocalized("Force iCloud Sync"), image: "psyche_cloud_upload")
                 }
                 .disabled(!hasSession || isForcePulling)
 
                 Button { onForcePull() } label: {
-                    Label(AppLocalized("Force Pull Messages"), image: "cody_cloud_download")
+                    Label(AppLocalized("Force Pull Messages"), image: "psyche_cloud_download")
                 }
                 .disabled(!hasSession || isForcePulling)
 
@@ -403,30 +403,30 @@ private struct ChatTrailingMenu: View, Equatable {
             }
 
             Button { onOpenTerminal() } label: {
-                Label(AppLocalized("Open Terminal"), image: CodyIcon.navTerminal.rawValue)
+                Label(AppLocalized("Open Terminal"), image: PsycheIcon.navTerminal.rawValue)
             }
 
             Button { onOpenBrowser() } label: {
-                Label(AppLocalized("Open Browser"), image: CodyIcon.navBrowser.rawValue)
+                Label(AppLocalized("Open Browser"), image: PsycheIcon.navBrowser.rawValue)
             }
 
             Button { onBrowseFiles() } label: {
-                Label(AppLocalized("Browse Chat Files"), image: CodyIcon.navFiles.rawValue)
+                Label(AppLocalized("Browse Chat Files"), image: PsycheIcon.navFiles.rawValue)
             }
 
             Divider()
 
             Button { onSkills() } label: {
-                Label(AppLocalized("Skills in Session"), image: CodyIcon.navSkills.rawValue)
+                Label(AppLocalized("Skills in Session"), image: PsycheIcon.navSkills.rawValue)
             }
 
             Button { onMCPs() } label: {
-                Label(AppLocalized("MCPs in Session"), image: CodyIcon.navMcp.rawValue)
+                Label(AppLocalized("MCPs in Session"), image: PsycheIcon.navMcp.rawValue)
             }
 
             if memoryEnabled {
                 Button { onMemories() } label: {
-                    Label(AppLocalized("Memories in Session"), image: CodyIcon.navMemory.rawValue)
+                    Label(AppLocalized("Memories in Session"), image: PsycheIcon.navMemory.rawValue)
                 }
             }
 
@@ -434,7 +434,7 @@ private struct ChatTrailingMenu: View, Equatable {
                 get: { speakEnabled },
                 set: { setSpeakEnabled($0) }
             )) {
-                Label(AppLocalized("Speak Responses"), image: "cody_speaker_quiet")
+                Label(AppLocalized("Speak Responses"), image: "psyche_speaker_quiet")
             }
 
             // [T-keepawake-submenu] One "Keep Screen On" row opening a submenu
@@ -446,13 +446,13 @@ private struct ChatTrailingMenu: View, Equatable {
                         get: { keepAwakeEnabled },
                         set: { setKeepAwake($0) }
                     )) {
-                        Label(AppLocalized("Keep Screen On"), image: "cody_sun")
+                        Label(AppLocalized("Keep Screen On"), image: "psyche_sun")
                     }
                     Toggle(isOn: Binding(
                         get: { screenSaverNowEnabled },
                         set: { setScreenSaverNow($0) }
                     )) {
-                        Label(AppLocalized("Use Screen Saver"), image: "cody_moon")
+                        Label(AppLocalized("Use Screen Saver"), image: "psyche_moon")
                     }
                 } label: {
                     Label(AppLocalized("Keep Screen On"),
@@ -470,7 +470,7 @@ private struct ChatTrailingMenu: View, Equatable {
                         get: { enhancedCacheEnabled },
                         set: { setEnhancedCache($0) }
                     )) {
-                        Label(AppLocalized("Enhanced Cache"), image: "cody_cycle")
+                        Label(AppLocalized("Enhanced Cache"), image: "psyche_cycle")
                     }
                 }
 
@@ -512,7 +512,7 @@ private struct ChatTrailingMenu: View, Equatable {
             Divider()
 
             Button { onTokenUsage() } label: {
-                Label(AppLocalized("Token Usage"), image: CodyIcon.navUsage.rawValue)
+                Label(AppLocalized("Token Usage"), image: PsycheIcon.navUsage.rawValue)
             }
 
             #if DEBUG
@@ -520,16 +520,16 @@ private struct ChatTrailingMenu: View, Equatable {
 
             Button { onCopyRequests() } label: {
                 let n = LastAPIRequestBody.shared.getAll().count
-                Label("Copy Requests (\(n))", image: "cody_doc_upload")
+                Label("Copy Requests (\(n))", image: "psyche_doc_upload")
             }
 
             Button { onCopySessionData() } label: {
-                Label("Copy Session Data", image: "cody_upload")
+                Label("Copy Session Data", image: "psyche_upload")
             }
             #endif
         } label: {
-            CodyIconView(.ellipsis, size: 22)
-                .foregroundStyle(CodyColors.iconPrimary)
+            PsycheIconView(.ellipsis, size: 22)
+                .foregroundStyle(PsycheColors.iconPrimary)
         }
         .simultaneousGesture(TapGesture().onEnded {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -659,7 +659,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIButton {
         let button = HitPaddedButton(type: .system)
-        let ellipsisImage = CodyIcon.ellipsis.uiImage(pointSize: 22)
+        let ellipsisImage = PsycheIcon.ellipsis.uiImage(pointSize: 22)
             ?? UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
         button.setImage(ellipsisImage, for: .normal)
         button.tintColor = UIColor(ChatColors.primaryText)
@@ -699,12 +699,12 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("New Chat"),
-                     image: CodyIcon.chatAdd.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onNewChat() },
+                     image: PsycheIcon.chatAdd.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onNewChat() },
             UIAction(title: AppLocalized("Share Chat…"),
-                     image: CodyIcon.uiImage(for: "square.and.arrow.up", pointSize: menuIconPointSize),
+                     image: PsycheIcon.uiImage(for: "square.and.arrow.up", pointSize: menuIconPointSize),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onShare() },
             UIAction(title: AppLocalized("Search in Chat"),
-                     image: CodyIcon.uiImage(for: "magnifyingglass", pointSize: menuIconPointSize),
+                     image: PsycheIcon.uiImage(for: "magnifyingglass", pointSize: menuIconPointSize),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onSearchInChat() },
         ]))
 
@@ -714,10 +714,10 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         // sync rows (user-requested layout).
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Compact Messages"),
-                     image: CodyIcon.collapse.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
+                     image: PsycheIcon.collapse.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "arrow.down.right.and.arrow.up.left"),
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onCompact() },
             UIAction(title: AppLocalized("Clear Chat"),
-                     image: CodyIcon.uiImage(for: "trash", pointSize: menuIconPointSize),
+                     image: PsycheIcon.uiImage(for: "trash", pointSize: menuIconPointSize),
                      attributes: key.messagesEmpty ? [.destructive, .disabled] : [.destructive]) { _ in coordinator.parent.onClearChat() },
         ]))
 
@@ -727,35 +727,35 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let disabled: UIMenuElement.Attributes = (!key.hasSession || key.isForcePulling) ? [.disabled] : []
             groups.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: AppLocalized("Force iCloud Sync"),
-                         image: CodyIcon.cloudUpload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "icloud.and.arrow.up"),
+                         image: PsycheIcon.cloudUpload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "icloud.and.arrow.up"),
                          attributes: disabled) { _ in coordinator.parent.onForceSync() },
                 UIAction(title: AppLocalized("Force Pull Messages"),
-                         image: CodyIcon.cloudDownload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "icloud.and.arrow.down"),
+                         image: PsycheIcon.cloudDownload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "icloud.and.arrow.down"),
                          attributes: disabled) { _ in coordinator.parent.onForcePull() },
             ]))
         }
 
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Open Terminal"),
-                     image: CodyIcon.navTerminal.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onOpenTerminal() },
+                     image: PsycheIcon.navTerminal.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onOpenTerminal() },
             UIAction(title: AppLocalized("Open Browser"),
-                     image: CodyIcon.navBrowser.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onOpenBrowser() },
+                     image: PsycheIcon.navBrowser.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onOpenBrowser() },
             UIAction(title: AppLocalized("Browse Chat Files"),
-                     image: CodyIcon.navFiles.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onBrowseFiles() },
+                     image: PsycheIcon.navFiles.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onBrowseFiles() },
         ]))
 
         var sessionGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Skills in Session"),
-                     image: CodyIcon.navSkills.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onSkills() },
+                     image: PsycheIcon.navSkills.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onSkills() },
             UIAction(title: AppLocalized("MCPs in Session"),
-                     image: CodyIcon.navMcp.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onMCPs() },
+                     image: PsycheIcon.navMcp.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onMCPs() },
         ]
         if key.memoryEnabled {
             sessionGroup.append(UIAction(title: AppLocalized("Memories in Session"),
-                                         image: CodyIcon.navMemory.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onMemories() })
+                                         image: PsycheIcon.navMemory.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onMemories() })
         }
         sessionGroup.append(UIAction(title: AppLocalized("Speak Responses"),
-                                     image: CodyIcon.uiImage(for: "speaker.wave.2", pointSize: menuIconPointSize),
+                                     image: PsycheIcon.uiImage(for: "speaker.wave.2", pointSize: menuIconPointSize),
                                      state: key.speakEnabled ? .on : .off) { _ in
             coordinator.parent.setSpeakEnabled(!key.speakEnabled)
         })
@@ -771,15 +771,15 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let keepAwakeOn = key.keepAwakeEnabled || key.screenSaverNowEnabled
             let keepAwakeMenu = UIMenu(
                 title: AppLocalized("Keep Screen On"),
-                image: CodyIcon.uiImage(for: keepAwakeOn ? "sun.max.fill" : "sun.max", pointSize: menuIconPointSize),
+                image: PsycheIcon.uiImage(for: keepAwakeOn ? "sun.max.fill" : "sun.max", pointSize: menuIconPointSize),
                 children: [
                     UIAction(title: AppLocalized("Keep Screen On"),
-                             image: CodyIcon.uiImage(for: "sun.max", pointSize: menuIconPointSize),
+                             image: PsycheIcon.uiImage(for: "sun.max", pointSize: menuIconPointSize),
                              state: key.keepAwakeEnabled ? .on : .off) { _ in
                         coordinator.parent.setKeepAwake(!key.keepAwakeEnabled)
                     },
                     UIAction(title: AppLocalized("Use Screen Saver"),
-                             image: CodyIcon.uiImage(for: "moon.stars", pointSize: menuIconPointSize),
+                             image: PsycheIcon.uiImage(for: "moon.stars", pointSize: menuIconPointSize),
                              state: key.screenSaverNowEnabled ? .on : .off) { _ in
                         coordinator.parent.setScreenSaverNow(!key.screenSaverNowEnabled)
                     },
@@ -795,7 +795,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         var modelControlGroup: [UIMenuElement] = []
         if key.showEnhancedCacheToggle {
             modelControlGroup.append(UIAction(title: AppLocalized("Enhanced Cache"),
-                                              image: CodyIcon.uiImage(for: "clock.arrow.circlepath", pointSize: menuIconPointSize),
+                                              image: PsycheIcon.uiImage(for: "clock.arrow.circlepath", pointSize: menuIconPointSize),
                                               state: key.enhancedCacheEnabled ? .on : .off) { _ in
                 coordinator.parent.setEnhancedCache(!key.enhancedCacheEnabled)
             })
@@ -837,7 +837,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         var tailGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Token Usage"),
-                     image: CodyIcon.navUsage.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onTokenUsage() },
+                     image: PsycheIcon.navUsage.uiImage(pointSize: menuIconPointSize)) { _ in coordinator.parent.onTokenUsage() },
         ]
         #if DEBUG
         tailGroup.append(UIDeferredMenuElement.uncached { completion in
@@ -848,9 +848,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             let n = LastAPIRequestBody.shared.getAll().count
             completion([
                 UIAction(title: "Copy Requests (\(n))",
-                         image: CodyIcon.docUpload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
+                         image: PsycheIcon.docUpload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "arrow.up.doc")) { _ in coordinator.parent.onCopyRequests() },
                 UIAction(title: "Copy Session Data",
-                         image: CodyIcon.upload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
+                         image: PsycheIcon.upload.uiImage(pointSize: menuIconPointSize) ?? UIImage(systemName: "tray.and.arrow.up")) { _ in coordinator.parent.onCopySessionData() },
             ])
         })
         #endif
@@ -910,7 +910,7 @@ struct ChatNavMenuBarItemInstaller: UIViewRepresentable {
 
         init(menu: ChatTrailingMenuButton) {
             inner = ChatTrailingMenuButton.Coordinator(parent: menu)
-            let ellipsisImage = CodyIcon.ellipsis.uiImage(pointSize: 22)
+            let ellipsisImage = PsycheIcon.ellipsis.uiImage(pointSize: 22)
                 ?? UIImage(systemName: "ellipsis", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
             item = UIBarButtonItem(image: ellipsisImage, menu: nil)
             // Same colour as ChatTrailingMenuButton. A bar item otherwise takes

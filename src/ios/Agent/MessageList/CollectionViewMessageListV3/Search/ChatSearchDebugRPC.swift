@@ -1,6 +1,6 @@
 //
 //  ChatSearchDebugRPC.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] DEBUG builds only: `debug.chatSearch` drives the search
 //  of the chat on screen (open / query / next / previous / done / state) for

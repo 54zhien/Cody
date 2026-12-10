@@ -1,6 +1,6 @@
 //
 //  MediaOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-media` — MediaPlayer framework.
 //

@@ -1,6 +1,6 @@
 //
 //  SessionEditSheet.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Edit a session's title and category; SpinningRing is shared with the rows
 //  and section headers.
@@ -21,7 +21,7 @@ struct SessionEditSheet: View {
     @State private var editCategory: String = ""
     @State private var isRegenerating = false
 
-    private static let categories: [(key: String, label: String, icon: String, tint: CodyCategoryTint)] = [
+    private static let categories: [(key: String, label: String, icon: String, tint: PsycheCategoryTint)] = [
         ("code",         "Code",         "terminal.fill",               .orange),
         ("writing",      "Writing",      "doc.text.fill",               .blue),
         ("research",     "Research",     "globe.americas.fill",         .green),
@@ -45,92 +45,92 @@ struct SessionEditSheet: View {
             List {
                 Section {
                     TextField("Session title", text: $editTitle)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                 } header: {
                     Text("Title")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Section {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: CodySpacing.md)], spacing: CodySpacing.md) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: PsycheSpacing.md)], spacing: PsycheSpacing.md) {
                         ForEach(Self.categories, id: \.key) { cat in
                             let isSelected = editCategory == cat.key
                             Button {
                                 editCategory = cat.key
                             } label: {
-                                VStack(spacing: CodySpacing.xsPlus) {
-                                    CodyIconView(systemName: cat.icon, size: 18, fallbackWeight: .semibold)
+                                VStack(spacing: PsycheSpacing.xsPlus) {
+                                    PsycheIconView(systemName: cat.icon, size: 18, fallbackWeight: .semibold)
                                         .foregroundStyle(cat.tint.color)
-                                        .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+                                        .frame(width: PsycheControlHeight.standard, height: PsycheControlHeight.standard)
                                         .background(
                                             Circle()
-                                                .fill(isSelected ? cat.tint.color.opacity(0.16) : CodyColors.bgListIcon)
+                                                .fill(isSelected ? cat.tint.color.opacity(0.16) : PsycheColors.bgListIcon)
                                         )
                                         .overlay {
                                             Circle()
                                                 .strokeBorder(
-                                                    isSelected ? cat.tint.color : CodyColors.borderListIcon,
-                                                    lineWidth: isSelected ? 1.5 : CodySpacing.px
+                                                    isSelected ? cat.tint.color : PsycheColors.borderListIcon,
+                                                    lineWidth: isSelected ? 1.5 : PsycheSpacing.px
                                                 )
                                                 .allowsHitTesting(false)
                                         }
                                         .accessibilityHidden(true)
                                     Text(LocalizedStringKey(cat.label))
-                                        .font(isSelected ? CodyTypography.labelSmall.weight(.semibold) : CodyTypography.labelSmall)
-                                        .foregroundStyle(isSelected ? CodyColors.textPrimary : CodyColors.textSecondary)
+                                        .font(isSelected ? PsycheTypography.labelSmall.weight(.semibold) : PsycheTypography.labelSmall)
+                                        .foregroundStyle(isSelected ? PsycheColors.textPrimary : PsycheColors.textSecondary)
                                         .lineLimit(1)
                                 }
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
+                            .buttonStyle(PsychePressableButtonStyle())
                             .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }
-                    .padding(.vertical, CodySpacing.sm)
-                    .listRowBackground(CodyColors.bgGroupedSurface)
-                    .listRowSeparatorTint(CodyColors.separator)
+                    .padding(.vertical, PsycheSpacing.sm)
+                    .listRowBackground(PsycheColors.bgGroupedSurface)
+                    .listRowSeparatorTint(PsycheColors.separator)
                 } header: {
                     Text("Category")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Section {
                     Button {
                         regenerate()
                     } label: {
-                        HStack(spacing: CodySpacing.sm) {
+                        HStack(spacing: PsycheSpacing.sm) {
                             if isRegenerating {
-                                SpinningRing(color: CodyColors.iconPrimary)
+                                SpinningRing(color: PsycheColors.iconPrimary)
                                     .frame(width: 18, height: 18)
                             } else {
-                                CodyIconView(systemName: "arrow.triangle.2.circlepath")
+                                PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                                     .accessibilityHidden(true)
                             }
                             Text("Regenerate Title")
                         }
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                        .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard, alignment: .center)
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard, alignment: .center)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .disabled(isRegenerating)
-                    .listRowBackground(CodyColors.bgGroupedSurface)
-                    .listRowSeparatorTint(CodyColors.separator)
+                    .listRowBackground(PsycheColors.bgGroupedSurface)
+                    .listRowSeparatorTint(PsycheColors.separator)
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle("Edit Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -139,7 +139,7 @@ struct SessionEditSheet: View {
                         onSave(title, editCategory.isEmpty ? nil : editCategory)
                     }
                     .bold()
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .disabled(editTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }

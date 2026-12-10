@@ -1,6 +1,6 @@
 //
 //  AudioPreview.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Standalone audio preview sheet with artwork, scrubber, controls,
 //  export to document picker, and PiP activation. Extracted from
@@ -11,9 +11,9 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-// MARK: - cody:// Audio Preview (standalone sheet)
+// MARK: - psyche:// Audio Preview (standalone sheet)
 
-struct CodyAudioPreviewView: View {
+struct PsycheAudioPreviewView: View {
     let fileURL: URL
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var player = GlobalAudioPlayer.shared
@@ -55,7 +55,7 @@ struct CodyAudioPreviewView: View {
             // button is the user-facing way to stop playback.
         }
         .sheet(isPresented: $showShareSheet) {
-            CodyShareSheet(url: fileURL)
+            PsycheShareSheet(url: fileURL)
         }
         .sheet(isPresented: $showSavePicker) {
             AudioFileSavePicker(url: fileURL)
@@ -92,7 +92,7 @@ struct CodyAudioPreviewView: View {
             Button {
                 dismiss()
             } label: {
-                CodyIconView(systemName: "xmark")
+                PsycheIconView(systemName: "xmark")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(ChatColors.primaryText)
                     .frame(width: 44, height: 44)
@@ -106,7 +106,7 @@ struct CodyAudioPreviewView: View {
             Button {
                 showSavePicker = true
             } label: {
-                CodyIconView(.download, size: 18)
+                PsycheIconView(.download, size: 18)
                     .offset(y: -1)
                     .foregroundStyle(ChatColors.primaryText)
                     .frame(width: 44, height: 44)
@@ -118,7 +118,7 @@ struct CodyAudioPreviewView: View {
             Button {
                 showShareSheet = true
             } label: {
-                CodyIconView(systemName: "square.and.arrow.up")
+                PsycheIconView(systemName: "square.and.arrow.up")
                     .offset(y: -1)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(ChatColors.primaryText)
@@ -149,7 +149,7 @@ struct CodyAudioPreviewView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(Color(UIColor.secondarySystemBackground))
-                CodyIconView(systemName: "waveform")
+                PsycheIconView(systemName: "waveform")
                     .font(.system(size: 64, weight: .light))
                     .foregroundStyle(Color.accentColor.opacity(0.8))
             }
@@ -236,7 +236,7 @@ struct CodyAudioPreviewView: View {
             .buttonStyle(.plain)
 
             Button { player.togglePlayPause() } label: {
-                CodyIconView(player.isPlaying ? .pause : .play, size: 44)
+                PsycheIconView(player.isPlaying ? .pause : .play, size: 44)
                     .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
             }
             .buttonStyle(.plain)
@@ -262,7 +262,7 @@ struct CodyAudioPreviewView: View {
                     Button {
                         player.setRate(r)
                     } label: {
-                        if player.rate == r { Label(rateDisplayLabel(r), image: "cody_check") }
+                        if player.rate == r { Label(rateDisplayLabel(r), image: "psyche_check") }
                         else { Text(rateDisplayLabel(r)) }
                     }
                 }
@@ -273,7 +273,7 @@ struct CodyAudioPreviewView: View {
                             ? Color.white.opacity(0.2)
                             : Color(UIColor.secondarySystemBackground))
                         .frame(width: 44, height: 44)
-                    CodyIconView(.speedometer, size: 22)
+                    PsycheIconView(.speedometer, size: 22)
                         .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
                         .frame(width: 44, height: 44)
                 }
@@ -302,7 +302,7 @@ struct CodyAudioPreviewView: View {
                             ? Color.white.opacity(0.2)
                             : Color(UIColor.secondarySystemBackground))
                         .frame(width: 44, height: 44)
-                    CodyIconView(.pictureInPicture, size: 18)
+                    PsycheIconView(.pictureInPicture, size: 18)
                         .foregroundColor(artworkImage != nil ? .white : Color(UIColor.label))
                 }
             }

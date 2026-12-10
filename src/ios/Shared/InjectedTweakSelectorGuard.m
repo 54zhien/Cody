@@ -10,12 +10,12 @@
 //  runs CoreFoundation's message forwarding (___forwarding___ /
 //  _CF_forwarding_prep_0) straight out of ActionBarReborn.dylib, a jailbreak
 //  tweak that adds actions to the text-selection menu. It and CydiaSubstrate
-//  were packaged into Cody.app/Frameworks of a re-signed copy. No Cody code
+//  were packaged into Psyche.app/Frameworks of a re-signed copy. No Psyche code
 //  is on the stack: the tweak sent a selector its receiver does not implement,
 //  and the default forwarding path raises "unrecognized selector".
 //
 //  What this does: ONLY when hooking code is present in the process (see
-//  cody_injectedHookingEvidence), it wraps -[NSObject
+//  psyche_injectedHookingEvidence), it wraps -[NSObject
 //  forwardingTargetForSelector:]. For a selector the receiver genuinely does
 //  not handle - the original returns nil AND -methodSignatureForSelector:
 //  returns nil, i.e. the class is not doing its own forwarding - the message
@@ -25,7 +25,7 @@
 //  untouched original path.
 //
 //  Scope and limits:
-//   - Off for a normal install: Cody ships no loose .dylib in its
+//   - Off for a normal install: Psyche ships no loose .dylib in its
 //     Frameworks and loads no hooking framework, so nothing is installed and
 //     an unrecognized selector in our own code still crashes and gets fixed.
 //   - The swallowed call returns nil / 0. Fine for object, integer and BOOL
@@ -43,19 +43,19 @@
 #pragma mark - Sink
 
 /// Answers any selector with nil / 0. Methods are added on demand.
-@interface CodyTweakSelectorSink : NSObject
+@interface PsycheTweakSelectorSink : NSObject
 @end
 
-static id cody_sinkReturnNil(id self, SEL _cmd) {
+static id psyche_sinkReturnNil(id self, SEL _cmd) {
     return nil;
 }
 
-@implementation CodyTweakSelectorSink
+@implementation PsycheTweakSelectorSink
 + (BOOL)resolveInstanceMethod:(SEL)sel {
     // The type string only matters for introspection; the IMP ignores any
     // arguments (arm64 callers own their argument registers / stack) and
     // returns 0 in x0.
-    class_addMethod(self, sel, (IMP)cody_sinkReturnNil, "@@:");
+    class_addMethod(self, sel, (IMP)psyche_sinkReturnNil, "@@:");
     return YES;
 }
 @end
@@ -63,11 +63,11 @@ static id cody_sinkReturnNil(id self, SEL _cmd) {
 #pragma mark - Guard
 
 static id (*gOriginalForwardingTarget)(id, SEL, SEL) = NULL;
-static CodyTweakSelectorSink *gSink = nil;
+static PsycheTweakSelectorSink *gSink = nil;
 static os_unfair_lock gLogLock = OS_UNFAIR_LOCK_INIT;
 static NSMutableSet<NSString *> *gLogged = nil;
 
-static void cody_logSwallowed(id receiver, SEL sel) {
+static void psyche_logSwallowed(id receiver, SEL sel) {
     NSString *key = [NSString stringWithFormat:@"-[%s %s]",
                      class_getName(object_getClass(receiver)), sel_getName(sel)];
     BOOL first = NO;
@@ -82,18 +82,18 @@ static void cody_logSwallowed(id receiver, SEL sel) {
     }
 }
 
-static id cody_forwardingTargetForSelector(id self, SEL _cmd, SEL sel) {
+static id psyche_forwardingTargetForSelector(id self, SEL _cmd, SEL sel) {
     id target = gOriginalForwardingTarget(self, _cmd, sel);
     if (target) return target;
     // A class that answers -methodSignatureForSelector: does its own
     // forwarding through -forwardInvocation:; leave it alone.
     if ([self methodSignatureForSelector:sel] != nil) return nil;
-    cody_logSwallowed(self, sel);
+    psyche_logSwallowed(self, sel);
     return gSink;
 }
 
 /// A short description of hooking code found in the process, or nil.
-static NSString *cody_injectedHookingEvidence(void) {
+static NSString *psyche_injectedHookingEvidence(void) {
     NSString *frameworks = [[[NSBundle mainBundle] bundlePath]
                             stringByAppendingPathComponent:@"Frameworks"];
     NSArray<NSString *> *markers = @[
@@ -110,7 +110,7 @@ static NSString *cody_injectedHookingEvidence(void) {
         for (NSString *marker in markers) {
             if ([lower containsString:marker]) return path.lastPathComponent;
         }
-        // Cody ships only .framework bundles; a loose .dylib in its own
+        // Psyche ships only .framework bundles; a loose .dylib in its own
         // Frameworks folder was added after the build.
         if ([path hasPrefix:frameworks] && [lower hasSuffix:@".dylib"]) {
             return path.lastPathComponent;
@@ -119,22 +119,22 @@ static NSString *cody_injectedHookingEvidence(void) {
     return nil;
 }
 
-@interface CodyInjectedTweakSelectorGuard : NSObject
+@interface PsycheInjectedTweakSelectorGuard : NSObject
 @end
 
-@implementation CodyInjectedTweakSelectorGuard
+@implementation PsycheInjectedTweakSelectorGuard
 
 + (void)load {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *evidence = cody_injectedHookingEvidence();
+        NSString *evidence = psyche_injectedHookingEvidence();
         if (!evidence) return;
         Method m = class_getInstanceMethod([NSObject class], @selector(forwardingTargetForSelector:));
         if (!m) return;
         gLogged = [NSMutableSet set];
-        gSink = [CodyTweakSelectorSink new];
+        gSink = [PsycheTweakSelectorSink new];
         gOriginalForwardingTarget = (id (*)(id, SEL, SEL))method_setImplementation(
-            m, (IMP)cody_forwardingTargetForSelector);
+            m, (IMP)psyche_forwardingTargetForSelector);
         NSLog(@"[TweakGuard] injected code detected (%@); unrecognized-selector guard installed", evidence);
     });
 }

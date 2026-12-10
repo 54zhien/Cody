@@ -1,13 +1,13 @@
 //
 //  MessageListV3Coordinator+ContentLength.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Content-length helpers used to decide whether a background/foreground
 //  transition needs a re-measure (live assistant turns included).
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +ContentLength" there, or the prelude at the top of the class).
 //

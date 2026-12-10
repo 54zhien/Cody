@@ -1,6 +1,6 @@
 //
 //  AppearanceSettingsView.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Settings > Appearance: theme, app icon, language (supportedLanguages - also
 //  edited by scripts/register_locale.py), font scale and related toggles.
@@ -66,13 +66,13 @@ private struct FontScaleRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
             Text(LocalizedStringKey(label))
-                .font(CodyTypography.titleMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.titleMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
 
-            HStack(spacing: CodySpacing.sm) {
-                stepButton(offset: -1, title: "Decrease Font Size", font: CodyTypography.labelLarge)
+            HStack(spacing: PsycheSpacing.sm) {
+                stepButton(offset: -1, title: "Decrease Font Size", font: PsycheTypography.labelLarge)
                     .disabled(currentIndex == 0)
 
                 SteppedSlider(value: currentIndex, steps: Self.cases.count, onChanged: select)
@@ -86,11 +86,11 @@ private struct FontScaleRow: View {
                         }
                     }
 
-                stepButton(offset: 1, title: "Increase Font Size", font: CodyTypography.headlineSmall)
+                stepButton(offset: 1, title: "Increase Font Size", font: PsycheTypography.headlineSmall)
                     .disabled(currentIndex == Self.cases.count - 1)
             }
         }
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 
     private func select(_ index: Int) {
@@ -104,12 +104,12 @@ private struct FontScaleRow: View {
         } label: {
             Text("A")
                 .font(font)
-                .foregroundStyle(CodyColors.textSecondary)
-                .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
-                .background(CodyColors.interactiveSecondaryBg, in: RoundedRectangle(cornerRadius: CodyRadius.control))
+                .foregroundStyle(PsycheColors.textSecondary)
+                .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard)
+                .background(PsycheColors.interactiveSecondaryBg, in: RoundedRectangle(cornerRadius: PsycheRadius.control))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(Text(title))
     }
 }
@@ -124,9 +124,9 @@ private struct SteppedSlider: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    private let trackHeight = CodyRadius.xs
+    private let trackHeight = PsycheRadius.xs
     private let thumbSize: CGFloat = 22
-    private let tickSize = CodySpacing.xsPlus
+    private let tickSize = PsycheSpacing.xsPlus
 
     @State private var dragValue: Int?
 
@@ -143,14 +143,14 @@ private struct SteppedSlider: View {
             ZStack(alignment: .leading) {
                 // Track background
                 Capsule()
-                    .fill(reduceTransparency ? CodyColors.interactiveControlDefault : CodyColors.bgProgressTrack)
+                    .fill(reduceTransparency ? PsycheColors.interactiveControlDefault : PsycheColors.bgProgressTrack)
                     .frame(width: trackWidth, height: trackHeight)
                     .position(x: totalW / 2, y: midY)
 
                 // Filled portion
                 let fillW = maxStep > 0 ? trackWidth * CGFloat(displayValue) / maxStep : 0
                 Capsule()
-                    .fill(CodyColors.interactiveProgressFill)
+                    .fill(PsycheColors.interactiveProgressFill)
                     .frame(width: fillW, height: trackHeight)
                     .position(x: inset + fillW / 2, y: midY)
 
@@ -158,7 +158,7 @@ private struct SteppedSlider: View {
                 ForEach(0..<steps, id: \.self) { i in
                     let x = inset + (maxStep > 0 ? trackWidth * CGFloat(i) / maxStep : 0)
                     Circle()
-                        .fill(i <= displayValue ? CodyColors.interactiveProgressFill : CodyColors.interactiveControlDefault)
+                        .fill(i <= displayValue ? PsycheColors.interactiveProgressFill : PsycheColors.interactiveControlDefault)
                         .frame(width: tickSize, height: tickSize)
                         .position(x: x, y: midY)
                 }
@@ -166,13 +166,13 @@ private struct SteppedSlider: View {
                 // Thumb
                 let thumbX = inset + fillW
                 Circle()
-                    .fill(CodyColors.bgCanvas)
-                    .overlay { Circle().strokeBorder(CodyColors.borderHeavy, lineWidth: CodySpacing.px) }
+                    .fill(PsycheColors.bgCanvas)
+                    .overlay { Circle().strokeBorder(PsycheColors.borderHeavy, lineWidth: PsycheSpacing.px) }
                     .frame(width: thumbSize, height: thumbSize)
                     .position(x: thumbX, y: midY)
             }
             .accessibilityElement(children: .ignore)
-            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: displayValue)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: displayValue)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -187,7 +187,7 @@ private struct SteppedSlider: View {
                     }
             )
         }
-        .frame(height: CodyControlHeight.standard)
+        .frame(height: PsycheControlHeight.standard)
     }
 
     private func stepFromX(_ x: CGFloat, width: CGFloat) -> Int {
@@ -233,7 +233,7 @@ struct AppearanceSettingsView: View {
     ]
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             themeSection
             displaySection
             fontSection
@@ -247,7 +247,7 @@ struct AppearanceSettingsView: View {
     }
 
     private var themeSection: some View {
-        CodySettingsNovaSection(footer: UIApplication.shared.supportsAlternateIcons
+        PsycheSettingsNovaSection(footer: UIApplication.shared.supportsAlternateIcons
             ? "\"Automatic\" uses the system icon which adapts to Dark Mode on iOS 18+."
             : nil) {
             Menu {
@@ -259,10 +259,10 @@ struct AppearanceSettingsView: View {
             } label: {
                 SettingsNovaPickerLabel(title: "Appearance", value: Text(appearanceLabel))
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
 
             if UIApplication.shared.supportsAlternateIcons {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 appIconPicker
             }
         }
@@ -291,18 +291,18 @@ struct AppearanceSettingsView: View {
                 }
             }
         } label: {
-            CodySettingsNovaRowContent(title: "App Icon", subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
-                CodyAppIconPreview()
+            PsycheSettingsNovaRowContent(title: "App Icon", subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
+                PsycheAppIconPreview()
                     .frame(width: 28, height: 28)
-                    .clipShape(RoundedRectangle(cornerRadius: CodyRadius.sm, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: PsycheRadius.sm, style: .continuous))
                     .accessibilityHidden(true)
                 Text(LocalizedStringKey(current.title))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 SettingsNovaDisclosure(systemImage: "chevron.up.chevron.down")
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 
     private func changeAppIcon(_ id: Int) {
@@ -333,13 +333,13 @@ struct AppearanceSettingsView: View {
                 }
             }
         } label: {
-            CodySettingsNovaRowContent(title: "App Language", subtitle: nil, systemImage: nil, tint: nil) {
+            PsycheSettingsNovaRowContent(title: "App Language", subtitle: nil, systemImage: nil, tint: nil) {
                 Text(verbatim: languageLabel)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 
     private var languageLabel: String {
@@ -358,21 +358,21 @@ struct AppearanceSettingsView: View {
     }
 
     private var fontSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Font Scale",
             footer: "Scale fonts for chat input, message content, and general app text. Changes apply immediately."
         ) {
             FontScaleRow(label: "Chat Input", level: $fontSettings.chatInputScale)
                 .settingsNovaControlRow()
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             FontScaleRow(label: "Message Text", level: $fontSettings.messageBaseScale)
                 .settingsNovaControlRow()
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             FontScaleRow(label: "App Base", level: $fontSettings.appBaseScale)
                 .settingsNovaControlRow()
             if fontSettings.isModified {
-                CodySettingsNovaDivider(leadingInset: 18)
-                CodySettingsNovaActionRow("Reset to Defaults", isDestructive: true) {
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaActionRow("Reset to Defaults", isDestructive: true) {
                     fontSettings.resetToDefaults()
                 }
             }
@@ -380,7 +380,7 @@ struct AppearanceSettingsView: View {
     }
 
     private var launchSection: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             footer: "Choose what to show when the app starts. \"Auto\" opens a new chat if the last session is older than 15 minutes."
         ) {
             Menu {
@@ -393,7 +393,7 @@ struct AppearanceSettingsView: View {
             } label: {
                 SettingsNovaPickerLabel(title: "Launch Session", value: Text(launchScreenLabel))
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
         }
     }
 
@@ -408,7 +408,7 @@ struct AppearanceSettingsView: View {
 
     @ViewBuilder
     private var chatSections: some View {
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Grouping",
             footer: "When a chat's title is first generated, also file it into a matching existing group. Runs once per chat, only uses groups you already created, and leaves the chat ungrouped when nothing matches."
         ) {
@@ -417,7 +417,7 @@ struct AppearanceSettingsView: View {
                 .settingsNovaControlRow()
         }
 
-        CodySettingsNovaSection(
+        PsycheSettingsNovaSection(
             "Return Key",
             footer: "Choose whether the Return key in the chat input inserts a newline or sends the message. Hardware Shift+Return always inserts a newline."
         ) {
@@ -431,25 +431,25 @@ struct AppearanceSettingsView: View {
     }
 
     private var displaySection: some View {
-        CodySettingsNovaSection(footer: "Override the display language for this app. \"System\" follows your device language.") {
+        PsycheSettingsNovaSection(footer: "Override the display language for this app. \"System\" follows your device language.") {
             languagePicker
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             displayToggle(description: "When on, the keyboard pops up automatically after the model finishes replying so the input is ready for a follow-up. On by default; turn off if you prefer to read the response without an unexpected keyboard.") {
                 Toggle(AppLocalized("Auto-Focus Input After Reply"), isOn: $autoFocusAfterReply)
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             displayToggle(description: "Ask for confirmation when you tap the stop button while a task is running, so an accidental tap does not end a long run. Off by default. You can also long-press the stop button to switch.") {
                 Toggle(AppLocalized("Confirm Before Stopping"), isOn: $confirmBeforeStopping)
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             displayToggle(description: "Show a live preview thumbnail alongside the tool status bar during agent execution.") {
                 Toggle(AppLocalized("Tool Preview Window"), isOn: $toolPreviewEnabled)
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             displayToggle(description: "When on, a new thinking block expands automatically while the model is reasoning and collapses when it finishes. When off, thinking blocks stay collapsed — tap one to read it.") {
                 Toggle(AppLocalized("Expand Thinking While Streaming"), isOn: $autoExpandThinking)
             }
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             displayToggle(description: "Consecutive tool calls are shown as one line. Tap it to see each call.") {
                 Toggle(AppLocalized("Fold Consecutive Tool Calls"), isOn: $foldConsecutiveTools)
                     .onChange(of: foldConsecutiveTools) { _ in
@@ -463,14 +463,14 @@ struct AppearanceSettingsView: View {
         description: LocalizedStringKey,
         @ViewBuilder control: () -> Control
     ) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             control()
                 .tint(.green)
             Text(description)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
-        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
     }
 
     /// UserDefaults-backed binding (not @AppStorage: the key is read at
@@ -492,7 +492,7 @@ struct SettingsKeepAwakeSection: View {
     /// the black screen, 0 = Off (default). See `AlwaysOnController.idleDelay`.
     @AppStorage(AlwaysOnController.idleSecondsKey) private var alwaysOnIdleSeconds: Int = 0
 
-    /// Settings' choices, plus a value set from `cody-config` that is not one
+    /// Settings' choices, plus a value set from `psyche-config` that is not one
     /// of them, so the picker never shows an empty selection.
     private var screenSaverChoices: [Int] {
         let base = AlwaysOnController.idleChoices
@@ -511,8 +511,8 @@ struct SettingsKeepAwakeSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection("Keep Screen Awake") {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection("Keep Screen Awake") {
                 Toggle(AppLocalized("Keep Screen Awake"), isOn: $keepScreenAwakeDuringTasks)
                     .tint(.green)
                     .settingsNovaControlRow()
@@ -524,22 +524,22 @@ struct SettingsKeepAwakeSection: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .tint(CodyColors.textSecondary)
+                    .tint(PsycheColors.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .overlay(alignment: .leading) {
                         Text(AppLocalized("Screen Saver"))
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
                     .settingsNovaControlRow()
                     .overlay(alignment: .top) {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text("Prevent the screen from sleeping while any session is running a task. May increase battery drain.")
                 Text("Screen Saver: after the chosen time without a touch, the chat on screen turns black and shows only the current step; tap anywhere to return. Staying in the foreground helps tasks run faster. Use “Keep Screen On” in a chat's … menu to turn it on or off for that chat only.")
             }

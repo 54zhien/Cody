@@ -1,6 +1,6 @@
 //
 //  AIChatView+InputPopups.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, composer popups: the slash-command and @-mention popups (fixed
 //  band above the input bar), their rows, highlight and chrome, and the
@@ -72,7 +72,7 @@ extension AIChatView {
     }
 
     private var inputPopupAnimation: Animation? {
-        CodyMotion.resolved(CodyMotion.quick, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: UIAccessibility.isReduceMotionEnabled)
     }
 
     /// [T-ipad-inputbar-height-zero] Bounds of the window hosting the chat, in
@@ -213,8 +213,8 @@ extension AIChatView {
                             Text(FileMentionIndex.shared.isScanning
                                  ? AppLocalized("Scanning files…")
                                  : AppLocalized("No matching files"))
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Spacer()
                         }
                         .padding(.horizontal, 12)
@@ -268,8 +268,8 @@ extension AIChatView {
                         HStack(spacing: 6) {
                             ProgressView().scaleEffect(0.6)
                             Text("Scanning more locations…")
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                             Spacer()
                         }
                         .padding(.horizontal, 12)
@@ -288,9 +288,9 @@ extension AIChatView {
         var body: some View {
             content()
                 .frame(maxWidth: .infinity)
-                .modifier(CodySurfaceModifier(radius: CodyRadius.surface))
+                .modifier(PsycheSurfaceModifier(radius: PsycheRadius.surface))
                 .frame(maxWidth: maxContentWidth)
-                .padding(.horizontal, CodyMetrics.Composer.outerMarginH)
+                .padding(.horizontal, PsycheMetrics.Composer.outerMarginH)
         }
     }
 
@@ -301,31 +301,31 @@ extension AIChatView {
 
         var body: some View {
             HStack(spacing: 10) {
-                CodyIconView(systemName: iconName, size: 15, fallbackWeight: .medium)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(systemName: iconName, size: 15, fallbackWeight: .medium)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.basename)
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(1)
                     Text(entry.displayPath)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Spacer()
                 Text(entry.mountName ?? entry.scope.displayLabel)
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
-                    .padding(.horizontal, CodySpacing.xsPlus)
-                    .padding(.vertical, CodySpacing.xxs)
-                    .background(Capsule().fill(CodyColors.bgTertiary))
+                    .padding(.horizontal, PsycheSpacing.xsPlus)
+                    .padding(.vertical, PsycheSpacing.xxs)
+                    .background(Capsule().fill(PsycheColors.bgTertiary))
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.md)
+            .padding(.vertical, PsycheSpacing.sm)
         }
 
         private var iconName: String {
@@ -349,7 +349,7 @@ extension AIChatView {
             loadingVideoCount: vm.loadingVideoCount,
             onRemove: { attachment in vm.removeAttachment(attachment) },
             onMove: { fromID, toID in
-                withAnimation(CodyMotion.resolved(CodyMotion.layout, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
+                withAnimation(PsycheMotion.resolved(PsycheMotion.layout, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
                     vm.moveAttachment(fromID: fromID, toID: toID)
                 }
             }
@@ -375,31 +375,31 @@ extension AIChatView {
             // Concentric with the card: inner radius = outer radius - inset,
             // so the gap stays even around the pill's corners too.
             let shape = RoundedRectangle(
-                cornerRadius: CodyRadius.surface - AIChatView.popupRowInset,
+                cornerRadius: PsycheRadius.surface - AIChatView.popupRowInset,
                 style: .continuous
             )
             shape.fill(fill)
                 .overlay {
                     if isSelected {
                         // The elevated surface and selected fill share a dark-mode value.
-                        shape.strokeBorder(CodyColors.borderHeavy, lineWidth: CodySpacing.px)
+                        shape.strokeBorder(PsycheColors.borderHeavy, lineWidth: PsycheSpacing.px)
                     }
                 }
                 .allowsHitTesting(false)
-                .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isSelected)
-                .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isPressed)
+                .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: isSelected)
+                .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: isPressed)
         }
 
         private var fill: Color {
-            if isSelected { return CodyColors.bgSecondary }
-            if isPressed { return CodyColors.interactiveRowPress }
+            if isSelected { return PsycheColors.bgSecondary }
+            if isPressed { return PsycheColors.interactiveRowPress }
             return Color.clear
         }
     }
 
     /// Inset between the popup card edge and the row highlight pills, on all
     /// four sides (the top/bottom share is reserved in slashPickerFixedHeight).
-    fileprivate static let popupRowInset = CodySpacing.xsPlus
+    fileprivate static let popupRowInset = PsycheSpacing.xsPlus
 
     /// Single row in the slash command menu.
     private struct SlashCommandRow: View {
@@ -421,30 +421,30 @@ extension AIChatView {
                                 .resizable()
                                 .frame(width: 16, height: 16)
                         } else {
-                            CodyIconView(systemName: cmd.icon, size: 16, fallbackWeight: .medium)
+                            PsycheIconView(systemName: cmd.icon, size: 16, fallbackWeight: .medium)
                         }
                     }
                     .foregroundStyle(thinkingIconColor)
                     .frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
                         let isThinkingActive = cmd.id == "thinking" && thinkingLevel.isEnabled && thinkingSupported
-                        let titleColor = isThinkingActive ? CodyCategoryTint.blue.color : CodyColors.textPrimary
+                        let titleColor = isThinkingActive ? PsycheCategoryTint.blue.color : PsycheColors.textPrimary
                         let subtitleText = (cmd.id == "thinking" && !thinkingSupported)
                             ? AppLocalized("Not supported by current model")
                             : cmd.subtitle
-                        let subtitleColor = CodyColors.textSecondary
+                        let subtitleColor = PsycheColors.textSecondary
                         // [T-slash-picker-product-rules] Title + subtitle
                         // each clamped to a single line. Long skill names
                         // and descriptions used to wrap and pump the row
                         // height past 60pt, which then snowballed into a
                         // multi-screen picker.
                         Text("/\(cmd.title.lowercased())")
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                             .foregroundStyle(titleColor)
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Text(subtitleText)
-                            .font(CodyTypography.bodySmall)
+                            .font(PsycheTypography.bodySmall)
                             .foregroundStyle(subtitleColor)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -458,8 +458,8 @@ extension AIChatView {
                     // [T-ios-voiceover-labels] Status glyph, not a control:
                     // give it the on/off meaning in words instead of letting
                     // VoiceOver read "checkmark circle fill" / "slash circle".
-                    CodyIconView(systemName: memoryEnabled ? "checkmark.circle.fill" : "slash.circle", size: 16)
-                        .foregroundStyle(memoryEnabled ? CodyCategoryTint.green.color : CodyColors.iconSecondary)
+                    PsycheIconView(systemName: memoryEnabled ? "checkmark.circle.fill" : "slash.circle", size: 16)
+                        .foregroundStyle(memoryEnabled ? PsycheCategoryTint.green.color : PsycheColors.iconSecondary)
                         .accessibilityLabel(Text(
                             memoryEnabled
                                 ? AppLocalized("Memory on", comment: "VoiceOver label for the memory status icon when enabled")
@@ -470,14 +470,14 @@ extension AIChatView {
                     thinkingLevelPicker
                 }
             }
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodyMetrics.Composer.paddingV)
-            .frame(minHeight: CodyControlHeight.standard)
+            .padding(.horizontal, PsycheSpacing.md)
+            .padding(.vertical, PsycheMetrics.Composer.paddingV)
+            .frame(minHeight: PsycheControlHeight.standard)
         }
 
         private var thinkingIconColor: Color {
             let active = cmd.id == "thinking" && thinkingSupported && thinkingLevel.isEnabled
-            return active ? CodyCategoryTint.blue.color : CodyColors.iconSecondary
+            return active ? PsycheCategoryTint.blue.color : PsycheColors.iconSecondary
         }
 
         private var thinkingLevelPicker: some View {
@@ -492,23 +492,23 @@ extension AIChatView {
 
                     HStack(spacing: 1) {
                         Text(level.displayName)
-                            .font(isHighlighted ? CodyTypography.labelMedium : CodyTypography.bodySmall)
+                            .font(isHighlighted ? PsycheTypography.labelMedium : PsycheTypography.bodySmall)
                             .lineLimit(1)
                         if isClampedHighlight {
-                            CodyIconView(systemName: "arrow.up")
+                            PsycheIconView(systemName: "arrow.up")
                                 .font(.system(size: 8, weight: .bold))
                         }
                     }
-                    .foregroundStyle(isClampedHighlight ? CodyColors.statusWarningText : (isHighlighted ? CodyColors.interactivePrimaryLabel : CodyColors.textSecondary))
+                    .foregroundStyle(isClampedHighlight ? PsycheColors.statusWarningText : (isHighlighted ? PsycheColors.interactivePrimaryLabel : PsycheColors.textSecondary))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                     .background(
-                        RoundedRectangle(cornerRadius: CodyRadius.sm, style: .continuous)
+                        RoundedRectangle(cornerRadius: PsycheRadius.sm, style: .continuous)
                             .fill(
                                 isHighlighted
                                     ? (isClampedHighlight
-                                        ? CodyColors.statusWarningBg
-                                        : CodyColors.interactivePrimaryBg)
+                                        ? PsycheColors.statusWarningBg
+                                        : PsycheColors.interactivePrimaryBg)
                                     : Color.clear
                             )
                             .shadow(color: isHighlighted ? Color.black.opacity(0.15) : .clear, radius: 1.5, x: 0, y: 1)
@@ -520,8 +520,8 @@ extension AIChatView {
             }
             .padding(2)
             .background(
-                RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                    .fill(CodyColors.bgTertiary)
+                RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                    .fill(PsycheColors.bgTertiary)
             )
         }
     }

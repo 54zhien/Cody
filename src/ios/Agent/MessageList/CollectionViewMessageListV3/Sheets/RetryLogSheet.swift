@@ -1,6 +1,6 @@
 //
 //  RetryLogSheet.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Retry marker in front of "<name> is thinking…" and the retry log sheet it
 //  opens [T-retry-log-sheet].
@@ -22,7 +22,7 @@ struct RetryMarkerButton: View {
 
     var body: some View {
         Button(action: action) {
-            CodyIconView(systemName: "arrow.triangle.2.circlepath")
+            PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.black.opacity(0.75))
                 .padding(.horizontal, 7)

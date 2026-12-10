@@ -1,6 +1,6 @@
 //
 //  ChatSearchMarkdownText.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] The text an assistant reply SHOWS, worked out from its
 //  parsed markdown without rendering it - so "Search in Chat" can search every
@@ -16,8 +16,8 @@
 //  using `normalized` and `tableText` below, so occurrence N here is occurrence
 //  N there.
 //
-//  Depends only on BlockNode / InlineNode (Agent/Markdown/CodyMarkdownParser);
-//  CodyTests/Standalone/ChatSearchEngineTests compiles it against those types.
+//  Depends only on BlockNode / InlineNode (Agent/Markdown/PsycheMarkdownParser);
+//  PsycheTests/Standalone/ChatSearchEngineTests compiles it against those types.
 //
 //  File map and split rules: CollectionViewMessageListV3.swift (this folder).
 //

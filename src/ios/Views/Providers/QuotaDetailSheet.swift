@@ -1,6 +1,6 @@
 //
 //  QuotaDetailSheet.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-quota-badge-ui] The full quota picture of one provider account, opened
 //  from the gray pill on the model picker's provider header. Separate from
@@ -41,7 +41,7 @@ struct QuotaDetailSheet: View {
                     if case .pools = display {} else if let url = QuotaConsoleLink.url(for: QuotaStore.descriptor(for: instance)) {
                         Section {
                             QuotaConsoleLinkRow(url: url) { consoleURL = url }
-                                .codyGroupedRow()
+                                .psycheGroupedRow()
                         }
                     }
                     switch display {
@@ -53,53 +53,53 @@ struct QuotaDetailSheet: View {
                         Section {
                             EmptyView()
                         } footer: {
-                            Text("Figures come from the provider. Cody's own token counts are not included.")
+                            Text("Figures come from the provider. Psyche's own token counts are not included.")
                         }
                     case .loading:
                         Section {
-                            HStack(spacing: CodySpacing.sm) {
+                            HStack(spacing: PsycheSpacing.sm) {
                                 ProgressView().controlSize(.small)
                                 Text("Checking balance…")
-                                    .font(CodyTypography.bodyMedium)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.bodyMedium)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     case .unsupported(let reason):
                         Section {
                             Text(ProviderQuotaSection.message(for: reason))
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
-                                .codyGroupedRow()
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
+                                .psycheGroupedRow()
                         }
                     case .failed(let err):
                         Section {
                             Text(ProviderQuotaSection.message(for: err))
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.statusWarningText)
-                                .codyGroupedRow()
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.statusWarningText)
+                                .psycheGroupedRow()
                         }
                     case .empty:
                         Section {
                             Text("The provider reported no balance or quota for this key.")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
-                                .codyGroupedRow()
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
+                                .psycheGroupedRow()
                         }
                     case .hidden:
                         Section {
                             Text("Add an API key to see the balance.")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
-                                .codyGroupedRow()
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
+                                .psycheGroupedRow()
                         }
                     }
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .refreshable { await refresh() }
             .sheet(item: $consoleURL) { url in
-                CodyLinkPreviewView(url: url, browserPool: nil)
+                PsycheLinkPreviewView(url: url, browserPool: nil)
             }
             .navigationTitle(ProviderConfigStore.shared.instance(for: instanceId)?.label ?? String(localized: "Quota"))
             .navigationBarTitleDisplayMode(.inline)
@@ -114,7 +114,7 @@ struct QuotaDetailSheet: View {
                         Button {
                             Task { await refresh() }
                         } label: {
-                            CodyIconView(systemName: "arrow.clockwise")
+                            PsycheIconView(systemName: "arrow.clockwise")
                         }
                         .accessibilityLabel(Text("Refresh quota"))
                     }
@@ -135,51 +135,51 @@ struct QuotaDetailSheet: View {
                 LabeledContent(String(localized: "Relay type")) {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(detection.text)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Text(String(format: String(localized: "detected %@"), ProviderQuotaSection.relative(detection.at)))
-                            .font(CodyTypography.labelSmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.labelSmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
             if let refreshed = subject?.lastRefresh?.succeededAt {
                 LabeledContent(String(localized: "Last checked")) {
                     Text(Self.stamp(refreshed))
-                        .font(CodyTypography.bodyMedium.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
             let sharing = quota.sharingInstanceIds(for: instanceId)
                 .compactMap { ProviderConfigStore.shared.instance(for: $0)?.label }
             if !sharing.isEmpty {
                 Text(String(format: String(localized: "Same account as “%@” — the same balance, don't add them up"),
                             sharing.joined(separator: "”, “")))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .psycheGroupedRow()
             }
             if let err = subject?.lastRefresh?.error {
                 Text(String(format: String(localized: "Last refresh failed: %@"), ProviderQuotaSection.message(for: err)))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.statusWarningText)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.statusWarningText)
+                    .psycheGroupedRow()
             }
             if let blockedMessage {
                 Text(blockedMessage)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .psycheGroupedRow()
             }
             if let instance = ProviderConfigStore.shared.instance(for: instanceId),
                let url = QuotaConsoleLink.url(for: QuotaStore.descriptor(for: instance)) {
                 QuotaConsoleLinkRow(url: url) { consoleURL = url }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             }
         } header: {
             Text("Account")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         }
     }
 
@@ -189,28 +189,28 @@ struct QuotaDetailSheet: View {
         let scopes = quota.bindings.filter { $0.poolKey == pool.id }
         Section {
             QuotaPoolRow(pool: pool, status: status, detailed: true)
-                .codyGroupedRow()
+                .psycheGroupedRow()
             LabeledContent(String(localized: "Source")) {
                 Text(Self.sourceText(pool.provenance))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .multilineTextAlignment(.trailing)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
             LabeledContent(String(localized: "Updated")) {
                 Text(Self.stamp(pool.observedAt))
-                    .font(CodyTypography.bodyMedium.monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
             ForEach(Array(scopes.enumerated()), id: \.offset) { _, binding in
                 Label {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(Self.scopeText(binding.target))
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         if binding.evidence == .assumedSubjectWide {
                             Text("The provider didn't state the scope; treated as shared by the account.")
-                                .font(CodyTypography.labelSmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.labelSmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                     }
                 } icon: {
@@ -218,12 +218,12 @@ struct QuotaDetailSheet: View {
                     // coloured circle), the shared BackupActionIcon.
                     Self.scopeIcon(binding.target)
                 }
-                .font(CodyTypography.bodySmall)
-                .codyGroupedRow()
+                .font(PsycheTypography.bodySmall)
+                .psycheGroupedRow()
             }
         } header: {
             Text(Self.kindName(pool.kind))
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         }
     }
 

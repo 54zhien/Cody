@@ -49,7 +49,7 @@ struct ThinkingRulesSection: View {
     /// protocols have documented, versioned shapes, so their thinking parameters are
     /// ours to maintain. The rules engine exists for the OpenAI-compatible gateway
     /// ecosystem, where an unforeseen endpoint shape otherwise means waiting for a
-    /// release (Cody#86 Venice, #87 Mistral).
+    /// release (Psyche#86 Venice, #87 Mistral).
     ///
     /// Kept deliberately parallel to `OpenAIProvider.usesChatCompletionsAPI` — if that
     /// predicate changes, this must change with it.
@@ -79,21 +79,21 @@ struct ThinkingRulesSection: View {
     /// Shown instead of the rule list when this provider's requests never consult the
     /// resolver. A notice rather than a hidden section: silently dropping the whole
     /// section reads as "the feature is missing or I can't find it", whereas one line
-    /// explains that thinking parameters here are maintained by Cody by design.
+    /// explains that thinking parameters here are maintained by Psyche by design.
     private var unsupportedNoticeSection: some View {
         Section {
-            HStack(alignment: .firstTextBaseline, spacing: CodySpacing.sm) {
-                CodyIconView(systemName: "info.circle")
-                    .foregroundStyle(CodyColors.iconSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: PsycheSpacing.sm) {
+                PsycheIconView(systemName: "info.circle")
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityHidden(true)
-                Text("This provider uses an official protocol, so its thinking parameters are maintained by Cody. Custom rules apply to OpenAI-compatible providers on the Chat Completions API.")
-                    .font(CodyTypography.sectionHeader)
-                    .foregroundStyle(CodyColors.textSecondary)
+                Text("This provider uses an official protocol, so its thinking parameters are maintained by Psyche. Custom rules apply to OpenAI-compatible providers on the Chat Completions API.")
+                    .font(PsycheTypography.sectionHeader)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             Text("Thinking Rules")
-                .codySectionHeaderText()
+                .psycheSectionHeaderText()
         }
     }
 
@@ -106,7 +106,7 @@ struct ThinkingRulesSection: View {
                     ruleRow(rule, isBuiltIn: false)
                 }
                 .buttonStyle(.plain)
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
             .onDelete(perform: deleteUserRules)
             .onMove(perform: moveUserRules)
@@ -121,58 +121,58 @@ struct ThinkingRulesSection: View {
                         ruleRow(rule, isBuiltIn: true)
                     }
                     .buttonStyle(.plain)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } label: {
-                HStack(spacing: CodySpacing.xsPlus) {
-                    CodyIconView(systemName: "lock.fill")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.iconSecondary)
+                HStack(spacing: PsycheSpacing.xsPlus) {
+                    PsycheIconView(systemName: "lock.fill")
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.iconSecondary)
                         .accessibilityHidden(true)
                     Text("Default rules")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Text("\(builtInRules.count)")
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .padding(.horizontal, CodySpacing.xsPlus)
-                        .padding(.vertical, CodySpacing.xxs)
-                        .background(CodyColors.bgSecondary, in: Capsule())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .padding(.horizontal, PsycheSpacing.xsPlus)
+                        .padding(.vertical, PsycheSpacing.xxs)
+                        .background(PsycheColors.bgSecondary, in: Capsule())
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
 
             Button {
                 editorRequest = .init(rule: nil, isNew: true)
             } label: {
-                Label("Add Rule", image: "cody_plus_circle")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textAccent)
+                Label("Add Rule", image: "psyche_plus_circle")
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textAccent)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             HStack {
                 Text("Thinking Rules")
-                    .codySectionHeaderText()
+                    .psycheSectionHeaderText()
                 Spacer()
                 if !userRules.isEmpty {
-                    EditButton().font(CodyTypography.bodySmall)
+                    EditButton().font(PsycheTypography.bodySmall)
                 }
             }
         } footer: {
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text("Rules are evaluated top to bottom. The first rule matching the model decides which thinking parameters are sent.")
                 if let hit = resolvedHitDescription() {
                     // Design §8.2 — the minimum useful trace: which rule actually wins for
                     // a real model. Without it the rule list is another hidden variable.
                     Label(hit, systemImage: "scope")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textAccent)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textAccent)
                 }
                 Text("Default rules are built in and cannot be deleted. Add a rule above them to override one.")
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .font(CodyTypography.bodySmall)
+            .font(PsycheTypography.bodySmall)
         }
         .task(id: instanceId) {
             guard !didLoad else { return }
@@ -192,32 +192,32 @@ struct ThinkingRulesSection: View {
 
     @ViewBuilder
     private func ruleRow(_ rule: ThinkingRule, isBuiltIn: Bool) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(rule.label)
-                        .font(isBuiltIn ? CodyTypography.bodyMedium : CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(isBuiltIn ? PsycheTypography.bodyMedium : PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     if isBuiltIn {
-                        CodyIconView(systemName: "lock.fill")
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.iconTertiary)
+                        PsycheIconView(systemName: "lock.fill")
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.iconTertiary)
                             .accessibilityHidden(true)
                     }
                 }
                 Text(rule.scope.displayText)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 if let fmt = rule.wireFormat {
                     Text(fmt.displaySummary)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
             }
             Spacer()
-            CodyIconView(systemName: "chevron.right")
-                .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                .foregroundStyle(CodyColors.iconDisclosure)
+            PsycheIconView(systemName: "chevron.right")
+                .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                .foregroundStyle(PsycheColors.iconDisclosure)
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())

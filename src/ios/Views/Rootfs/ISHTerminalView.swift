@@ -1,6 +1,6 @@
 //
 //  ISHTerminalView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Terminal view for iSH shell interaction
 //
@@ -24,8 +24,8 @@ struct ISHTerminalView: View {
     /// software keyboard can be hidden while the input view remains first
     /// responder and continues to receive hardware key events.
     @State private var softwareKeyboardVisible = false
-    /// URL captured from an OSC `CodyOpenURL` marker emitted by
-    /// /usr/local/bin/cody-open — presented in an in-app WKWebView sheet.
+    /// URL captured from an OSC `PsycheOpenURL` marker emitted by
+    /// /usr/local/bin/psyche-open — presented in an in-app WKWebView sheet.
     @State private var linkPreviewURL: URL?
     /// Track whether a sheet is presented so we can resign first responder
     /// and stop fighting with text fields inside the sheet.
@@ -97,26 +97,26 @@ struct ISHTerminalView: View {
             if showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
                             .foregroundStyle(Color.white)
                     }
                     .environment(\.colorScheme, .dark)
                 }
             }
             ToolbarItem(placement: .principal) {
-                Text("Cody Shell")
-                    .font(CodyTypography.labelLarge)
+                Text("Psyche Shell")
+                    .font(PsycheTypography.labelLarge)
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
-                    .modifier(CodyFloatingGlassSurface(shape: Capsule(), interactive: false))
+                    .modifier(PsycheFloatingGlassSurface(shape: Capsule(), interactive: false))
                     .environment(\.colorScheme, .dark)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     viewModel.clearScreen()
                 } label: {
-                    CodyIconView(systemName: "paintbrush")
+                    PsycheIconView(systemName: "paintbrush")
                         .foregroundStyle(Color.white)
                 }
                 .environment(\.colorScheme, .dark)
@@ -134,10 +134,10 @@ struct ISHTerminalView: View {
             // fullScreenCover is up, SwiftUI dismisses the terminal to make
             // room for the sheet, and the user sees "terminal closes,
             // browser opens, loading forever". Cleared in .onDisappear.
-            CodyOpenURLBroker.shared.terminalVisible = true
+            PsycheOpenURLBroker.shared.terminalVisible = true
         }
         .onDisappear {
-            CodyOpenURLBroker.shared.terminalVisible = false
+            PsycheOpenURLBroker.shared.terminalVisible = false
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
             let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
@@ -172,32 +172,32 @@ struct ISHTerminalView: View {
                 RootfsManagementView()
             }
         }
-        // In-app WKWebView preview for URLs emitted by `cody-open` via
-        // the OSC 1337 CodyOpenURL marker. `TerminalEmulator` parses the
-        // marker and forwards the URL through `CodyOpenURLBroker`.
+        // In-app WKWebView preview for URLs emitted by `psyche-open` via
+        // the OSC 1337 PsycheOpenURL marker. `TerminalEmulator` parses the
+        // marker and forwards the URL through `PsycheOpenURLBroker`.
         // `.dropFirst()` skips the broker's current value on first attach
         // so a stale URL from an earlier session isn't re-presented.
-        .onReceive(CodyOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
-            // Only web schemes are routed here — cody:// resource
-            // previews need AIChatView's `handleCodyURLTap` and aren't
+        .onReceive(PsycheOpenURLBroker.shared.$pendingURL.dropFirst().compactMap { $0 }) { url in
+            // Only web schemes are routed here — psyche:// resource
+            // previews need AIChatView's `handlePsycheURLTap` and aren't
             // reachable from the standalone terminal. Consume either way
             // so the broker doesn't leak a stale pendingURL back to chat
             // on next attach.
-            if CodyOpenURLBroker.isWebScheme(url.scheme),
+            if PsycheOpenURLBroker.isWebScheme(url.scheme),
                linkPreviewURL?.absoluteString != url.absoluteString {
                 linkPreviewURL = url
             }
-            CodyOpenURLBroker.shared.consume()
+            PsycheOpenURLBroker.shared.consume()
         }
         .sheet(item: $linkPreviewURL) { url in
             // Reuse the exact same preview the AIChat markdown-link tap
-            // uses — `CodyLinkPreviewView` with its toolbar (reload /
+            // uses — `PsycheLinkPreviewView` with its toolbar (reload /
             // stop / Safari / share / expand to fullscreen). The underlying
             // `WebViewHolder` reads the user's Browser Settings UA and
             // shares the global process pool, so cookies / HSTS state /
             // user agent match the rest of the app. `browserPool: nil`
             // is fine — the preview view doesn't actually use it.
-            CodyLinkPreviewView(url: url, browserPool: nil)
+            PsycheLinkPreviewView(url: url, browserPool: nil)
         }
     }
 }
@@ -377,7 +377,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
 
         Task { @MainActor in MirrorSpeedTestViewModel.shared.autoDetectOnceIfNeeded() }
 
-        // Mount /var/cody/* for this session BEFORE starting the shell — the
+        // Mount /var/psyche/* for this session BEFORE starting the shell — the
         // shell must see the mounts — but do it ASYNCHRONOUSLY.
         //
         // [T-terminal-mount-watchdog-crash] This used to block the main thread
@@ -459,7 +459,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
         // If opened from a session, cd to the session's shared directory
         if sessionId != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-                if let data = "cd /var/cody && clear\n".data(using: .utf8) {
+                if let data = "cd /var/psyche && clear\n".data(using: .utf8) {
                     self?.sendInput(data)
                 }
                 // Pre-fill init command (without newline) so the user can review before pressing Enter
@@ -484,7 +484,7 @@ class ISHTerminalViewModel: ObservableObject, @unchecked Sendable {
     /// Serial queue for sending input to the kernel TTY.
     /// tty_input() acquires a pthread mutex that can block when the kernel is busy,
     /// so we must never call it on the main thread.
-    private let inputQueue = DispatchQueue(label: "com.cody.terminal.input")
+    private let inputQueue = DispatchQueue(label: "com.psyche.terminal.input")
 
     func sendInput(_ data: Data) {
         let tEnq = TerminalRedrawLog.nowMs()
@@ -536,7 +536,7 @@ struct QuickCommandButton: View {
             .frame(minHeight: 34)
             .modifier(QuickCommandCapsuleSurface(isActive: isActive))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 }
 
@@ -565,7 +565,7 @@ private struct QuickCommandCapsuleSurface: ViewModifier {
                 }
                 .overlay {
                     Capsule()
-                        .strokeBorder(isActive ? Color.blue.opacity(0.75) : Color.white.opacity(0.18), lineWidth: CodySpacing.px)
+                        .strokeBorder(isActive ? Color.blue.opacity(0.75) : Color.white.opacity(0.18), lineWidth: PsycheSpacing.px)
                         .allowsHitTesting(false)
                 }
                 .shadow(color: .black.opacity(0.28), radius: 6, y: 2)

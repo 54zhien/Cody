@@ -1,6 +1,6 @@
 //
 //  SidebarSurfaces.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  View modifiers and backgrounds of the sidebar: selection opt-out, folder
 //  header visibility probe, folder card / member-row surfaces (one source of
@@ -87,13 +87,13 @@ struct SidebarContentSoftMask: ViewModifier {
                     let innerOpacity = reduceTransparency ? 0.98 : (colorScheme == .dark ? 0.94 : 0.95)
                     ZStack {
                         mist
-                            .foregroundStyle(CodyColors.bgCanvas)
+                            .foregroundStyle(PsycheColors.bgCanvas)
                             .opacity(outerOpacity)
                             .padding(.horizontal, -48)
                             .padding(.vertical, -18)
 
                         mist
-                            .foregroundStyle(CodyColors.bgCanvas)
+                            .foregroundStyle(PsycheColors.bgCanvas)
                             .opacity(innerOpacity)
                             .padding(.horizontal, -24)
                             .padding(.vertical, -8)
@@ -109,18 +109,18 @@ struct SidebarListCanvas: ViewModifier {
         content
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgCanvas)
+            .background(PsycheColors.bgCanvas)
     }
 }
 
 struct SidebarSectionHeaderStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(CodyTypography.sectionHeader)
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.sectionHeader)
+            .foregroundStyle(PsycheColors.textSecondary)
             .textCase(nil)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.sectionHeaderHeight, alignment: .leading)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: PsycheMetrics.Sidebar.sectionHeaderHeight, alignment: .leading)
             .listRowInsets(EdgeInsets())
     }
 }
@@ -190,7 +190,7 @@ struct FolderHeaderVisibilityProbe: View {
 private struct FolderSegmentBorder: Shape {
     enum Kind { case top, middle, bottom }
     let kind: Kind
-    var radius: CGFloat = CodyRadius.surface
+    var radius: CGFloat = PsycheRadius.surface
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
@@ -231,10 +231,10 @@ struct SearchBarSurface: ViewModifier {
         if #available(iOS 26.0, *) {
             if reduceTransparency {
                 content
-                    .background(CodyColors.bgElevatedPrimary, in: Capsule())
+                    .background(PsycheColors.bgElevatedPrimary, in: Capsule())
                     .overlay {
                         Capsule()
-                            .strokeBorder(CodyColors.borderDefault, lineWidth: CodySpacing.px)
+                            .strokeBorder(PsycheColors.borderDefault, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
             } else {
@@ -242,7 +242,7 @@ struct SearchBarSurface: ViewModifier {
             }
         } else {
             content
-                .background(CodyColors.bgSecondary, in: Capsule())
+                .background(PsycheColors.bgSecondary, in: Capsule())
                 .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 2)
         }
     }
@@ -277,7 +277,7 @@ private struct FolderSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     private var shape: AnyShape {
-        let radius = CodyRadius.surface
+        let radius = PsycheRadius.surface
         switch kind {
         case .lone:
             return AnyShape(RoundedRectangle(cornerRadius: radius, style: .circular))
@@ -293,7 +293,7 @@ private struct FolderSurface: ViewModifier {
     private var border: AnyShape {
         switch kind {
         case .lone:
-            return AnyShape(RoundedRectangle(cornerRadius: CodyRadius.surface, style: .circular))
+            return AnyShape(RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .circular))
         case .top:
             return AnyShape(FolderSegmentBorder(kind: .top))
         case .middle:
@@ -305,9 +305,9 @@ private struct FolderSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(shape.fill(colorScheme == .dark ? CodyColors.bgPrimary : CodyColors.bgElevatedPrimary))
+            .background(shape.fill(colorScheme == .dark ? PsycheColors.bgPrimary : PsycheColors.bgElevatedPrimary))
             .overlay {
-                border.stroke(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                border.stroke(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
@@ -320,8 +320,8 @@ struct FolderCardBackground: ViewModifier {
     private var dropShape: AnyShape {
         isExpanded
             ? AnyShape(UnevenRoundedRectangle(
-                topLeadingRadius: CodyRadius.surface, topTrailingRadius: CodyRadius.surface, style: .circular))
-            : AnyShape(RoundedRectangle(cornerRadius: CodyRadius.surface, style: .circular))
+                topLeadingRadius: PsycheRadius.surface, topTrailingRadius: PsycheRadius.surface, style: .circular))
+            : AnyShape(RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .circular))
     }
 
     func body(content: Content) -> some View {
@@ -330,8 +330,8 @@ struct FolderCardBackground: ViewModifier {
             .overlay {
                 if isDropTarget {
                     ZStack {
-                        dropShape.fill(CodyColors.textAccent.opacity(0.15))
-                        dropShape.stroke(CodyColors.textAccent, lineWidth: 1.5)
+                        dropShape.fill(PsycheColors.textAccent.opacity(0.15))
+                        dropShape.stroke(PsycheColors.textAccent, lineWidth: 1.5)
                     }
                     .allowsHitTesting(false)
                 }
@@ -348,7 +348,7 @@ struct FolderMemberRowBackground: View {
     var body: some View {
         Color.clear
             .modifier(FolderSurface(kind: isLast ? .bottom : .middle))
-            .padding(.horizontal, CodySpacing.xsPlus)
-            .padding(.bottom, isLast ? CodySpacing.xs : 0)
+            .padding(.horizontal, PsycheSpacing.xsPlus)
+            .padding(.bottom, isLast ? PsycheSpacing.xs : 0)
     }
 }

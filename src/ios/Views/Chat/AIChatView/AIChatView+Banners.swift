@@ -1,6 +1,6 @@
 //
 //  AIChatView+Banners.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, banners and overlays above the content: the kernel boot overlay,
 //  the stacked top banners under the navigation bar (scheduled task, error
@@ -50,7 +50,7 @@ extension AIChatView {
                 ChatColors.background
                     .ignoresSafeArea()
                 VStack(spacing: 12) {
-                    CodyIconView(systemName: "exclamationmark.circle.fill")
+                    PsycheIconView(systemName: "exclamationmark.circle.fill")
                         .font(.title2)
                         .foregroundStyle(.red)
                     Text(msg)
@@ -122,7 +122,7 @@ extension AIChatView {
         // the reason. With a multi-line body the icon and the dismiss button must
         // sit at the top rather than float against the vertical centre.
         HStack(alignment: .top, spacing: 6) {
-            CodyIconView(systemName: "exclamationmark.triangle.fill")
+            PsycheIconView(systemName: "exclamationmark.triangle.fill")
                 .font(.caption)
                 .foregroundStyle(.red)
             Text(error)
@@ -133,7 +133,7 @@ extension AIChatView {
                 .textSelection(.enabled)
             Spacer()
             Button { vm.errorMessage = nil } label: {
-                CodyIconView(systemName: "xmark")
+                PsycheIconView(systemName: "xmark")
                     .font(.caption)
                     .foregroundStyle(ChatColors.secondaryText)
                     // [T-error-card] A ~14 pt glyph was the whole target. The
@@ -232,7 +232,7 @@ extension AIChatView {
         VStack(spacing: 0) {
             Divider()
             HStack {
-                CodyIconView(systemName: "eye")
+                PsycheIconView(systemName: "eye")
                     .foregroundStyle(.secondary)
                 Text("Read-only session from another device")
                     .font(.subheadline)
@@ -253,7 +253,7 @@ extension AIChatView {
                         }
                     }
                 } label: {
-                    Label("Fork to Continue", image: "cody_route_split")
+                    Label("Fork to Continue", image: "psyche_route_split")
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.borderedProminent)

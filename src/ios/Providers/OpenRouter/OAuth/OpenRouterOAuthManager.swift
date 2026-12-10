@@ -128,8 +128,8 @@ final class OpenRouterOAuthManager: NSObject, ObservableObject {
         var request = URLRequest(url: URL(string: keysURL)!)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("https://github.com/54zhien/Cody", forHTTPHeaderField: "HTTP-Referer")
-        request.setValue("Cody App", forHTTPHeaderField: "X-Title")
+        request.setValue("https://github.com/54zhien/Psyche", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("Psyche App", forHTTPHeaderField: "X-Title")
 
         let jsonData = try JSONSerialization.data(withJSONObject: body)
         request.httpBody = jsonData

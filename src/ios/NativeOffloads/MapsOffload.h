@@ -1,6 +1,6 @@
 //
 //  MapsOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-maps` — MapKit framework.
 //

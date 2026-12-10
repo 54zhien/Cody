@@ -1,6 +1,6 @@
 //
 //  ChatStore+SessionCRUD.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, creating sessions and the part_flags bitmask (what a message
 //  contains) that list previews are computed from.

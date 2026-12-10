@@ -1,6 +1,6 @@
 //
 //  AIChatView+MessagesArea.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, message area: the message list container with its top inset,
 //  scroll-to-top / bottom buttons, the floating tool preview, and the content
@@ -108,13 +108,13 @@ extension AIChatView {
                 onRetryMessage: { vm.retryFromMessage($0); vm.forceScrollToBottom.send() },
                 onRetryLast: { vm.retry(); vm.forceScrollToBottom.send() },
                 // [T-ios-assistant-header-open-soul] Routed through the same
-                // handler every `cody://` link in the transcript uses, so the
+                // handler every `psyche://` link in the transcript uses, so the
                 // identity row and an agent-authored
-                // `[Soul](cody://settings/soul)` link land identically —
+                // `[Soul](psyche://settings/soul)` link land identically —
                 // no second navigation path to keep in sync.
                 onOpenSoulSettings: {
-                    guard let url = URL(string: "cody://settings/soul") else { return }
-                    _ = handleCodyURLTap(url)
+                    guard let url = URL(string: "psyche://settings/soul") else { return }
+                    _ = handlePsycheURLTap(url)
                 },
                 onEdit: { [self] msgId in
                     vm.editMessage(msgId)
@@ -226,7 +226,7 @@ extension AIChatView {
 
     private var composerFadeFloorHeight: CGFloat {
         let height = latestInputBarFrameH > 0 ? latestInputBarFrameH : inputBarHeight
-        return max(0, height + floatingBarHeight - CodySpacing.sm)
+        return max(0, height + floatingBarHeight - PsycheSpacing.sm)
     }
 
     /// Reserve the part of the ramp above the list's existing 8pt breathing room.
@@ -238,7 +238,7 @@ extension AIChatView {
     /// Shared label style for the floating scroll buttons (up / down).
     /// Surface lives in `FloatingCircleButtonSurface` (glass on iOS 26+).
     private func scrollFloatingButtonLabel(_ systemName: String) -> some View {
-        CodyIconView(systemName: systemName, size: 15, fallbackWeight: .semibold)
+        PsycheIconView(systemName: systemName, size: 15, fallbackWeight: .semibold)
             .foregroundStyle(FloatingCircleButtonSurface.glyphStyle)
             .frame(width: 36, height: 36)
             .modifier(FloatingCircleButtonSurface())
@@ -294,7 +294,7 @@ extension AIChatView {
     /// only when read-replies is enabled.
     @ViewBuilder
     // The read-replies speech capsule is now a SINGLE app-root instance (mounted
-    // in CodyApp beside AudioPiPCapsule) so it persists across chat → home. No
+    // in PsycheApp beside AudioPiPCapsule) so it persists across chat → home. No
     // per-session copy is rendered here anymore.
     var floatingSpeechButton: some View { EmptyView() }
 
@@ -332,7 +332,7 @@ private struct ScrollJumpMotion: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let animation = CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)
+        let animation = PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)
         content
             .animation(animation, value: nearBottom)
             .animation(animation, value: atFirstTurn)

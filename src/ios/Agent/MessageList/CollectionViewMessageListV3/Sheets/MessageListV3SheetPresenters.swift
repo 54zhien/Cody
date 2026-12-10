@@ -1,6 +1,6 @@
 //
 //  MessageListV3SheetPresenters.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Sheets presented outside the cell tree: ToolSheetPresenter (tool detail),
 //  CompactSummaryPresenter, and the transparent SheetOverlayView hosted on

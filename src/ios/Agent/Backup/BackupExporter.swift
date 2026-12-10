@@ -3,7 +3,7 @@ import UIKit
 
 private let logger = AppLogger(category: "Backup")
 
-/// Builds a `.codybak` package (docs/backup-restore-design.md §2, §9 stage 1).
+/// Builds a `.psychebak` package (docs/backup-restore-design.md §2, §9 stage 1).
 ///
 /// Current scope: export only, **unencrypted**. The Providers category now
 /// carries credentials (§3.3, stage 3a) as base64 in `secrets.json` — base64 is
@@ -232,7 +232,7 @@ actor BackupExporter {
         // path below. This filename is what `RcloneChunkedUpload` uploads
         // under (it takes `packageURL.lastPathComponent`), so it is the name
         // the user sees on their NAS — and the streaming path used to produce
-        // a bare `backup-f9c34c.codybak` with no date, leaving a folder of
+        // a bare `backup-f9c34c.psychebak` with no date, leaving a folder of
         // packages that cannot be told apart. See `packageFileName` for the
         // current shape and why it leads with the device.
         //
@@ -605,7 +605,7 @@ actor BackupExporter {
 
             // The session's whole on-disk tree: attachments / offloads /
             // workspace / browser.
-            let dir = AIChatViewModel.codyPersistentBase
+            let dir = AIChatViewModel.psychePersistentBase
                 .appendingPathComponent(sid, isDirectory: true)
             let r = try trees.export(root: dir, logicalPrefix: "chats/\(sid)",
                                      category: .chats, sessionId: sid)
@@ -642,11 +642,11 @@ actor BackupExporter {
 
     // MARK: - Shared files
 
-    /// §3.2 — the cross-session `/var/cody/shared` bucket. Host-side this is
+    /// §3.2 — the cross-session `/var/psyche/shared` bucket. Host-side this is
     /// the App Group directory, NOT anything inside the rootfs.
     private func exportSharedFiles(trees: BackupFileTreeExporter) throws
         -> BackupManifest.CategoryStat {
-        let r = try trees.export(root: AIChatViewModel.codySharedPersistentDir,
+        let r = try trees.export(root: AIChatViewModel.psycheSharedPersistentDir,
                                  logicalPrefix: "shared",
                                  category: .sharedFiles)
         return BackupManifest.CategoryStat(
@@ -713,7 +713,7 @@ actor BackupExporter {
     /// path: that one drops anything older than 30 days, which is correct for
     /// sync traffic and wrong for a full backup.
     private func exportMemory(dataDir: URL) throws -> BackupManifest.CategoryStat {
-        let src = AIChatViewModel.codyMemoryPersistentDir
+        let src = AIChatViewModel.psycheMemoryPersistentDir
         let dst = dataDir.appendingPathComponent("memory", isDirectory: true)
         try fm.createDirectory(at: dst, withIntermediateDirectories: true)
 
@@ -1257,7 +1257,7 @@ actor BackupExporter {
         //      be COPIED out, so a third full copy of the data exists at once —
         //      the free-space problem the type comment on BackupZipWriter
         //      describes.
-        //   3. It wraps everything in an outer `codybak-<uuid>/` directory,
+        //   3. It wraps everything in an outer `psychebak-<uuid>/` directory,
         //      so readers need a special case to look inside it.
         //
         // Writing it ourselves fixes all three: STORED, one copy, and entry
@@ -1279,15 +1279,15 @@ actor BackupExporter {
     /// browsing their NAS, not just unique.
     ///
     /// [T-backup-package-name-device] Shape is
-    /// `<device>-<yyyyMMdd>-<sortable-id>.codybak`, e.g.
-    /// `Alexs-iPhone-20260823-mf3k9q2phz.codybak`. Three deliberate changes
-    /// from the old `backup-20260823-1259-f69c00.codybak`:
+    /// `<device>-<yyyyMMdd>-<sortable-id>.psychebak`, e.g.
+    /// `Alexs-iPhone-20260823-mf3k9q2phz.psychebak`. Three deliberate changes
+    /// from the old `backup-20260823-1259-f69c00.psychebak`:
     ///
     ///  - **Device first.** Several devices back up into one NAS folder and
     ///    the old names were indistinguishable. Leading with the device makes
     ///    a name-sorted listing group each device's packages together, which
     ///    is the question someone browsing that folder actually has. The
-    ///    `backup-` prefix is dropped to pay for it — `.codybak` already says
+    ///    `backup-` prefix is dropped to pay for it — `.psychebak` already says
     ///    what the file is.
     ///  - **Date only, no `HHmm`.** The id below is what separates two runs;
     ///    the clock time was just making the name longer.
@@ -1295,7 +1295,7 @@ actor BackupExporter {
     ///
     /// [T-backup-package-name-encrypted] An encrypted package additionally
     /// carries `-encrypted` before the extension, e.g.
-    /// `Alexs-iPhone-20260823-mf3k9q2phz-encrypted.codybak`. Whether a
+    /// `Alexs-iPhone-20260823-mf3k9q2phz-encrypted.psychebak`. Whether a
     /// package needs its passphrase is otherwise invisible until someone tries
     /// to open it — which, for a backup found on a NAS months later, is
     /// exactly the wrong moment to find out. It goes AFTER the id rather than

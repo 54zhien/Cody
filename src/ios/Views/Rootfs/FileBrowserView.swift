@@ -1,6 +1,6 @@
 //
 //  FileBrowserView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  File browser for exploring and exporting files from the rootfs
 //
@@ -75,37 +75,37 @@ struct FileBrowserView: View {
 
     private var standardBreadcrumb: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: CodySpacing.xsPlus) {
+            HStack(spacing: PsycheSpacing.xsPlus) {
                 ForEach(viewModel.pathComponents.indices, id: \.self) { index in
                     let isCurrent = index == viewModel.pathComponents.count - 1
                     Button(action: {
                         viewModel.navigateToPathComponent(at: index)
                     }) {
                         Text(viewModel.pathComponents[index])
-                            .font(CodyTypography.labelMedium)
-                            .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textAccent)
-                            .padding(.horizontal, CodySpacing.sm)
-                            .padding(.vertical, CodySpacing.xs)
+                            .font(PsycheTypography.labelMedium)
+                            .foregroundStyle(isCurrent ? PsycheColors.textPrimary : PsycheColors.textAccent)
+                            .padding(.horizontal, PsycheSpacing.sm)
+                            .padding(.vertical, PsycheSpacing.xs)
                             .background(
-                                isCurrent ? CodyColors.bgGroupedSurface : CodyColors.bgSecondary,
-                                in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                                isCurrent ? PsycheColors.bgGroupedSurface : PsycheColors.bgSecondary,
+                                in: RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
                             )
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     if !isCurrent {
-                        CodyIconView(systemName: "chevron.right")
+                        PsycheIconView(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(CodyColors.iconDisclosure)
+                            .foregroundStyle(PsycheColors.iconDisclosure)
                             .accessibilityHidden(true)
                     }
                 }
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.vertical, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.lg)
+            .padding(.vertical, PsycheSpacing.sm)
         }
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .overlay(alignment: .bottom) {
-            Divider().overlay(CodyColors.separator)
+            Divider().overlay(PsycheColors.separator)
         }
     }
 
@@ -113,8 +113,8 @@ struct FileBrowserView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 7) {
-                    CodyIconView(systemName: "folder")
-                        .foregroundStyle(CodyColors.iconTertiary)
+                    PsycheIconView(systemName: "folder")
+                        .foregroundStyle(PsycheColors.iconTertiary)
                         .accessibilityHidden(true)
                     ForEach(viewModel.pathComponents.indices, id: \.self) { index in
                         let isCurrent = index == viewModel.pathComponents.count - 1
@@ -127,17 +127,17 @@ struct FileBrowserView: View {
                             } label: {
                                 compactPathLabel(at: index, isCurrent: false)
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
-                            CodyIconView(systemName: "chevron.right")
+                            .buttonStyle(PsychePressableButtonStyle())
+                            PsycheIconView(systemName: "chevron.right")
                                 .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(CodyColors.iconTertiary)
+                                .foregroundStyle(PsycheColors.iconTertiary)
                                 .accessibilityHidden(true)
                         }
                     }
                     Color.clear.frame(width: 0).id("path-end").accessibilityHidden(true)
                 }
-                .font(CodyTypography.labelMedium)
-                .padding(.horizontal, CodySpacing.lg)
+                .font(PsycheTypography.labelMedium)
+                .padding(.horizontal, PsycheSpacing.lg)
             }
             .onChange(of: viewModel.pathComponents) { _ in proxy.scrollTo("path-end", anchor: .trailing) }
         }
@@ -147,8 +147,8 @@ struct FileBrowserView: View {
 
     private func compactPathLabel(at index: Int, isCurrent: Bool) -> some View {
         Text(verbatim: viewModel.pathComponents[index])
-            .font(CodyTypography.labelMedium.monospaced())
-            .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textSecondary)
+            .font(PsycheTypography.labelMedium.monospaced())
+            .foregroundStyle(isCurrent ? PsycheColors.textPrimary : PsycheColors.textSecondary)
             .lineLimit(1)
             .fixedSize()
             .frame(minHeight: 36)
@@ -167,31 +167,31 @@ struct FileBrowserView: View {
             if viewModel.isLoading {
                 Spacer()
                 ProgressView("Loading...")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Spacer()
             } else if viewModel.items.isEmpty {
                 Spacer()
-                VStack(spacing: CodySpacing.md) {
-                    CodyIconView(systemName: "folder")
+                VStack(spacing: PsycheSpacing.md) {
+                    PsycheIconView(systemName: "folder")
                         .font(.system(size: 28, weight: .medium))
-                        .foregroundStyle(CodyColors.iconTertiary)
-                        .frame(width: CodySpacing.s56, height: CodySpacing.s56)
+                        .foregroundStyle(PsycheColors.iconTertiary)
+                        .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
                         .background(
-                            CodyColors.bgListIcon,
-                            in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                            PsycheColors.bgListIcon,
+                            in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                                .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                            RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                                .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                         .accessibilityHidden(true)
                     Text("Empty folder")
-                        .font(CodyTypography.titleSmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.titleSmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .padding(.horizontal, CodySpacing.lg)
+                .padding(.horizontal, PsycheSpacing.lg)
                 Spacer()
             } else {
                 ScrollViewReader { proxy in
@@ -220,15 +220,15 @@ struct FileBrowserView: View {
                             // highlight (downloads panel "Show in Files").
                             .listRowBackground(
                                 highlightActive && item.name == highlightFileName
-                                    ? CodyColors.bgProgressTrack
-                                    : CodyColors.bgCanvas
+                                    ? PsycheColors.bgProgressTrack
+                                    : PsycheColors.bgCanvas
                             )
-                            .listRowSeparatorTint(CodyColors.separator)
+                            .listRowSeparatorTint(PsycheColors.separator)
                         }
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
-                    .background(CodyColors.bgCanvas)
+                    .background(PsycheColors.bgCanvas)
                     .onAppear { locateHighlightTarget(proxy: proxy) }
                     .onChange(of: viewModel.items.map(\.name)) { _ in
                         locateHighlightTarget(proxy: proxy)
@@ -236,23 +236,23 @@ struct FileBrowserView: View {
                 }
             }
         }
-        .background(CodyColors.bgCanvas)
+        .background(PsycheColors.bgCanvas)
         .navigationTitle("Files")
         .navigationBarTitleDisplayMode(.inline)
         // [T-ios-copy-abs-path-copied-toast] Self-dismissing "Copied" capsule.
         .overlay(alignment: .bottom) {
             if copiedToast {
-                Label(AppLocalized("Copied"), image: "cody_check_circle_filled")
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.bottom, CodySpacing.xxxl)
+                Label(AppLocalized("Copied"), image: "psyche_check_circle_filled")
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.bottom, PsycheSpacing.xxxl)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: copiedToast)
+        .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: copiedToast)
         .toolbar {
             if showsCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -308,8 +308,8 @@ struct FileBrowserView: View {
             }
         }
         .sheet(item: $moveOrCopyItem) { item in
-            let codyPath = viewModel.rootPath.appendingPathComponent("var/cody")
-            let initial = FileManager.default.fileExists(atPath: codyPath.path) ? codyPath : nil
+            let psychePath = viewModel.rootPath.appendingPathComponent("var/psyche")
+            let initial = FileManager.default.fileExists(atPath: psychePath.path) ? psychePath : nil
             NavigationStack {
                 DirectoryPickerView(
                     rootPath: viewModel.rootPath,
@@ -370,12 +370,12 @@ struct FileBrowserView: View {
               let item = viewModel.items.first(where: { $0.name == target }) else { return }
         didLocateHighlight = true
         DispatchQueue.main.async {
-            withAnimation(CodyMotion.resolved(.easeInOut(duration: 0.3), reduceMotion: reduceMotion)) {
+            withAnimation(PsycheMotion.resolved(.easeInOut(duration: 0.3), reduceMotion: reduceMotion)) {
                 proxy.scrollTo(item.id, anchor: .center)
                 highlightActive = true
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                withAnimation(CodyMotion.resolved(.easeOut(duration: 0.6), reduceMotion: reduceMotion)) { highlightActive = false }
+                withAnimation(PsycheMotion.resolved(.easeOut(duration: 0.6), reduceMotion: reduceMotion)) { highlightActive = false }
             }
         }
     }
@@ -402,14 +402,14 @@ struct FileBrowserView: View {
                 Button {
                     viewModel.goBack()
                 } label: {
-                    Label("Go to Parent Folder", image: "cody_doc_upload")
+                    Label("Go to Parent Folder", image: "psyche_doc_upload")
                 }
                 Divider()
             }
             Button {
                 showImportPicker = true
             } label: {
-                Label("Import File", image: "cody_plus")
+                Label("Import File", image: "psyche_plus")
             }
             Divider()
             Picker(selection: $sortKeyRaw) {
@@ -428,7 +428,7 @@ struct FileBrowserView: View {
                 )
             }
             Toggle(isOn: $foldersFirst) {
-                Label("Folders First", image: "cody_nav_files")
+                Label("Folders First", image: "psyche_nav_files")
             }
             Toggle(isOn: $showHidden) {
                 Label(
@@ -437,7 +437,7 @@ struct FileBrowserView: View {
                 )
             }
         } label: {
-            CodyIconView(systemName: "ellipsis.circle")
+            PsycheIconView(systemName: "ellipsis.circle")
         }
         .accessibilityLabel(Text("More options"))
     }
@@ -570,11 +570,11 @@ private struct MarkdownFilePreview: View {
                                 .padding(.vertical, 12)
                         } else {
                             Text(text)
-                                .font(CodyTypography.code)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.code)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(CodySpacing.lg)
+                                .padding(PsycheSpacing.lg)
                         }
                     }
                 }
@@ -649,11 +649,11 @@ private struct HTMLFilePreview: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
-        // [T-ios-codyurl-cross-session-isolation] Bind cody:// to the session
+        // [T-ios-psycheurl-cross-session-isolation] Bind psyche:// to the session
         // that owns the previewed file (when it lives under one); there is no
         // shared handler and no cross-session fallback any more.
-        let sessionId = CodyURLScope.sessionId(containing: url, under: AIChatViewModel.codyPersistentBase)
-        config.setURLSchemeHandler(CodyURLSchemeHandler(sessionId: sessionId), forURLScheme: "cody")
+        let sessionId = PsycheURLScope.sessionId(containing: url, under: AIChatViewModel.psychePersistentBase)
+        config.setURLSchemeHandler(PsycheURLSchemeHandler(sessionId: sessionId), forURLScheme: "psyche")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         return webView
@@ -680,13 +680,13 @@ private struct TextFilePreview: View {
             case .loaded(let text):
                 ScrollView(.vertical) {
                     Text(text.isEmpty ? " " : text)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .textSelection(.enabled)
                         .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                 }
             }
         }
@@ -718,22 +718,22 @@ private struct FileLoadErrorView: View {
     let message: String
 
     var body: some View {
-        VStack(spacing: CodySpacing.md) {
-            CodyIconView(systemName: "exclamationmark.triangle")
+        VStack(spacing: PsycheSpacing.md) {
+            PsycheIconView(systemName: "exclamationmark.triangle")
                 .font(.system(size: 40))
-                .foregroundStyle(CodyColors.statusWarningText)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityHidden(true)
             Text("Could not read file")
-                .font(CodyTypography.titleMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.titleMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
             Text(message)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, CodySpacing.xxl)
+                .padding(.horizontal, PsycheSpacing.xxl)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CodyColors.bgCanvas)
+        .background(PsycheColors.bgCanvas)
     }
 }
 
@@ -801,48 +801,48 @@ private struct FileInfoView: View {
     var body: some View {
         List {
             Section {
-                VStack(spacing: CodySpacing.md) {
-                    CodyFileTypeIconView(fileName: item.name, isDirectory: item.isDirectory, size: 36)
-                        .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+                VStack(spacing: PsycheSpacing.md) {
+                    PsycheFileTypeIconView(fileName: item.name, isDirectory: item.isDirectory, size: 36)
+                        .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
                         .background(
-                            CodyColors.bgListIcon,
-                            in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                            PsycheColors.bgListIcon,
+                            in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                                .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                            RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                                .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                         .accessibilityHidden(true)
                     Text("Preview not available")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, CodySpacing.xxl)
-                .codyGroupedRow()
+                .padding(.vertical, PsycheSpacing.xxl)
+                .psycheGroupedRow()
             }
 
             Section {
                 ForEach(fileAttributes, id: \.0) { key, value in
-                    HStack(alignment: .top, spacing: CodySpacing.sm) {
+                    HStack(alignment: .top, spacing: PsycheSpacing.sm) {
                         Text(key)
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .frame(width: 80, alignment: .leading)
                         Text(value)
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .textSelection(.enabled)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } header: {
                 Text("File Info")
                     .settingsSectionHeading()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
     }
 }
 
@@ -873,7 +873,7 @@ private struct FileBrowserRow: View {
             .contextMenu {
                 Button {
                     // [T-ios-file-context-copy-abs-path] Copy the file's guest
-                    // absolute path (e.g. /var/cody/workspace/.../L3_0001.png)
+                    // absolute path (e.g. /var/psyche/workspace/.../L3_0001.png)
                     // to the system clipboard. displayPath() is the same
                     // host-URL → guest-path mapping the breadcrumb uses, so we
                     // reuse it instead of reconstructing the path by hand.
@@ -881,18 +881,18 @@ private struct FileBrowserRow: View {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     onCopiedPath()
                 } label: {
-                    Label(AppLocalized("Copy Absolute Path"), image: "cody_copy")
+                    Label(AppLocalized("Copy Absolute Path"), image: "psyche_copy")
                 }
                 Button { onCopy() } label: {
-                    Label("Copy to…", image: "cody_copy")
+                    Label("Copy to…", image: "psyche_copy")
                 }
                 Button { onMove() } label: {
-                    Label("Move to…", image: "cody_nav_files")
+                    Label("Move to…", image: "psyche_nav_files")
                 }
                 Divider()
                 if !item.isDirectory {
                     Button { onExport() } label: {
-                        Label("Export", image: "cody_share")
+                        Label("Export", image: "psyche_share")
                     }
                     if isHTML {
                         // WebApp entry point — file browser surfaces both
@@ -908,20 +908,20 @@ private struct FileBrowserRow: View {
                 Button(role: .destructive) {
                     itemToDelete = item
                 } label: {
-                    Label("Delete", image: "cody_trash")
+                    Label("Delete", image: "psyche_trash")
                 }
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive) {
                     itemToDelete = item
                 } label: {
-                    Label("Delete", image: "cody_trash")
+                    Label("Delete", image: "psyche_trash")
                 }
             }
             .sheet(isPresented: $showAddWebApp) {
                 // The browser exposes already-resolved host URLs via
                 // FileItem.url, so we hand the URL straight to the sheet
-                // without going through cody:// resolution.
+                // without going through psyche:// resolution.
                 WebAppAddToHomeSheet(htmlURL: item.url, sourceSessionId: nil)
             }
     }
@@ -935,29 +935,29 @@ struct FileItemRow: View {
     let onExport: () -> Void
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
+        HStack(spacing: PsycheSpacing.md) {
             // Colorful file-type / folder vector icon
             ZStack(alignment: .bottomLeading) {
-                CodyFileTypeIconView(fileName: item.name, isDirectory: item.isDirectory, size: 28)
+                PsycheFileTypeIconView(fileName: item.name, isDirectory: item.isDirectory, size: 28)
                     .frame(width: 34, height: 34)
                     .accessibilityHidden(true)
                 if item.isSymlink {
                     Image(systemName: "arrow.turn.right.down")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                         .offset(x: -3, y: 2)
                         .accessibilityHidden(true)
                 }
             }
 
             // Name and info
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(item.name)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
 
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     if !item.isDirectory {
                         Text(item.formattedSize)
                             .monospacedDigit()
@@ -969,8 +969,8 @@ struct FileItemRow: View {
                         Text(item.formattedDate)
                     }
                 }
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
             }
 
             Spacer()
@@ -978,8 +978,8 @@ struct FileItemRow: View {
             // Export button for files
             if !item.isDirectory {
                 Button(action: onExport) {
-                    CodyIconView(systemName: "square.and.arrow.up")
-                        .foregroundStyle(CodyColors.iconAccent)
+                    PsycheIconView(systemName: "square.and.arrow.up")
+                        .foregroundStyle(PsycheColors.iconAccent)
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text("Export"))
@@ -987,13 +987,13 @@ struct FileItemRow: View {
 
             // Chevron for directories
             if item.isDirectory {
-                CodyIconView(systemName: "chevron.right")
-                    .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                    .foregroundStyle(CodyColors.iconDisclosure)
+                PsycheIconView(systemName: "chevron.right")
+                    .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                    .foregroundStyle(PsycheColors.iconDisclosure)
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
         .contentShape(Rectangle())
         .onTapGesture {
             onTap()
@@ -1012,7 +1012,7 @@ struct FileItemRow: View {
 /// The source lives on the rootfs/fakefs, which isn't a stable URL the share
 /// extensions can read, so we stage a copy in tmp first (mirrors the old
 /// export path), then hand it to `UIActivityViewController` (reusing
-/// `CodyShareSheet.sanitizedShareURL` for the ShareKit UTI crash mitigation).
+/// `PsycheShareSheet.sanitizedShareURL` for the ShareKit UTI crash mitigation).
 struct DocumentExportView: UIViewControllerRepresentable {
     let fileURL: URL
 
@@ -1022,7 +1022,7 @@ struct DocumentExportView: UIViewControllerRepresentable {
             .appendingPathComponent(fileURL.lastPathComponent)
         try? FileManager.default.removeItem(at: staged)
         try? FileManager.default.copyItem(at: fileURL, to: staged)
-        let shareURL = CodyShareSheet.sanitizedShareURL(staged) ?? staged
+        let shareURL = PsycheShareSheet.sanitizedShareURL(staged) ?? staged
         return UIActivityViewController(activityItems: [shareURL], applicationActivities: nil)
     }
 
@@ -1078,7 +1078,7 @@ class FileBrowserViewModel: ObservableObject {
 
             do {
                 // Resolve symlinks so contentsOfDirectory works on bind-mounted dirs
-                // (e.g. /var/cody/attachments -> Library/CodyChat/...)
+                // (e.g. /var/psyche/attachments -> Library/PsycheChat/...)
                 let resolvedPath = self.currentPath.resolvingSymlinksInPath()
                 // Note: we deliberately do NOT bulk-prefetch iCloud placeholder
                 // files here. A large iCloud folder could contain thousands of
@@ -1185,7 +1185,7 @@ class FileBrowserViewModel: ObservableObject {
             if let linux = linuxPath(for: removedURL) {
                 RootfsManager.shared.removeFakefsPath(linux)
                 // If the deleted file lived under one of the FileProvider-exposed
-                // trees (/var/cody/{shared,skills,memory}/...), the Files app has
+                // trees (/var/psyche/{shared,skills,memory}/...), the Files app has
                 // a cached enumeration of the parent folder that is now stale.
                 // The underlying storage is a bind mount into the App Group
                 // container, so the file is already gone from disk — we just need
@@ -1193,7 +1193,7 @@ class FileBrowserViewModel: ObservableObject {
                 Self.signalFileProviderParent(forLinuxPath: linux)
             }
             // iCloud Sync: if the removed file lives under a session's
-            // workspace tree (Library/CodyChat/cody/<sid>/...), queue
+            // workspace tree (Library/PsycheChat/psyche/<sid>/...), queue
             // a SessionFile cloud-delete so peers stop seeing it.
             Self.queueSessionFileCloudDelete(forRemovedURL: removedURL)
             loadItems()
@@ -1203,15 +1203,15 @@ class FileBrowserViewModel: ObservableObject {
         }
     }
 
-    /// Maps a Linux path under `/var/cody/{shared,skills,memory}/...` to the
+    /// Maps a Linux path under `/var/psyche/{shared,skills,memory}/...` to the
     /// parent-folder identifier used by the FileProvider extension, and asks the
     /// system to re-enumerate that folder so the Files app drops the stale entry.
     /// Linux paths outside those three trees are not exposed by the FileProvider
     /// and are skipped.
     private static let fileProviderExposedRoots: [String: NSFileProviderItemIdentifier] = [
-        "/var/cody/shared":  NSFileProviderItemIdentifier("shared"),
-        "/var/cody/skills":  NSFileProviderItemIdentifier("skills"),
-        "/var/cody/memory":  NSFileProviderItemIdentifier("memory"),
+        "/var/psyche/shared":  NSFileProviderItemIdentifier("shared"),
+        "/var/psyche/skills":  NSFileProviderItemIdentifier("skills"),
+        "/var/psyche/memory":  NSFileProviderItemIdentifier("memory"),
     ]
 
     private static func signalFileProviderParent(forLinuxPath linux: String) {
@@ -1238,7 +1238,7 @@ class FileBrowserViewModel: ObservableObject {
         }
         guard let targetID = parentID else { return }
 
-        let domainIdentifier = NSFileProviderDomainIdentifier("com.cody.app.files")
+        let domainIdentifier = NSFileProviderDomainIdentifier("com.psyche.app.files")
         NSFileProviderManager.getDomainsWithCompletionHandler { domains, _ in
             guard let domain = domains.first(where: { $0.identifier == domainIdentifier }) else {
                 return
@@ -1247,13 +1247,13 @@ class FileBrowserViewModel: ObservableObject {
         }
     }
 
-    /// If `removedURL` lives inside a session's per-session cody directory
-    /// (`Library/CodyChat/cody/<sid>/<subdir>/<rel>`), queue a SessionFile
+    /// If `removedURL` lives inside a session's per-session psyche directory
+    /// (`Library/PsycheChat/psyche/<sid>/<subdir>/<rel>`), queue a SessionFile
     /// cloud-delete so peer devices stop seeing the file. Silent when the URL
     /// is outside any session tree (e.g. shared/skills/memory deletes — those
     /// are not SessionFile-scoped) or when sync isn't configured.
     private static func queueSessionFileCloudDelete(forRemovedURL removedURL: URL) {
-        let baseURL = ChatStore.shared.codyBaseURL
+        let baseURL = ChatStore.shared.psycheBaseURL
             .resolvingSymlinksInPath().standardized
         let removed = removedURL.resolvingSymlinksInPath().standardized
         let basePath = baseURL.path
@@ -1302,9 +1302,9 @@ class FileBrowserViewModel: ObservableObject {
         let fm = FileManager.default
         let dest = destURL.resolvingSymlinksInPath().standardized.path
         let roots: [(String, URL)] = [
-            ("shared", AIChatViewModel.codySharedPersistentDir),
-            ("skills", AIChatViewModel.codySkillsPersistentDir),
-            ("memory", AIChatViewModel.codyMemoryPersistentDir),
+            ("shared", AIChatViewModel.psycheSharedPersistentDir),
+            ("skills", AIChatViewModel.psycheSkillsPersistentDir),
+            ("memory", AIChatViewModel.psycheMemoryPersistentDir),
         ]
         for (key, rootURL) in roots {
             let rootPath = rootURL.resolvingSymlinksInPath().standardized.path
@@ -1373,26 +1373,26 @@ class FileBrowserViewModel: ObservableObject {
     }
 
     func displayPath(for url: URL) -> String {
-        // [T-ios-copy-abs-path-varcody-rooted] Primary path: reconstruct the
+        // [T-ios-copy-abs-path-varpsyche-rooted] Primary path: reconstruct the
         // guest path from `currentPath` (the LOGICAL, un-symlink-resolved
-        // directory we're browsing, e.g. `.../data/var/cody/browser`) + the
+        // directory we're browsing, e.g. `.../data/var/psyche/browser`) + the
         // item's filename, relative to `rootPath`.
         //
         // Why this is the reliable source: `loadItems()` lists
         // `currentPath.resolvingSymlinksInPath()`, so each `item.url` is already
-        // symlink-RESOLVED. For a bind-mounted subdir like `/var/cody/browser`
-        // (an APFS symlink → `.../Library/CodyChat/cody/<sid>/browser`) the
+        // symlink-RESOLVED. For a bind-mounted subdir like `/var/psyche/browser`
+        // (an APFS symlink → `.../Library/PsycheChat/psyche/<sid>/browser`) the
         // resolved item URL lands OUTSIDE the rootfs `data/` tree, so BOTH the
         // resolved-prefix and raw-prefix checks below miss and the function fell
         // through to `url.lastPathComponent` — copying just the filename
-        // (`0419….jpg`) instead of `/var/cody/browser/0419….jpg`.
+        // (`0419….jpg`) instead of `/var/psyche/browser/0419….jpg`.
         // `currentPath` is never symlink-resolved (init standardizes; navigateTo
         // appends names), so `currentPath` relative to `rootPath` is always the
         // true guest directory regardless of bind mounts.
         let rawRootEarly = rootPath.standardized.path
         let curStd = currentPath.standardized.path
         if curStd == rawRootEarly || curStd.hasPrefix(rawRootEarly + "/") {
-            let relDir = String(curStd.dropFirst(rawRootEarly.count))   // "" or "/var/cody/browser"
+            let relDir = String(curStd.dropFirst(rawRootEarly.count))   // "" or "/var/psyche/browser"
             let full = join(rootLabel, relDir)
             return join(full, url.lastPathComponent)
         }
@@ -1405,9 +1405,9 @@ class FileBrowserViewModel: ObservableObject {
             return join(rootLabel, String(urlStd.dropFirst(rootStd.count)))
         }
         // [T-ios-copy-abs-path-fullpath] Bind-mounted subtrees (attachments →
-        // CodyChat container) resolve OUTSIDE the rootfs `data/` tree, so the
+        // PsycheChat container) resolve OUTSIDE the rootfs `data/` tree, so the
         // resolved prefix check above won't match them. Fall back to the
-        // UN-resolved namespace: the listing keeps the logical `/var/cody/…`
+        // UN-resolved namespace: the listing keeps the logical `/var/psyche/…`
         // path on the URL before symlink resolution would diverge.
         let rawRoot = rootPath.standardized.path
         let rawURL = url.standardized.path
@@ -1421,7 +1421,7 @@ class FileBrowserViewModel: ObservableObject {
 
     /// [T-ios-copy-abs-path-fullpath] Join the guest `rootLabel` with a
     /// relative remainder, collapsing the slash seam so a `rootLabel` of "/"
-    /// plus a rel of "/var/cody/x" yields "/var/cody/x" (not "//var/cody/x")
+    /// plus a rel of "/var/psyche/x" yields "/var/psyche/x" (not "//var/psyche/x")
     /// — important now that the result is copied to the clipboard as a real
     /// path, not just shown as a cosmetic breadcrumb.
     private func join(_ label: String, _ rel: String) -> String {
@@ -1728,80 +1728,80 @@ private struct DirectoryPickerView: View {
         VStack(spacing: 0) {
             // Breadcrumb
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     ForEach(pathComponents.indices, id: \.self) { index in
                         let isCurrent = index == pathComponents.count - 1
                         Button { navigateTo(index: index) } label: {
                             Text(pathComponents[index])
-                                .font(CodyTypography.labelMedium)
-                                .foregroundStyle(isCurrent ? CodyColors.textPrimary : CodyColors.textAccent)
-                                .padding(.horizontal, CodySpacing.sm)
-                                .padding(.vertical, CodySpacing.xs)
+                                .font(PsycheTypography.labelMedium)
+                                .foregroundStyle(isCurrent ? PsycheColors.textPrimary : PsycheColors.textAccent)
+                                .padding(.horizontal, PsycheSpacing.sm)
+                                .padding(.vertical, PsycheSpacing.xs)
                                 .background(
-                                    isCurrent ? CodyColors.bgGroupedSurface : CodyColors.bgSecondary,
-                                    in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                                    isCurrent ? PsycheColors.bgGroupedSurface : PsycheColors.bgSecondary,
+                                    in: RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
                                 )
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         if !isCurrent {
-                            CodyIconView(systemName: "chevron.right")
+                            PsycheIconView(systemName: "chevron.right")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(CodyColors.iconDisclosure)
+                                .foregroundStyle(PsycheColors.iconDisclosure)
                                 .accessibilityHidden(true)
                         }
                     }
                 }
-                .padding(.horizontal, CodySpacing.lg)
-                .padding(.vertical, CodySpacing.sm)
+                .padding(.horizontal, PsycheSpacing.lg)
+                .padding(.vertical, PsycheSpacing.sm)
             }
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .overlay(alignment: .bottom) {
-                Divider().overlay(CodyColors.separator)
+                Divider().overlay(PsycheColors.separator)
             }
 
             // Directory list
             if items.isEmpty {
                 Spacer()
-                VStack(spacing: CodySpacing.md) {
-                    CodyIconView(systemName: "folder")
+                VStack(spacing: PsycheSpacing.md) {
+                    PsycheIconView(systemName: "folder")
                         .font(.system(size: 28, weight: .medium))
-                        .foregroundStyle(CodyColors.iconTertiary)
-                        .frame(width: CodySpacing.s56, height: CodySpacing.s56)
+                        .foregroundStyle(PsycheColors.iconTertiary)
+                        .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
                         .background(
-                            CodyColors.bgListIcon,
-                            in: RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+                            PsycheColors.bgListIcon,
+                            in: RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
                         )
                         .overlay {
-                            RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-                                .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                            RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+                                .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                         .accessibilityHidden(true)
                     Text("Empty folder")
-                        .font(CodyTypography.titleSmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.titleSmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .padding(.horizontal, CodySpacing.lg)
+                .padding(.horizontal, PsycheSpacing.lg)
                 Spacer()
             } else {
                 List {
                     ForEach(items) { item in
-                        HStack(spacing: CodySpacing.md) {
-                            CodyListIconBadge(systemImage: "folder.fill", tint: .blue)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheListIconBadge(systemImage: "folder.fill", tint: .blue)
                             Text(item.name)
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .lineLimit(1)
                             Spacer()
-                            CodyIconView(systemName: "chevron.right")
-                                .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                                .foregroundStyle(CodyColors.iconDisclosure)
+                            PsycheIconView(systemName: "chevron.right")
+                                .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                                .foregroundStyle(PsycheColors.iconDisclosure)
                                 .accessibilityHidden(true)
                         }
-                        .padding(.vertical, CodySpacing.xxs)
+                        .padding(.vertical, PsycheSpacing.xxs)
                         .contentShape(Rectangle())
-                        .listRowBackground(CodyColors.bgCanvas)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgCanvas)
+                        .listRowSeparatorTint(PsycheColors.separator)
                         .onTapGesture {
                             currentDir = currentDir.appendingPathComponent(item.name)
                             loadDirectories()
@@ -1810,10 +1810,10 @@ private struct DirectoryPickerView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
-                .background(CodyColors.bgCanvas)
+                .background(PsycheColors.bgCanvas)
             }
         }
-        .background(CodyColors.bgCanvas)
+        .background(PsycheColors.bgCanvas)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

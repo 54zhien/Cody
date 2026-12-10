@@ -1,6 +1,6 @@
 //
 //  ChatStore+Tombstones.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, delete tombstones (resurrection guard): recording recent local
 //  deletes so an inbound merge cannot re-insert them, resurrecting a
@@ -188,7 +188,7 @@ extension ChatStore {
     /// = "sessionId:relativePath"). Returns the count.
     private func scanAndMarkSessionFilesForResurrect(sessionId: String) -> Int {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let sessionDir = library.appendingPathComponent("CodyChat/cody/\(sessionId)")
+        let sessionDir = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)")
         guard let enumerator = FileManager.default.enumerator(
             at: sessionDir, includingPropertiesForKeys: [.isRegularFileKey],
             options: [.skipsHiddenFiles]

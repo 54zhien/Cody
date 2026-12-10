@@ -1,13 +1,13 @@
 //
 //  MessageListV3Coordinator+Setup.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  attach(to:vm:): wires the collection view, diffable data source, cell
 //  registrations, layout callbacks and the sheet presenters overlay.
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +Setup" there, or the prelude at the top of the class).
 //
@@ -251,7 +251,7 @@ private final class MessageListSheetOverlayHost: UIHostingController<SheetOverla
         super.viewDidAppear(animated)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, let collectionView {
             bindScrollEdges(to: collectionView)
-            collectionView.settleCodyScrollEdgeEffect()
+            collectionView.settlePsycheScrollEdgeEffect()
         }
     }
 

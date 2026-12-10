@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownView+Sizing.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Bridge - SelectableMarkdownView, height measurement.
 //
@@ -163,7 +163,7 @@ extension SelectableMarkdownView {
         // fixed-height attachments (tool capsules, code/shell blocks, images):
         // those blocks don't grow with character count, so the estimate came
         // out too short and the NEXT cell overlapped the tail of a finished
-        // message (user report, macOS, "Cody Feedback Review" — the shell
+        // message (user report, macOS, "Psyche Feedback Review" — the shell
         // preview + tool capsule covered the body text of the last message).
         // Gate it back off so every streaming sizeThatFits takes a real
         // measurement; the hang de4d3df6 fixed is the tradeoff to revisit with
@@ -208,7 +208,7 @@ extension SelectableMarkdownView {
         // `addSubview` / `setNeedsLayout` on the live textView during
         // SwiftUI's measurement pass, which causes SwiftUI to re-invoke
         // `sizeThatFits` recursively. The resulting watchdog hang is
-        // recorded in `Cody-2026-05-13-084827.ips` (depth=9 recursion at
+        // recorded in `Psyche-2026-05-13-084827.ips` (depth=9 recursion at
         // `LayoutEngineBox.sizeThatFits`). Measuring on a detached textView
         // keeps the live view's state stable until the subsequent
         // `updateUIView` runs.

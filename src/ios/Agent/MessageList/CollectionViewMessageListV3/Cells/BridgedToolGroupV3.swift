@@ -1,6 +1,6 @@
 //
 //  BridgedToolGroupV3.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Cell content for a folded run of tool calls ("Ran N tools", ToolGroupRowView);
 //  expanding / collapsing is handled by +ToolFolding. Hosted by ToolGroupCellV3.

@@ -1,11 +1,11 @@
 //
 //  FileHandleSafeWrite.m
-//  CodyApp
+//  PsycheApp
 //
 
 #import "FileHandleSafeWrite.h"
 
-BOOL CodyFileHandleSafeWrite(NSFileHandle *handle, NSData *data, NSString *_Nullable *_Nullable errorMessage) {
+BOOL PsycheFileHandleSafeWrite(NSFileHandle *handle, NSData *data, NSString *_Nullable *_Nullable errorMessage) {
     if (!handle || !data) {
         if (errorMessage) { *errorMessage = @"handle or data is nil"; }
         return NO;

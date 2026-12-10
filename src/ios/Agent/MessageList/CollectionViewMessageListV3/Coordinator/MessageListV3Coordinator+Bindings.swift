@@ -1,6 +1,6 @@
 //
 //  MessageListV3Coordinator+Bindings.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  View-model subscriptions: rebindViewModelIfNeeded and bindViewModel, the
 //  Combine pipelines that turn AIChatViewModel changes into snapshot applies,
@@ -8,7 +8,7 @@
 //
 //  Seam: one `extension CollectionViewMessageListV3.Coordinator`. Members keep
 //  the 8-space indent of the class body they came from, so text searches and
-//  the source-pinning tests in CodyTests/Standalone still match. Stored state
+//  the source-pinning tests in PsycheTests/Standalone still match. Stored state
 //  is declared in MessageListV3Coordinator.swift (search "Stored state of
 //  +Bindings" there, or the prelude at the top of the class).
 //
@@ -471,7 +471,7 @@ extension CollectionViewMessageListV3.Coordinator {
                     // SIGKILL.
                     //
                     // Same treatment the rest of the app's foreground-resume work
-                    // already gets (CodyApp.swift scenePhase→.active,
+                    // already gets (PsycheApp.swift scenePhase→.active,
                     // BackgroundKeepAliveManager.willEnterForeground): yielding
                     // first lets the view-graph transition settle and gives this
                     // pass its own runloop turn with a full frame budget. The
@@ -701,7 +701,7 @@ extension CollectionViewMessageListV3.Coordinator {
             let windowRecognizers = (window.gestureRecognizers ?? [])
                 .filter { $0.state == .began || $0.state == .changed }
                 .map { "\(type(of: $0)):state=\($0.state.rawValue)" }
-            let responder = UIResponder.codyCurrentFirstResponder().map { String(describing: type(of: $0)) }
+            let responder = UIResponder.psycheCurrentFirstResponder().map { String(describing: type(of: $0)) }
             // A sheet or cover over the chat legitimately takes the touch; name
             // it so such a line is not mistaken for the bug.
             var top = window.rootViewController
@@ -769,12 +769,12 @@ extension CollectionViewMessageListV3.Coordinator {
 }
 
 private extension UIResponder {
-    private static weak var codyProbeFound: UIResponder?
-    @objc private func codyProbeCapture(_ sender: Any?) { UIResponder.codyProbeFound = self }
-    static func codyCurrentFirstResponder() -> UIResponder? {
-        codyProbeFound = nil
-        UIApplication.shared.sendAction(#selector(codyProbeCapture(_:)), to: nil, from: nil, for: nil)
-        return codyProbeFound
+    private static weak var psycheProbeFound: UIResponder?
+    @objc private func psycheProbeCapture(_ sender: Any?) { UIResponder.psycheProbeFound = self }
+    static func psycheCurrentFirstResponder() -> UIResponder? {
+        psycheProbeFound = nil
+        UIApplication.shared.sendAction(#selector(psycheProbeCapture(_:)), to: nil, from: nil, for: nil)
+        return psycheProbeFound
     }
 }
 

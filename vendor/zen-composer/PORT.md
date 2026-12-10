@@ -27,4 +27,4 @@ Generated from D:\DSHDev\zen\Zen-Agent\App by transitive closure over declared t
 | Typography | 1 |
 | **total** | **293** |
 
-Verbatim port needs 13 GRDB-importing persistence files; GRDB.swift is an SPM dependency of Zen and is not in Cody.
+Verbatim port needs 13 GRDB-importing persistence files; GRDB.swift is an SPM dependency of Zen and is not in Psyche.

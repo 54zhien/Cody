@@ -1,6 +1,6 @@
 //
 //  TerminalTypes.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Data structures for the terminal emulator
 //

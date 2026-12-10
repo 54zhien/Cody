@@ -1,6 +1,6 @@
 //
 //  ContentView+RemoteSessions.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, remote device sessions: sessions synced from other devices,
 //  shown in their own sections with RemoteSessionRow. Its logger is stored in
@@ -63,16 +63,16 @@ extension ContentView {
                         .listRowBackground(
                             Group {
                                 if isWideLayout {
-                                    RoundedRectangle(cornerRadius: CodyRadius.control)
+                                    RoundedRectangle(cornerRadius: PsycheRadius.control)
                                         .fill(novaDestination == .home && isSessionHighlighted(route)
-                                              ? CodyColors.interactiveSecondaryBg : .clear)
-                                        .padding(.horizontal, CodySpacing.xsPlus)
+                                              ? PsycheColors.interactiveSecondaryBg : .clear)
+                                        .padding(.horizontal, PsycheSpacing.xsPlus)
                                 } else {
                                     Color.clear
                                 }
                             }
                         )
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: CodyRadius.control))
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: PsycheRadius.control))
                         .contextMenu {
                             Button {
                                 // [T-ios-state-publish-offmain-crash] @MainActor
@@ -88,7 +88,7 @@ extension ContentView {
                                     }
                                 }
                             } label: {
-                                Label("Fork Session", image: "cody_route_split")
+                                Label("Fork Session", image: "psyche_route_split")
                             }
                         } preview: {
                             if isWideLayout {
@@ -98,7 +98,7 @@ extension ContentView {
                     }
                 }
             } header: {
-                Label(entry.name, image: "cody_phone")
+                Label(entry.name, image: "psyche_phone")
                     .modifier(SidebarSectionHeaderStyle())
             }
         }

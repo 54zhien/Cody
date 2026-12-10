@@ -1,6 +1,6 @@
 //
 //  ChatSearchUnits.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] Which texts of a conversation "Search in Chat" looks at,
 //  and the strings those texts are. Rule: what the list shows is searchable,
@@ -116,7 +116,7 @@ enum ChatSearchDisplayText {
                 let a = r.answer.joined(separator: ", ")
                 return a.isEmpty ? nil : a
             case .delegated:
-                return results.count > 1 ? AppLocalized("Left to Cody") : nil
+                return results.count > 1 ? AppLocalized("Left to Psyche") : nil
             case .denied:
                 let n = r.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 return n.isEmpty ? nil : n

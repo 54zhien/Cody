@@ -38,7 +38,7 @@ final class BrowserHistoryStore: ObservableObject {
 
     private static var storeURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("CodyChat", isDirectory: true)
+            .appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("browser_history.json")
     }
@@ -156,7 +156,7 @@ struct BrowserHistoryView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            CodyIconView(systemName: "clock.arrow.circlepath")
+            PsycheIconView(systemName: "clock.arrow.circlepath")
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
             Text("No History")
@@ -192,7 +192,7 @@ struct BrowserHistoryView: View {
 
     private func historyRow(_ entry: BrowserHistoryEntry) -> some View {
         HStack(spacing: 10) {
-            CodyIconView(systemName: "globe")
+            PsycheIconView(systemName: "globe")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .frame(width: 24)

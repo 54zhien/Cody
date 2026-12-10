@@ -24,11 +24,11 @@ actor ProviderConfigDB {
 
     // MARK: - File locations
 
-    /// Default DB path: same CodyChat folder as `provider-config.json`.
+    /// Default DB path: same PsycheChat folder as `provider-config.json`.
     static func defaultURL() -> URL {
         let library = FileManager.default
             .urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        let base = library.appendingPathComponent("CodyChat", isDirectory: true)
+        let base = library.appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base.appendingPathComponent("provider-config.db")
     }
@@ -43,7 +43,7 @@ actor ProviderConfigDB {
     /// config then carries `[]` for those fields, which is indistinguishable
     /// from a genuine empty selection — so any caller about to write that
     /// config back (notably the inbound-sync replace path) must check this and
-    /// skip, or it will erase the user's agent-loop choice. (Cody#98.)
+    /// skip, or it will erase the user's agent-loop choice. (Psyche#98.)
     private(set) var agentLoopReadFailed = false
 
     // MARK: - Init / schema
@@ -61,7 +61,7 @@ actor ProviderConfigDB {
         }
         self.db = handle
 
-        // WAL mode: same as cody.db. Tolerates concurrent reads while we
+        // WAL mode: same as psyche.db. Tolerates concurrent reads while we
         // upsert per-row from the sync inbound path.
         Self.exec(db: handle, "PRAGMA journal_mode = WAL")
         Self.exec(db: handle, "PRAGMA foreign_keys = ON")
@@ -578,7 +578,7 @@ actor ProviderConfigDB {
         let existingAgentLoop = preserveLocalOnlyStateIfEmpty ? agentLoopRowCount() : 0
         let preserveAgentLoop = preserveLocalOnlyStateIfEmpty && incomingAgentLoop == 0 && existingAgentLoop > 0
         if preserveAgentLoop {
-            logger.warning("[v3] bulkReplace PRESERVING agent-loop ids: incoming=0 existing=\(existingAgentLoop) — refusing to erase the user's selection (Cody#98 defect 2)")
+            logger.warning("[v3] bulkReplace PRESERVING agent-loop ids: incoming=0 existing=\(existingAgentLoop) — refusing to erase the user's selection (Psyche#98 defect 2)")
         } else {
             Self.exec(db: db, "DELETE FROM provider_agent_loop_ids")
         }
@@ -1570,7 +1570,7 @@ actor ProviderConfigDB {
     ///      inbound sync payload. This table is deliberately NOT in that list, so a
     ///      provider-config sync from another device cannot wipe rules the peer's build
     ///      does not know about — the failure mode that erased agent-loop selections in
-    ///      Cody#98 and cost days to characterise.
+    ///      Psyche#98 and cost days to characterise.
     ///   3. Adding a column would have to be written into BOTH the `CREATE TABLE` DDL and
     ///      an idempotent ensure*, and forgetting either half is precisely how
     ///      `custom_user_agent` made every provider vanish. A new table has one
@@ -1619,7 +1619,7 @@ actor ProviderConfigDB {
     /// prepare failure as `[]`, that empty list round-tripped into the DELETE
     /// and silently erased the user's agent-loop selection — indistinguishable
     /// from "the user really had none". Callers now preserve their in-memory
-    /// state on nil instead. (Cody#98 defect 2.)
+    /// state on nil instead. (Psyche#98 defect 2.)
     private func loadAgentLoopIds(kind: String) -> [String]? {
         guard let db else {
             logger.error("[AgentLoopIds] read FAILED (db not open) kind=\(kind) — preserving in-memory state")
@@ -1733,7 +1733,7 @@ extension ProviderConfigDB {
     /// behaviour", which is exactly the pre-Phase-2 behaviour, so a failed read can
     /// never erase anything or change a request shape. Nothing writes back what it read,
     /// so there is no round-trip that could turn an empty read into a deletion — the
-    /// mechanism behind Cody#98.
+    /// mechanism behind Psyche#98.
     func loadThinkingRules(instanceId: String) -> [ThinkingRule] {
         guard let db else { return [] }
         var stmt: OpaquePointer?

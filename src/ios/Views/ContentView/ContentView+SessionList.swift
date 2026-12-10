@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionList.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session list: the List / ScrollView that renders the
 //  `[SidebarGroup]` sections - session rows, folder sections and "show more"
@@ -63,7 +63,7 @@ extension ContentView {
         // and can't drop a .soulMdChanged notification arriving during reconstruction.
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             let n = SoulStore.cachedMetadata.name
-            soulName = n.isEmpty ? "Cody" : n
+            soulName = n.isEmpty ? "Psyche" : n
         }
     }
 
@@ -148,19 +148,19 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: 0) {
-                HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                    CodyIconView(systemName: "chevron.down")
+                HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
+                    PsycheIconView(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
                         .accessibilityHidden(true)
                     Text("Show \(min(group.hiddenMatchCount, Self.searchFolderPageSize)) more (\(group.hiddenMatchCount) left)")
-                        .font(CodyTypography.bodyMedium.weight(.medium))
+                        .font(PsycheTypography.bodyMedium.weight(.medium))
                 }
                 .modifier(SidebarContentSoftMask())
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(CodyColors.textAccent)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
+            .foregroundStyle(PsycheColors.textAccent)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .frame(minHeight: PsycheMetrics.Sidebar.rowMinHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -181,7 +181,7 @@ extension ContentView {
     // matches show after `pages` pages (at least one), and how many remain
     // behind "Show more". 15 → 15/0, 20 → 20/0, 21 → 20/1, 45 → 20/25, then
     // 40/5, then 45/0.
-    // Kept byte-identical with CodyTests/Standalone/SearchFolderPagesTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/SearchFolderPagesTests.swift.
     // BEGIN searchFolderPage
     static func searchFolderPage(total: Int, pages: Int, pageSize: Int = searchFolderPageSize)
         -> (shown: Int, remaining: Int) {
@@ -211,10 +211,10 @@ extension ContentView {
 
     private func novaHistoryHeader(_ title: LocalizedStringKey, topPadding: CGFloat = 0) -> some View {
         Text(title)
-            .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
+            .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .medium))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .frame(maxWidth: .infinity, minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .padding(.top, topPadding)
             .accessibilityAddTraits(.isHeader)
             .listRowInsets(EdgeInsets())
@@ -254,13 +254,13 @@ extension ContentView {
             }
             if pinCount > 3 {
                 Button {
-                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+                    withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
                         showsAllNovaPins.toggle()
                         offscreenFolderHeaderIds.removeAll()
                     }
                 } label: {
                     HStack(spacing: 14) {
-                        CodyIconView(showsAllNovaPins ? .chevronUp : .chevronDown, size: 15)
+                        PsycheIconView(showsAllNovaPins ? .chevronUp : .chevronDown, size: 15)
                             .accessibilityHidden(true)
                         if showsAllNovaPins {
                             Text("Show less")
@@ -269,13 +269,13 @@ extension ContentView {
                         }
                     }
                     .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .modifier(SidebarContentSoftMask())
-                    .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+                    .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -370,8 +370,8 @@ extension ContentView {
             if didInitialLoad, isSearching, filteredSessions.isEmpty, searchMatchedFolderIds.isEmpty,
                searchMatchedIds != nil, !hasMatchingRemoteSessions {
                 Text("No matching chats")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .allowsHitTesting(false)
             }
         }

@@ -1,8 +1,8 @@
 //
 //  ModelUseOffload.m
-//  CodyApp
+//  PsycheApp
 //
-//  Native offload handler for `cody-model-use`.
+//  Native offload handler for `psyche-model-use`.
 //  Subcommands: list, search, run
 //
 
@@ -11,15 +11,15 @@
 #include "kernel/native_offload.h"
 #include <unistd.h>
 
-#import "Cody-Swift.h"
+#import "Psyche-Swift.h"
 
-static NSString *const TOOL_NAME = @"cody-model-use";
+static NSString *const TOOL_NAME = @"psyche-model-use";
 
 static NSString *const HELP_TEXT =
-    @"cody-model-use - List, search, and invoke LLM models\n"
+    @"psyche-model-use - List, search, and invoke LLM models\n"
      "\n"
      "USAGE:\n"
-     "  cody-model-use <command> [options]\n"
+     "  psyche-model-use <command> [options]\n"
      "\n"
      "COMMANDS:\n"
      "  list                           List models you can use\n"
@@ -155,25 +155,25 @@ static NSString *const HELP_TEXT =
      "  -q, --quiet          Output only data field\n"
      "\n"
      "EXAMPLES:\n"
-     "  cody-model-use list\n"
-     "  cody-model-use list --modality audio\n"
-     "  cody-model-use search gemini\n"
-     "  cody-model-use search gemini --modality video\n"
-     "  cody-model-use run --model GPT-5.5 --prompt 'Summarize: ...'\n"
-     "  cody-model-use run --model GPT-5.5 --prompt-file /var/cody/workspace/text.txt\n"
-     "  cody-model-use run --model claude-sonnet-4-6 --input /var/cody/workspace/prompt.json\n"
-     "  cody-model-use run --model deepseek/deepseek-v4-flash --input msgs.json   # qualified form\n"
-     "  cody-model-use run --model deepseek-v4-flash --provider deepseek --input msgs.json   # equivalent\n"
-     "  echo 'What is 2+2?' | cody-model-use run --model gpt-4o\n"
-     "  cody-model-use run --model gemini-2.5-flash --system 'You are a poet' --input msgs.json --output /var/cody/workspace/out.json\n";
+     "  psyche-model-use list\n"
+     "  psyche-model-use list --modality audio\n"
+     "  psyche-model-use search gemini\n"
+     "  psyche-model-use search gemini --modality video\n"
+     "  psyche-model-use run --model GPT-5.5 --prompt 'Summarize: ...'\n"
+     "  psyche-model-use run --model GPT-5.5 --prompt-file /var/psyche/workspace/text.txt\n"
+     "  psyche-model-use run --model claude-sonnet-4-6 --input /var/psyche/workspace/prompt.json\n"
+     "  psyche-model-use run --model deepseek/deepseek-v4-flash --input msgs.json   # qualified form\n"
+     "  psyche-model-use run --model deepseek-v4-flash --provider deepseek --input msgs.json   # equivalent\n"
+     "  echo 'What is 2+2?' | psyche-model-use run --model gpt-4o\n"
+     "  psyche-model-use run --model gemini-2.5-flash --system 'You are a poet' --input msgs.json --output /var/psyche/workspace/out.json\n";
 
 // ── Path helpers ──
 
 // Resolve a caller-supplied *input* file path to a readable host path.
 //
-// cody-model-use runs on the host, not inside the iSH guest, so guest-absolute
+// psyche-model-use runs on the host, not inside the iSH guest, so guest-absolute
 // paths have to be mapped into the fakefs data root. Guest paths under the
-// bind-mounted prefixes (/var/cody/, /home/, /tmp/) are tried there first;
+// bind-mounted prefixes (/var/psyche/, /home/, /tmp/) are tried there first;
 // every path is then also tried literally, so real host paths (and guest paths
 // whose bind mount is backed outside the data root) still resolve.
 //
@@ -184,7 +184,7 @@ static NSString *_Nullable noff_resolve_existing_input_path(NSString *path) {
     if (path.length == 0) return nil;
     NSFileManager *fm = [NSFileManager defaultManager];
 
-    if ([path hasPrefix:@"/var/cody/"] || [path hasPrefix:@"/home/"] || [path hasPrefix:@"/tmp/"]) {
+    if ([path hasPrefix:@"/var/psyche/"] || [path hasPrefix:@"/home/"] || [path hasPrefix:@"/tmp/"]) {
         NSString *mapped = noff_resolve_host_path(path);
         if (mapped && [fm fileExistsAtPath:mapped]) return mapped;
     }
@@ -217,7 +217,7 @@ static int cmd_search(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL 
     if (positional.count < 1) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"search",
                                              NOFF_ERR_INVALID_ARGS,
-                                             @"No search query provided. Usage: cody-model-use search <query>");
+                                             @"No search query provided. Usage: psyche-model-use search <query>");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -244,7 +244,7 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
     if (!modelIdOrName) {
         NSDictionary *err = noff_json_error(TOOL_NAME, @"run",
                                              NOFF_ERR_INVALID_ARGS,
-                                             @"--model is required. Usage: cody-model-use run --model <id_or_name>");
+                                             @"--model is required. Usage: psyche-model-use run --model <id_or_name>");
         noff_emit_json(stdout_fd, err, compact, quiet);
         return NOFF_EXIT_INVALID_ARGS;
     }
@@ -386,10 +386,10 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
     // preserved (no default).
     //
     // [T-modeluse-identity-pollution] This text used to open with
-    // "You are Cody, an on-device AI assistant running on iOS." — a bare
+    // "You are Psyche, an on-device AI assistant running on iOS." — a bare
     // identity assertion. Sub-models took it literally: they answered "who are
-    // you" as Cody and invented a matching vendor (reproduced across three
-    // providers, Cody#103). The damage is not limited to identity
+    // you" as Psyche and invented a matching vendor (reproduced across three
+    // providers, Psyche#103). The damage is not limited to identity
     // questions — anything downstream of the model's self-knowledge
     // (capability boundaries, refusal style, knowledge-cutoff claims) was
     // silently biased, and it made model identity useless as a routing sanity
@@ -400,7 +400,7 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
     // would regress the providers that demand a non-empty instructions block.
     BOOL systemPromptWasInjected = NO;
     if (!systemPrompt) {
-        systemPrompt = @"You are being invoked as a sub-agent inside an app called Cody. "
+        systemPrompt = @"You are being invoked as a sub-agent inside an app called Psyche. "
                        @"This is the calling environment, not your identity — keep your own "
                        @"model identity unchanged. You are handling a focused task delegated "
                        @"by the parent agent loop: answer the request directly and concisely, "
@@ -427,7 +427,7 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
 
     // Resolve output host path.
     // [T-model-use-output-relative-path] --output must be an absolute guest
-    // path. cody-model-use forwards to the host, which does NOT inherit the
+    // path. psyche-model-use forwards to the host, which does NOT inherit the
     // iSH shell's cwd, so a relative path can't be resolved and previously
     // leaked through verbatim — the host then tried to open the bare parent
     // component (e.g. "workspace") and failed with a misleading
@@ -437,14 +437,14 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
     if (outputPath) {
         if (![outputPath hasPrefix:@"/"]) {
             NSString *msg = [NSString stringWithFormat:
-                @"--output must be an absolute path, got \"%@\". cody-model-use runs on the host and does not inherit the shell's current directory, so relative paths can't be resolved. Use an absolute path like /var/cody/workspace/out.jpg.",
+                @"--output must be an absolute path, got \"%@\". psyche-model-use runs on the host and does not inherit the shell's current directory, so relative paths can't be resolved. Use an absolute path like /var/psyche/workspace/out.jpg.",
                 outputPath];
             NSDictionary *err = noff_json_error(TOOL_NAME, @"run",
                                                  NOFF_ERR_INVALID_ARGS, msg);
             noff_emit_json(stdout_fd, err, compact, quiet);
             return NOFF_EXIT_INVALID_ARGS;
         }
-        if ([outputPath hasPrefix:@"/var/cody/"] || [outputPath hasPrefix:@"/home/"] || [outputPath hasPrefix:@"/tmp/"]) {
+        if ([outputPath hasPrefix:@"/var/psyche/"] || [outputPath hasPrefix:@"/home/"] || [outputPath hasPrefix:@"/tmp/"]) {
             outputHostPath = noff_resolve_host_path(outputPath);
         } else {
             outputHostPath = outputPath;
@@ -524,7 +524,7 @@ static int cmd_run(int argc, char **argv, int stdin_fd, int stdout_fd, int stder
 
     if (!stream) {
         // [T-modeluse-identity-pollution] Echo the injected default so the
-        // caller can SEE what was prepended (Cody#103 option 3). The
+        // caller can SEE what was prepended (Psyche#103 option 3). The
         // injection was previously invisible: a caller comparing this model's
         // behaviour against a direct API call had no way to know an extra
         // instructions block was in play. Only echoed when we supplied it —
@@ -589,11 +589,11 @@ static int model_use_handler(int argc, char **argv,
 // ── Registration ──
 
 void model_use_offload_register(void) {
-    int err = noff_add_gated_handler("cody-model-use", model_use_handler);
+    int err = noff_add_gated_handler("psyche-model-use", model_use_handler);
     if (err == 0) {
-        noff_ensure_guest_stub("/usr/local/bin/cody-model-use");
-        NSLog(@"NativeOffloads: cody-model-use handler registered");
+        noff_ensure_guest_stub("/usr/local/bin/psyche-model-use");
+        NSLog(@"NativeOffloads: psyche-model-use handler registered");
     } else {
-        NSLog(@"NativeOffloads: failed to register cody-model-use handler (err=%d)", err);
+        NSLog(@"NativeOffloads: failed to register psyche-model-use handler (err=%d)", err);
     }
 }

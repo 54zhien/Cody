@@ -1,5 +1,5 @@
 #!/bin/bash
-# [T-aojit-sync] Record the AOJIT images Cody owns: the ones recorded HERE, not
+# [T-aojit-sync] Record the AOJIT images Psyche owns: the ones recorded HERE, not
 # taken from ish-arm64's image sets, because they must match the app's bundled
 # rootfs exactly.
 #
@@ -7,7 +7,7 @@
 #   pcre2 10.43-r0                        workloads/pcre_train.sh on rootfs A + git ripgrep
 #
 # Usage: deps/aot/tools/record_local.sh [libcrypto libssl pcre2]   (default: all three)
-#   WORK=<dir>        scratch (default $TMPDIR/cody-aot-rec), ~1.5 GB
+#   WORK=<dir>        scratch (default $TMPDIR/psyche-aot-rec), ~1.5 GB
 #   OUT=<dir>         where the .S go (default deps/aot)
 #
 # Gates (each one stops the run - a silent partial recording is how the
@@ -23,7 +23,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 ISH="$REPO/deps/ish"
-WORK="${WORK:-${TMPDIR:-/tmp}/cody-aot-rec}"
+WORK="${WORK:-${TMPDIR:-/tmp}/psyche-aot-rec}"
 OUT="${OUT:-$REPO/deps/aot}"
 NET="$ISH/benchmark/aojit/guest/net"
 MODULES=("${@:-libcrypto libssl pcre2}"); MODULES=(${MODULES[@]})
@@ -37,7 +37,7 @@ spec() {
     case "$1" in
         libcrypto) echo "aot_libcrypto_3.3.2-r4.S|libcrypto.so|15000|/tmp/aojit/net/tls_train.sh|agent-cold-ok tls-train-ok" ;;
         libssl)    echo "aot_libssl_3.3.2-r4.S|libssl.so|5800|/tmp/aojit/net/tls_train.sh|agent-cold-ok tls-train-ok" ;;
-        pcre2)     echo "aot_pcre2_10.43-r0.S|libpcre2-8.so|4100|/tmp/aojit/cody/pcre_train.sh|pcre-train-ok" ;;
+        pcre2)     echo "aot_pcre2_10.43-r0.S|libpcre2-8.so|4100|/tmp/aojit/psyche/pcre_train.sh|pcre-train-ok" ;;
         *) return 1 ;;
     esac
 }
@@ -67,17 +67,17 @@ echo "$V" | grep -q "libcrypto3-3.3.2-r4" && echo "$V" | grep -q "libssl3-3.3.2-
 echo "$V" | grep -q "py3-requests-" || fail "py3-requests missing: agent_cold.sh would FAIL and the TLS images would lose the verification path"
 
 step "📂 workloads and host-made certificates"
-S="$WORK/stage"; rm -rf "$S"; mkdir -p "$S/net" "$S/cody"
+S="$WORK/stage"; rm -rf "$S"; mkdir -p "$S/net" "$S/psyche"
 cp "$NET"/* "$S/net/"
-cp "$REPO"/deps/aot/workloads/* "$S/cody/"
+cp "$REPO"/deps/aot/workloads/* "$S/psyche/"
 ( cd "$S/net"
   openssl req -x509 -newkey rsa:2048 -nodes -keyout rsa.key -out rsa.crt -days 365 -subj /CN=localhost \
       -addext subjectAltName=DNS:localhost,IP:127.0.0.1 2>/dev/null
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout ec.key -out ec.crt -days 365 \
       -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 2>/dev/null )
-( cd "$S" && tar cf "$WORK/stage.tar" net cody )
+( cd "$S" && tar cf "$WORK/stage.tar" net psyche )
 "$I" -f "$ROOT" /bin/sh -c 'rm -rf /tmp/aojit /tmp/x; mkdir -p /tmp/aojit /tmp/x && tar xf - -C /tmp/x &&
-    mv /tmp/x/net /tmp/aojit/net && mv /tmp/x/cody /tmp/aojit/cody && chown -R root:root /tmp/aojit &&
+    mv /tmp/x/net /tmp/aojit/net && mv /tmp/x/psyche /tmp/aojit/psyche && chown -R root:root /tmp/aojit &&
     cd /tmp/aojit/net && cat /etc/ssl/certs/ca-certificates.crt rsa.crt ec.crt > ca_bundle.pem' < "$WORK/stage.tar" 2>&1 | { grep -v '^NETDIAG' || true; }
 
 for m in "${MODULES[@]}"; do

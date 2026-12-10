@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-Cody bundles, links, or depends on the following third-party components. Versions reflect the current source tree; license types were verified against each project's repository (GitHub license metadata / LICENSE files).
+Psyche bundles, links, or depends on the following third-party components. Versions reflect the current source tree; license types were verified against each project's repository (GitHub license metadata / LICENSE files).
 
 ## Native C/C++ dependencies (`deps/`)
 
@@ -17,7 +17,7 @@ Cody bundles, links, or depends on the following third-party components. Version
 
 ## iOS — Swift Package Manager dependencies
 
-Direct packages declared in `src/ios/Cody.xcodeproj`:
+Direct packages declared in `src/ios/Psyche.xcodeproj`:
 
 | Package | Version | Repository | License |
 |---|---|---|---|

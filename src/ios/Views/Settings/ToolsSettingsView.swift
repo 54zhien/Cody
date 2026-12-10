@@ -14,7 +14,7 @@ import UserNotifications
 // [T-sub-agents-v1] The agents switch is OWNED BY the Sub Agents page, which is
 // where its definitions live; this page shows Browser Use alone and does not
 // cross-reference it. The storage key is unchanged, so the two bypass guards
-// that read it directly (cody-scheduled child-of-current, and the dispatcher's
+// that read it directly (psyche-scheduled child-of-current, and the dispatcher's
 // refusal of a stale subagent_task call) follow automatically.
 //
 // Every other registered tool (shell_execute, file_read/write/edit,
@@ -25,7 +25,7 @@ import UserNotifications
 // Off means removed, not refused: `makeAgentTools()` leaves the definition
 // out of the schema and the system prompt drops the sentences that
 // advertise it, so the model never learns the tool exists. The dispatcher
-// and the `cody-browser-use` CLI bridge keep a belt-and-braces refusal for
+// and the `psyche-browser-use` CLI bridge keep a belt-and-braces refusal for
 // a request built before the switch flipped. A helper (child agent) obeys
 // the same switches — delegation passed its own gate, but a switch can flip
 // mid-run and the child's next turn must honour it (T-tools-master-switch).
@@ -130,12 +130,12 @@ struct ToolsSettingsView: View {
     @State private var notificationsDenied = false
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection(
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection(
                 footer: "Browse the web in the in-app browser: open pages, read them, click and type. Stable and on by default. When off, the tool is removed from every conversation — the model does not see it at all."
             ) {
                 toolRow(AppLocalized("Browser Use"), tool: "browser_use", isOn: $browserEnabled)
-                    .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                    .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
             }
             userAskSections
         }
@@ -150,17 +150,17 @@ struct ToolsSettingsView: View {
     // MARK: - [T-user-ask] User interaction
 
     private var userAskSections: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection(
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection(
                 footer: "Lets the assistant ask you to choose between options, or to confirm a risky action before doing it, on a card in the chat. Only in chats you are in — never for sub agents, Shortcuts or scheduled tasks. When off, the assistant decides for itself and does not take risky actions without your go-ahead."
             ) {
                 toolRow(AppLocalized("User Interaction"), tool: "user_ask", isOn: $userAskEnabled)
-                    .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                    .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                 userAskControls
             }
             if userAskEnabled && userAskNotify && notificationsDenied {
-                Text(AppLocalized("Notifications are off for Cody in iOS Settings — questions will only show when you open the app."))
-                    .foregroundStyle(CodyColors.statusWarningText)
+                Text(AppLocalized("Notifications are off for Psyche in iOS Settings — questions will only show when you open the app."))
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .settingsNovaFooter()
             }
         }
@@ -170,10 +170,10 @@ struct ToolsSettingsView: View {
     private var userAskControls: some View {
         if userAskEnabled {
             VStack(spacing: 0) {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 HStack {
                     Text(AppLocalized("Wait for an answer")).padding(.leading, Self.subRowIndent)
-                    Spacer(minLength: CodySpacing.sm)
+                    Spacer(minLength: PsycheSpacing.sm)
                     Picker("", selection: $userAskTimeout) {
                         ForEach(UserAskSettings.timeoutChoices, id: \.self) { m in
                             Text(m == 0 ? AppLocalized("Indefinitely") : AppLocalized("\(m) min")).tag(m)
@@ -181,10 +181,10 @@ struct ToolsSettingsView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .tint(CodyColors.textSecondary)
+                    .tint(PsycheColors.textSecondary)
                 }
                 .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Toggle(isOn: $userAskNotify) {
                     Text(AppLocalized("Notify when in the background")).padding(.leading, Self.subRowIndent)
                 }
@@ -195,15 +195,15 @@ struct ToolsSettingsView: View {
     }
 
     /// The wait and notification options are subordinate to the interaction switch.
-    static let toolIconColumn = CodyMetrics.Sidebar.iconSize
-    static let toolIconSpacing = CodySpacing.smPlus
+    static let toolIconColumn = PsycheMetrics.Sidebar.iconSize
+    static let toolIconSpacing = PsycheSpacing.smPlus
     static let subRowIndent: CGFloat = toolIconColumn + toolIconSpacing
 
     private func toolRow(_ title: String, tool: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(CodyTypography.bodyLarge)
-                Text(tool).font(CodyTypography.code).foregroundStyle(CodyColors.textSecondary)
+                Text(title).font(PsycheTypography.bodyLarge)
+                Text(tool).font(PsycheTypography.code).foregroundStyle(PsycheColors.textSecondary)
             }
         }
         .tint(.green)

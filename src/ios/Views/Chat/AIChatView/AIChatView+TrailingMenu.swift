@@ -1,6 +1,6 @@
 //
 //  AIChatView+TrailingMenu.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, the navigation bar's "..." menu: builds ChatTrailingMenu with
 //  this page's actions, opens the share picker, starts a New Chat (confirming

@@ -1,6 +1,6 @@
 //
 //  ComposerSurface.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Surfaces of the composer and the floating buttons: FloatingCircleButtonSurface
 //  (scroll / download buttons, also used by BrowserSheetView), ComposerSurface
@@ -38,7 +38,7 @@ extension EnvironmentValues {
 /// Geometry for the split edge-bleeding liquid glass composer:
 /// a short left half-capsule for `+` and a trailing half-capsule for
 /// `[Mic | TextField | Send]` separated by `splitGap`.
-enum CodySplitComposerGeometry {
+enum PsycheSplitComposerGeometry {
     static let splitGap: CGFloat = 11
     static let outerBleed: CGFloat = 28
     static let leadingPillWidth: CGFloat = 76
@@ -47,7 +47,7 @@ enum CodySplitComposerGeometry {
 }
 
 /// Composer geometry from Zen's ComposerGeometry and ComposerShapeToken.
-enum CodyRaisedComposerGeometry {
+enum PsycheRaisedComposerGeometry {
     static let edgeInset: CGFloat = 16
     static let textInset: CGFloat = 12
     static let editorTopInset: CGFloat = 14
@@ -56,17 +56,17 @@ enum CodyRaisedComposerGeometry {
     static let bottomSpacing: CGFloat = 12
     static let cornerRadius = max(18, controlRailMinHeight / 2)
 
-    static let restingHeight: CGFloat = CodySplitComposerGeometry.restingHeight
+    static let restingHeight: CGFloat = PsycheSplitComposerGeometry.restingHeight
 
     @MainActor
     static func restingInsets(compact: Bool, edgeToEdge: Bool) -> EdgeInsets {
         if edgeToEdge {
             // Outer ends protrude off-screen left/right; vertically align resting gap
             // above the Home Indicator (~8pt) with the distance below it (~8pt).
-            let safeBottom = CodyDisplayGeometry.bottomSafeAreaInset
+            let safeBottom = PsycheDisplayGeometry.bottomSafeAreaInset
             let bottom: CGFloat = safeBottom >= 20
                 ? -(safeBottom - 21)
-                : CodyMetrics.Composer.outerMarginBottom
+                : PsycheMetrics.Composer.outerMarginBottom
             return EdgeInsets(
                 top: 0,
                 leading: 0,
@@ -76,16 +76,16 @@ enum CodyRaisedComposerGeometry {
         }
         return EdgeInsets(
             top: 0,
-            leading: CodyMetrics.Composer.outerMarginH,
-            bottom: CodyMetrics.Composer.outerMarginBottom,
-            trailing: CodyMetrics.Composer.outerMarginH
+            leading: PsycheMetrics.Composer.outerMarginH,
+            bottom: PsycheMetrics.Composer.outerMarginBottom,
+            trailing: PsycheMetrics.Composer.outerMarginH
         )
     }
 }
 
 func composerLeadingHalfCapsuleShape(compact: Bool = true, raised: Bool = false, edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
-    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
-        : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+    let radius = raised ? PsycheRaisedComposerGeometry.cornerRadius
+        : compact ? PsycheSplitComposerGeometry.restingHeight / 2 : PsycheMetrics.Composer.cornerRadius
     return UnevenRoundedRectangle(
         topLeadingRadius: radius,
         bottomLeadingRadius: radius,
@@ -96,8 +96,8 @@ func composerLeadingHalfCapsuleShape(compact: Bool = true, raised: Bool = false,
 }
 
 func composerTrailingHalfCapsuleShape(compact: Bool, raised: Bool = false, edgeToEdge: Bool = true) -> UnevenRoundedRectangle {
-    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
-        : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+    let radius = raised ? PsycheRaisedComposerGeometry.cornerRadius
+        : compact ? PsycheSplitComposerGeometry.restingHeight / 2 : PsycheMetrics.Composer.cornerRadius
     // One interpolatable full-capsule outline; when edge-to-edge, outer ends bleed off-screen.
     return UnevenRoundedRectangle(
         topLeadingRadius: radius,
@@ -109,8 +109,8 @@ func composerTrailingHalfCapsuleShape(compact: Bool, raised: Bool = false, edgeT
 }
 
 func composerShape(compact: Bool, raised: Bool = false) -> RoundedRectangle {
-    let radius = raised ? CodyRaisedComposerGeometry.cornerRadius
-        : compact ? CodySplitComposerGeometry.restingHeight / 2 : CodyMetrics.Composer.cornerRadius
+    let radius = raised ? PsycheRaisedComposerGeometry.cornerRadius
+        : compact ? PsycheSplitComposerGeometry.restingHeight / 2 : PsycheMetrics.Composer.cornerRadius
     return RoundedRectangle(cornerRadius: radius, style: .circular)
 }
 
@@ -123,13 +123,13 @@ struct ComposerRowsLayout: Layout {
     let compact: Bool
     let raised: Bool
     var edgeToEdge: Bool = true
-    private let spacing = CodyMetrics.Composer.buttonSpacing
+    private let spacing = PsycheMetrics.Composer.buttonSpacing
     private static let compactHorizontalPadding: CGFloat = 12
 
     static var compactChromeWidth: CGFloat {
-        compactHorizontalPadding + CodySplitComposerGeometry.trailingEndInset
-            + CodyMetrics.Composer.buttonVisualSize + ChatSendButton.visualSize
-            + 2 * CodyMetrics.Composer.buttonSpacing
+        compactHorizontalPadding + PsycheSplitComposerGeometry.trailingEndInset
+            + PsycheMetrics.Composer.buttonVisualSize + ChatSendButton.visualSize
+            + 2 * PsycheMetrics.Composer.buttonSpacing
     }
 
     private struct Rows {
@@ -164,17 +164,17 @@ struct ComposerRowsLayout: Layout {
     }
 
     private func raisedRows(width: CGFloat, subviews: Subviews) -> Rows {
-        let leadingInset = CodyRaisedComposerGeometry.textInset
-        let trailingInset = edgeToEdge ? CodySplitComposerGeometry.trailingEndInset : CodyRaisedComposerGeometry.textInset
+        let leadingInset = PsycheRaisedComposerGeometry.textInset
+        let trailingInset = edgeToEdge ? PsycheSplitComposerGeometry.trailingEndInset : PsycheRaisedComposerGeometry.textInset
         let textWidth = max(0, width - leadingInset - trailingInset)
         let field = subviews[1].sizeThatFits(ProposedViewSize(width: textWidth, height: nil))
         let leading = subviews[0].sizeThatFits(.unspecified)
         let trailing = subviews[3].sizeThatFits(.unspecified)
         let centerWidth = max(0, textWidth - leading.width - trailing.width - 2 * spacing)
         let center = subviews[2].sizeThatFits(ProposedViewSize(width: centerWidth, height: nil))
-        let rail = max(CodyRaisedComposerGeometry.controlRailMinHeight, leading.height, trailing.height, center.height)
-        let top = CodyRaisedComposerGeometry.editorTopInset
-        let height = max(CodyRaisedComposerGeometry.minHeight, top + field.height + rail)
+        let rail = max(PsycheRaisedComposerGeometry.controlRailMinHeight, leading.height, trailing.height, center.height)
+        let top = PsycheRaisedComposerGeometry.editorTopInset
+        let height = max(PsycheRaisedComposerGeometry.minHeight, top + field.height + rail)
         let railCenter = height - rail / 2
         return Rows(
             field: CGRect(x: leadingInset, y: top, width: textWidth, height: field.height),
@@ -190,14 +190,14 @@ struct ComposerRowsLayout: Layout {
     private func rows(width: CGFloat, subviews: Subviews) -> Rows {
         let leading = subviews[0].sizeThatFits(.unspecified)
         let trailing = subviews[3].sizeThatFits(.unspecified)
-        let leadingHorizontal = compact ? Self.compactHorizontalPadding : CodyMetrics.Composer.paddingH
-        let trailingHorizontal = edgeToEdge ? CodySplitComposerGeometry.trailingEndInset : leadingHorizontal
+        let leadingHorizontal = compact ? Self.compactHorizontalPadding : PsycheMetrics.Composer.paddingH
+        let trailingHorizontal = edgeToEdge ? PsycheSplitComposerGeometry.trailingEndInset : leadingHorizontal
         let rowWidth = max(0, width - leadingHorizontal - trailingHorizontal - leading.width - trailing.width - 2 * spacing)
 
         if compact {
             let vertical: CGFloat = 8
             let field = subviews[1].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
-            let height = max(CodySplitComposerGeometry.restingHeight,
+            let height = max(PsycheSplitComposerGeometry.restingHeight,
                              max(field.height, leading.height, trailing.height) + 2 * vertical)
             return Rows(
                 field: CGRect(x: leadingHorizontal + leading.width + spacing, y: (height - field.height) / 2,
@@ -212,7 +212,7 @@ struct ComposerRowsLayout: Layout {
         let field = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
         let center = subviews[2].sizeThatFits(ProposedViewSize(width: rowWidth, height: nil))
         let rowHeight = max(leading.height, center.height, trailing.height)
-        let rowTop = field.height + CodySpacing.xs
+        let rowTop = field.height + PsycheSpacing.xs
         return Rows(
             field: CGRect(x: 0, y: 0, width: width, height: field.height),
             leading: CGRect(origin: CGPoint(x: leadingHorizontal, y: rowTop + (rowHeight - leading.height) / 2), size: leading),
@@ -220,7 +220,7 @@ struct ComposerRowsLayout: Layout {
                            width: rowWidth, height: center.height),
             trailing: CGRect(origin: CGPoint(x: width - trailingHorizontal - trailing.width, y: rowTop + (rowHeight - trailing.height) / 2),
                              size: trailing),
-            height: rowTop + rowHeight + CodyMetrics.Composer.paddingV
+            height: rowTop + rowHeight + PsycheMetrics.Composer.paddingV
         )
     }
 }
@@ -350,15 +350,15 @@ struct ComposerLeadingCapsuleSurface: ViewModifier {
                 .background {
                     if !reduceTransparency && !MacOS27GlassWorkaround.isActive {
                         shape.fill(.ultraThinMaterial)
-                            .overlay { shape.fill(CodyColors.bgElevatedPrimary.opacity(0.55)) }
+                            .overlay { shape.fill(PsycheColors.bgElevatedPrimary.opacity(0.55)) }
                     } else {
-                        shape.fill(CodyColors.bgElevatedPrimary)
+                        shape.fill(PsycheColors.bgElevatedPrimary)
                     }
                 }
                 .contentShape(shape)
                 .clipShape(shape)
                 .overlay {
-                    shape.stroke(CodyColors.borderInput, lineWidth: 2 * CodySpacing.px)
+                    shape.stroke(PsycheColors.borderInput, lineWidth: 2 * PsycheSpacing.px)
                         .clipShape(shape)
                         .allowsHitTesting(false)
                 }
@@ -386,14 +386,14 @@ struct ComposerSurface: ViewModifier {
                 .background {
                     if compact && !reduceTransparency && !MacOS27GlassWorkaround.isActive {
                         shape.fill(.ultraThinMaterial)
-                            .overlay { shape.fill(CodyColors.bgElevatedPrimary.opacity(0.55)) }
+                            .overlay { shape.fill(PsycheColors.bgElevatedPrimary.opacity(0.55)) }
                     } else {
-                        shape.fill(compact ? CodyColors.bgElevatedPrimary : CodyColors.bgPrimary)
+                        shape.fill(compact ? PsycheColors.bgElevatedPrimary : PsycheColors.bgPrimary)
                     }
                 }
                 .clipShape(shape)
                 .overlay {
-                    shape.stroke(CodyColors.borderInput, lineWidth: 2 * CodySpacing.px)
+                    shape.stroke(PsycheColors.borderInput, lineWidth: 2 * PsycheSpacing.px)
                         .clipShape(shape)
                         .allowsHitTesting(false)
                 }
@@ -502,10 +502,10 @@ struct ComposerContextGlow: View {
 struct ComposerControlHitShape: Shape {
     static func bounds(in rect: CGRect) -> CGRect {
         let horizontal = min(
-            max(0, CodyMetrics.Composer.buttonHitSize - rect.width),
-            CodyMetrics.Composer.buttonSpacing
+            max(0, PsycheMetrics.Composer.buttonHitSize - rect.width),
+            PsycheMetrics.Composer.buttonSpacing
         ) / 2
-        let vertical = max(0, CodyMetrics.Composer.buttonHitSize - rect.height) / 2
+        let vertical = max(0, PsycheMetrics.Composer.buttonHitSize - rect.height) / 2
         return rect.insetBy(dx: -horizontal, dy: -vertical)
     }
 
@@ -519,8 +519,8 @@ struct ComposerSecondaryControlSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(isActive ? CodyCategoryTint.blue.color : CodyColors.iconPrimary)
-            .frame(width: CodyMetrics.Composer.buttonVisualSize, height: CodyMetrics.Composer.buttonVisualSize)
+            .foregroundStyle(isActive ? PsycheCategoryTint.blue.color : PsycheColors.iconPrimary)
+            .frame(width: PsycheMetrics.Composer.buttonVisualSize, height: PsycheMetrics.Composer.buttonVisualSize)
             .contentShape(ComposerControlHitShape())
     }
 }

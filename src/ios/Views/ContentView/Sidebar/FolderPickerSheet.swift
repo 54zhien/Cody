@@ -1,6 +1,6 @@
 //
 //  FolderPickerSheet.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Move-to-Group picker: FolderPickerOrder (most recently active group first),
 //  the pending request and the sheet shared by multi-select, the row context
@@ -90,30 +90,30 @@ struct FolderPickerSheet: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: CodySpacing.smPlus) {
-                        CodyIconView(systemName: "folder.badge.plus")
-                            .foregroundStyle(CodyColors.iconPrimary)
+                    HStack(spacing: PsycheSpacing.smPlus) {
+                        PsycheIconView(systemName: "folder.badge.plus")
+                            .foregroundStyle(PsycheColors.iconPrimary)
                             .accessibilityHidden(true)
                         TextField("New Group Name", text: $newFolderName)
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .focused($nameFieldFocused)
                             .submitLabel(.next)
                     }
-                    .listRowBackground(CodyColors.bgGroupedSurface)
-                    .listRowSeparatorTint(CodyColors.separator)
+                    .listRowBackground(PsycheColors.bgGroupedSurface)
+                    .listRowSeparatorTint(PsycheColors.separator)
                     // One-sentence auto-grouping context (≤100 chars). Typed
                     // here or prefilled by AI Suggest; never shown in the
                     // list, editable later from Rename Group.
                     TextField("Description (optional, guides auto-grouping)", text: $newFolderDesc, axis: .vertical)
                         .lineLimit(1...2)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .onChange(of: newFolderDesc) { v in
                             if v.count > 100 { newFolderDesc = String(v.prefix(100)) }
                         }
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     // ✨ AI suggest — nothing auto-applies. A merge suggestion
                     // renders as its own confirm row below; a create
                     // suggestion prefills the name field and waits for the
@@ -127,46 +127,46 @@ struct FolderPickerSheet: View {
                         Button {
                             runSuggest()
                         } label: {
-                            HStack(spacing: CodySpacing.xsPlus) {
+                            HStack(spacing: PsycheSpacing.xsPlus) {
                                 if suggesting {
                                     ProgressView().controlSize(.small)
                                 } else {
-                                    CodyIconView(systemName: "sparkles")
-                                        .foregroundStyle(CodyCategoryTint.purple.color)
+                                    PsycheIconView(systemName: "sparkles")
+                                        .foregroundStyle(PsycheCategoryTint.purple.color)
                                         .accessibilityHidden(true)
                                 }
                                 Text(suggestFailed ? "AI Suggest (failed — try again)" : "AI Suggest")
-                                    .font(CodyTypography.labelLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.labelLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             }
-                            .frame(minHeight: CodyControlHeight.sm)
+                            .frame(minHeight: PsycheControlHeight.sm)
                         }
                         .buttonStyle(.borderless)
                         .disabled(suggesting)
                         Spacer()
                         Button(action: createIfNamed) {
                             Text("Create")
-                                .font(CodyTypography.labelLarge)
+                                .font(PsycheTypography.labelLarge)
                                 .foregroundStyle(
                                     (trimmedName.isEmpty || duplicateFolder != nil)
-                                        ? CodyColors.textTertiary
-                                        : CodyColors.interactivePrimaryLabel
+                                        ? PsycheColors.textTertiary
+                                        : PsycheColors.interactivePrimaryLabel
                                 )
-                                .padding(.horizontal, CodySpacing.md)
-                                .frame(minHeight: CodyControlHeight.sm)
+                                .padding(.horizontal, PsycheSpacing.md)
+                                .frame(minHeight: PsycheControlHeight.sm)
                                 .background(
                                     Capsule().fill(
                                         (trimmedName.isEmpty || duplicateFolder != nil)
-                                            ? CodyColors.bgSecondary
-                                            : CodyColors.interactivePrimaryBg
+                                            ? PsycheColors.bgSecondary
+                                            : PsycheColors.interactivePrimaryBg
                                     )
                                 )
                         }
                         .buttonStyle(.borderless)
                         .disabled(trimmedName.isEmpty || duplicateFolder != nil)
                     }
-                    .listRowBackground(CodyColors.bgGroupedSurface)
-                    .listRowSeparatorTint(CodyColors.separator)
+                    .listRowBackground(PsycheColors.bgGroupedSurface)
+                    .listRowSeparatorTint(PsycheColors.separator)
                     // [T-folder-duplicate-name] Name already taken. Says so, and
                     // offers the one-tap way out — filing into the existing group
                     // is almost always what was meant. Create is disabled above,
@@ -176,23 +176,23 @@ struct FolderPickerSheet: View {
                             onChoose(.existing(dup.id))
                         } label: {
                             Label {
-                                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                     // Folder name is user data — interpolated, not a key.
                                     Text("“\(dup.name)” already exists")
-                                        .font(CodyTypography.bodyMedium)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.bodyMedium)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                     Text("Rename to something else, or tap to use it")
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                 }
                             } icon: {
-                                CodyIconView(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(CodyColors.statusWarningText)
+                                PsycheIconView(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(PsycheColors.statusWarningText)
                                     .accessibilityHidden(true)
                             }
                         }
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                     if let merge = suggestedMerge {
                         Button {
@@ -201,16 +201,16 @@ struct FolderPickerSheet: View {
                             Label {
                                 // Folder name is user data — interpolated, not a key.
                                 Text("Move into “\(merge.folderName)”?")
-                                    .font(CodyTypography.bodyMedium)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyMedium)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                             } icon: {
-                                CodyIconView(systemName: "sparkles")
-                                    .foregroundStyle(CodyCategoryTint.purple.color)
+                                PsycheIconView(systemName: "sparkles")
+                                    .foregroundStyle(PsycheCategoryTint.purple.color)
                                     .accessibilityHidden(true)
                             }
                         }
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                 }
 
@@ -238,35 +238,35 @@ struct FolderPickerSheet: View {
                         Button {
                             onChoose(.removeFromFolder)
                         } label: {
-                            HStack(spacing: CodySpacing.smPlus) {
+                            HStack(spacing: PsycheSpacing.smPlus) {
                                 // Sized to match FolderComposedIcon below so the
                                 // row's text baseline lines up with the group rows.
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                                        .fill(CodyColors.bgListIcon)
-                                        .frame(width: CodyControlHeight.md, height: CodyControlHeight.md)
+                                    RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                                        .fill(PsycheColors.bgListIcon)
+                                        .frame(width: PsycheControlHeight.md, height: PsycheControlHeight.md)
                                         .overlay {
-                                            RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-                                                .strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                                            RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+                                                .strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                                                 .allowsHitTesting(false)
                                         }
-                                    CodyIconView(systemName: "folder.badge.minus")
-                                        .foregroundStyle(CodyColors.iconSecondary)
+                                    PsycheIconView(systemName: "folder.badge.minus")
+                                        .foregroundStyle(PsycheColors.iconSecondary)
                                 }
                                 .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                     Text("No Group")
-                                        .font(CodyTypography.titleSmall)
-                                        .foregroundStyle(CodyColors.textPrimary)
+                                        .font(PsycheTypography.titleSmall)
+                                        .foregroundStyle(PsycheColors.textPrimary)
                                         .lineLimit(1)
                                     Text("Remove from its current group")
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                         .lineLimit(1)
                                 }
                                 Spacer()
                             }
-                            .frame(minHeight: CodyControlHeight.standard)
+                            .frame(minHeight: PsycheControlHeight.standard)
                             .contentShape(Rectangle())
                         }
                         // VoiceOver reads label + hint as ONE action; without this
@@ -274,8 +274,8 @@ struct FolderPickerSheet: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(Text("No Group"))
                         .accessibilityHint(Text("Remove from its current group"))
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                     ForEach(items) { item in
                             Button {
@@ -285,13 +285,13 @@ struct FolderPickerSheet: View {
                                 // same composed circle icon, same
                                 // "N chats · context" subtitle (and thus the
                                 // same localization keys).
-                                HStack(spacing: CodySpacing.smPlus) {
-                                    FolderComposedIcon(glyphs: item.glyphs, diameter: CodyControlHeight.md)
-                                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                HStack(spacing: PsycheSpacing.smPlus) {
+                                    FolderComposedIcon(glyphs: item.glyphs, diameter: PsycheControlHeight.md)
+                                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                         // Folder names are user data — verbatim.
                                         Text(item.folder.name)
-                                            .font(CodyTypography.titleSmall)
-                                            .foregroundStyle(CodyColors.textPrimary)
+                                            .font(PsycheTypography.titleSmall)
+                                            .foregroundStyle(PsycheColors.textPrimary)
                                             .lineLimit(1)
                                         Group {
                                             if let sub = item.subtitle {
@@ -303,28 +303,28 @@ struct FolderPickerSheet: View {
                                                 Text("Empty group")
                                             }
                                         }
-                                        .font(CodyTypography.bodySmall)
-                                        .foregroundStyle(CodyColors.textSecondary)
+                                        .font(PsycheTypography.bodySmall)
+                                        .foregroundStyle(PsycheColors.textSecondary)
                                         .lineLimit(1)
                                     }
                                     Spacer()
                                 }
-                                .frame(minHeight: CodyControlHeight.standard)
+                                .frame(minHeight: PsycheControlHeight.standard)
                                 .contentShape(Rectangle())
                             }
-                            .listRowBackground(CodyColors.bgGroupedSurface)
-                            .listRowSeparatorTint(CodyColors.separator)
+                            .listRowBackground(PsycheColors.bgGroupedSurface)
+                            .listRowSeparatorTint(PsycheColors.separator)
                         }
                     } header: {
                         Text("Groups")
-                            .font(CodyTypography.sectionHeader)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.sectionHeader)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             // Explicitly typed: a bare ternary of two literals infers `String`,
             // which would pick the non-localizing navigationTitle overload and
             // ship the English source text to every locale. As
@@ -337,7 +337,7 @@ struct FolderPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Cancel") { dismiss() }
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
         }

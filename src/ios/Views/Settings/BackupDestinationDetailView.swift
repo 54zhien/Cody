@@ -111,7 +111,7 @@ struct BackupDestinationDetailView: View {
         }
         // [T-backup-remote-delete] Deleting the FILE, not the destination.
         // `item:` rather than a bool so the message can name the package —
-        // a list of `backup-<date>-<hex>.codybak` all look alike, and the
+        // a list of `backup-<date>-<hex>.psychebak` all look alike, and the
         // user has to see which one they are about to lose.
         .alert(item: $pendingDelete) { pkg in
             Alert(
@@ -242,7 +242,7 @@ struct BackupDestinationDetailView: View {
                 LabeledContent("Name") {
                     HStack(spacing: 6) {
                         Text(current.name).foregroundStyle(.secondary)
-                        CodyIconView(systemName: "chevron.right")
+                        PsycheIconView(systemName: "chevron.right")
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
@@ -258,7 +258,7 @@ struct BackupDestinationDetailView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.head)
-                        CodyIconView(systemName: "chevron.right")
+                        PsycheIconView(systemName: "chevron.right")
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
@@ -342,7 +342,7 @@ struct BackupDestinationDetailView: View {
             // crush the button's own label. The thing that went wrong is also
             // what the user needs to read, so it gets the width.
             if !testOK, let testResult {
-                Label(testResult, image: "cody_warning_filled")
+                Label(testResult, image: "psyche_warning_filled")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
@@ -391,7 +391,7 @@ struct BackupDestinationDetailView: View {
                         Button(role: .destructive) {
                             pendingDelete = p
                         } label: {
-                            Label(AppLocalized("Delete"), image: "cody_trash")
+                            Label(AppLocalized("Delete"), image: "psyche_trash")
                         }
                     }
                 }
@@ -473,7 +473,7 @@ struct BackupDestinationDetailView: View {
                         Button(role: .destructive) {
                             pendingFolderDelete = p
                         } label: {
-                            Label(AppLocalized("Delete"), image: "cody_trash")
+                            Label(AppLocalized("Delete"), image: "psyche_trash")
                         }
                     }
                 }
@@ -611,14 +611,14 @@ struct RcloneFolderBrowser: View {
                                     Task { await list(e.path) }
                                 } label: {
                                     HStack {
-                                        Label(e.name, image: "cody_nav_files")
+                                        Label(e.name, image: "psyche_nav_files")
                                         Spacer()
-                                        CodyIconView(systemName: "chevron.right")
+                                        PsycheIconView(systemName: "chevron.right")
                                             .font(.caption2).foregroundStyle(.tertiary)
                                     }
                                 }
                             } else {
-                                Label(e.name, image: "cody_file_doc")
+                                Label(e.name, image: "psyche_file_doc")
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -638,7 +638,7 @@ struct RcloneFolderBrowser: View {
                             newFolderName = ""
                             showNewFolder = true
                         } label: {
-                            Label("New Folder", image: "cody_folder_plus")
+                            Label("New Folder", image: "psyche_folder_plus")
                                 .labelStyle(.iconOnly)
                                 .font(.body)
                         }

@@ -3,7 +3,7 @@ import UIKit
 
 private let logger = AppLogger(category: "AIChatVM")
 
-// MARK: - Kernel Boot + Prompt Queue + Cody paths + Dynamic Max Tokens
+// MARK: - Kernel Boot + Prompt Queue + Psyche paths + Dynamic Max Tokens
 
 extension AIChatViewModel {
 
@@ -40,8 +40,8 @@ extension AIChatViewModel {
 
                     // Install per-session path-translate hook. Must run
                     // before any session task is spawned so the first
-                    // /var/cody/* access already routes correctly.
-                    CodyFsRouter.shared.installHook()
+                    // /var/psyche/* access already routes correctly.
+                    PsycheFsRouter.shared.installHook()
                 }
                 RootfsManager.shared.applyDefaultMountOverlay()
                 Task { @MainActor in MirrorSpeedTestViewModel.shared.autoDetectOnceIfNeeded() }
@@ -126,51 +126,51 @@ extension AIChatViewModel {
         logger.info("Withdrew queued message, queue size=\(self.promptQueue.count)")
     }
 
-    // MARK: - /var/cody/ Shared Directory
+    // MARK: - /var/psyche/ Shared Directory
     //
     // Unified bidirectional file area between iOS and iSH:
-    //   /var/cody/attachments/  — screenshots, images, media
-    //   /var/cody/offloads/     — large tool outputs (migrated from /var/offloads/)
-    //   /var/cody/workspace/    — general session working area
+    //   /var/psyche/attachments/  — screenshots, images, media
+    //   /var/psyche/offloads/     — large tool outputs (migrated from /var/offloads/)
+    //   /var/psyche/workspace/    — general session working area
     //
-    // Persistent storage: Library/CodyChat/cody/<sessionId>/{attachments,offloads,workspace}/
-    // iSH-visible path:   /var/cody/{attachments,offloads,workspace}/  (session-unaware)
+    // Persistent storage: Library/PsycheChat/psyche/<sessionId>/{attachments,offloads,workspace}/
+    // iSH-visible path:   /var/psyche/{attachments,offloads,workspace}/  (session-unaware)
     //
     // On session load/switch, the current session's files are synced into the
-    // iSH-visible directory so the model and shell commands always see /var/cody/.
+    // iSH-visible directory so the model and shell commands always see /var/psyche/.
 
-    nonisolated static let codyLinuxBaseDir = "/var/cody"
-    nonisolated static let codyAttachmentsLinuxDir = "/var/cody/attachments"
-    nonisolated static let codyOffloadsLinuxDir = "/var/cody/offloads"
-    nonisolated static let codyWorkspaceLinuxDir = "/var/cody/workspace"
-    nonisolated static let codyBrowserLinuxDir = "/var/cody/browser"
-    nonisolated static let codyMemoryLinuxDir = "/var/cody/memory"
-    nonisolated static let codySkillsLinuxDir = "/var/cody/skills"
-    nonisolated static let codySharedLinuxDir = "/var/cody/shared"
-    nonisolated static let codyMcpServersLinuxDir = "/var/cody/mcp-servers"
-    nonisolated static let codyMountsLinuxDir = "/var/cody/mounts"
+    nonisolated static let psycheLinuxBaseDir = "/var/psyche"
+    nonisolated static let psycheAttachmentsLinuxDir = "/var/psyche/attachments"
+    nonisolated static let psycheOffloadsLinuxDir = "/var/psyche/offloads"
+    nonisolated static let psycheWorkspaceLinuxDir = "/var/psyche/workspace"
+    nonisolated static let psycheBrowserLinuxDir = "/var/psyche/browser"
+    nonisolated static let psycheMemoryLinuxDir = "/var/psyche/memory"
+    nonisolated static let psycheSkillsLinuxDir = "/var/psyche/skills"
+    nonisolated static let psycheSharedLinuxDir = "/var/psyche/shared"
+    nonisolated static let psycheMcpServersLinuxDir = "/var/psyche/mcp-servers"
+    nonisolated static let psycheMountsLinuxDir = "/var/psyche/mounts"
 
-    /// iOS persistent base for all cody data (Library/CodyChat/cody/).
-    nonisolated static var codyPersistentBase: URL {
+    /// iOS persistent base for all psyche data (Library/PsycheChat/psyche/).
+    nonisolated static var psychePersistentBase: URL {
         let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        return lib.appendingPathComponent("CodyChat/cody", isDirectory: true)
+        return lib.appendingPathComponent("PsycheChat/psyche", isDirectory: true)
     }
 
     /// Persistent storage directory for a specific session's offloads.
-    nonisolated static func codyOffloadsPersistentDir(for sid: String) -> URL {
-        codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+    nonisolated static func psycheOffloadsPersistentDir(for sid: String) -> URL {
+        psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
             .appendingPathComponent("offloads", isDirectory: true)
     }
 
     /// Persistent storage directory for a specific session's attachments.
-    nonisolated static func codyAttachmentsPersistentDir(for sid: String) -> URL {
-        codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+    nonisolated static func psycheAttachmentsPersistentDir(for sid: String) -> URL {
+        psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
             .appendingPathComponent("attachments", isDirectory: true)
     }
 
     /// Persistent storage directory for a specific session's uploaded attachments.
-    static func codyUploadsDir(for sid: String) -> URL {
-        codyAttachmentsPersistentDir(for: sid)
+    static func psycheUploadsDir(for sid: String) -> URL {
+        psycheAttachmentsPersistentDir(for: sid)
             .appendingPathComponent("uploads", isDirectory: true)
     }
 

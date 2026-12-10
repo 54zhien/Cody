@@ -1,6 +1,6 @@
 //
 //  MCPFormSheet.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Add / edit form for a single MCP server. Transport picker switches between
 //  HTTP (URL + custom headers) and STDIO (command + args + env). SSE is treated
@@ -99,20 +99,20 @@ struct MCPFormSheet: View {
             Form {
                 Section {
                     TextField(AppLocalized("Server name"), text: $name)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .disabled(isEditing)   // id is the key; renaming = delete+add
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     Picker(AppLocalized("Transport"), selection: $transport) {
                         ForEach(Transport.allCases) { t in
                             Text(t.rawValue).tag(t)
                         }
                     }
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                    .psycheGroupedRow()
                 }
 
                 if transport == .stdio {
@@ -123,16 +123,16 @@ struct MCPFormSheet: View {
 
                 Section {
                     TextField(AppLocalized("Optional description"), text: $note, axis: .vertical)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(1...4)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Note (shown to the agent)"))
                         .settingsSectionHeading()
                 }
             }
-            .codyGroupedFormCanvas()
+            .psycheGroupedFormCanvas()
             .navigationTitle(Text(isEditing ? "Edit Server" : "Add Server"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -148,15 +148,15 @@ struct MCPFormSheet: View {
                             // so the tap appeared to do nothing.
                             DispatchQueue.main.async { copyJSON() }
                         } label: {
-                            Label(AppLocalized("Copy JSON"), image: "cody_copy")
+                            Label(AppLocalized("Copy JSON"), image: "psyche_copy")
                         }
                         Button {
                             DispatchQueue.main.async { shareJSON() }
                         } label: {
-                            Label(AppLocalized("Share JSON"), image: "cody_share")
+                            Label(AppLocalized("Share JSON"), image: "psyche_share")
                         }
                     } label: {
-                        CodyIconView(systemName: "ellipsis.circle")
+                        PsycheIconView(systemName: "ellipsis.circle")
                     }
                     .disabled(!canSave)   // need a name + a transport to export anything
                     .accessibilityLabel(Text("More options"))
@@ -166,33 +166,33 @@ struct MCPFormSheet: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     Divider()
-                        .overlay(CodyColors.separator)
+                        .overlay(PsycheColors.separator)
                     Button(action: save) {
                         Text("Save")
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                     .disabled(!canSave)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.md)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.md)
                 }
-                .background(CodyColors.bgGrouped)
+                .background(PsycheColors.bgGrouped)
             }
             // Self-dismissing "Copied" capsule, mirroring FileBrowserView.
             .overlay(alignment: .bottom) {
                 if copiedToast {
-                    Label(AppLocalized("Copied"), image: "cody_check_circle_filled")
-                        .font(CodyTypography.titleSmall)
-                        .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                        .padding(.horizontal, CodySpacing.lg)
-                        .padding(.vertical, CodySpacing.smPlus)
-                        .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                        .padding(.bottom, CodySpacing.xxxl)
+                    Label(AppLocalized("Copied"), image: "psyche_check_circle_filled")
+                        .font(PsycheTypography.titleSmall)
+                        .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                        .padding(.horizontal, PsycheSpacing.lg)
+                        .padding(.vertical, PsycheSpacing.smPlus)
+                        .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                        .padding(.bottom, PsycheSpacing.xxxl)
                         .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: copiedToast)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: copiedToast)
             .sheet(item: $shareURL) { url in
                 MCPConfigShareSheet(url: url)
             }
@@ -205,8 +205,8 @@ struct MCPFormSheet: View {
             Section {
                 HStack {
                     TextField("https://…", text: $url)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
@@ -214,7 +214,7 @@ struct MCPFormSheet: View {
                     // token segment); header/env values join with a space.
                     envReferenceMenu(into: $url, separator: "")
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } header: {
                 Text(AppLocalized("Server URL"))
                     .settingsSectionHeading()
@@ -246,22 +246,22 @@ struct MCPFormSheet: View {
                     Text(m.rawValue).tag(m)
                 }
             }
-            .font(CodyTypography.bodyLarge)
-            .foregroundStyle(CodyColors.textPrimary)
-            .codyGroupedRow()
+            .font(PsycheTypography.bodyLarge)
+            .foregroundStyle(PsycheColors.textPrimary)
+            .psycheGroupedRow()
             // [T-mcp-oauth-dcr] Browser path: nothing to fill in. Everything
             // below the button is discovered from the server.
             if authMode == .oauthBrowser {
                 browserAuthRows
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             }
             if authMode == .oauthStatic {
                 TextField(AppLocalized("Client ID"), text: $oauthClientId)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 SecureField(AppLocalized("Client Secret (optional)"), text: $oauthClientSecret)
                     // [T-provider-label-keyboard] Same AutoFill opt-out as the
                     // provider form. This is the textbook trigger shape: a
@@ -272,51 +272,51 @@ struct MCPFormSheet: View {
                     .textContentType(.oneTimeCode)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                    .psycheGroupedRow()
                 TextField(AppLocalized("Authorization Endpoint (https://…/authorize)"), text: $oauthAuthEndpoint)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 TextField(AppLocalized("Token Endpoint (https://…/token)"), text: $oauthTokenEndpoint)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 TextField(AppLocalized("Scopes (space-separated)"), text: $oauthScopes)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 // [T-mcp-oauth-loopback] Default is the standardized loopback
                 // address — shown as the placeholder; leave empty to use it.
                 // Editable for providers that need a different port/path or a
                 // custom-scheme redirect (auto-falls back to
                 // ASWebAuthenticationSession for non-localhost schemes).
                 TextField(MCPOAuthController.defaultRedirectURI, text: $oauthRedirectURI)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
 
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     if isAuthorized {
-                        CodyStatusPill(
+                        PsycheStatusPill(
                             localized: AppLocalized("Authorized"),
                             tone: .success,
-                            dotColor: CodyColors.connectionReady
+                            dotColor: PsycheColors.connectionReady
                         )
                     } else {
-                        CodyStatusPill(
+                        PsycheStatusPill(
                             localized: AppLocalized("Not authorized"),
                             tone: .neutral
                         )
@@ -327,8 +327,8 @@ struct MCPFormSheet: View {
                             MCPOAuthController.signOut(server: name.trimmingCharacters(in: .whitespaces))
                             isAuthorized = false
                         }
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                         .buttonStyle(.borderless)
                     }
                     Button {
@@ -337,27 +337,27 @@ struct MCPFormSheet: View {
                         Group {
                             if isAuthorizing {
                                 ProgressView()
-                                    .tint(CodyColors.interactivePrimaryLabel)
+                                    .tint(PsycheColors.interactivePrimaryLabel)
                             } else {
                                 Text(isAuthorized ? AppLocalized("Re-authorize") : AppLocalized("Authorize…"))
-                                    .font(CodyTypography.labelMedium)
+                                    .font(PsycheTypography.labelMedium)
                             }
                         }
-                        .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                        .padding(.horizontal, CodySpacing.md)
-                        .padding(.vertical, CodySpacing.xsPlus)
-                        .background(CodyColors.interactivePrimaryBg, in: Capsule())
+                        .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                        .padding(.horizontal, PsycheSpacing.md)
+                        .padding(.vertical, PsycheSpacing.xsPlus)
+                        .background(PsycheColors.interactivePrimaryBg, in: Capsule())
                     }
                     .disabled(isAuthorizing || !canSave || oauthClientId.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .opacity(isAuthorizing || !canSave || oauthClientId.trimmingCharacters(in: .whitespaces).isEmpty ? CodyMotion.disabledOpacity : 1)
+                    .opacity(isAuthorizing || !canSave || oauthClientId.trimmingCharacters(in: .whitespaces).isEmpty ? PsycheMotion.disabledOpacity : 1)
                     .buttonStyle(.borderless)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
                 if let oauthError {
                     Text(oauthError)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
+                        .psycheGroupedRow()
                 }
             }
         } header: {
@@ -379,68 +379,68 @@ struct MCPFormSheet: View {
     @ViewBuilder
     private var browserAuthRows: some View {
         if let outcome = pendingDiscovery {
-            VStack(alignment: .leading, spacing: CodySpacing.sm) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                 Label {
                     Text(AppLocalized("Ready to sign in"))
                 } icon: {
-                    CodyIconView(systemName: "checkmark.shield")
+                    PsycheIconView(systemName: "checkmark.shield")
                         .accessibilityHidden(true)
                 }
-                .font(CodyTypography.labelLarge)
-                .foregroundStyle(CodyColors.statusSuccessText)
+                .font(PsycheTypography.labelLarge)
+                .foregroundStyle(PsycheColors.statusSuccessText)
                 // Naming the issuer is the point of this card: the user should
                 // know WHICH service is about to ask for their password before
                 // the system sheet takes over the screen.
                 Text(outcome.issuer)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(2)
                     .truncationMode(.middle)
                 if outcome.reusedCachedClient {
                     Text(AppLocalized("Reusing this app's existing registration."))
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
                 Button {
                     Task { await continueBrowserAuthorize(outcome) }
                 } label: {
                     if isAuthorizing {
                         ProgressView()
-                            .tint(CodyColors.interactivePrimaryLabel)
+                            .tint(PsycheColors.interactivePrimaryLabel)
                     } else {
                         Text(AppLocalized("Continue"))
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                     }
                 }
                 .disabled(isAuthorizing)
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
             }
-            .padding(.vertical, CodySpacing.xs)
+            .padding(.vertical, PsycheSpacing.xs)
         } else {
-            VStack(alignment: .leading, spacing: CodySpacing.sm) {
-                Text(AppLocalized("Cody will find this service's sign-in page automatically. No Client ID needed."))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+            VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+                Text(AppLocalized("Psyche will find this service's sign-in page automatically. No Client ID needed."))
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 Button {
                     Task { await runDiscovery() }
                 } label: {
                     if isAuthorizing {
                         ProgressView()
-                            .tint(CodyColors.interactivePrimaryLabel)
+                            .tint(PsycheColors.interactivePrimaryLabel)
                     } else {
                         Text(AppLocalized("Connect…"))
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                     }
                 }
                 .disabled(isAuthorizing || url.trimmingCharacters(in: .whitespaces).isEmpty)
-                .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                .buttonStyle(PsychePrimaryCapsuleButtonStyle())
             }
-            .padding(.vertical, CodySpacing.xs)
+            .padding(.vertical, PsycheSpacing.xs)
         }
         if let discoveryNote {
             Text(discoveryNote)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
     }
 
@@ -524,17 +524,17 @@ struct MCPFormSheet: View {
         Group {
             Section {
                 TextField("npx", text: $command)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 TextField(AppLocalized("Arguments (space-separated)"), text: $argsText)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text(AppLocalized("Command"))
                     .settingsSectionHeading()
@@ -547,7 +547,7 @@ struct MCPFormSheet: View {
                 Text("Environment Variables")
                     .settingsSectionHeading()
             } footer: {
-                VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
                     Text("Use the braces button to insert a reference to an App environment variable as $$NAME. Its value is filled in at runtime.")
                     disabledReferenceWarning(in: env.map(\.value))
                 }
@@ -555,16 +555,16 @@ struct MCPFormSheet: View {
             }
             Section {
                 TextField(AppLocalized("Default 60"), text: $startupTimeoutText)
-                    .font(CodyTypography.bodyLarge)
+                    .font(PsycheTypography.bodyLarge)
                     .monospacedDigit()
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .keyboardType(.numberPad)
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
             } header: {
                 Text("Startup timeout (seconds)")
                     .settingsSectionHeading()
             } footer: {
-                Text("How long to wait for this server's first initialize. Raise it for slow-starting servers (e.g. uvx). Leave blank for the default (60s). Cody setting, not part of the MCP protocol.")
+                Text("How long to wait for this server's first initialize. Raise it for slow-starting servers (e.g. uvx). Leave blank for the default (60s). Psyche setting, not part of the MCP protocol.")
                     .settingsSectionFooter()
             }
         }
@@ -584,8 +584,8 @@ struct MCPFormSheet: View {
         if !names.isEmpty {
             Label(AppLocalized("\(names.map { "$$" + $0 }.joined(separator: ", ")) refers to a disabled environment variable and resolves to an empty value."),
                   systemImage: "exclamationmark.triangle.fill")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusWarningText)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusWarningText)
         }
     }
 
@@ -629,17 +629,17 @@ struct MCPFormSheet: View {
             // a positional binding. See `rowBinding` above.
             ForEach(pairs.wrappedValue.map(\.id), id: \.self) { id in
                 let pair = rowBinding(pairs, id: id)
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     TextField(keyPlaceholder, text: pair.key)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     Divider()
-                        .overlay(CodyColors.separator)
+                        .overlay(PsycheColors.separator)
                     TextField(valuePlaceholder, text: pair.value)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     if showEnvPicker {
@@ -650,14 +650,14 @@ struct MCPFormSheet: View {
                     Button {
                         requestDelete(pair.wrappedValue, in: pairs)
                     } label: {
-                        CodyIconView(systemName: "minus.circle.fill")
-                            .foregroundStyle(CodyColors.statusErrorText)
+                        PsycheIconView(systemName: "minus.circle.fill")
+                            .foregroundStyle(PsycheColors.statusErrorText)
                     }
                     .buttonStyle(.borderless)   // keep it tap-isolated inside the row
-                    .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard, alignment: .trailing)
+                    .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard, alignment: .trailing)
                     .accessibilityLabel(Text("Delete row"))
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
             .onDelete { offsets in
                 pairs.wrappedValue.remove(atOffsets: offsets)
@@ -665,12 +665,12 @@ struct MCPFormSheet: View {
             Button {
                 pairs.wrappedValue.append(KeyValue())
             } label: {
-                Label(AppLocalized("Add"), image: CodyIcon.plusCircle.rawValue)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textAccent)
+                Label(AppLocalized("Add"), image: PsycheIcon.plusCircle.rawValue)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textAccent)
             }
-            .buttonStyle(CodyPressableButtonStyle())
-            .codyGroupedRow()
+            .buttonStyle(PsychePressableButtonStyle())
+            .psycheGroupedRow()
         }
         .confirmationDialog(
             Text("Delete this environment variable?"),
@@ -748,8 +748,8 @@ struct MCPFormSheet: View {
                 }
             }
         } label: {
-            CodyIconView(systemName: "curlybraces")
-                .foregroundStyle(CodyColors.iconSecondary)
+            PsycheIconView(systemName: "curlybraces")
+                .foregroundStyle(PsycheColors.iconSecondary)
         }
         .accessibilityLabel(Text("Insert App environment variable reference"))
     }
@@ -792,7 +792,7 @@ struct MCPFormSheet: View {
                 oauthScopes = oauth.scopes ?? ""
                 oauthRedirectURI = oauth.redirectURI ?? ""
                 // [T-mcp-cli-oauth-flags] Pull in a CLI-seeded secret before
-                // reading the Keychain, so `cody-mcp-cli add
+                // reading the Keychain, so `psyche-mcp-cli add
                 // --oauth-client-secret` shows up pre-filled here.
                 MCPOAuthController.importPendingSecretIfAny(server: server.id)
                 oauthClientSecret = MCPOAuthController.clientSecret(server: server.id) ?? ""
@@ -902,7 +902,7 @@ struct MCPFormSheet: View {
 private struct MCPConfigShareSheet: UIViewControllerRepresentable {
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        let safeURL = CodyShareSheet.sanitizedShareURL(url) ?? url
+        let safeURL = PsycheShareSheet.sanitizedShareURL(url) ?? url
         return UIActivityViewController(activityItems: [safeURL], applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}

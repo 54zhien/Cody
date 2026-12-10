@@ -35,7 +35,7 @@ struct ChatScreenshotPreviewSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        CodyIconView(systemName: "xmark")
+                        PsycheIconView(systemName: "xmark")
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -43,18 +43,18 @@ struct ChatScreenshotPreviewSheet: View {
                         Button {
                             copyImage(image)
                         } label: {
-                            CodyIconView(systemName: "doc.on.doc")
+                            PsycheIconView(systemName: "doc.on.doc")
                                 .font(.system(size: 14))
                         }
                         Button {
                             shareImage(image)
                         } label: {
-                            CodyIconView(systemName: "square.and.arrow.up")
+                            PsycheIconView(systemName: "square.and.arrow.up")
                         }
                         Button {
                             saveImageToPhotos(image)
                         } label: {
-                            CodyIconView(systemName: "square.and.arrow.down")
+                            PsycheIconView(systemName: "square.and.arrow.down")
                         }
                     }
                 }
@@ -175,7 +175,7 @@ struct ChatScreenshotPreviewSheet: View {
             // [T-share-sheet-uti] Route through sanitizedShareURL for parity
             // with the other share entry points. `.png` is safe and the
             // helper will return nil here, leaving the original URL intact.
-            let safeURL = CodyShareSheet.sanitizedShareURL(url) ?? url
+            let safeURL = PsycheShareSheet.sanitizedShareURL(url) ?? url
             DispatchQueue.main.async {
                 let avc = UIActivityViewController(activityItems: [safeURL], applicationActivities: nil)
                 guard let scene = UIApplication.shared.connectedScenes

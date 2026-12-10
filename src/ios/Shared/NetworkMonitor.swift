@@ -16,15 +16,15 @@ import CFNetwork
 /// validated addresses and is no longer replaced when the network changes.
 ///
 /// Pure (Foundation + inet_pton/inet_ntop) and exposed to Objective-C, so the
-/// kernel's `configureDns` asks it first and CodyTests/Standalone/
+/// kernel's `configureDns` asks it first and PsycheTests/Standalone/
 /// ISHContainerNetworkDnsTests.swift compiles this block by itself.
-@objc(CodyContainerDns)
+@objc(PsycheContainerDns)
 final class ContainerDnsSettings: NSObject {
     enum Mode: String, CaseIterable {
         case auto, custom
     }
 
-    /// UserDefaults keys; also the `cody-config` paths.
+    /// UserDefaults keys; also the `psyche-config` paths.
     static let modeKey = "network.dnsMode"
     static let serversKey = "network.dnsCustomServers"
 
@@ -77,7 +77,7 @@ final class ContainerDnsSettings: NSObject {
     /// resolv.conf for a custom list: one `nameserver` line per address, in the
     /// user's order. No `search` line — custom mode is exactly what was entered.
     static func resolvConf(servers: [String]) -> String {
-        var out = "# Custom DNS set in Cody (Rootfs > Container Network).\n"
+        var out = "# Custom DNS set in Psyche (Rootfs > Container Network).\n"
             + "# Kept across network changes; set DNS Mode to Auto to follow the system.\n"
         for server in servers { out += "nameserver \(server)\n" }
         return out
@@ -117,7 +117,7 @@ final class NetworkMonitor {
     static let shared = NetworkMonitor()
 
     private let monitor = NWPathMonitor()
-    private let queue = DispatchQueue(label: "com.cody.networkmonitor")
+    private let queue = DispatchQueue(label: "com.psyche.networkmonitor")
     private let logger = AppLogger(category: "Network")
     private var lastInterfaceTypes: Set<NWInterface.InterfaceType> = []
     private var isStarted = false

@@ -637,7 +637,7 @@ final class OpenAIAgentProvider: AgentProvider {
         // Responses-API provider types silently ignored thinking settings.
         var reasoningRequested = false
         // [T-ios-mistral-reasoning-422] Mistral rejects the reasoning request
-        // parameter outright (`422 extra_forbidden body.reasoning`, Cody#87),
+        // parameter outright (`422 extra_forbidden body.reasoning`, Psyche#87),
         // and its ChatCompletionRequest-era guard only ever covered the Chat
         // Completions path (the `if !provider.isMistral` around
         // injectThinkingParams). This builder is a SECOND, independent injection
@@ -1185,15 +1185,15 @@ final class OpenAIAgentProvider: AgentProvider {
         // random UUID: with no content there is no prefix to collide over, and a
         // fixed value at least lets consecutive such requests share a cache
         // entry instead of guaranteeing a miss.
-        return cacheKey(hashing: "cody-empty-conversation")
+        return cacheKey(hashing: "psyche-empty-conversation")
     }
 
-    /// `cody-<first 32 hex of SHA256>` — the shared shape for every cache key
+    /// `psyche-<first 32 hex of SHA256>` — the shared shape for every cache key
     /// this type derives.
     private static func cacheKey(hashing input: String) -> String {
         let digest = SHA256.hash(data: Data(input.utf8))
         let hex = digest.map { String(format: "%02x", $0) }.joined()
-        return "cody-\(hex.prefix(32))"
+        return "psyche-\(hex.prefix(32))"
     }
 
     // MARK: - Thinking Config
@@ -1326,9 +1326,9 @@ final class OpenAIAgentProvider: AgentProvider {
             + " userRules=\(userRules.count)"
         )
         let trace = ThinkingRuleResolver.apply(to: &body, ctx: ctx)
-        // [T-thinking-rules-observability] Design §8 / Cody#100: which rule actually
+        // [T-thinking-rules-observability] Design §8 / Psyche#100: which rule actually
         // won must be inspectable, or a rule layer just replaces one hidden variable with
-        // a more complicated one. cody-config exposure is Phase 2.
+        // a more complicated one. psyche-config exposure is Phase 2.
         //
         // [T-thinking-vision-diag] `trace.logLine` now also carries `gates=[…]` whenever a
         // gate intervened, so this single INFO line answers both "which rule won" and
@@ -1562,7 +1562,7 @@ final class OpenAIAgentProvider: AgentProvider {
         // thinking level or where the history came from. Same detection the
         // thinking-param skip already uses (provider.isMistral, base URL
         // contains mistral.ai).
-        // [T-ios-cerebras-reasoning-400] Cerebras (Cody#361) has the same
+        // [T-ios-cerebras-reasoning-400] Cerebras (Psyche#361) has the same
         // closed assistant schema: echoing a captured reasoning_content answers
         // `400 … property 'messages.N.assistant.reasoning_content' is
         // unsupported`, so turn 1 works and turn 2 onwards always fails.
@@ -1859,7 +1859,7 @@ final class OpenAIAgentProvider: AgentProvider {
         //   - → previously the gate dropped the captured rc → 400
         //
         // [T-ios-mistral-reasoning-422] …and why the OPPOSITE holds for
-        // Mistral (issue Cody#87): Mistral's OpenAPI declares
+        // Mistral (issue Psyche#87): Mistral's OpenAPI declares
         // AssistantMessage with `additionalProperties: false` (only
         // role/content/tool_calls/prefix) — `reasoning_content` is
         // categorically forbidden and 422s the whole request the moment a

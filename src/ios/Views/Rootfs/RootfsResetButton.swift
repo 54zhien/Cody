@@ -1,6 +1,6 @@
 //
 //  RootfsResetButton.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Quick reset button component for easy integration
 //
@@ -60,83 +60,83 @@ struct RootfsResetButton: View {
     private var compactButton: some View {
         Menu {
             Button(action: { showResetAlert = true }) {
-                Label("Reset All", image: "cody_trash")
+                Label("Reset All", image: "psyche_trash")
             }
 
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
-                    Label("Reset & Backup", image: "cody_archive_box")
+                    Label("Reset & Backup", image: "psyche_archive_box")
                 }
             }
         } label: {
             Image(systemName: "arrow.clockwise.circle")
                 .imageScale(.large)
-                .foregroundStyle(CodyColors.statusErrorText)
+                .foregroundStyle(PsycheColors.statusErrorText)
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(Text("Reset Rootfs"))
     }
 
     private var normalButton: some View {
         Menu {
             Button(action: { showResetAlert = true }) {
-                Label("Reset All", image: "cody_trash")
+                Label("Reset All", image: "psyche_trash")
             }
 
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
-                    Label("Reset & Backup", image: "cody_archive_box")
+                    Label("Reset & Backup", image: "psyche_archive_box")
                 }
             }
         } label: {
-            Label("Reset Rootfs", image: "cody_refresh")
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.statusErrorText)
+            Label("Reset Rootfs", image: "psyche_refresh")
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.statusErrorText)
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 
     private var prominentButton: some View {
-        VStack(spacing: CodySpacing.md) {
+        VStack(spacing: PsycheSpacing.md) {
             Button(action: { showResetAlert = true }) {
-                let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                Label("Reset Rootfs", image: "cody_refresh")
-                    .font(CodyTypography.labelLarge)
-                    .padding(CodySpacing.lg)
-                    .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
-                    .foregroundStyle(CodyColors.statusErrorText)
-                    .background(shape.fill(CodyColors.statusErrorBg))
+                let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
+                Label("Reset Rootfs", image: "psyche_refresh")
+                    .font(PsycheTypography.labelLarge)
+                    .padding(PsycheSpacing.lg)
+                    .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
+                    .foregroundStyle(PsycheColors.statusErrorText)
+                    .background(shape.fill(PsycheColors.statusErrorBg))
                     .overlay {
-                        shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                        shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
 
             if showBackupOption {
                 Button(action: { showBackupAlert = true }) {
-                    let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                    Label("Reset & Backup", image: "cody_archive_box")
-                        .font(CodyTypography.labelLarge)
-                        .padding(CodySpacing.lg)
-                        .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard)
-                        .foregroundStyle(CodyColors.statusWarningText)
-                        .background(shape.fill(CodyColors.statusWarningBg))
+                    let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
+                    Label("Reset & Backup", image: "psyche_archive_box")
+                        .font(PsycheTypography.labelLarge)
+                        .padding(PsycheSpacing.lg)
+                        .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard)
+                        .foregroundStyle(PsycheColors.statusWarningText)
+                        .background(shape.fill(PsycheColors.statusWarningBg))
                         .overlay {
-                            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
             }
 
             if isProcessing {
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     ProgressView()
                         .controlSize(.small)
                     Text(statusMessage ?? "Processing...")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
         }

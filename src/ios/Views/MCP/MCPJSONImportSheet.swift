@@ -1,6 +1,6 @@
 //
 //  MCPJSONImportSheet.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Paste an MCP server config (Claude-Desktop mcpServers JSON or compatible
 //  variants), preview the parsed servers, then commit. Mirrors the Skills
@@ -22,10 +22,10 @@ struct MCPJSONImportSheet: View {
             Form {
                 Section {
                     TextEditor(text: $text)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .scrollContentBackground(.hidden)
-                        .background(CodyColors.bgGroupedSurface)
+                        .background(PsycheColors.bgGroupedSurface)
                         .frame(minHeight: 220)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
@@ -33,7 +33,7 @@ struct MCPJSONImportSheet: View {
                             parsed = []
                             errorMessage = nil
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Paste MCP JSON"))
                         .settingsSectionHeading()
@@ -42,34 +42,34 @@ struct MCPJSONImportSheet: View {
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.statusErrorText)
-                            .codyGroupedRow()
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.statusErrorText)
+                            .psycheGroupedRow()
                     }
                 }
 
                 if !parsed.isEmpty {
                     Section {
                         Text(String(format: AppLocalized("Found %d server(s)"), parsed.count))
-                            .font(CodyTypography.labelLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
-                            .codyGroupedRow()
+                            .font(PsycheTypography.labelLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
+                            .psycheGroupedRow()
                         ForEach(parsed) { server in
-                            HStack(spacing: CodySpacing.md) {
-                                CodySettingsIconBadge(
+                            HStack(spacing: PsycheSpacing.md) {
+                                PsycheSettingsIconBadge(
                                     systemImage: server.isSTDIO ? "terminal" : "globe",
                                     tint: server.isSTDIO ? .blue : .green
                                 )
                                 Text(server.id)
-                                    .font(CodyTypography.bodyLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Spacer()
-                                CodyStatusPill(
+                                PsycheStatusPill(
                                     localized: server.isSTDIO ? "STDIO" : "HTTP",
                                     tone: .neutral
                                 )
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     } header: {
                         Text(AppLocalized("Preview"))
@@ -77,7 +77,7 @@ struct MCPJSONImportSheet: View {
                     }
                 }
             }
-            .codyGroupedFormCanvas()
+            .psycheGroupedFormCanvas()
             .navigationTitle(Text("Import JSON"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

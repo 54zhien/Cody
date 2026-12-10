@@ -124,12 +124,12 @@ final class EnvVarStore: ObservableObject {
     @Published private(set) var stateBook = EnvVarStateBook()
 
     private let fileURL: URL
-    nonisolated private static let keychainService = "com.cody.app.envvar"
+    nonisolated private static let keychainService = "com.psyche.app.envvar"
 
     /// [T-envvar-disable] env-vars-state.json, beside env-vars.json.
     nonisolated static var stateFileURL: URL {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("CodyChat/env-vars-state.json")
+            .appendingPathComponent("PsycheChat/env-vars-state.json")
     }
 
     nonisolated static func loadStateBook() -> EnvVarStateBook {
@@ -151,7 +151,7 @@ final class EnvVarStore: ObservableObject {
 
     init() {
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let baseURL = libraryURL.appendingPathComponent("CodyChat", isDirectory: true)
+        let baseURL = libraryURL.appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
         self.fileURL = baseURL.appendingPathComponent("env-vars.json")
         self.entries = Self.loadEntries(from: fileURL)
@@ -428,7 +428,7 @@ final class EnvVarStore: ObservableObject {
     /// Strip invisible/control characters that iOS paste can introduce (e.g. \u{9b} CSI).
     /// Keeps only printable ASCII and common whitespace (space, tab).
     ///
-    /// [T-shortcut-envvar] Shortcut-stored variables (`CODY_SHORTCUT_OPT_*`)
+    /// [T-shortcut-envvar] Shortcut-stored variables (`PSYCHE_SHORTCUT_OPT_*`)
     /// hold captured text — an SMS, a note — so they keep Unicode and line
     /// breaks; the ASCII-only rule is for pasted API keys and tokens. Routed
     /// by key so that editing such a variable in Settings (even just its
@@ -443,9 +443,9 @@ final class EnvVarStore: ObservableObject {
 
     // MARK: - Shortcut-stored variables [T-shortcut-envvar]
 
-    /// Every variable the "Save Environment Variable to Cody" Shortcuts
-    /// action writes is named `CODY_SHORTCUT_OPT_<SUFFIX>`.
-    nonisolated static let shortcutKeyPrefix = "CODY_SHORTCUT_OPT_"
+    /// Every variable the "Save Environment Variable to Psyche" Shortcuts
+    /// action writes is named `PSYCHE_SHORTCUT_OPT_<SUFFIX>`.
+    nonisolated static let shortcutKeyPrefix = "PSYCHE_SHORTCUT_OPT_"
 
     /// Largest value the action accepts, in UTF-8 bytes. Well inside what a
     /// synchronizable Keychain item and its iCloud sync record carry, and far
@@ -461,7 +461,7 @@ final class EnvVarStore: ObservableObject {
         key.hasPrefix(shortcutKeyPrefix)
     }
 
-    // Kept byte-identical with CodyTests/Standalone/ShortcutEnvVarTests.swift.
+    // Kept byte-identical with PsycheTests/Standalone/ShortcutEnvVarTests.swift.
     // BEGIN shortcutEnvVar
     /// The variable name for a user-typed suffix, or nil when the suffix is
     /// unusable. Trimmed, upper-cased, spaces / hyphens / dots become `_`, and
@@ -507,12 +507,12 @@ final class EnvVarStore: ObservableObject {
                 return String(format: AppLocalized("The text is too long to save (%lld KB). The limit is 32 KB."),
                               Int64((bytes + 1023) / 1024))
             case .storageFailed:
-                return AppLocalized("Cody could not save the variable to the Keychain. Try again after unlocking your device.")
+                return AppLocalized("Psyche could not save the variable to the Keychain. Try again after unlocking your device.")
             }
         }
     }
 
-    /// [T-shortcut-envvar] Create or update `CODY_SHORTCUT_OPT_<suffix>`
+    /// [T-shortcut-envvar] Create or update `PSYCHE_SHORTCUT_OPT_<suffix>`
     /// with `text`. Same storage as a variable added in Settings — key list in
     /// env-vars.json, value in the synchronizable Keychain, iCloud-synced —
     /// so every session's shell sees it from its next command, and the user
@@ -535,7 +535,7 @@ final class EnvVarStore: ObservableObject {
             logger.info("[ShortcutEnvVar] updated \(key) (\(bytes) bytes)")
             return (key, false)
         }
-        let entry = EnvVarEntry(key: key, note: AppLocalized("Saved by the Shortcuts action “Save Environment Variable to Cody”."))
+        let entry = EnvVarEntry(key: key, note: AppLocalized("Saved by the Shortcuts action “Save Environment Variable to Psyche”."))
         entries.append(entry)
         saveEntries()
         markEntryDirty(entryId: entry.id, operation: "upsert")
@@ -611,7 +611,7 @@ final class EnvVarStore: ObservableObject {
     }
 
     /// Update only the human-readable note without touching the
-    /// Keychain-stored value. Used by cody-config so the agent can
+    /// Keychain-stored value. Used by psyche-config so the agent can
     /// annotate variables without ever seeing or overwriting the
     /// secret.
     func updateNote(id: String, note: String) {
@@ -691,7 +691,7 @@ final class EnvVarStore: ObservableObject {
     /// entry holding it is disabled. Reads the files, so callable off main.
     nonisolated static func isKeyEnabledSync(_ key: String) -> Bool {
         let url = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("CodyChat/env-vars.json")
+            .appendingPathComponent("PsycheChat/env-vars.json")
         guard let data = try? Data(contentsOf: url),
               let entries = try? JSONDecoder().decode([EnvVarEntry].self, from: data) else { return true }
         let holders = entries.filter { $0.key == key }
@@ -796,7 +796,7 @@ final class EnvVarStore: ObservableObject {
         var dict: [String: String] = [:]
         // Read entries from the JSON file directly (avoid MainActor requirement)
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let fileURL = libraryURL.appendingPathComponent("CodyChat/env-vars.json")
+        let fileURL = libraryURL.appendingPathComponent("PsycheChat/env-vars.json")
         guard let data = try? Data(contentsOf: fileURL),
               let entries = try? JSONDecoder().decode([EnvVarEntry].self, from: data) else {
             return dict

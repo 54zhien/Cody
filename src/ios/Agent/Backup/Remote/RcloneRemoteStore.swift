@@ -70,7 +70,7 @@ enum RcloneRemoteStore {
         /// ROOT as the destination: `path` is "" and the join yields "/name" —
         /// a LEADING-SLASH path that rclone's WebDAV backend resolves against
         /// the server root, ESCAPING the folder baked into the fs URL. Seen
-        /// live: a package assembled to `http://host:8099/backup-….codybak`
+        /// live: a package assembled to `http://host:8099/backup-….psychebak`
         /// instead of `…/backups/…`, then reported missing. Trimming slashes
         /// on both sides keeps every produced path fs-relative.
         func join(_ name: String) -> String {
@@ -147,7 +147,7 @@ enum RcloneRemoteStore {
 
     // MARK: - Secrets
 
-    private static let keychainService = "com.cody.app.rclone"
+    private static let keychainService = "com.psyche.app.rclone"
 
     private static func storeSecret(_ secret: String, for name: String) {
         let account = name
@@ -284,7 +284,7 @@ enum RcloneRemoteStore {
     /// This type is `@MainActor` (the store backs SwiftUI state), and this
     /// function used to be plain-synchronous, so every caller paid for
     /// `config/setpath` + `options/set` + one `core/obscure` and one
-    /// `config/create` PER REMOTE — all of them blocking `CodyRcloneRPC` cgo
+    /// `config/create` PER REMOTE — all of them blocking `PsycheRcloneRPC` cgo
     /// calls — on the main thread. `config/create` for webdav/s3 can touch DNS
     /// and the network, so this was a real hang risk, and the worst caller was
     /// `BackupSettingsView`'s `.onAppear`: merely opening the Backup screen

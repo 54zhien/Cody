@@ -1,6 +1,6 @@
 //
 //  ContentView+SectionHeaders.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, section headers: the multi-select row, date and folder section
 //  headers (folder card, collapse, menu), folder picker items, and folder
@@ -24,12 +24,12 @@ extension ContentView {
             }
         } label: {
             HStack(spacing: 0) {
-                CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 18)
-                    .foregroundStyle(isSelected ? CodyColors.textAccent : CodyColors.textTertiary)
+                PsycheIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 18)
+                    .foregroundStyle(isSelected ? PsycheColors.textAccent : PsycheColors.textTertiary)
                     .accessibilityHidden(true)
                 SessionRow(session: session, isFrameless: !isWideLayout)
             }
-            .padding(.leading, CodyMetrics.Sidebar.indicatorLeadingPadding)
+            .padding(.leading, PsycheMetrics.Sidebar.indicatorLeadingPadding)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -50,9 +50,9 @@ extension ContentView {
                     selectedIds.formUnion(groupIds)
                 }
             } label: {
-                HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
-                    CodyIconView(systemName: allSelected ? "checkmark.circle.fill" : "circle", size: 18)
-                        .foregroundStyle(allSelected ? CodyColors.textAccent : CodyColors.textTertiary)
+                HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
+                    PsycheIconView(systemName: allSelected ? "checkmark.circle.fill" : "circle", size: 18)
+                        .foregroundStyle(allSelected ? PsycheColors.textAccent : PsycheColors.textTertiary)
                         .accessibilityHidden(true)
                     // group.label is a stable English key (used for logic like
                     // == "Pinned"); localize only at display via LocalizedStringKey.
@@ -71,9 +71,9 @@ extension ContentView {
             .listRowInsets(EdgeInsets())
         } else if index > 0 || group.label == "Pinned" {
             sessionUnfileDropTarget {
-                HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
+                HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
                     if group.label == "Pinned" {
-                        CodyIconView(systemName: "pin.fill")
+                        PsycheIconView(systemName: "pin.fill")
                             .font(.system(size: 10))
                     }
                     Text(LocalizedStringKey(group.label))
@@ -88,8 +88,8 @@ extension ContentView {
     func sessionUnfileDropTarget<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
         header()
             .background(
-                RoundedRectangle(cornerRadius: CodyRadius.md)
-                    .fill(dropTargetFolderId == "" ? CodyColors.textAccent.opacity(0.18) : Color.clear)
+                RoundedRectangle(cornerRadius: PsycheRadius.md)
+                    .fill(dropTargetFolderId == "" ? PsycheColors.textAccent.opacity(0.18) : Color.clear)
             )
             .contentShape(Rectangle())
             .dropDestination(for: String.self) { sessionIds, _ in
@@ -225,11 +225,11 @@ extension ContentView {
     private func novaFolderLabel(_ group: SidebarGroup) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 16) {
-                CodyIconView(.navFiles, size: 24)
+                PsycheIconView(.navFiles, size: 24)
                     .accessibilityHidden(true)
                 if searchResultsActive {
                     Text(SessionRow.highlightedAttributedString(
-                        text: group.label, query: searchQuery, baseColor: CodyColors.textPrimary))
+                        text: group.label, query: searchQuery, baseColor: PsycheColors.textPrimary))
                         .lineLimit(1)
                 } else {
                     Text(verbatim: group.label)
@@ -237,37 +237,37 @@ extension ContentView {
                 }
             }
             .modifier(SidebarContentSoftMask())
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             if group.isCollapsed && group.anyActive {
-                SidebarRowActivity(isSuspended: false, tint: CodyColors.textAccent)
+                SidebarRowActivity(isSuspended: false, tint: PsycheColors.textAccent)
             }
             if group.isCollapsed && group.anyPaused {
-                SidebarRowBadge(systemImage: "pause.fill", tint: CodyColors.statusWarningText)
+                SidebarRowBadge(systemImage: "pause.fill", tint: PsycheColors.statusWarningText)
             }
             if group.isCollapsed && group.anyUnread { SidebarUnreadDot() }
             if !searchResultsActive {
-                CodyIconView(group.isCollapsed ? .chevronRight : .chevronDown, size: 15)
-                    .foregroundStyle(CodyColors.textSecondary)
+                PsycheIconView(group.isCollapsed ? .chevronRight : .chevronDown, size: 15)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
             }
         }
         .font(.system(size: 19, weight: .regular))
-        .foregroundStyle(CodyColors.textPrimary)
-        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+        .foregroundStyle(PsycheColors.textPrimary)
+        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
         .frame(minHeight: 52)
         .background {
             if dropTargetFolderId == group.folderId {
-                RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-                    .fill(CodyColors.textAccent.opacity(0.12))
+                RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
+                    .fill(PsycheColors.textAccent.opacity(0.12))
             }
         }
     }
 
     private func folderCardLabel(_ group: SidebarGroup) -> some View {
-        HStack(spacing: CodyMetrics.Sidebar.itemSpacing) {
+        HStack(spacing: PsycheMetrics.Sidebar.itemSpacing) {
                 FolderComposedIcon(glyphs: group.glyphs)
 
-                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                     // Folder names are user data — verbatim Text, never a
                     // LocalizedStringKey lookup.
                     // [T-search-folder-expand] A folder-name hit is highlighted
@@ -276,12 +276,12 @@ extension ContentView {
                         if searchResultsActive,
                            SearchKeywords.firstHit(in: group.label, terms: SearchKeywords.terms(searchQuery)) != nil {
                             Text(SessionRow.highlightedAttributedString(
-                                text: group.label, query: searchQuery, baseColor: CodyColors.textPrimary))
+                                text: group.label, query: searchQuery, baseColor: PsycheColors.textPrimary))
                         } else {
-                            Text(group.label).foregroundStyle(CodyColors.textPrimary)
+                            Text(group.label).foregroundStyle(PsycheColors.textPrimary)
                         }
                     }
-                    .font(CodyTypography.titleMedium)
+                    .font(PsycheTypography.titleMedium)
                     .lineLimit(1)
                     Group {
                         if searchResultsActive {
@@ -296,63 +296,63 @@ extension ContentView {
                             Text("Empty group")
                         }
                     }
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                VStack(alignment: .trailing, spacing: CodySpacing.xxs) {
+                VStack(alignment: .trailing, spacing: PsycheSpacing.xxs) {
                     if let date = group.latestDate {
                         Text(SessionRow.relativeDateImpl(date))
-                            .font(CodyTypography.sectionHeader)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.sectionHeader)
+                            .foregroundStyle(PsycheColors.textTertiary)
                             .lineLimit(1)
                     }
-                    HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
+                    HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
                         if group.isFolderPinned {
-                            CodyIconView(systemName: "pin.fill")
+                            PsycheIconView(systemName: "pin.fill")
                                 .font(.system(size: 10))
                         }
                         // [T-search-folder-expand] Search results keep folders open.
                         if !searchResultsActive {
-                            CodyIconView(systemName: "chevron.down")
+                            PsycheIconView(systemName: "chevron.down")
                                 .font(.system(size: 11, weight: .semibold))
                                 .rotationEffect(.degrees(group.isCollapsed ? -90 : 0))
                         }
                     }
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .foregroundStyle(PsycheColors.textTertiary)
                     .accessibilityHidden(true)
                 }
 
                 if group.isCollapsed && (group.anyActive || group.anyPaused || group.anyUnread) {
-                    VStack(spacing: CodySpacing.xxs) {
+                    VStack(spacing: PsycheSpacing.xxs) {
                         if group.anyActive {
-                            SidebarRowActivity(isSuspended: false, tint: group.glyphs.first?.color ?? CodyColors.textSecondary)
+                            SidebarRowActivity(isSuspended: false, tint: group.glyphs.first?.color ?? PsycheColors.textSecondary)
                         }
                         if group.anyPaused {
-                            SidebarRowBadge(systemImage: "pause.fill", tint: CodyColors.statusWarningText)
+                            SidebarRowBadge(systemImage: "pause.fill", tint: PsycheColors.statusWarningText)
                         }
                         if group.anyUnread {
                             SidebarUnreadDot()
                         }
                     }
-                    .frame(width: CodyMetrics.Sidebar.statusIndicatorSlot)
-                    .padding(.trailing, CodyMetrics.Sidebar.badgeTrailingPadding)
+                    .frame(width: PsycheMetrics.Sidebar.statusIndicatorSlot)
+                    .padding(.trailing, PsycheMetrics.Sidebar.badgeTrailingPadding)
                     .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH - CodySpacing.xsPlus)
-            .padding(.vertical, CodySpacing.xxs)
-            .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH - PsycheSpacing.xsPlus)
+            .padding(.vertical, PsycheSpacing.xxs)
+            .frame(minHeight: PsycheMetrics.Sidebar.rowMinHeight)
             .textCase(nil)
             .contentShape(Rectangle())
             .modifier(FolderCardBackground(
                 isDropTarget: dropTargetFolderId == group.folderId,
                 isExpanded: !group.isCollapsed && !group.ids.isEmpty))
-            .padding(.horizontal, CodySpacing.xsPlus)
-            .padding(.top, CodySpacing.xs)
-            .padding(.bottom, (group.isCollapsed || group.ids.isEmpty) ? CodySpacing.xs : 0)
+            .padding(.horizontal, PsycheSpacing.xsPlus)
+            .padding(.top, PsycheSpacing.xs)
+            .padding(.bottom, (group.isCollapsed || group.ids.isEmpty) ? PsycheSpacing.xs : 0)
     }
 
     @ViewBuilder
@@ -382,12 +382,12 @@ extension ContentView {
                     renameFolderDesc = folder.desc ?? ""
                     folderToRename = folder
                 } label: {
-                    Label("Rename Group", image: "cody_pencil_line")
+                    Label("Rename Group", image: "psyche_pencil_line")
                 }
                 Button {
                     newChatInFolder(fid)
                 } label: {
-                    Label("New Chat in Group", image: CodyIcon.chatAdd.rawValue)
+                    Label("New Chat in Group", image: PsycheIcon.chatAdd.rawValue)
                 }
                 Divider()
                 // Dissolve is deliberately NOT destructive-tinted: it touches
@@ -396,7 +396,7 @@ extension ContentView {
                 Button {
                     folderToDissolve = folder
                 } label: {
-                    Label("Dissolve Group", image: CodyIcon.folderMinus.rawValue)
+                    Label("Dissolve Group", image: PsycheIcon.folderMinus.rawValue)
                 }
                 Divider()
                 // The one destructive item, last, with the count in the title
@@ -405,7 +405,7 @@ extension ContentView {
                 Button(role: .destructive) {
                     requestDeleteFolderWithSessions(folder)
                 } label: {
-                    Label("Delete Group & \(group.totalCount) Sessions", image: "cody_trash")
+                    Label("Delete Group & \(group.totalCount) Sessions", image: "psyche_trash")
                 }
             }
     }

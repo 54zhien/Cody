@@ -92,7 +92,7 @@ enum DebugRPCBackup {
         ]
     }
 
-    /// `debug.backup.restore` — import a `.codybak` package (stage 2, Merge).
+    /// `debug.backup.restore` — import a `.psychebak` package (stage 2, Merge).
     ///
     /// Params:
     ///   - `path` (required): package to restore.
@@ -156,7 +156,7 @@ enum DebugRPCBackup {
         ]
     }
 
-    /// `debug.backup.open` — drive the "opened a .codybak from Files" entry
+    /// `debug.backup.open` — drive the "opened a .psychebak from Files" entry
     /// point and report whether the restore sheet is now presentable.
     ///
     /// [review S14] Exists to verify the routing headlessly. The real trigger
@@ -562,7 +562,7 @@ enum DebugRPCBackup {
     /// Test packages can be hundreds of MB, and `keep` deliberately moves them
     /// somewhere that survives tmp cleanup — so there has to be a way to remove
     /// them again without reaching for a destructive shell command.
-    /// Scoped to Documents and to the `.codybak` extension so it cannot touch
+    /// Scoped to Documents and to the `.psychebak` extension so it cannot touch
     /// anything else.
     static func cleanup(params: [String: Any]) async throws -> [String: Any] {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

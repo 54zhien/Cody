@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+ConcurrentTools.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Concurrent tool execution: dispatches up to `maxConcurrentTools` tool
 //  calls in parallel via TaskGroup, waits for all to complete, then
@@ -35,7 +35,7 @@ private let ctLogger = AppLogger(category: "AIChatVM")
 enum ToolTitleReminder {
     /// Unique tag inside the reminder, so detection and stripping never touch
     /// any other `<system-reminder>` (cancel notices, offload stubs, …).
-    static let marker = "[cody:tool-title-reminder]"
+    static let marker = "[psyche:tool-title-reminder]"
 
     static let text = "<system-reminder>\(marker) This is a soft reminder. This tool call has no `tool_title`; please include a short one next time.</system-reminder>"
 
@@ -57,7 +57,7 @@ enum ToolTitleReminder {
     }
 
     private static let displayRe = try! NSRegularExpression(
-        pattern: "\\n*<system-reminder>\\[cody:tool-title-reminder\\][\\s\\S]*?</system-reminder>"
+        pattern: "\\n*<system-reminder>\\[psyche:tool-title-reminder\\][\\s\\S]*?</system-reminder>"
     )
 
     /// The tool output as the user should see it: this note removed, nothing
@@ -511,7 +511,7 @@ extension AIChatViewModel {
             // log line after it reports what this command compiled and how
             // much of it came from AOT images.
             let aojitToken = await AOJITShellStats.begin()
-            let preSnapshot = snapshotCodyFiles()
+            let preSnapshot = snapshotPsycheFiles()
             let result: CommandResult
             do {
                 var lineBuffer: [String] = []
@@ -574,13 +574,13 @@ extension AIChatViewModel {
                 #endif
                 result = try await executeCommand(command, timeout: timeout) { [weak self] line in
                     guard let self else { return }
-                    let (cleanedLine, capturedURLs) = CodyURLMarker.extract(from: line)
+                    let (cleanedLine, capturedURLs) = PsycheURLMarker.extract(from: line)
                     if !capturedURLs.isEmpty {
                         Task { @MainActor in
                             for raw in capturedURLs {
                                 if let u = URL(string: raw),
-                                   CodyOpenURLBroker.isSupportedScheme(u.scheme) {
-                                    CodyOpenURLBroker.shared.offer(u)
+                                   PsycheOpenURLBroker.isSupportedScheme(u.scheme) {
+                                    PsycheOpenURLBroker.shared.offer(u)
                                 }
                             }
                         }
@@ -611,11 +611,11 @@ extension AIChatViewModel {
                 let hasStreamedContent = !existingContent.isEmpty
                     && !existingContent.hasSuffix("Executing...")
                 if !hasStreamedContent {
-                    let (cleaned, capturedURLs) = CodyURLMarker.extract(from: result.output)
+                    let (cleaned, capturedURLs) = PsycheURLMarker.extract(from: result.output)
                     for raw in capturedURLs {
                         if let u = URL(string: raw),
-                           CodyOpenURLBroker.isSupportedScheme(u.scheme) {
-                            CodyOpenURLBroker.shared.offer(u)
+                           PsycheOpenURLBroker.isSupportedScheme(u.scheme) {
+                            PsycheOpenURLBroker.shared.offer(u)
                         }
                     }
                     let resultTrimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -636,8 +636,8 @@ extension AIChatViewModel {
             }
             toolSuccess = result.exitCode == 0
 
-            // Scan for new/modified files under /var/cody/
-            let postSnapshot = snapshotCodyFiles()
+            // Scan for new/modified files under /var/psyche/
+            let postSnapshot = snapshotPsycheFiles()
             let newOrModified = postSnapshot.filter { key, date in
                 preSnapshot[key] == nil || preSnapshot[key]! < date
             }
@@ -650,9 +650,9 @@ extension AIChatViewModel {
                     ensureParentDirsInMetaDB(for: path)
                     ensureFakefsMetadata(for: path, isDirectory: isDir.boolValue)
                 }
-                toolOutput += "\n\n[cody] New/modified files:"
+                toolOutput += "\n\n[psyche] New/modified files:"
                 for path in newOrModified.keys.sorted() {
-                    if let url = linuxPathToCodyURL(path) {
+                    if let url = linuxPathToPsycheURL(path) {
                         toolOutput += "\n  \(url)"
                     }
                 }
@@ -774,22 +774,22 @@ extension AIChatViewModel {
                 let linuxPath = Self.writeBrowserScreenshotCopy(data, sessionId: sessionId)
                 toolImageLinuxPath = linuxPath
 
-                if let codyURL = linuxPathToCodyURL(linuxPath) {
-                    toolOutput += "\ncody_url: \(codyURL)"
+                if let psycheURL = linuxPathToPsycheURL(linuxPath) {
+                    toolOutput += "\npsyche_url: \(psycheURL)"
                 }
             }
 
             if let fetchData = browserResult.fetchedFileData,
                let fetchName = browserResult.fetchedFileName {
                 let sid = sessionId ?? "unknown"
-                let persistDir = Self.codyBrowserPersistentDir(for: sid)
+                let persistDir = Self.psycheBrowserPersistentDir(for: sid)
                 try? FileManager.default.createDirectory(at: persistDir, withIntermediateDirectories: true)
                 let persistPath = persistDir.appendingPathComponent(fetchName)
                 try? fetchData.write(to: persistPath)
 
-                let linuxPath = "\(Self.codyBrowserLinuxDir)/\(fetchName)"
-                if let codyURL = linuxPathToCodyURL(linuxPath) {
-                    toolOutput += "\ncody_url: \(codyURL)"
+                let linuxPath = "\(Self.psycheBrowserLinuxDir)/\(fetchName)"
+                if let psycheURL = linuxPathToPsycheURL(linuxPath) {
+                    toolOutput += "\npsyche_url: \(psycheURL)"
                 }
             }
 
@@ -808,7 +808,7 @@ extension AIChatViewModel {
                     downloadReport = BrowserDownloadCenter.shared.agentReport(for: sid)
                         ?? "[browser_downloads] This action triggered a native browser file "
                          + "download that is still starting (filename not yet resolved). It will "
-                         + "be saved into /var/cody/workspace/ — do NOT re-download it with "
+                         + "be saved into /var/psyche/workspace/ — do NOT re-download it with "
                          + "curl/wget; check the workspace or the next browser_use result instead."
                 }
                 if let downloadReport {
@@ -818,7 +818,7 @@ extension AIChatViewModel {
 
         case "read_image":
             let pathArg = toolArgs["path"] as? String ?? ""
-            let resolvedURL = await resolveCodyPath(pathArg)
+            let resolvedURL = await resolvePsychePath(pathArg)
             ctLogger.info("[read_image] pathArg=\(pathArg) resolvedURL=\(resolvedURL?.path ?? "nil") exists=\(resolvedURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)")
             if let resolvedURL {
                 let dataOK = (try? Data(contentsOf: resolvedURL)) != nil
@@ -837,12 +837,12 @@ extension AIChatViewModel {
                 let resizedW = inference.resizedW
                 let resizedH = inference.resizedH
 
-                if pathArg.hasPrefix("/var/cody/") {
+                if pathArg.hasPrefix("/var/psyche/") {
                     toolImageLinuxPath = pathArg
-                } else if pathArg.hasPrefix("cody://") {
-                    let tail = String(pathArg.dropFirst("cody://".count))
+                } else if pathArg.hasPrefix("psyche://") {
+                    let tail = String(pathArg.dropFirst("psyche://".count))
                     if !tail.isEmpty {
-                        toolImageLinuxPath = "/var/cody/\(tail)"
+                        toolImageLinuxPath = "/var/psyche/\(tail)"
                     }
                 }
 
@@ -1094,7 +1094,7 @@ extension AIChatViewModel {
             // [T-image-gate #412] When the result carried an image to the model,
             // the snapshot stores THAT image (the gate's output): a restart
             // resends the snapshot, and it must be the bytes the live turn sent.
-            // The original screenshot stays in browser/ (cody_url) for viewing.
+            // The original screenshot stays in browser/ (psyche_url) for viewing.
             if let imagePath = (msgIdx < messages.count && blockIdx < messages[msgIdx].blocks.count)
                 ? messages[msgIdx].blocks[blockIdx].imageFilePath : nil,
                let imageData = toolImageData ?? (try? Data(contentsOf: URL(fileURLWithPath: imagePath))),
@@ -1217,7 +1217,7 @@ extension AIChatViewModel {
             ctLogger.info("♻️[OffloadReadback] file_read id:\(tu.id.prefix(8)) returned offload-store content — truncated WITHOUT writing a second copy")
         } else if toolOutput.count > maxToolResultLength {
             let offloadResult = offloadToolOutput(toolOutput, toolName: tu.name, toolId: tu.id)
-            let offloadCodyURL = linuxPathToCodyURL(offloadResult.linuxPath)
+            let offloadPsycheURL = linuxPathToPsycheURL(offloadResult.linuxPath)
             let truncatedBody: String
             if tu.name == "shell_execute" || tu.name == "browser_use" {
                 let halfLen = maxToolResultLength / 2
@@ -1229,7 +1229,7 @@ extension AIChatViewModel {
             }
             finalOutput = truncatedBody
                 + "\n\n[OUTPUT TRUNCATED] Full output (\(toolOutput.count) chars) saved to: \(offloadResult.linuxPath)"
-                + (offloadCodyURL.map { "\ncody_url: \($0)" } ?? "")
+                + (offloadPsycheURL.map { "\npsyche_url: \($0)" } ?? "")
                 + "\nUse file_read tool to read the complete output."
         } else {
             finalOutput = toolOutput
@@ -1333,17 +1333,17 @@ extension AIChatViewModel {
     }
 
     /// browser_use: writes the ORIGINAL screenshot to the session's browser dir
-    /// (the file `cody_url` points at) and returns its Linux path.
+    /// (the file `psyche_url` points at) and returns its Linux path.
     static func writeBrowserScreenshotCopy(_ data: Data, sessionId: String?) -> String {
         let timestamp = Int(Date().timeIntervalSince1970)
         let screenshotFilename = "screenshot_\(timestamp).jpg"
         let sid = sessionId ?? "unknown"
-        let persistDir = Self.codyBrowserPersistentDir(for: sid)
+        let persistDir = Self.psycheBrowserPersistentDir(for: sid)
         let fm = FileManager.default
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
         let persistPath = persistDir.appendingPathComponent(screenshotFilename)
         try? data.write(to: persistPath)
-        return "\(Self.codyBrowserLinuxDir)/\(screenshotFilename)"
+        return "\(Self.psycheBrowserLinuxDir)/\(screenshotFilename)"
     }
 
     struct ReadImageInference {
@@ -1409,7 +1409,7 @@ extension AIChatViewModel {
     /// nothing exists there.
     nonisolated static func readImageFailureText(pathArg: String, resolved: Bool, fileSize: Int?) -> String {
         guard resolved else {
-            return "Error: '\(pathArg)' is not a readable Cody path. Use a path under /var/cody/ (e.g. /var/cody/workspace/chart.png) or a cody:// URL."
+            return "Error: '\(pathArg)' is not a readable Psyche path. Use a path under /var/psyche/ (e.g. /var/psyche/workspace/chart.png) or a psyche:// URL."
         }
         guard let size = fileSize else {
             return "Error: No file at '\(pathArg)'. If a command in this same turn creates it, read it in the next turn after that command has finished."

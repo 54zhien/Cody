@@ -251,7 +251,7 @@ final class BrowserTabPool: ObservableObject {
     private var tabSerialChains: [Int: (token: UInt64, task: Task<Void, Never>)] = [:]
     private var nextSerialToken: UInt64 = 0
 
-    /// [T-browser-cli-timeout-reclaim] Cody#245. The action currently
+    /// [T-browser-cli-timeout-reclaim] Psyche#245. The action currently
     /// holding each tab's serial slot, as a trigger that ends its
     /// `withDeadOnTimeout` race early. Firing it runs the ordinary dead-tab
     /// path — op task cancelled, tab rebuilt, slot released by the caller's
@@ -346,7 +346,7 @@ final class BrowserTabPool: ObservableObject {
     @Published var selectedTabId: Int = 0 {
         didSet { rebindLoadingObservation() }
     }
-    /// The GLOBAL default profile (Browser Settings / cody-config), as this
+    /// The GLOBAL default profile (Browser Settings / psyche-config), as this
     /// pool last read it from UserDefaults. It decides what a tab is CREATED
     /// with; it does not describe the tabs that are already open - each tab
     /// keeps the profile it was created or last switched with, in its own
@@ -770,7 +770,7 @@ final class BrowserTabPool: ObservableObject {
     /// implicit-tab fan-out below is bypassed and an action with no explicit
     /// `tab_id` always targets `selectedTabId` (the current / most-recently
     /// navigated tab), even while that tab is inside its inUse post-action
-    /// grace window. This is the `cody-browser-use` CLI path: a human/script
+    /// grace window. This is the `psyche-browser-use` CLI path: a human/script
     /// drives a SERIAL sequence (navigate → execute_js → navigate → …) and
     /// expects "read the page I just navigated to", so spreading the read
     /// across fan-out tabs (which the grace-based fan-out does, to keep the
@@ -1289,7 +1289,7 @@ final class BrowserTabPool: ObservableObject {
         return raced
     }
 
-    /// [T-browser-cli-timeout-reclaim] Cody#245. Abort the action holding
+    /// [T-browser-cli-timeout-reclaim] Psyche#245. Abort the action holding
     /// `tabId`'s serial slot and replace the tab with a fresh WebView.
     ///
     /// Everything runs through the action's own dead-tab path: its op task is
@@ -1521,7 +1521,7 @@ final class BrowserTabPool: ObservableObject {
         manager.closeHandler = { [weak self] webView in
             self?.closeWebView(webView)
         }
-        // Downloads land in this session's /var/cody/workspace/ so the agent
+        // Downloads land in this session's /var/psyche/workspace/ so the agent
         // can read and operate on them in follow-up turns.
         manager.sessionIdProvider = { [weak self] in self?.sessionId }
         // [BrowserToolDiag] Let the manager name its own tab when its WebContent
@@ -1568,7 +1568,7 @@ final class BrowserTabPool: ObservableObject {
     ///
     /// Each chat owns a pool, and a pool used to read these keys once, in
     /// `init`. Browser Settings edits the home screen's own pool and
-    /// cody-config writes UserDefaults directly, so a chat that was already
+    /// psyche-config writes UserDefaults directly, so a chat that was already
     /// in memory kept opening tabs with the profile it had read at creation -
     /// "the browser is set to desktop but the session is still mobile"
     /// (ISS-033) - until the app was relaunched.
@@ -1714,7 +1714,7 @@ final class BrowserTabPool: ObservableObject {
 
     nonisolated private static func storeURL(for sessionId: String) -> URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("CodyChat/browser_tabs", isDirectory: true)
+            .appendingPathComponent("PsycheChat/browser_tabs", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("\(sessionId).json")
     }

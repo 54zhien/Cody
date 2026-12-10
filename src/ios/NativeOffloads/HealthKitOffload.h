@@ -1,6 +1,6 @@
 //
 //  HealthKitOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-healthkit` — HealthKit queries.
 //

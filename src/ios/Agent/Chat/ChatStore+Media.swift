@@ -1,6 +1,6 @@
 //
 //  ChatStore+Media.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, media files: save / load / delete a session's media and resolve
 //  media file URLs.
@@ -20,7 +20,7 @@ extension ChatStore {
     // MARK: - Media File Management
 
     /// Save media data to disk, return a MediaRef.
-    /// Files are saved to `Library/CodyChat/cody/<sessionId>/<subdir>/<fileId>.<ext>`.
+    /// Files are saved to `Library/PsycheChat/psyche/<sessionId>/<subdir>/<fileId>.<ext>`.
     func saveMedia(
         data: Data, mimeType: String, sessionId: String,
         originalFileName: String? = nil, subdir: String = "attachments",
@@ -35,7 +35,7 @@ extension ChatStore {
         let ext = Self.fileExtension(for: mimeType)
 
         let relativePath = "\(sessionId)/\(subdir)/\(fileId).\(ext)"
-        let fileURL = codyBaseURL.appendingPathComponent(relativePath)
+        let fileURL = psycheBaseURL.appendingPathComponent(relativePath)
 
         let dirURL = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
@@ -62,7 +62,7 @@ extension ChatStore {
 
     /// Resolve the on-disk URL for a MediaRef.
     func mediaFileURL(for ref: MediaRef) -> URL {
-        codyBaseURL.appendingPathComponent(ref.relativePath)
+        psycheBaseURL.appendingPathComponent(ref.relativePath)
     }
 
     /// Load media data from a MediaRef.
@@ -78,7 +78,7 @@ extension ChatStore {
         // [T-paste-mediaref] "pasted" holds pasted-text refs; it must be here
         // or those files outlive the session that owns them.
         for subdir in ["browser", "attachments", "images", PastePlaceholder.mediaSubdir] {
-            let dirURL = codyBaseURL.appendingPathComponent("\(sessionId)/\(subdir)")
+            let dirURL = psycheBaseURL.appendingPathComponent("\(sessionId)/\(subdir)")
             if fm.fileExists(atPath: dirURL.path) {
                 try? fm.removeItem(at: dirURL)
             }
@@ -87,9 +87,9 @@ extension ChatStore {
 
     /// Returns a closure that resolves a MediaRef to a file URL.
     func mediaFileURLResolver() -> (MediaRef) -> URL {
-        let cody = codyBaseURL
+        let psyche = psycheBaseURL
         return { ref in
-            cody.appendingPathComponent(ref.relativePath)
+            psyche.appendingPathComponent(ref.relativePath)
         }
     }
 }

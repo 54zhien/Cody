@@ -57,7 +57,7 @@ actor SessionFileChangeTracker {
     /// for where the sid is captured.
     func recordBatch(
         _ events: [(sid: String, rawPath: String, op: Int, tsNs: Int64)],
-        codyBaseURL: URL
+        psycheBaseURL: URL
     ) {
         var accepted = 0, ignored = 0, upserts = 0, deletes = 0
         var firstSid: String? = nil
@@ -66,7 +66,7 @@ actor SessionFileChangeTracker {
         for (sid, rawPath, opCode, _) in events {
             totalRecorded &+= 1
             guard let rel = Self.resolveSessionRelative(
-                rawPath: rawPath, sessionId: sid, codyBaseURL: codyBaseURL
+                rawPath: rawPath, sessionId: sid, psycheBaseURL: psycheBaseURL
             ) else {
                 totalIgnored &+= 1
                 ignored += 1
@@ -128,7 +128,7 @@ actor SessionFileChangeTracker {
     /// host-FS mtime resolution. Also covers cases where the kernel
     /// flushes mtime slightly *before* we record the open (very tight
     /// schedule races).
-    func drainAllWithMtimeFilter(codyBaseURL: URL) -> [String: [String: Change]] {
+    func drainAllWithMtimeFilter(psycheBaseURL: URL) -> [String: [String: Change]] {
         guard !pending.isEmpty else { return [:] }
         var drained: [String: [String: Change]] = [:]
         var keptCount = 0
@@ -145,7 +145,7 @@ actor SessionFileChangeTracker {
                     totalDelete += 1
                     continue
                 }
-                let hostURL = codyBaseURL
+                let hostURL = psycheBaseURL
                     .appendingPathComponent(sid, isDirectory: true)
                     .appendingPathComponent(rel)
                 let attrs = try? FileManager.default.attributesOfItem(atPath: hostURL.path)
@@ -211,9 +211,9 @@ actor SessionFileChangeTracker {
     /// realfs may surface either of two path shapes for the same logical
     /// file:
     ///
-    ///   • Guest path:  `/var/cody/<subdir>/<rel>` (fakefs path-normalize
+    ///   • Guest path:  `/var/psyche/<subdir>/<rel>` (fakefs path-normalize
     ///     left the bind-mount symlink alone, e.g. unlink/rename)
-    ///   • Host path:   `<codyBaseURL>/<sid>/<subdir>/<rel>` (path-normalize
+    ///   • Host path:   `<psycheBaseURL>/<sid>/<subdir>/<rel>` (path-normalize
     ///     dereferenced the symlink — common for open() of a regular file
     ///     under a bind mount)
     ///
@@ -222,16 +222,16 @@ actor SessionFileChangeTracker {
     /// is passed in from the producer (captured at event-receive time
     /// from ISHExecutionCoordinator's mount snapshot).
     nonisolated static func resolveSessionRelative(
-        rawPath: String, sessionId: String, codyBaseURL: URL
+        rawPath: String, sessionId: String, psycheBaseURL: URL
     ) -> String? {
         // Guest-shape: trivial prefix strip.
-        let guestPrefix = "/var/cody/"
+        let guestPrefix = "/var/psyche/"
         if rawPath.hasPrefix(guestPrefix) {
             let after = String(rawPath.dropFirst(guestPrefix.count))
             return validateAndReturnSubpath(after)
         }
 
-        // Host-shape: must live under this session's per-session cody dir.
+        // Host-shape: must live under this session's per-session psyche dir.
         // We use the *current* sessionId (capture happens at producer
         // time), so a path like ".../<sid>/workspace/foo.txt" matches.
         // /var/folders symlink resolution and similar host quirks: we
@@ -239,7 +239,7 @@ actor SessionFileChangeTracker {
         // resolvingSymlinksInPath because that would block the consumer
         // queue on disk syscalls. iOS sandbox paths are stable enough
         // that string matching is sufficient.
-        let hostBase = codyBaseURL.path
+        let hostBase = psycheBaseURL.path
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         // Match "<hostBase>/<sid>/" — accept both leading-slash and
         // /private-prefixed variants (iOS resolves /var → /private/var).
@@ -273,20 +273,20 @@ actor SessionFileChangeTracker {
 /// Install the iSH fakefs change handler that pumps events into the
 /// tracker actor. Call once at app launch after ISHKernel has booted.
 ///
-/// iSH stays agnostic about Cody sessions — this Swift bridge knows the
-/// per-session host directory layout (`<codyBaseURL>/<sid>/<subdir>/...`)
-/// and the bind-mount guest layout (`/var/cody/<subdir>/...`), and resolves
+/// iSH stays agnostic about Psyche sessions — this Swift bridge knows the
+/// per-session host directory layout (`<psycheBaseURL>/<sid>/<subdir>/...`)
+/// and the bind-mount guest layout (`/var/psyche/<subdir>/...`), and resolves
 /// either shape to a SessionFile recordId on the consumer (actor) side.
 func installSessionFileChangeTracker(kernel: ISHKernel) {
     let installLogger = AppLogger(category: "SessionFileTracker")
-    installLogger.info("[SessionFileTracker] installing fakefs change handler — iSH realfs writes/unlinks/renames under /var/cody/{workspace,attachments,browser,offloads} (or the equivalent host APFS path) will be queued for iCloud SessionFile sync")
-    // Captured at install time; codyBaseURL doesn't change for the
+    installLogger.info("[SessionFileTracker] installing fakefs change handler — iSH realfs writes/unlinks/renames under /var/psyche/{workspace,attachments,browser,offloads} (or the equivalent host APFS path) will be queued for iCloud SessionFile sync")
+    // Captured at install time; psycheBaseURL doesn't change for the
     // lifetime of the app process.
-    let codyBaseURL = ChatStore.shared.codyBaseURL
+    let psycheBaseURL = ChatStore.shared.psycheBaseURL
     kernel.installFakefsChangeHandler { events in
         // Block runs on ISHKernel's private serial queue. Each event carries
         // the fs_context u64 that was stamped on the task group that issued
-        // the write/delete; CodyFsRouter maps that back to the sid that
+        // the write/delete; PsycheFsRouter maps that back to the sid that
         // owns the per-session bucket. Events from skills/shared/memory
         // (no per-session routing → fs_context = 0) fall back to the most
         // recently active session — those buckets are global so the SessionFile
@@ -298,7 +298,7 @@ func installSessionFileChangeTracker(kernel: ISHKernel) {
         for event in events {
             let resolvedSid: String?
             if event.fsContext != 0 {
-                resolvedSid = CodyFsRouter.shared.sid(for: event.fsContext) ?? fallbackSid
+                resolvedSid = PsycheFsRouter.shared.sid(for: event.fsContext) ?? fallbackSid
             } else {
                 resolvedSid = fallbackSid
             }
@@ -307,18 +307,18 @@ func installSessionFileChangeTracker(kernel: ISHKernel) {
         }
         if !tuples.isEmpty {
             Task.detached(priority: .utility) {
-                await SessionFileChangeTracker.shared.recordBatch(tuples, codyBaseURL: codyBaseURL)
+                await SessionFileChangeTracker.shared.recordBatch(tuples, psycheBaseURL: psycheBaseURL)
             }
         }
 
         // Skills side-channel: if any event in this batch touched a
-        // path under `/var/cody/skills/` (or the equivalent host APFS
+        // path under `/var/psyche/skills/` (or the equivalent host APFS
         // path), kick the debounced skill reload. SkillStore owns the
         // truth — we just nudge it to re-scan disk + markDirty any
         // newly-discovered / modified / deleted skills it spots.
         // Done synchronously here (cheap path check) so we don't lose
         // the signal if the consumer queue is backed up.
-        if FakefsSkillPathCheck.batchTouchesSkills(events: events, codyBaseURL: codyBaseURL) {
+        if FakefsSkillPathCheck.batchTouchesSkills(events: events, psycheBaseURL: psycheBaseURL) {
             // [T-swift6-notifier-hop] `SkillFilesystemNotifier` is main-actor
             // isolated and this runs on the actor's executor, so the nudge
             // hops instead of reaching through the singleton. `notifyChanged`
@@ -331,12 +331,12 @@ func installSessionFileChangeTracker(kernel: ISHKernel) {
 /// Helper sitting outside the actor so it can be called from the
 /// non-isolated installFakefsChangeHandler block.
 fileprivate enum FakefsSkillPathCheck {
-    static func batchTouchesSkills(events: [ISHFakefsChangeEvent], codyBaseURL: URL) -> Bool {
-        let guestPrefix = "/var/cody/skills"
-        // host APFS path looks like ".../CodyChat/cody/skills/..."
-        // — codyBaseURL = "<lib>/CodyChat/cody", so the host prefix
-        //   to check is "<codyBaseURL>/skills".
-        let hostPrefix = codyBaseURL.standardizedFileURL.path + "/skills"
+    static func batchTouchesSkills(events: [ISHFakefsChangeEvent], psycheBaseURL: URL) -> Bool {
+        let guestPrefix = "/var/psyche/skills"
+        // host APFS path looks like ".../PsycheChat/psyche/skills/..."
+        // — psycheBaseURL = "<lib>/PsycheChat/psyche", so the host prefix
+        //   to check is "<psycheBaseURL>/skills".
+        let hostPrefix = psycheBaseURL.standardizedFileURL.path + "/skills"
         for evt in events {
             let p = evt.linuxPath
             if p.hasPrefix(guestPrefix) { return true }
@@ -369,7 +369,7 @@ final class SkillFilesystemNotifier {
     static let shared = SkillFilesystemNotifier()
     private init() {}
 
-    /// True when at least one fakefs event touching /var/cody/skills/
+    /// True when at least one fakefs event touching /var/psyche/skills/
     /// has landed since the last successful drain. Caller-side drain
     /// triggers check this; rescan only runs when this is true.
     private var pendingRescan: Bool = false

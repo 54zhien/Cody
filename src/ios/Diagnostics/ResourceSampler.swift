@@ -23,7 +23,7 @@ final class ResourceSampler {
 
     static let interval: TimeInterval = 15
 
-    private let queue = DispatchQueue(label: "com.cody.resourceSampler", qos: .utility)
+    private let queue = DispatchQueue(label: "com.psyche.resourceSampler", qos: .utility)
     private var timer: DispatchSourceTimer?
 
     private init() {}

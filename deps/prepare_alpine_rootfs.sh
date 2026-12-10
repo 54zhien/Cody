@@ -218,8 +218,8 @@ configure_rootfs() {
     # Configure /etc/profile for better shell experience
     cat >> "$ROOTFS_DATA/etc/profile" << 'EOF'
 
-# CodyApp iSH Configuration
-export PS1='\u@cody:\w\$ '
+# PsycheApp iSH Configuration
+export PS1='\u@psyche:\w\$ '
 export TERM=xterm-256color
 export HOME=/root
 export LANG=C.UTF-8
@@ -244,7 +244,7 @@ EOF
  | |  | | | | | | \__ \  | |__| | ||  __/
  |_|  |_|_|_| |_|_|___/  |____|_|\__\___|
 
- Welcome to CodyApp Linux Shell
+ Welcome to PsycheApp Linux Shell
  Alpine Linux aarch64 on iSH-ARM64 Emulator
 
 EOF
@@ -322,7 +322,7 @@ print_summary() {
     echo "  Database: $(du -h "$ROOTFS_DIR/meta.db" | cut -f1)"
     echo "  ZIP:      $(du -h "$ZIP_FILE" | cut -f1)"
     echo ""
-    echo "To use in CodyApp:"
+    echo "To use in PsycheApp:"
     echo "  1. Add alpine-rootfs.zip to Xcode project resources"
     echo "  2. Extract to Documents on first launch"
     echo "  3. Use mount_root(&fakefs, path_to_data)"

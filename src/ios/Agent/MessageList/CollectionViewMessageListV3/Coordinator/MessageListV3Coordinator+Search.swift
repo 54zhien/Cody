@@ -1,6 +1,6 @@
 //
 //  MessageListV3Coordinator+Search.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] Bringing a search result into view: find its row,
 //  open the folded tool run it sits in, scroll, then correct once the rows

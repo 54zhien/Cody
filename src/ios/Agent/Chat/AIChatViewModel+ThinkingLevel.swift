@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+ThinkingLevel.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, thinking level: set / read the session's thinking level,
 //  the group default, and flushing a level chosen before the session existed.

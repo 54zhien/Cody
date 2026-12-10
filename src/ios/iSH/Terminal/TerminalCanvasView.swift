@@ -1,6 +1,6 @@
 //
 //  TerminalCanvasView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  UIScrollView-backed terminal renderer using UITextView for native text selection.
 //  Uses NSAttributedString for ANSI color rendering with a cursor overlay.
@@ -1001,7 +1001,7 @@ extension TerminalScrollContainerView: UITextViewDelegate {
                   interaction: UITextItemInteraction) -> Bool {
         guard let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else { return true }
-        CodyOpenURLBroker.shared.offer(url)
+        PsycheOpenURLBroker.shared.offer(url)
         return false
     }
 }

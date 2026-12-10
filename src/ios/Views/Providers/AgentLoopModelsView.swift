@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Inline section for ModelGroupsView — manages models available via cody-model-use.
+/// Inline section for ModelGroupsView — manages models available via psyche-model-use.
 /// Supports both individual model entries and entire model groups.
 /// Sheet bindings are passed in from the parent to avoid hanging .sheet on a Section inside a List.
 struct AgentLoopModelsSection: View {
@@ -20,15 +20,15 @@ struct AgentLoopModelsSection: View {
         Section {
             if currentGroups.isEmpty && currentEntries.isEmpty {
                 Text("No models or groups added")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .psycheGroupedRow()
             }
 
             if !currentGroups.isEmpty {
                 ForEach(currentGroups) { group in
                     groupRow(group)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 }
                 .onMove(perform: moveGroups)
                 .onDelete(perform: deleteGroups)
@@ -37,7 +37,7 @@ struct AgentLoopModelsSection: View {
             if !currentEntries.isEmpty {
                 ForEach(currentEntries) { entry in
                     entryRow(entry)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 }
                 .onMove(perform: moveEntries)
                 .onDelete(perform: deleteEntries)
@@ -47,83 +47,83 @@ struct AgentLoopModelsSection: View {
                 Button {
                     showAddModels = true
                 } label: {
-                    Label("Add Models", image: "cody_cpu")
+                    Label("Add Models", image: "psyche_cpu")
                 }
                 if !availableGroups.isEmpty {
                     Button {
                         showAddGroups = true
                     } label: {
-                        Label("Add Group", image: "cody_nav_model_groups")
+                        Label("Add Group", image: "psyche_nav_model_groups")
                     }
                 }
             } label: {
-                Label("Add Models or Groups", image: "cody_plus_circle")
-                    .font(CodyTypography.bodyMedium.weight(.medium))
-                    .foregroundStyle(CodyColors.textAccent)
+                Label("Add Models or Groups", image: "psyche_plus_circle")
+                    .font(PsycheTypography.bodyMedium.weight(.medium))
+                    .foregroundStyle(PsycheColors.textAccent)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             HStack {
-                Text("Models Cody Can Call at Runtime")
-                    .codySectionHeaderText()
+                Text("Models Psyche Can Call at Runtime")
+                    .psycheSectionHeaderText()
                 Spacer()
                 if !currentEntries.isEmpty || !currentGroups.isEmpty {
                     EditButton()
-                        .font(CodyTypography.bodySmall)
+                        .font(PsycheTypography.bodySmall)
                 }
             }
         } footer: {
-            Text("During a Cody task, the agent calls these models for sub-tasks such as generating an image or summarizing text — work its own model can't do. Also callable from the terminal via cody-model-use. Only these are visible to the agent.")
+            Text("During a Psyche task, the agent calls these models for sub-tasks such as generating an image or summarizing text — work its own model can't do. Also callable from the terminal via psyche-model-use. Only these are visible to the agent.")
         }
     }
 
     // MARK: - Rows
 
     private func groupRow(_ group: ModelGroup) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(systemImage: "square.stack.3d.up.fill", tint: .blue)
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(systemImage: "square.stack.3d.up.fill", tint: .blue)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(group.name)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 let count = group.memberEntryIds.count
                 Text(AppLocalized("\(count) models") + " · \(group.strategy == .fallback ? AppLocalized("Fallback") : AppLocalized("Load Balance"))")
-                    .font(CodyTypography.labelSmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.labelSmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textTertiary)
             }
 
             Spacer()
 
-            CodyStatusPill("Group", tone: .neutral)
+            PsycheStatusPill("Group", tone: .neutral)
         }
     }
 
     private func entryRow(_ entry: ModelEntry) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
             Circle()
-                .fill(CodyProviderVisuals.tint(forProviderName: entry.model.provider).color)
+                .fill(PsycheProviderVisuals.tint(forProviderName: entry.model.provider).color)
                 .frame(width: 6, height: 6)
-                .frame(width: CodySpacing.lg)
+                .frame(width: PsycheSpacing.lg)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(entry.model.displayName)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
-                HStack(spacing: CodySpacing.xs) {
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                HStack(spacing: PsycheSpacing.xs) {
                     if let instance = store.instance(for: entry.providerInstanceId) {
                         Text(instance.label)
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                     }
-                    let badges = CodyProviderVisuals.modalityBadges(for: entry.model)
+                    let badges = PsycheProviderVisuals.modalityBadges(for: entry.model)
                     if !badges.isEmpty {
                         Text("·")
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                         ForEach(badges, id: \.self) { badge in
-                            CodyModalityCapsule(text: badge)
+                            PsycheModalityCapsule(text: badge)
                         }
                     }
                 }
@@ -132,8 +132,8 @@ struct AgentLoopModelsSection: View {
             Spacer()
 
             Text(entry.model.provider)
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
     }
 
@@ -196,11 +196,11 @@ struct AddAgentLoopGroupsSheet: View {
             if availableGroups.isEmpty {
                 Section {
                     Text("All groups are already added.")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, CodySpacing.lg)
-                        .codyGroupedRow()
+                        .padding(.vertical, PsycheSpacing.lg)
+                        .psycheGroupedRow()
                 }
             }
 
@@ -208,35 +208,35 @@ struct AddAgentLoopGroupsSheet: View {
                 Button {
                     toggleSelection(group.id)
                 } label: {
-                    HStack(spacing: CodySpacing.smPlus) {
-                        CodyIconView(systemName: selectedGroupIds.contains(group.id) ? "checkmark.circle.fill" : "circle", size: 20)
-                            .foregroundStyle(selectedGroupIds.contains(group.id) ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
+                    HStack(spacing: PsycheSpacing.smPlus) {
+                        PsycheIconView(systemName: selectedGroupIds.contains(group.id) ? "checkmark.circle.fill" : "circle", size: 20)
+                            .foregroundStyle(selectedGroupIds.contains(group.id) ? PsycheColors.interactivePrimaryBg : PsycheColors.iconTertiary)
                             .accessibilityHidden(true)
 
-                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                             Text(group.name)
-                                .font(CodyTypography.titleSmall)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.titleSmall)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             let entries = group.memberEntryIds.compactMap { store.entry(for: $0) }
                             let names = entries.prefix(3).map(\.model.displayName)
                             let suffix = entries.count > 3 ? " +\(entries.count - 3)" : ""
                             Text(names.joined(separator: ", ") + suffix)
-                                .font(CodyTypography.labelSmall)
-                                .foregroundStyle(CodyColors.textTertiary)
+                                .font(PsycheTypography.labelSmall)
+                                .foregroundStyle(PsycheColors.textTertiary)
                                 .lineLimit(1)
                         }
 
                         Spacer()
 
                         Text("\(group.memberEntryIds.count) models")
-                            .font(CodyTypography.labelSmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.labelSmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle("Add Groups")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

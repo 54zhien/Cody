@@ -1,6 +1,6 @@
 //
 //  WebLoadError.swift
-//  Cody
+//  Psyche
 //
 //  [T-ios-webview-error-ui] Shared Safari-style error model + overlay for the
 //  built-in WKWebViews. When a page fails to load (DNS not found, host
@@ -49,13 +49,13 @@ struct WebLoadError: Equatable {
              (NSURLErrorDomain, NSURLErrorDNSLookupFailed):
             title = AppLocalized("Cannot Open Page")
             message = host.map {
-                AppLocalized("Cody can’t open the page because it can’t find the server “\($0)”.")
-            } ?? AppLocalized("Cody can’t open the page because it can’t find the server.")
+                AppLocalized("Psyche can’t open the page because it can’t find the server “\($0)”.")
+            } ?? AppLocalized("Psyche can’t open the page because it can’t find the server.")
             systemImage = "wifi.exclamationmark"
 
         case (NSURLErrorDomain, NSURLErrorCannotConnectToHost):
             title = AppLocalized("Cannot Open Page")
-            message = AppLocalized("Cody can’t open the page because it can’t connect to the server.")
+            message = AppLocalized("Psyche can’t open the page because it can’t connect to the server.")
             systemImage = "wifi.exclamationmark"
 
         case (NSURLErrorDomain, NSURLErrorNotConnectedToInternet),
@@ -82,8 +82,8 @@ struct WebLoadError: Equatable {
              (NSURLErrorDomain, NSURLErrorClientCertificateRequired):
             title = AppLocalized("This Connection Is Not Private")
             message = host.map {
-                AppLocalized("Cody can’t verify the identity of the server “\($0)”.")
-            } ?? AppLocalized("Cody can’t verify the identity of the server.")
+                AppLocalized("Psyche can’t verify the identity of the server “\($0)”.")
+            } ?? AppLocalized("Psyche can’t verify the identity of the server.")
             systemImage = "lock.slash"
 
         case (NSURLErrorDomain, NSURLErrorUnsupportedURL),
@@ -121,7 +121,7 @@ struct WebLoadErrorOverlay: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onRetry) {
-                Label(AppLocalized("Try Again"), image: "cody_refresh")
+                Label(AppLocalized("Try Again"), image: "psyche_refresh")
                     .font(.subheadline.weight(.medium))
             }
             .buttonStyle(.borderedProminent)

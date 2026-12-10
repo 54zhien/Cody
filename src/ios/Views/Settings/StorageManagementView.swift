@@ -23,7 +23,7 @@ class StorageManagementViewModel: ObservableObject {
     @Published var logsAndCachesSize: Int64 = 0
     @Published var temporarySize: Int64 = 0
     @Published var orphanedSessionSize: Int64 = 0
-    /// [T-storage-orphan-cleanup] Everything under CodyChat/cody that is not
+    /// [T-storage-orphan-cleanup] Everything under PsycheChat/psyche that is not
     /// a session's directory: skills, memory, shared files, loose files. It
     /// used to be added to "orphaned", which made that row promise space a
     /// clean-up must never free.
@@ -61,8 +61,8 @@ class StorageManagementViewModel: ObservableObject {
     // MARK: - Scanning
     //
     // [T-ios-storage-page-undercount] This page used to sum three whitelisted
-    // paths — Documents/alpine-rootfs, Library/CodyChat/cody.db, and the
-    // per-session dirs under Library/CodyChat/cody — and present the result as
+    // paths — Documents/alpine-rootfs, Library/PsycheChat/psyche.db, and the
+    // per-session dirs under Library/PsycheChat/psyche — and present the result as
     // if it were the app's footprint. Measured on a real device (iPhone 11,
     // 2026-08-29, cross-checked against
     // `xcrun devicectl device info files --domain-type appDataContainer`), those
@@ -123,7 +123,7 @@ class StorageManagementViewModel: ObservableObject {
     /// iterating the result.
     ///
     /// Symlinks are counted at their own (tiny) size and never followed —
-    /// following them would double-count `/var/cody/*`, which are symlinks into
+    /// following them would double-count `/var/psyche/*`, which are symlinks into
     /// the per-session directories this same walk already visits.
     private func entries(under root: URL) -> [(rel: String, size: Int64)] {
         // Recurse explicitly, carrying the relative path DOWN as we descend,
@@ -133,7 +133,7 @@ class StorageManagementViewModel: ObservableObject {
         // hands back `/var/mobile/…`, while `FileManager.enumerator` yields the
         // resolved `/private/var/mobile/…`. Stripping the root as a string prefix
         // therefore matched nothing and every `rel` stayed absolute — so no
-        // `hasPrefix("CodyChat/…")` test fired, every category rendered
+        // `hasPrefix("PsycheChat/…")` test fired, every category rendered
         // "0 bytes", and the entire 736 MB container landed in the residual
         // bucket. Counting path COMPONENTS instead has the same defect (the
         // resolved form is one component longer), and anchoring on the root's
@@ -145,7 +145,7 @@ class StorageManagementViewModel: ObservableObject {
         // named identically to the root.
         //
         // Symlinks are counted at their own (tiny) size and never followed —
-        // following them would double-count `/var/cody/*`, which point into the
+        // following them would double-count `/var/psyche/*`, which point into the
         // per-session directories this walk already visits.
         var out: [(rel: String, size: Int64)] = []
         var stack: [(dir: URL, prefix: String)] = [(root, "")]
@@ -160,7 +160,7 @@ class StorageManagementViewModel: ObservableObject {
                 let rel = prefix.isEmpty ? name : prefix + "/" + name
                 let v = try? kid.resourceValues(forKeys: Set(Self.sizeKeys))
                 // Descend into real directories only. `isDirectory` is true for a
-                // symlink POINTING at a directory too, and `/var/cody/*` are
+                // symlink POINTING at a directory too, and `/var/psyche/*` are
                 // exactly that — following them would re-walk the per-session
                 // trees (double-counting them) and, for any link that points at
                 // an ancestor, never terminate.
@@ -187,7 +187,7 @@ class StorageManagementViewModel: ObservableObject {
     ///     open file handle so logging continues into a fresh file;
     ///   * URLCache and WebKit's disk/fetch caches through their own APIs
     ///     (cookies, local storage and logins are other data types and stay);
-    ///   * the app's own regenerable caches (`com.cody.app.*`: model
+    ///   * the app's own regenerable caches (`com.psyche.app.*`: model
     ///     lists, models.dev), which are refetched on demand.
     @MainActor
     func clearLogsAndCaches() async {
@@ -204,7 +204,7 @@ class StorageManagementViewModel: ObservableObject {
             let fm = FileManager.default
             let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             let children = (try? fm.contentsOfDirectory(at: caches, includingPropertiesForKeys: nil)) ?? []
-            for url in children where url.lastPathComponent.hasPrefix("com.cody.app.") {
+            for url in children where url.lastPathComponent.hasPrefix("com.psyche.app.") {
                 try? fm.removeItem(at: url)
             }
         }.value
@@ -248,7 +248,7 @@ class StorageManagementViewModel: ObservableObject {
             var tmpTotal: Int64 = 0
             var orphaned: Int64 = 0
             var sharedData: Int64 = 0
-            var codySizes: [String: Int64] = [:]
+            var psycheSizes: [String: Int64] = [:]
             var total: Int64 = 0
 
             // ---- Documents ----------------------------------------------------
@@ -269,13 +269,13 @@ class StorageManagementViewModel: ObservableObject {
             // ---- Library ------------------------------------------------------
             for (rel, size) in self.entries(under: libraryURL) {
                 total += size
-                if rel.hasPrefix("CodyChat/cody/") {
-                    // Library/CodyChat/cody/<sessionId>/…
+                if rel.hasPrefix("PsycheChat/psyche/") {
+                    // Library/PsycheChat/psyche/<sessionId>/…
                     let parts = rel.split(separator: "/", maxSplits: 3, omittingEmptySubsequences: false)
                     guard parts.count >= 3 else { continue }
                     let sid = String(parts[2])
                     if sessionIds.contains(sid) {
-                        codySizes[sid, default: 0] += size
+                        psycheSizes[sid, default: 0] += size
                     } else if SessionStorageCleanup.isOrphanDirectoryName(sid, knownSessionIds: sessionIds) {
                         // A session's directory with no DB row: invisible in the
                         // sessions list, which is built from the DB. The same
@@ -287,8 +287,8 @@ class StorageManagementViewModel: ObservableObject {
                         // loose files: in use, not orphaned, never cleaned.
                         sharedData += size
                     }
-                } else if rel.hasPrefix("CodyChat/cody.db") {
-                    // Covers cody.db plus its -wal / -shm siblings, which are as
+                } else if rel.hasPrefix("PsycheChat/psyche.db") {
+                    // Covers psyche.db plus its -wal / -shm siblings, which are as
                     // much "the database" as the main file is and can be large
                     // mid-transaction.
                     db += size
@@ -306,7 +306,7 @@ class StorageManagementViewModel: ObservableObject {
             // Rows: top-level sessions only; each carries its own files plus
             // every descendant's. The global total below still sums raw
             // per-directory sizes once, so nothing is counted twice.
-            let rolledUp = SessionTree.aggregateOntoRoots(codySizes, parentOf: parentOf)
+            let rolledUp = SessionTree.aggregateOntoRoots(psycheSizes, parentOf: parentOf)
             var childrenOf: [String: [String]] = [:]
             for (c, p) in parentOf { childrenOf[p, default: []].append(c) }
             let rows: [SessionStorage] = chatSessions
@@ -315,13 +315,13 @@ class StorageManagementViewModel: ObservableObject {
                     SessionStorage(
                         id: session.id,
                         title: session.title,
-                        codySize: rolledUp[session.id] ?? 0,
+                        psycheSize: rolledUp[session.id] ?? 0,
                         descendantIds: Array(SessionTree.withDescendants([session.id]) { childrenOf[$0] ?? [] }.dropFirst())
                     )
                 }
-            let ledger = SessionStorageLedger(rows: rows, directoryBytes: codySizes)
+            let ledger = SessionStorageLedger(rows: rows, directoryBytes: psycheSizes)
 
-            let sessionsTotal = codySizes.values.reduce(0, +)
+            let sessionsTotal = psycheSizes.values.reduce(0, +)
             let classified = shell + staleRootfs + db + logsCaches + tmpTotal + orphaned + sharedData + sessionsTotal
             // Residual, never negative: a file counted into two buckets would
             // otherwise render as a nonsensical negative "Other".
@@ -354,24 +354,24 @@ class StorageManagementViewModel: ObservableObject {
 
     // MARK: - Session actions ([T-storage-session-cache])
 
-    private var codyBaseURL: URL {
+    private var psycheBaseURL: URL {
         fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("CodyChat/cody", isDirectory: true)
+            .appendingPathComponent("PsycheChat/psyche", isDirectory: true)
     }
 
     /// Allocated bytes under one session directory, counted exactly as the
     /// full scan counts them, so an incremental update and a rescan agree.
     private func directorySize(_ sessionId: String) -> Int64 {
-        entries(under: SessionStorageCleanup.directory(for: sessionId, codyBase: codyBaseURL))
+        entries(under: SessionStorageCleanup.directory(for: sessionId, psycheBase: psycheBaseURL))
             .reduce(0) { $0 + $1.size }
     }
 
-    /// cody.db with its -wal / -shm siblings, as the full scan buckets it.
+    /// psyche.db with its -wal / -shm siblings, as the full scan buckets it.
     private func databaseSize() -> Int64 {
         let dir = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("CodyChat", isDirectory: true)
+            .appendingPathComponent("PsycheChat", isDirectory: true)
         let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: Self.sizeKeys)) ?? []
-        return files.filter { $0.lastPathComponent.hasPrefix("cody.db") }
+        return files.filter { $0.lastPathComponent.hasPrefix("psyche.db") }
             .reduce(0) { $0 + allocatedSize(try? $1.resourceValues(forKeys: Set(Self.sizeKeys))) }
     }
 
@@ -388,12 +388,12 @@ class StorageManagementViewModel: ObservableObject {
         defer { processingIds.subtract(ids) }
 
         let directories = ledger.directoryIds(of: ids)
-        let codyBase = codyBaseURL
+        let psycheBase = psycheBaseURL
         switch action {
         case .clearFiles:
             await Task.detached(priority: .userInitiated) {
                 for sid in directories {
-                    SessionStorageCleanup.removeSessionDirectory(sid, codyBase: codyBase)
+                    SessionStorageCleanup.removeSessionDirectory(sid, psycheBase: psycheBase)
                 }
             }.value
         case .delete:
@@ -464,12 +464,12 @@ class StorageManagementViewModel: ObservableObject {
     /// would list its new directory against ids that do not contain it yet.
     /// Ids come from both the raw `sessions` table and the session list, so a
     /// row either of them knows protects its directory.
-    private func findOrphans(codyBase: URL, inUse: Set<String>) async -> SessionStorageCleanup.OrphanScan {
-        let names = SessionStorageCleanup.sessionDirectoryNames(codyBase: codyBase)
+    private func findOrphans(psycheBase: URL, inUse: Set<String>) async -> SessionStorageCleanup.OrphanScan {
+        let names = SessionStorageCleanup.sessionDirectoryNames(psycheBase: psycheBase)
         let known = Set(await ChatStore.shared.allSessionIds())
             .union(await ChatStore.shared.listSessions().map(\.id))
         return SessionStorageCleanup.orphanedSessionDirectories(
-            among: names, codyBase: codyBase, knownSessionIds: known, inUse: inUse)
+            among: names, psycheBase: psycheBase, knownSessionIds: known, inUse: inUse)
     }
 
     /// Look, delete nothing. nil while a scan or a clean-up is running.
@@ -478,12 +478,12 @@ class StorageManagementViewModel: ObservableObject {
         guard !isCleaningOrphans, !isLoading else { return nil }
         isCleaningOrphans = true
         defer { isCleaningOrphans = false }
-        let codyBase = codyBaseURL
+        let psycheBase = psycheBaseURL
         let inUse = sessionsInUse()
         return await Task.detached(priority: .userInitiated) { [weak self] () -> OrphanPreview in
             var preview = OrphanPreview(removableCount: 0, removableBytes: 0, keptCount: 0, keptBytes: 0)
             guard let self else { return preview }
-            let scan = await self.findOrphans(codyBase: codyBase, inUse: inUse)
+            let scan = await self.findOrphans(psycheBase: psycheBase, inUse: inUse)
             preview.removableCount = scan.removable.count
             preview.keptCount = scan.recentlyChanged.count
             for sid in scan.removable { preview.removableBytes += self.directorySize(sid) }
@@ -512,17 +512,17 @@ class StorageManagementViewModel: ObservableObject {
         isCleaningOrphans = true
         defer { isCleaningOrphans = false }
 
-        let codyBase = codyBaseURL
+        let psycheBase = psycheBaseURL
         let inUse = sessionsInUse()
 
         let started = Date()
         let outcome = await Task.detached(priority: .userInitiated) { [weak self] () -> OrphanCleanupResult in
             guard let self else { return OrphanCleanupResult(removedCount: 0, freedBytes: 0, keptCount: 0, keptBytes: 0) }
-            let scan = await self.findOrphans(codyBase: codyBase, inUse: inUse)
+            let scan = await self.findOrphans(psycheBase: psycheBase, inUse: inUse)
             var result = OrphanCleanupResult(removedCount: 0, freedBytes: 0, keptCount: scan.recentlyChanged.count, keptBytes: 0)
             for sid in scan.removable {
                 let before = self.directorySize(sid)
-                guard SessionStorageCleanup.removeSessionDirectory(sid, codyBase: codyBase) else { continue }
+                guard SessionStorageCleanup.removeSessionDirectory(sid, psycheBase: psycheBase) else { continue }
                 result.removedCount += 1
                 result.freedBytes += max(0, before - self.directorySize(sid))
             }
@@ -590,36 +590,36 @@ struct StorageManagementView: View {
 
     private var storageContent: some View {
         List {
-            CodySettingsNovaSection(
+            PsycheSettingsNovaSection(
                 "Overview",
-                footer: "Total is the app's full container size and should match the figure iOS Settings shows for Cody. \"Other\" covers everything not itemized above, so the categories always add up to the total."
+                footer: "Total is the app's full container size and should match the figure iOS Settings shows for Psyche. \"Other\" covers everything not itemized above, so the categories always add up to the total."
             ) {
                 storageRow(label: "Shell Container", value: vm.format(vm.shellContainerSize))
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 storageRow(label: "Chat Database", value: vm.format(vm.chatDatabaseSize))
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 storageRow(label: "Session Files", value: vm.format(vm.totalSessionSize))
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 storageRow(label: "Logs & Caches", value: vm.format(vm.logsAndCachesSize))
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 storageRow(label: "Temporary Files", value: vm.format(vm.temporarySize))
                 conditionalOverviewRows
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 storageRow(label: "Other", value: vm.format(vm.otherSize))
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 LabeledContent {
                     Text(vm.format(vm.containerTotalSize))
-                        .font(CodyTypography.titleMedium.monospacedDigit())
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textPrimary)
                 } label: {
                     Text("Total")
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
                 .settingsNovaControlRow()
             }
-            .listRowInsets(EdgeInsets(top: CodySpacing.xs, leading: CodySpacing.lg,
-                                     bottom: CodySpacing.xs, trailing: CodySpacing.lg))
+            .listRowInsets(EdgeInsets(top: PsycheSpacing.xs, leading: PsycheSpacing.lg,
+                                     bottom: PsycheSpacing.xs, trailing: PsycheSpacing.lg))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
 
@@ -635,7 +635,7 @@ struct StorageManagementView: View {
                             Text("Clearing…")
                         } else {
                             Text("Clear Logs & Caches")
-                                .foregroundStyle(CodyColors.statusErrorText)
+                                .foregroundStyle(PsycheColors.statusErrorText)
                         }
                     }
                 }
@@ -686,7 +686,7 @@ struct StorageManagementView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if isSelecting || (!vm.isLoading && !vm.sessions.isEmpty) {
                     Button(isSelecting ? AppLocalized("Done") : AppLocalized("Select")) {
-                        withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
                             isSelecting.toggle()
                             selection = []
                         }
@@ -737,16 +737,16 @@ struct StorageManagementView: View {
         // Only shown when non-zero: these two are failure residue, and a
         // permanent "0 bytes" row would read as a normal part of the app.
         if vm.orphanedSessionSize > 0 {
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             storageRow(label: "Orphaned Session Files", value: vm.format(vm.orphanedSessionSize))
         }
         if vm.staleRootfsSize > 0 {
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             storageRow(label: "Stale Shell Leftovers", value: vm.format(vm.staleRootfsSize))
         }
         // [T-storage-orphan-cleanup] Was folded into "orphaned".
         if vm.sharedDataSize > 0 {
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             storageRow(label: "Skills, Memory & Shared Files", value: vm.format(vm.sharedDataSize))
         }
     }
@@ -801,7 +801,7 @@ struct StorageManagementView: View {
             }
         } else {
             HStack {
-                Label("Clean Up Orphaned Session Files", image: "cody_trash")
+                Label("Clean Up Orphaned Session Files", image: "psyche_trash")
                     .labelStyle(.titleOnly)
                 Spacer()
                 Text(vm.format(vm.orphanedSessionSize))
@@ -821,15 +821,15 @@ struct StorageManagementView: View {
                 if selected { selection.remove(session.id) } else { selection.insert(session.id) }
             } label: {
                 HStack {
-                    CodyInlineIcon(selected ? "checkmark.circle.fill" : "circle", size: 20, relativeTo: .title3)
-                        .foregroundStyle(selected ? CodyColors.iconAccent : CodyColors.iconSecondary)
-                        .font(CodyTypography.titleLarge)
+                    PsycheInlineIcon(selected ? "checkmark.circle.fill" : "circle", size: 20, relativeTo: .title3)
+                        .foregroundStyle(selected ? PsycheColors.iconAccent : PsycheColors.iconSecondary)
+                        .font(PsycheTypography.titleLarge)
                         .accessibilityHidden(true)
                     sessionLabel(session, busy: busy, showsDisclosure: false)
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityAddTraits(selected ? .isSelected : [])
             .disabled(busy)
             .settingsNovaListCardRow()
@@ -846,7 +846,7 @@ struct StorageManagementView: View {
                 Button {
                     confirm(.delete, [session.id])
                 } label: {
-                    Label("Delete", image: "cody_trash")
+                    Label("Delete", image: "psyche_trash")
                 }
                 .tint(.red)
                 Button {
@@ -864,17 +864,17 @@ struct StorageManagementView: View {
     private func sessionLabel(_ session: StorageManagementViewModel.SessionStorage, busy: Bool, showsDisclosure: Bool = false) -> some View {
         HStack {
             Text(session.title ?? "Untitled")
-                .font(CodyTypography.bodyLarge)
+                .font(PsycheTypography.bodyLarge)
                 .lineLimit(1)
-                .foregroundStyle(CodyColors.textPrimary)
+                .foregroundStyle(PsycheColors.textPrimary)
             Spacer()
             if busy {
                 ProgressView()
                     .controlSize(.small)
             } else {
                 Text(vm.format(session.totalSize))
-                    .font(CodyTypography.bodyMedium.monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textSecondary)
                 if showsDisclosure {
                     SettingsNovaDisclosure()
                 }
@@ -891,38 +891,38 @@ struct StorageManagementView: View {
                 Button(allSelected ? AppLocalized("Deselect All") : AppLocalized("Select All")) {
                     selection = allSelected ? [] : Set(allIds)
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 Spacer()
                 Button {
                     confirm(.clearFiles, Array(selection))
                 } label: {
                     Text("Clear Files")
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .disabled(selection.isEmpty || selectedBytes == 0 || !vm.processingIds.isEmpty)
                 Spacer()
                 Button(role: .destructive) {
                     confirm(.delete, Array(selection))
                 } label: {
                     Text("Delete")
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .disabled(selection.isEmpty || !vm.processingIds.isEmpty)
             }
-            .padding(.horizontal, CodySpacing.xl)
-            .padding(.vertical, CodySpacing.md)
+            .padding(.horizontal, PsycheSpacing.xl)
+            .padding(.vertical, PsycheSpacing.md)
             if !selection.isEmpty {
                 Text("\(selection.count) selected · \(vm.format(selectedBytes))")
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .padding(.bottom, CodySpacing.sm)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .padding(.bottom, PsycheSpacing.sm)
             }
         }
-        .codySettingsCapsulePill()
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.xs)
-        .background(CodyColors.bgCanvas)
+        .psycheSettingsCapsulePill()
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.vertical, PsycheSpacing.xs)
+        .background(PsycheColors.bgCanvas)
     }
 
     private func confirm(_ action: StorageManagementViewModel.SessionAction, _ ids: [String]) {
@@ -1001,17 +1001,17 @@ struct StorageManagementView: View {
     }
 
     private func storageRow(label: String, value: String) -> some View {
-        HStack(spacing: CodySpacing.md) {
+        HStack(spacing: PsycheSpacing.md) {
             // [T-storage-orphan-cleanup] `Text(label)` with a String shows the
             // key itself: every overview row was English in every language,
             // although all of them are in the catalog.
             Text(AppLocalized(String.LocalizationValue(label)))
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
             Spacer()
             Text(value)
-                .font(CodyTypography.bodyMedium.monospacedDigit())
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodyMedium.monospacedDigit())
+                .foregroundStyle(PsycheColors.textSecondary)
         }
         .settingsNovaControlRow()
     }
@@ -1033,7 +1033,7 @@ struct SessionStorageDetailView: View {
     @State private var showClearConfirmation = false
 
     private var session: StorageManagementViewModel.SessionStorage { vm.ledger.row(sessionId) ?? fallback }
-    private var currentCodySize: Int64 { session.codySize }
+    private var currentPsycheSize: Int64 { session.psycheSize }
     private var isClearing: Bool { vm.processingIds.contains(sessionId) }
 
     private let formatter: ByteCountFormatter = {
@@ -1043,38 +1043,38 @@ struct SessionStorageDetailView: View {
         return f
     }()
 
-    private var codyURL: URL {
+    private var psycheURL: URL {
         let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        return lib.appendingPathComponent("CodyChat/cody/\(session.id)", isDirectory: true)
+        return lib.appendingPathComponent("PsycheChat/psyche/\(session.id)", isDirectory: true)
     }
 
-    private var totalFileSize: Int64 { currentCodySize }
+    private var totalFileSize: Int64 { currentPsycheSize }
     private var hasFiles: Bool { totalFileSize > 0 }
 
     var body: some View {
         List {
             Section {
-                if currentCodySize > 0 {
+                if currentPsycheSize > 0 {
                     NavigationLink {
-                        FileBrowserView(rootPath: codyURL)
+                        FileBrowserView(rootPath: psycheURL)
                     } label: {
                         HStack {
                             Text("Browse Files")
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Spacer()
-                            Text(formatter.string(fromByteCount: currentCodySize))
+                            Text(formatter.string(fromByteCount: currentPsycheSize))
                                 .foregroundStyle(.secondary)
                             SettingsNovaDisclosure()
                         }
                     }
                         .settingsNovaListCardRow()
                 } else {
-                    Text("No cody files")
+                    Text("No psyche files")
                         .foregroundStyle(.secondary)
                         .settingsNovaListCardRow()
                 }
             } header: {
-                Text("Cody Files")
+                Text("Psyche Files")
                     .settingsSectionHeading()
             }
 
@@ -1089,7 +1089,7 @@ struct SessionStorageDetailView: View {
                             Text("Clearing…")
                         } else {
                             Text("Clear Session Files")
-                                .foregroundStyle(CodyColors.statusErrorText)
+                                .foregroundStyle(PsycheColors.statusErrorText)
                         }
                         Spacer()
                         if !isClearing {

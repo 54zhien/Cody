@@ -40,7 +40,7 @@ final class MessageListLayout: UICollectionViewLayout {
     // would share storage and force every subsequent streaming height write to
     // copy-on-write the whole dictionary. Streaming scroll stays allocation-free
     // for the caches.
-    // Kept extractable for CodyTests/Standalone/MessageListLayoutCacheLockTests.swift.
+    // Kept extractable for PsycheTests/Standalone/MessageListLayoutCacheLockTests.swift.
     // BEGIN MessageListLayoutCacheLock
     private var _layoutCacheLock = os_unfair_lock_s()
 
@@ -343,7 +343,7 @@ final class MessageListLayout: UICollectionViewLayout {
             y += MessageRowGap.after(height: h, isLast: isLast, nextIsHuggingFooter: nextIsFooter,
                                      gapWithheldBefore: gapWithheld, spacing: itemSpacing)
             if h > 0 && withLayoutCacheLock({ _turnSpacingAfterIndices.contains(i) }) {
-                y += CodyMetrics.Conversation.compactGroupSpacing - itemSpacing
+                y += PsycheMetrics.Conversation.compactGroupSpacing - itemSpacing
             }
             gapWithheld = nextIsFooter && h > 0
         }
@@ -1447,7 +1447,7 @@ final class ScrollMetricsRecorder {
 }
 #endif
 
-// Kept byte-identical with CodyTests/Standalone/ToggleAnchorMathTests.swift.
+// Kept byte-identical with PsycheTests/Standalone/ToggleAnchorMathTests.swift.
 // BEGIN ToggleAnchorMath
 /// [T-user-ask-toggle-drift] Geometry for expanding / collapsing a cell in
 /// place on a user tap: its top stays where it was on screen and only the
@@ -1524,7 +1524,7 @@ final class ToggleRequest {
 }
 // END ToggleAnchorMath
 
-// Kept compilable on its own for CodyTests/Standalone/MarkdownHeightEstimateTests.swift
+// Kept compilable on its own for PsycheTests/Standalone/MarkdownHeightEstimateTests.swift
 // (the test extracts this block together with TableColumnPlanner).
 // BEGIN MarkdownHeightEstimate
 /// [T-scroll-estimate-fidelity] Height estimate for a markdown text block that

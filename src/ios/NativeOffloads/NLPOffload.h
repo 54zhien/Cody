@@ -1,6 +1,6 @@
 //
 //  NLPOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-nlp` — NaturalLanguage framework.
 //

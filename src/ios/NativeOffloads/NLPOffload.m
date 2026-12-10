@@ -1,6 +1,6 @@
 //
 //  NLPOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-nlp`.
 //  Subcommands: language, tokenize, pos, ner, sentiment, embed, analyze

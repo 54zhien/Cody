@@ -3,12 +3,12 @@ import UIKit
 
 @MainActor
 private final class NovaToolDragItem {
-    static let typeIdentifier = "app.cody.explore-tool"
-    let state: CodyNovaPinDragState
+    static let typeIdentifier = "app.psyche.explore-tool"
+    let state: PsycheNovaPinDragState
     var sessionID: UUID?
     var updatePreview: ((UIDragItem, Bool) -> Void)?
 
-    init(state: CodyNovaPinDragState) {
+    init(state: PsycheNovaPinDragState) {
         self.state = state
     }
 }
@@ -16,9 +16,9 @@ private final class NovaToolDragItem {
 /// Each card supplies UIKit with a local-only drag item. UIKit arbitrates
 /// the lift against scrolling and owns the cancellation/return animation.
 struct NovaToolDragSource: UIViewRepresentable {
-    let tool: CodyNovaPinnedTool
-    let state: CodyNovaPinDragState
-    let store: CodyNovaTabStore
+    let tool: PsycheNovaPinnedTool
+    let state: PsycheNovaPinDragState
+    let store: PsycheNovaTabStore
     let allowsReordering: Bool
     let onTap: () -> Void
     let onLift: () -> Void
@@ -131,10 +131,10 @@ struct NovaToolDragSource: UIViewRepresentable {
 
 /// Reports the rendered bar's bounds without intercepting its buttons.
 struct NovaToolBarMarker: UIViewRepresentable {
-    let state: CodyNovaPinDragState
+    let state: PsycheNovaPinDragState
     let rightToLeft: Bool
 
-    func makeCoordinator() -> CodyNovaPinDragState { state }
+    func makeCoordinator() -> PsycheNovaPinDragState { state }
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -147,7 +147,7 @@ struct NovaToolBarMarker: UIViewRepresentable {
         state.setBarSurface(view, rightToLeft: rightToLeft)
     }
 
-    static func dismantleUIView(_ view: UIView, coordinator: CodyNovaPinDragState) {
+    static func dismantleUIView(_ view: UIView, coordinator: PsycheNovaPinDragState) {
         coordinator.removeBarSurface(view)
     }
 }
@@ -155,8 +155,8 @@ struct NovaToolBarMarker: UIViewRepresentable {
 /// The drop receiver stays mounted independently of the bar's keyboard
 /// visibility. One UIKit session owns movement from the grid into the bar.
 struct NovaToolDropSurface: UIViewRepresentable {
-    let state: CodyNovaPinDragState
-    let store: CodyNovaTabStore
+    let state: PsycheNovaPinDragState
+    let store: PsycheNovaTabStore
     let reduceMotion: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(surface: self) }
@@ -241,7 +241,7 @@ struct NovaToolDropSurface: UIViewRepresentable {
 
         func dropInteraction(_ interaction: UIDropInteraction, previewForDropping item: UIDragItem,
                              withDefault defaultPreview: UITargetedDragPreview) -> UITargetedDragPreview? {
-            // The window-level Cody flight takes over from the system preview.
+            // The window-level Psyche flight takes over from the system preview.
             surface.state.isFlying ? nil : defaultPreview
         }
     }

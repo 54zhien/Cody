@@ -1,9 +1,9 @@
 //
 //  PlayerOffloadBridge.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Swift bridge for apple-player offload — manages playback sessions
-//  using the shared UI components (CodyAudioPreviewView, CodyVideoFullscreenPlayer).
+//  using the shared UI components (PsycheAudioPreviewView, PsycheVideoFullscreenPlayer).
 //
 
 import Foundation
@@ -108,7 +108,7 @@ private class PlayerSession {
         }
     }
 
-    // MARK: - Audio (delegates to GlobalAudioPlayer + CodyAudioPreviewView)
+    // MARK: - Audio (delegates to GlobalAudioPlayer + PsycheAudioPreviewView)
 
     private static func openAudioSession(_ session: PlayerSession, completion: @escaping (NSDictionary?, NSString?) -> Void) {
         // Use GlobalAudioPlayer for playback
@@ -128,12 +128,12 @@ private class PlayerSession {
             "status": "playing",
         ]
 
-        // Present CodyAudioPreviewView
+        // Present PsycheAudioPreviewView
         presentAudioUI(for: session)
         completion(data, nil)
     }
 
-    // MARK: - Video (own AVPlayer + CodyVideoFullscreenPlayer)
+    // MARK: - Video (own AVPlayer + PsycheVideoFullscreenPlayer)
 
     private static func openVideoSession(_ session: PlayerSession, completion: @escaping (NSDictionary?, NSString?) -> Void) {
         // Suspend silent audio keep-alive for full volume
@@ -392,7 +392,7 @@ private class PlayerSession {
     private static func presentAudioUI(for session: PlayerSession) {
         guard let topVC = topViewController() else { return }
 
-        let view = CodyAudioPreviewView(fileURL: session.fileURL)
+        let view = PsycheAudioPreviewView(fileURL: session.fileURL)
         let hostingVC = UIHostingController(rootView: view)
         hostingVC.modalPresentationStyle = .pageSheet
         if let sheet = hostingVC.sheetPresentationController {
@@ -408,7 +408,7 @@ private class PlayerSession {
         guard let topVC = topViewController() else { return }
         guard let player = session.videoPlayer else { return }
 
-        let view = CodyVideoFullscreenPlayer(fileURL: session.fileURL, externalPlayer: player)
+        let view = PsycheVideoFullscreenPlayer(fileURL: session.fileURL, externalPlayer: player)
         let hostingVC = UIHostingController(rootView: view)
         hostingVC.modalPresentationStyle = .overFullScreen
         hostingVC.modalTransitionStyle = .crossDissolve

@@ -77,7 +77,7 @@ static double g_machToMs = 0.0;
 /// a call through a symbol stub (swift_retain / swift_bridgeObjectRelease …)
 /// or into the iSH AOT blob came out as "restore_termios" - an unrelated iSH C
 /// function hundreds of MB away (field report 2026-10-03, 1.15 (8): PCs
-/// Cody+0xeb98160 / +0xeb98178 are the __stubs entries for
+/// Psyche+0xeb98160 / +0xeb98178 are the __stubs entries for
 /// swift_bridgeObjectRelease / swift_bridgeObjectRetain). Returns the
 /// __TEXT section name when the PC is in __TEXT but not in __text, so the
 /// frame can be labelled "<__stubs>" instead (copied NUL-terminated into
@@ -457,7 +457,7 @@ static void hd_reportStalls(void) {
 #pragma mark - Monitor thread
 
 static void *monitorThreadMain(void *arg) {
-    pthread_setname_np("com.cody.hangdetector.monitor");
+    pthread_setname_np("com.psyche.hangdetector.monitor");
     initMachTimebase();
 
     // [T-hang-suspend-gap] busyMs is measured with mach_continuous_time, which

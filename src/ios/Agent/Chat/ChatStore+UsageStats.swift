@@ -1,6 +1,6 @@
 //
 //  ChatStore+UsageStats.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, usage statistics: per-model token usage records and the most
 //  used model.

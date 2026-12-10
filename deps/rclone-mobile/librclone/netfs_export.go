@@ -8,7 +8,7 @@ package main
 // Contract details are in netfs.h; the important ones here:
 //   - results are 0 or a POSITIVE LINUX errno;
 //   - calls may block, but return by their own deadline (netfs.Config);
-//   - CodyNetfsCancel(call) may arrive from another thread at any time,
+//   - PsycheNetfsCancel(call) may arrive from another thread at any time,
 //     also before the call itself started or after it ended;
 //   - buffers handed in are only written before the call returns.
 
@@ -23,10 +23,10 @@ typedef struct {
     int64_t mtime_sec;
     int32_t mtime_nsec;
     int32_t is_dir;
-} cody_netfs_dirent;
+} psyche_netfs_dirent;
 
-typedef void (*cody_netfs_log_fn)(const char *line);
-static void cody_netfs_call_log(cody_netfs_log_fn fn, const char *line) { if (fn) fn(line); }
+typedef void (*psyche_netfs_log_fn)(const char *line);
+static void psyche_netfs_call_log(psyche_netfs_log_fn fn, const char *line) { if (fn) fn(line); }
 */
 import "C"
 
@@ -38,7 +38,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/54zhien/cody-rclone/netfs"
+	"github.com/54zhien/psyche-rclone/netfs"
 )
 
 // MARK: - Mount registry
@@ -71,14 +71,14 @@ var (
 	// one answers ENOTCONN.
 	netfsHandles = map[uint64]string{}
 	netfsNext    uint64 = 1
-	netfsLog     C.cody_netfs_log_fn
+	netfsLog     C.psyche_netfs_log_fn
 )
 
-// CodyNetfsSetLogger registers where state-change lines go (the app forwards
+// PsycheNetfsSetLogger registers where state-change lines go (the app forwards
 // them to iSH's netfs_log_transition, i.e. dmesg).
 //
-//export CodyNetfsSetLogger
-func CodyNetfsSetLogger(fn C.cody_netfs_log_fn) {
+//export PsycheNetfsSetLogger
+func PsycheNetfsSetLogger(fn C.psyche_netfs_log_fn) {
 	netfsMu.Lock()
 	netfsLog = fn
 	netfsMu.Unlock()
@@ -92,7 +92,7 @@ func netfsEmit(line string) {
 		return
 	}
 	cs := C.CString(line)
-	C.cody_netfs_call_log(fn, cs)
+	C.psyche_netfs_call_log(fn, cs)
 	C.free(unsafe.Pointer(cs))
 }
 
@@ -117,12 +117,12 @@ func transitionLine(from, to netfs.State, st netfs.Status) string {
 	return ""
 }
 
-// CodyNetfsConfigure creates (or replaces) the mount object for id from a
+// PsycheNetfsConfigure creates (or replaces) the mount object for id from a
 // JSON config. Credentials travel here, in memory; they never reach iSH or
 // any file. Does not touch the network. Returns 0 or EINVAL.
 //
-//export CodyNetfsConfigure
-func CodyNetfsConfigure(cfgJSON *C.char) C.int {
+//export PsycheNetfsConfigure
+func PsycheNetfsConfigure(cfgJSON *C.char) C.int {
 	var c netfsConfigJSON
 	if err := json.Unmarshal([]byte(C.GoString(cfgJSON)), &c); err != nil || c.ID == "" {
 		return netfs.EINVAL
@@ -143,12 +143,12 @@ func CodyNetfsConfigure(cfgJSON *C.char) C.int {
 	return 0
 }
 
-// CodyNetfsAttach binds an iSH mount to a configured mount object. options
+// PsycheNetfsAttach binds an iSH mount to a configured mount object. options
 // carries "id=<id>" (plus display-only options); it is shown in /proc/mounts,
 // so it never holds a secret.
 //
-//export CodyNetfsAttach
-func CodyNetfsAttach(source *C.char, options *C.char, outHandle *C.uint64_t) C.int {
+//export PsycheNetfsAttach
+func PsycheNetfsAttach(source *C.char, options *C.char, outHandle *C.uint64_t) C.int {
 	id := ""
 	for _, opt := range strings.Split(C.GoString(options), ",") {
 		if v, ok := strings.CutPrefix(strings.TrimSpace(opt), "id="); ok {
@@ -167,8 +167,8 @@ func CodyNetfsAttach(source *C.char, options *C.char, outHandle *C.uint64_t) C.i
 	return 0
 }
 
-//export CodyNetfsDetach
-func CodyNetfsDetach(handle C.uint64_t) {
+//export PsycheNetfsDetach
+func PsycheNetfsDetach(handle C.uint64_t) {
 	netfsMu.Lock()
 	delete(netfsHandles, uint64(handle))
 	netfsMu.Unlock()
@@ -219,10 +219,10 @@ func callEnd(id uint64) {
 	callsMu.Unlock()
 }
 
-// CodyNetfsCancel asks call to return EINTR. Never blocks.
+// PsycheNetfsCancel asks call to return EINTR. Never blocks.
 //
-//export CodyNetfsCancel
-func CodyNetfsCancel(call C.uint64_t) {
+//export PsycheNetfsCancel
+func PsycheNetfsCancel(call C.uint64_t) {
 	id := uint64(call)
 	callsMu.Lock()
 	defer callsMu.Unlock()
@@ -252,8 +252,8 @@ func errnoOf(e *netfs.Error) C.int {
 
 // MARK: - Operations
 
-//export CodyNetfsStat
-func CodyNetfsStat(handle C.uint64_t, path *C.char, call C.uint64_t, key C.uint64_t,
+//export PsycheNetfsStat
+func PsycheNetfsStat(handle C.uint64_t, path *C.char, call C.uint64_t, key C.uint64_t,
 	size *C.uint64_t, mtimeSec *C.int64_t, mtimeNsec *C.int32_t, isDir *C.int32_t) C.int {
 	m := netfsMount(handle)
 	if m == nil {
@@ -275,12 +275,12 @@ func CodyNetfsStat(handle C.uint64_t, path *C.char, call C.uint64_t, key C.uint6
 	return 0
 }
 
-// CodyNetfsReadDir returns a malloc'd array; release it with
-// CodyNetfsFreeDirents.
+// PsycheNetfsReadDir returns a malloc'd array; release it with
+// PsycheNetfsFreeDirents.
 //
-//export CodyNetfsReadDir
-func CodyNetfsReadDir(handle C.uint64_t, path *C.char, call C.uint64_t, key C.uint64_t,
-	out **C.cody_netfs_dirent, count *C.size_t) C.int {
+//export PsycheNetfsReadDir
+func PsycheNetfsReadDir(handle C.uint64_t, path *C.char, call C.uint64_t, key C.uint64_t,
+	out **C.psyche_netfs_dirent, count *C.size_t) C.int {
 	m := netfsMount(handle)
 	if m == nil {
 		return netfs.ENOTCONN
@@ -296,7 +296,7 @@ func CodyNetfsReadDir(handle C.uint64_t, path *C.char, call C.uint64_t, key C.ui
 	if alloc == 0 {
 		alloc = 1
 	}
-	arr := (*C.cody_netfs_dirent)(C.calloc(C.size_t(alloc), C.size_t(unsafe.Sizeof(C.cody_netfs_dirent{}))))
+	arr := (*C.psyche_netfs_dirent)(C.calloc(C.size_t(alloc), C.size_t(unsafe.Sizeof(C.psyche_netfs_dirent{}))))
 	if arr == nil {
 		return netfs.EIO
 	}
@@ -321,15 +321,15 @@ func CodyNetfsReadDir(handle C.uint64_t, path *C.char, call C.uint64_t, key C.ui
 	return 0
 }
 
-//export CodyNetfsFreeDirents
-func CodyNetfsFreeDirents(arr *C.cody_netfs_dirent) {
+//export PsycheNetfsFreeDirents
+func PsycheNetfsFreeDirents(arr *C.psyche_netfs_dirent) {
 	C.free(unsafe.Pointer(arr))
 }
 
-// CodyNetfsRead reads at most one block; *outN may be short.
+// PsycheNetfsRead reads at most one block; *outN may be short.
 //
-//export CodyNetfsRead
-func CodyNetfsRead(handle C.uint64_t, path *C.char, offset C.uint64_t, buf unsafe.Pointer, length C.size_t,
+//export PsycheNetfsRead
+func PsycheNetfsRead(handle C.uint64_t, path *C.char, offset C.uint64_t, buf unsafe.Pointer, length C.size_t,
 	call C.uint64_t, key C.uint64_t, outN *C.size_t) C.int {
 	m := netfsMount(handle)
 	if m == nil {
@@ -349,10 +349,10 @@ func CodyNetfsRead(handle C.uint64_t, path *C.char, offset C.uint64_t, buf unsaf
 	return 0
 }
 
-// CodyNetfsStatus writes /proc/fs/netfs/<name> text. Never blocks.
+// PsycheNetfsStatus writes /proc/fs/netfs/<name> text. Never blocks.
 //
-//export CodyNetfsStatus
-func CodyNetfsStatus(handle C.uint64_t, buf *C.char, size C.size_t) C.int {
+//export PsycheNetfsStatus
+func PsycheNetfsStatus(handle C.uint64_t, buf *C.char, size C.size_t) C.int {
 	m := netfsMount(handle)
 	if m == nil {
 		return netfs.ENOTCONN
@@ -387,10 +387,10 @@ func statusText(st netfs.Status) string {
 		st.Ops.Stat, st.Ops.ReadDir, st.Ops.Read, st.Ops.Timeouts, st.Ops.FastFails, st.Ops.StaleServed)
 }
 
-// CodyNetfsKick lets an offline mount probe at once (network back).
+// PsycheNetfsKick lets an offline mount probe at once (network back).
 //
-//export CodyNetfsKick
-func CodyNetfsKick(id *C.char) {
+//export PsycheNetfsKick
+func PsycheNetfsKick(id *C.char) {
 	netfsMu.Lock()
 	m := netfsByID[C.GoString(id)]
 	netfsMu.Unlock()
@@ -399,10 +399,10 @@ func CodyNetfsKick(id *C.char) {
 	}
 }
 
-// CodyNetfsResetBudget starts a new tool call's budget for key.
+// PsycheNetfsResetBudget starts a new tool call's budget for key.
 //
-//export CodyNetfsResetBudget
-func CodyNetfsResetBudget(key C.uint64_t) {
+//export PsycheNetfsResetBudget
+func PsycheNetfsResetBudget(key C.uint64_t) {
 	netfsMu.Lock()
 	ms := make([]*netfs.Mount, 0, len(netfsByID))
 	for _, m := range netfsByID {
@@ -419,7 +419,7 @@ func CodyNetfsResetBudget(key C.uint64_t) {
 // The app reads network mounts directly, not through iSH: same mount object,
 // same caches and breaker as the guest's netfs (design §3). These answer in
 // JSON so the Swift side needs no C structs. Strings returned are malloc'ed;
-// free them with CodyNetfsFreeString. Budget key 0: no per-command budget
+// free them with PsycheNetfsFreeString. Budget key 0: no per-command budget
 // (the app lists one directory or reads one file per action).
 
 func cJSON(v any) *C.char {
@@ -451,27 +451,27 @@ func toEntryJSON(e netfs.Entry) entryJSON {
 	return entryJSON{Name: e.Name, IsDir: e.IsDir, Size: e.Size, Mtime: e.ModTime.Unix()}
 }
 
-// CodyNetfsFreeString frees a string returned by the functions below.
+// PsycheNetfsFreeString frees a string returned by the functions below.
 //
-//export CodyNetfsFreeString
-func CodyNetfsFreeString(s *C.char) {
+//export PsycheNetfsFreeString
+func PsycheNetfsFreeString(s *C.char) {
 	C.free(unsafe.Pointer(s))
 }
 
-// CodyNetfsRemove drops the mount object for id (mount deleted). An iSH
+// PsycheNetfsRemove drops the mount object for id (mount deleted). An iSH
 // mount still attached to it answers ENOTCONN from then on.
 //
-//export CodyNetfsRemove
-func CodyNetfsRemove(id *C.char) {
+//export PsycheNetfsRemove
+func PsycheNetfsRemove(id *C.char) {
 	netfsMu.Lock()
 	delete(netfsByID, C.GoString(id))
 	netfsMu.Unlock()
 }
 
-// CodyNetfsListJSON lists a directory: {"errno":0,"entries":[…]} or an error.
+// PsycheNetfsListJSON lists a directory: {"errno":0,"entries":[…]} or an error.
 //
-//export CodyNetfsListJSON
-func CodyNetfsListJSON(id *C.char, path *C.char) *C.char {
+//export PsycheNetfsListJSON
+func PsycheNetfsListJSON(id *C.char, path *C.char) *C.char {
 	m := netfsMountByID(id)
 	if m == nil {
 		return cJSON(errJSON{Errno: netfs.ENOTCONN, Message: "network mount not connected"})
@@ -490,10 +490,10 @@ func CodyNetfsListJSON(id *C.char, path *C.char) *C.char {
 	}{0, out})
 }
 
-// CodyNetfsStatJSON: {"errno":0,"entry":{…}} or an error.
+// PsycheNetfsStatJSON: {"errno":0,"entry":{…}} or an error.
 //
-//export CodyNetfsStatJSON
-func CodyNetfsStatJSON(id *C.char, path *C.char) *C.char {
+//export PsycheNetfsStatJSON
+func PsycheNetfsStatJSON(id *C.char, path *C.char) *C.char {
 	m := netfsMountByID(id)
 	if m == nil {
 		return cJSON(errJSON{Errno: netfs.ENOTCONN, Message: "network mount not connected"})
@@ -508,13 +508,13 @@ func CodyNetfsStatJSON(id *C.char, path *C.char) *C.char {
 	}{0, toEntryJSON(ent)})
 }
 
-// CodyNetfsReadID reads up to length bytes at offset into buf (owned by the
+// PsycheNetfsReadID reads up to length bytes at offset into buf (owned by the
 // caller, written only before this returns). Returns 0 or a Linux errno;
 // *outN = bytes read, 0 at end of file. May return fewer bytes than asked
 // (one block per call), like read(2).
 //
-//export CodyNetfsReadID
-func CodyNetfsReadID(id *C.char, path *C.char, offset C.uint64_t, buf unsafe.Pointer, length C.size_t,
+//export PsycheNetfsReadID
+func PsycheNetfsReadID(id *C.char, path *C.char, offset C.uint64_t, buf unsafe.Pointer, length C.size_t,
 	outN *C.size_t) C.int {
 	*outN = 0
 	m := netfsMountByID(id)
@@ -551,12 +551,12 @@ func unixOrZero(t time.Time) int64 {
 	return t.Unix()
 }
 
-// CodyNetfsStatusJSON is the mount's state for Settings and for the file
+// PsycheNetfsStatusJSON is the mount's state for Settings and for the file
 // tools' error summaries ({"errno":107} when there is no such mount). Never
 // blocks, never touches the network.
 //
-//export CodyNetfsStatusJSON
-func CodyNetfsStatusJSON(id *C.char) *C.char {
+//export PsycheNetfsStatusJSON
+func PsycheNetfsStatusJSON(id *C.char) *C.char {
 	m := netfsMountByID(id)
 	if m == nil {
 		return cJSON(errJSON{Errno: netfs.ENOTCONN})
@@ -573,14 +573,14 @@ func CodyNetfsStatusJSON(id *C.char) *C.char {
 	})
 }
 
-// CodyNetfsTestJSON is Settings' "Test Connection": connects with the given
-// config (same JSON as CodyNetfsConfigure; nothing is stored) and lists the
+// PsycheNetfsTestJSON is Settings' "Test Connection": connects with the given
+// config (same JSON as PsycheNetfsConfigure; nothing is stored) and lists the
 // root. Blocks up to a metadata deadline; call off the main thread. On a
 // certificate failure the result carries the server's certificate, so the
 // user can trust it by fingerprint.
 //
-//export CodyNetfsTestJSON
-func CodyNetfsTestJSON(cfgJSON *C.char) *C.char {
+//export PsycheNetfsTestJSON
+func PsycheNetfsTestJSON(cfgJSON *C.char) *C.char {
 	var c netfsConfigJSON
 	if err := json.Unmarshal([]byte(C.GoString(cfgJSON)), &c); err != nil {
 		return cJSON(netfs.TestResult{Errno: netfs.EINVAL, Message: err.Error()})

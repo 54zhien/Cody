@@ -1,6 +1,6 @@
 //
 //  SessionMCPsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Per-session MCP-server toggle sheet: override which MCP servers are active
 //  in a chat. Mirrors SessionSkillsView.
@@ -91,14 +91,14 @@ struct SessionMCPsView: View {
                         SessionOverrideEmptyCard(systemImage: "square.stack.3d.up",
                                                  title: AppLocalized("No MCP servers"),
                                                  subtitle: AppLocalized("Add servers in Settings → MCP Integrations."))
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } else if filteredServers.isEmpty {
                     Section {
                         Text(AppLocalized("No MCP servers match \"\(searchQuery)\"."))
-                            .foregroundStyle(CodyColors.textSecondary)
-                            .font(CodyTypography.bodyMedium)
-                            .codyGroupedRow()
+                            .foregroundStyle(PsycheColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .psycheGroupedRow()
                     }
                 } else {
                     Section {
@@ -108,19 +108,19 @@ struct SessionMCPsView: View {
                             NavigationLink {
                                 SessionMCPDetailView(server: server)
                             } label: {
-                                HStack(spacing: CodySpacing.md) {
-                                    CodySettingsIconBadge(
+                                HStack(spacing: PsycheSpacing.md) {
+                                    PsycheSettingsIconBadge(
                                         systemImage: server.isSTDIO ? "terminal" : "globe",
                                         tint: isEnabled(server) ? .blue : .neutral
                                     )
-                                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                         Text(server.id)
-                                            .font(CodyTypography.bodyLarge)
-                                            .foregroundStyle(CodyColors.textPrimary)
+                                            .font(PsycheTypography.bodyLarge)
+                                            .foregroundStyle(PsycheColors.textPrimary)
                                         if let note = server.note, !note.isEmpty {
                                             Text(note)
-                                                .font(CodyTypography.bodySmall)
-                                                .foregroundStyle(CodyColors.textSecondary)
+                                                .font(PsycheTypography.bodySmall)
+                                                .foregroundStyle(PsycheColors.textSecondary)
                                                 .lineLimit(2)
                                         }
                                     }
@@ -131,9 +131,9 @@ struct SessionMCPsView: View {
                                     ))
                                     .labelsHidden()
                                 }
-                                .padding(.vertical, CodySpacing.xxs)
+                                .padding(.vertical, PsycheSpacing.xxs)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     } header: {
                         let scope = filteredServers
@@ -148,7 +148,7 @@ struct SessionMCPsView: View {
                     }
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("MCPs in Session")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always),
@@ -207,33 +207,33 @@ private struct SessionMCPDetailView: View {
             Section {
                 LabeledContent(AppLocalized("Transport"),
                                value: MCPServerDetailRules.transportLabel(isSTDIO: server.isSTDIO))
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 if server.isSTDIO {
                     detailRow(AppLocalized("Command"), server.command ?? "")
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     if let args = MCPServerDetailRules.argsLine(server.args) {
                         detailRow(AppLocalized("Arguments"), args)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                     LabeledContent(AppLocalized("Startup timeout (seconds)"),
                                    value: server.startupTimeoutSeconds.map(String.init) ?? AppLocalized("Default 60"))
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } else {
                     let url = server.url ?? ""
                     // Long-press copies the URL, like a skill's source URL.
                     detailRow(AppLocalized("Server URL"), url, selectable: false)
                         .modifier(SkillSourceURLContextMenu(url: url.isEmpty ? nil : url,
                                                             title: AppLocalized("Copy URL")) {})
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     if server.oauth != nil {
                         LabeledContent("OAuth") {
-                            CodyStatusPill(
+                            PsycheStatusPill(
                                 localized: authorized ? AppLocalized("Authorized") : AppLocalized("Not authorized"),
                                 tone: authorized ? .success : .neutral,
-                                dotColor: authorized ? CodyColors.connectionReady : nil
+                                dotColor: authorized ? PsycheColors.connectionReady : nil
                             )
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 }
             }
@@ -241,9 +241,9 @@ private struct SessionMCPDetailView: View {
             if let note = MCPServerDetailRules.trimmedNote(server.note) {
                 Section {
                     Text(note).textSelection(.enabled)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
-                        .codyGroupedRow()
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Note"))
                         .settingsSectionHeading()
@@ -253,7 +253,7 @@ private struct SessionMCPDetailView: View {
             if !headerNames.isEmpty {
                 Section {
                     namesText(headerNames)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Custom Headers"))
                         .settingsSectionHeading()
@@ -264,7 +264,7 @@ private struct SessionMCPDetailView: View {
             if !envNames.isEmpty {
                 Section {
                     namesText(envNames)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text(AppLocalized("Environment Variables"))
                         .settingsSectionHeading()
@@ -273,7 +273,7 @@ private struct SessionMCPDetailView: View {
                 }
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(server.id)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: server.id) {
@@ -288,8 +288,8 @@ private struct SessionMCPDetailView: View {
 
     private func namesText(_ names: [String]) -> some View {
         Text(names.joined(separator: "\n"))
-            .font(CodyTypography.code)
-            .foregroundStyle(CodyColors.textPrimary)
+            .font(PsycheTypography.code)
+            .foregroundStyle(PsycheColors.textPrimary)
             .textSelection(.enabled)
     }
 
@@ -297,19 +297,19 @@ private struct SessionMCPDetailView: View {
     /// carries a long-press menu, which text selection would otherwise take.
     @ViewBuilder
     private func detailRow(_ label: String, _ value: String, selectable: Bool = true) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
             Text(label)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
             if selectable {
                 Text(value)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .textSelection(.enabled)
             } else {
                 Text(value)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

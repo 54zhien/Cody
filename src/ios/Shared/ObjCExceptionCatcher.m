@@ -1,6 +1,6 @@
 #import "ObjCExceptionCatcher.h"
 
-BOOL CodyCatchObjCException(void (NS_NOESCAPE ^block)(void), NSString *_Nullable *_Nullable reason) {
+BOOL PsycheCatchObjCException(void (NS_NOESCAPE ^block)(void), NSString *_Nullable *_Nullable reason) {
     @try {
         block();
         return YES;

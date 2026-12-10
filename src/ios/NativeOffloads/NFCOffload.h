@@ -1,6 +1,6 @@
 //
 //  NFCOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-nfc` — CoreNFC tag reading and writing.
 //

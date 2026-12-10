@@ -1,6 +1,6 @@
 //
 //  AppLockPolicy.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-applock-cover-bypass] Pure decision logic for the app-level lock.
 //

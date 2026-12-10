@@ -1,6 +1,6 @@
 //
 //  OffloadDispatchGate.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-offload-dispatch-gate] The authoritative permission check for native
 //  offloads, evaluated where the kernel actually dispatches one.
@@ -61,7 +61,7 @@ import Foundation
             logger.warning("[OffloadGate] timed out waiting for a decision on \(command)")
             return [
                 "allowed": false,
-                "message": "Permission check timed out for '\(command)'. To change permissions: [Open Permissions](cody://settings/permissions)",
+                "message": "Permission check timed out for '\(command)'. To change permissions: [Open Permissions](psyche://settings/permissions)",
             ]
         }
         if allowed {
@@ -69,7 +69,7 @@ import Foundation
         }
         return [
             "allowed": false,
-            "message": denialMessage ?? "Permission denied: '\(command)'. To change permissions: [Open Permissions](cody://settings/permissions)",
+            "message": denialMessage ?? "Permission denied: '\(command)'. To change permissions: [Open Permissions](psyche://settings/permissions)",
         ]
     }
 }

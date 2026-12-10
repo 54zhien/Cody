@@ -1,6 +1,6 @@
 //
 //  ChatStore+SyncDirty.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, iCloud sync dirty tracking: marking records dirty (v1 / v2
 //  record types), re-upload staging, the historical backlog scan, loading /
@@ -1029,7 +1029,7 @@ extension ChatStore {
     func scanAndMarkSessionFiles(sessionId: String, priority: Int = 0) -> Int {
         let fm = FileManager.default
         let library = fm.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let sessionDir = library.appendingPathComponent("CodyChat/cody/\(sessionId)")
+        let sessionDir = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)")
         guard fm.fileExists(atPath: sessionDir.path) else { return 0 }
         // Standardize to resolve /private/var vs /var symlink differences
         let sessionDirStd = sessionDir.standardizedFileURL.path

@@ -58,10 +58,10 @@ extension AIChatViewModel {
         )
     }
 
-    /// Snapshot all files under /var/cody/ with their modification dates.
-    func snapshotCodyFiles() -> [String: Date] {
+    /// Snapshot all files under /var/psyche/ with their modification dates.
+    func snapshotPsycheFiles() -> [String: Date] {
         let fm = FileManager.default
-        guard let hostBase = resolveHostPath(Self.codyLinuxBaseDir) else { return [:] }
+        guard let hostBase = resolveHostPath(Self.psycheLinuxBaseDir) else { return [:] }
         guard fm.fileExists(atPath: hostBase.path) else { return [:] }
         // Resolve symlinks (e.g. /var → /private/var) so path prefix stripping works reliably.
         let resolvedBase = hostBase.resolvingSymlinksInPath().path
@@ -90,7 +90,7 @@ extension AIChatViewModel {
 
                 let resolvedFile = fileURL.resolvingSymlinksInPath().path
                 let relativePath = resolvedFile.replacingOccurrences(of: resolvedBase, with: "")
-                let linuxPath = Self.codyLinuxBaseDir + relativePath
+                let linuxPath = Self.psycheLinuxBaseDir + relativePath
                 let modDate = (try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
                 result[linuxPath] = modDate
             }
@@ -98,11 +98,11 @@ extension AIChatViewModel {
         return result
     }
 
-    /// Resolve a cody:// URL string to a host filesystem URL.
+    /// Resolve a psyche:// URL string to a host filesystem URL.
     /// Global dirs (memory/skills/shared) live in the App Group container;
-    /// session dirs live under codyPersistentBase/<sessionId>/<host>/.
-    private func resolveCodyURL(_ urlString: String) -> URL? {
-        guard let url = URL(string: urlString), url.scheme == "cody",
+    /// session dirs live under psychePersistentBase/<sessionId>/<host>/.
+    private func resolvePsycheURL(_ urlString: String) -> URL? {
+        guard let url = URL(string: urlString), url.scheme == "psyche",
               let host = url.host else { return nil }
         // Tolerate double-encoded links. Prefer a variant that exists on disk;
         // otherwise return the first (single-decoded) so the write path still
@@ -110,40 +110,40 @@ extension AIChatViewModel {
         // [T-fix-double-encoding]
         let base: URL
         switch host {
-        case "memory": base = Self.codyMemoryPersistentDir
-        case "skills": base = Self.codySkillsPersistentDir
-        case "shared": base = Self.codySharedPersistentDir
-        case "mcp-servers": base = Self.codyMcpServersPersistentDir
+        case "memory": base = Self.psycheMemoryPersistentDir
+        case "skills": base = Self.psycheSkillsPersistentDir
+        case "shared": base = Self.psycheSharedPersistentDir
+        case "mcp-servers": base = Self.psycheMcpServersPersistentDir
         default:
             guard let sid = fsSessionId else { return nil }
-            base = Self.codyPersistentBase
+            base = Self.psychePersistentBase
                 .appendingPathComponent(sid, isDirectory: true)
                 .appendingPathComponent(host, isDirectory: true)
         }
-        let subPaths = CodyURLPathDecoding.subPathCandidates(for: url)
+        let subPaths = PsycheURLPathDecoding.subPathCandidates(for: url)
         let candidates = subPaths.map { base.appendingPathComponent($0) }
         return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
             ?? candidates.first
     }
 
-    /// Convert a Linux path under /var/cody/ to a cody:// URL, or nil if not under /var/cody/.
-    func linuxPathToCodyURL(_ path: String) -> String? {
-        let prefix = "/var/cody/"
+    /// Convert a Linux path under /var/psyche/ to a psyche:// URL, or nil if not under /var/psyche/.
+    func linuxPathToPsycheURL(_ path: String) -> String? {
+        let prefix = "/var/psyche/"
         guard path.hasPrefix(prefix) else { return nil }
         let rest = String(path.dropFirst(prefix.count))  // "attachments/foo.png"
         guard let slashIdx = rest.firstIndex(of: "/") else { return nil }
         let namespace = String(rest[rest.startIndex..<slashIdx])
         let filename = String(rest[rest.index(after: slashIdx)...])  // "foo.png"
         let encoded = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? filename
-        return "cody://\(namespace)/\(encoded)"
+        return "psyche://\(namespace)/\(encoded)"
     }
 
     /// Resolve a Linux path for direct file reads (read_image, file_read, file_write).
-    /// For /var/cody/ paths, queries ISHExecutionCoordinator's active bind mount table
+    /// For /var/psyche/ paths, queries ISHExecutionCoordinator's active bind mount table
     /// to get the actual host URL, avoiding races when mounts switch between concurrent sessions.
-    /// Falls back to resolveHostPath for non-/var/cody/ paths (e.g. /tmp, /root).
+    /// Falls back to resolveHostPath for non-/var/psyche/ paths (e.g. /tmp, /root).
     func resolvePathForDirectRead(_ linuxPath: String) async -> URL? {
-        if linuxPath.hasPrefix("/var/cody/") || linuxPath == "/var/cody" {
+        if linuxPath.hasPrefix("/var/psyche/") || linuxPath == "/var/psyche" {
             if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath) {
                 let exists = FileManager.default.fileExists(atPath: resolved.path)
                 logger.notice("📂[RESOLVE] \(linuxPath) → \(resolved.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
@@ -151,14 +151,14 @@ extension AIChatViewModel {
                 // Mount table returned a stale path — fall through to session/rootfs fallbacks
                 logger.notice("📂[RESOLVE] stale mount entry, trying fallbacks…")
             }
-            // Mount table has no entry — fall back to resolveCodyURL with self.sessionId
-            // [T-codyurl-wrong-active-session] This calls the INSTANCE
+            // Mount table has no entry — fall back to resolvePsycheURL with self.sessionId
+            // [T-psycheurl-wrong-active-session] This calls the INSTANCE
             // overload above (String argument), which already scopes session
             // hosts to self.sessionId — do not route it through the static
             // resolver, whose activeSessionId fallback is the frontmost-UI
             // session and wrong for background agent loops.
-            if let codyURL = linuxPathToCodyURL(linuxPath),
-               let resolved = resolveCodyURL(codyURL) {
+            if let psycheURL = linuxPathToPsycheURL(linuxPath),
+               let resolved = resolvePsycheURL(psycheURL) {
                 let exists = FileManager.default.fileExists(atPath: resolved.path)
                 logger.notice("📂[RESOLVE-sessionFallback] \(linuxPath) → \(resolved.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
                 return resolved
@@ -170,14 +170,14 @@ extension AIChatViewModel {
         return fallback
     }
 
-    /// Resolve a cody:// URL or /var/cody/ Linux path for direct reads.
+    /// Resolve a psyche:// URL or /var/psyche/ Linux path for direct reads.
     /// Unifies both URL schemes into a single async resolution path.
-    func resolveCodyPath(_ pathOrURL: String) async -> URL? {
-        if pathOrURL.hasPrefix("cody://") {
-            // Convert cody:// URL to Linux path, then resolve via mount table
+    func resolvePsychePath(_ pathOrURL: String) async -> URL? {
+        if pathOrURL.hasPrefix("psyche://") {
+            // Convert psyche:// URL to Linux path, then resolve via mount table
             guard let url = URL(string: pathOrURL), let host = url.host else { return nil }
             let subPath = url.path.hasPrefix("/") ? String(url.path.dropFirst()) : url.path
-            let linuxPath = "/var/cody/\(host)" + (subPath.isEmpty ? "" : "/\(subPath)")
+            let linuxPath = "/var/psyche/\(host)" + (subPath.isEmpty ? "" : "/\(subPath)")
             return await resolvePathForDirectRead(linuxPath)
         }
         return await resolvePathForDirectRead(pathOrURL)
@@ -413,8 +413,8 @@ extension AIChatViewModel {
         header += "]"
 
         var output = "\(header)\n\(content)"
-        if let codyURL = linuxPathToCodyURL(path) {
-            output += "\ncody_url: \(codyURL)"
+        if let psycheURL = linuxPathToPsycheURL(path) {
+            output += "\npsyche_url: \(psycheURL)"
         }
         return FileToolResult(output: output, success: true)
     }
@@ -456,14 +456,14 @@ extension AIChatViewModel {
             )
         }
 
-        // If the target is under /var/cody/mounts/ (user-mounted external
+        // If the target is under /var/psyche/mounts/ (user-mounted external
         // folders bind-mounted by iSH), the mount table may not yet be
         // populated for this session — `performMount` only runs lazily when
         // the first shell command executes. Without this prime, `hostURL(for:)`
         // returns nil and we fall back to `resolveHostPath` which writes to
         // the fakefs data/ directory, silently diverging from the real host
         // folder. Force a mount prime here so the lookup hits the real path.
-        if path.hasPrefix("/var/cody/mounts/"), let sid = self.sessionId {
+        if path.hasPrefix("/var/psyche/mounts/"), let sid = self.sessionId {
             #if DEBUG
             let beforeSnap = await ISHExecutionCoordinator.shared.debugMountSnapshot()
             print("[FileWrite] ensureMounted BEFORE sid=\(sid) mountedSid=\(beforeSnap.sessionId ?? "<nil>") mountedPaths.count=\(beforeSnap.paths.count) keys=\(Array(beforeSnap.paths.keys))")
@@ -478,18 +478,18 @@ extension AIChatViewModel {
             #endif
         } else {
             #if DEBUG
-            if path.hasPrefix("/var/cody/mounts/") {
+            if path.hasPrefix("/var/psyche/mounts/") {
                 print("[FileWrite] ensureMounted SKIPPED path=\(path) — sessionId is nil")
             }
             #endif
         }
 
-        // Write-specific resolution for /var/cody/mounts/ targets:
+        // Write-specific resolution for /var/psyche/mounts/ targets:
         // `resolvePathForDirectRead` gates its mount-table result on
         // `fileExists(resolved)` — fine for reads, wrong for writes because a
         // brand-new file doesn't exist yet. That gate silently falls through
-        // to `resolveCodyURL` which returns a per-session fake path
-        // (`codyPersistentBase/<sid>/mounts/...`) that's not inside the
+        // to `resolvePsycheURL` which returns a per-session fake path
+        // (`psychePersistentBase/<sid>/mounts/...`) that's not inside the
         // fakefs `data/` dir, so the defense-in-depth check below also misses
         // it and the write "succeeds" to a location nobody sees.
         //
@@ -498,7 +498,7 @@ extension AIChatViewModel {
         // and the file will be created at the real host path (bind-mounted
         // into iSH and visible in iOS Files).
         let hostURL: URL?
-        if path.hasPrefix("/var/cody/mounts/") {
+        if path.hasPrefix("/var/psyche/mounts/") {
             let mountURL = await ISHExecutionCoordinator.shared.hostURL(for: path)
             #if DEBUG
             print("[FileWrite] hostURL(for:\(path)) → \(mountURL?.path ?? "<nil>")")
@@ -549,18 +549,18 @@ extension AIChatViewModel {
             return FileToolResult(output: "Error: Content is not valid UTF-8", success: false)
         }
 
-        // Defense-in-depth: if the Linux path is under /var/cody/mounts/ but
+        // Defense-in-depth: if the Linux path is under /var/psyche/mounts/ but
         // the resolved hostURL landed anywhere other than the real external
-        // folder (the fakefs `data/var/cody/mounts/` shadow, or a per-session
-        // `codyPersistentBase/<sid>/mounts/` fallback path), the mount-table
+        // folder (the fakefs `data/var/psyche/mounts/` shadow, or a per-session
+        // `psychePersistentBase/<sid>/mounts/` fallback path), the mount-table
         // lookup missed and we'd be writing to an orphan file invisible to
         // both iSH and the real host folder. Reject rather than silently
         // "succeed".
-        if path.hasPrefix("/var/cody/mounts/") {
+        if path.hasPrefix("/var/psyche/mounts/") {
             let resolvedPath = hostURL.standardizedFileURL.path
             let fakefsMountsPrefix = RootfsManager.shared.dataPath
-                .appendingPathComponent("var/cody/mounts").standardizedFileURL.path
-            let sessionFallbackPrefix = Self.codyPersistentBase
+                .appendingPathComponent("var/psyche/mounts").standardizedFileURL.path
+            let sessionFallbackPrefix = Self.psychePersistentBase
                 .standardizedFileURL.path
             #if DEBUG
             print("[FileWrite] defenseCheck resolved=\(resolvedPath)")
@@ -612,8 +612,8 @@ extension AIChatViewModel {
         let bytesWritten = contentData.count
         let action = appendMode ? "Appended" : "Wrote"
         var result = "\(action) to \(path) (\(bytesWritten) bytes)"
-        if let codyURL = linuxPathToCodyURL(path) {
-            result += "\ncody_url: \(codyURL)"
+        if let psycheURL = linuxPathToPsycheURL(path) {
+            result += "\npsyche_url: \(psycheURL)"
         }
         return FileToolResult(output: result, success: true)
     }
@@ -700,8 +700,8 @@ extension AIChatViewModel {
         if let note = fuzzyNote {
             result += " — \(note)"
         }
-        if let codyURL = linuxPathToCodyURL(path) {
-            result += "\ncody_url: \(codyURL)"
+        if let psycheURL = linuxPathToPsycheURL(path) {
+            result += "\npsyche_url: \(psycheURL)"
         }
         return FileToolResult(output: result, success: true)
     }

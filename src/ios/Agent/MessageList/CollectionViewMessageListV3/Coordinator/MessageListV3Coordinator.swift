@@ -1,6 +1,6 @@
 //
 //  MessageListV3Coordinator.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  The Coordinator class: callbacks, ScrollMode, every stored property (in
 //  original declaration order, so the object layout is unchanged), and deinit.
@@ -200,7 +200,7 @@ extension CollectionViewMessageListV3 {
 
         // === Attachment mount invalidation ===
         // [T-ios-user-attach-mount-invalidate] Drain mounts attachments onto an
-        // already-inserted user message; see .codyUserAttachmentsMounted.
+        // already-inserted user message; see .psycheUserAttachmentsMounted.
         var attachMountSub: AnyCancellable?
 
         // === Async attachment size invalidate ===
@@ -211,7 +211,7 @@ extension CollectionViewMessageListV3 {
         // bottom of content gets clipped until the chat is re-entered.
         var attachmentSizeChangedSub: AnyCancellable?
         /// [T-ios-image-squish-probe §2] Same-runloop-tick coalescing for
-        /// `.codyAttachmentSizeChanged` bursts (a six-image message fires up
+        /// `.psycheAttachmentSizeChanged` bursts (a six-image message fires up
         /// to 12: header probe + decode completion per image). The handler is
         /// a full-list invalidate + reconfigure, so one pass per tick is the
         /// budget.

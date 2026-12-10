@@ -1,6 +1,6 @@
 //
 //  UserAskCenter.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] Runtime of the user_ask tool: live asks, the wait the agent
 //  loop blocks on, the wall-clock timeout, the card's actions, background
@@ -373,7 +373,7 @@ final class UserAskCenter: ObservableObject {
         // placeholder covers "When Unlocked" / "Never").
         content.body = Self.notificationBody(ask)
         content.sound = sound ? .default : nil
-        content.threadIdentifier = "cody.ask.\(ask.sessionId)"
+        content.threadIdentifier = "psyche.ask.\(ask.sessionId)"
         content.categoryIdentifier = categoryId
         content.userInfo = ["sessionId": ask.sessionId, "userAskRequestId": ask.requestId,
                             "userAskQuestionIndex": index]

@@ -29,7 +29,7 @@ enum MemoryWriteRevoker {
         }
 
         let fm = FileManager.default
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
+        let memDir = AIChatViewModel.psycheMemoryPersistentDir
 
         let dateFmt = DateFormatter()
         dateFmt.dateFormat = "yyyy-MM-dd"

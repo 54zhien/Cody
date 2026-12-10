@@ -1,6 +1,6 @@
 //
 //  SpeechLanguagePickerSheet.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Picker for the speech recognition language, opened from the composer's
 //  language badge.
@@ -45,8 +45,8 @@ private struct SpeechLanguagePickerSheet: View {
                         }
                     } header: {
                         Text(AppLocalized("Preferred", comment: "Section header for preferred speech languages"))
-                            .font(CodyTypography.sectionHeader)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.sectionHeader)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
 
@@ -57,14 +57,14 @@ private struct SpeechLanguagePickerSheet: View {
                         }
                     } header: {
                         Text(AppLocalized("All Languages", comment: "Section header for all speech languages"))
-                            .font(CodyTypography.sectionHeader)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.sectionHeader)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .searchable(text: $searchText, prompt: Text("Search Languages", comment: "Search field placeholder for speech language picker"))
             .navigationTitle(Text("Voice Language", comment: "Navigation title for speech language picker"))
             .navigationBarTitleDisplayMode(.inline)
@@ -73,8 +73,8 @@ private struct SpeechLanguagePickerSheet: View {
                     Button(AppLocalized("Done", comment: "Dismiss speech language picker")) {
                         dismiss()
                     }
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 }
             }
         }
@@ -87,28 +87,28 @@ private struct SpeechLanguagePickerSheet: View {
             speechManager.setLanguage(loc)
             dismiss()
         } label: {
-            HStack(spacing: CodySpacing.md) {
-                VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            HStack(spacing: PsycheSpacing.md) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                     Text(speechManager.displayName(for: loc))
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Text(loc.identifier)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 Spacer()
                 if isSelected {
-                    CodyIconView(systemName: "checkmark")
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.iconPrimary)
+                    PsycheIconView(systemName: "checkmark")
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.iconPrimary)
                         .accessibilityHidden(true)
                 }
             }
-            .frame(minHeight: CodyControlHeight.standard)
+            .frame(minHeight: PsycheControlHeight.standard)
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .listRowBackground(CodyColors.bgGroupedSurface)
-        .listRowSeparatorTint(CodyColors.separator)
+        .listRowBackground(PsycheColors.bgGroupedSurface)
+        .listRowSeparatorTint(PsycheColors.separator)
     }
 }

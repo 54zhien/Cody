@@ -117,15 +117,15 @@ struct BackupSettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             deviceNameSection
             includeSection
             encryptionSection
             destinationSection
 
             if !embedded {
-                CodySettingsNovaSection(footer: "Restoring merges a backup into your existing data. Nothing is deleted.") {
-                    CodySettingsNovaNavRow("Restore from Backup…", systemImage: nil) {
+                PsycheSettingsNovaSection(footer: "Restoring merges a backup into your existing data. Nothing is deleted.") {
+                    PsycheSettingsNovaNavRow("Restore from Backup…", systemImage: nil) {
                         BackupRestoreView()
                     }
                 }
@@ -200,17 +200,17 @@ struct BackupSettingsView: View {
             }
         }
         // [review S14] The `pendingPackage` sheet used to live here. It is now
-        // mounted at the WindowGroup root (CodyApp.swift) so opening a
-        // .codybak from Files works from ANY screen — this view is the one
+        // mounted at the WindowGroup root (PsycheApp.swift) so opening a
+        // .psychebak from Files works from ANY screen — this view is the one
         // place the user is least likely to already be standing when they
         // migrate to a new device.
     }
 
     private var includeSection: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection("Include") {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection("Include") {
                 ForEach(BackupCategory.backupable, id: \.self) { category in
-                    if category != BackupCategory.backupable.first { CodySettingsNovaDivider(leadingInset: 18) }
+                    if category != BackupCategory.backupable.first { PsycheSettingsNovaDivider(leadingInset: 18) }
                     Toggle(isOn: binding(for: category)) {
                         Text(displayName(category))
                     }
@@ -222,7 +222,7 @@ struct BackupSettingsView: View {
                 // actually carries files is selected — with only DB-backed
                 // categories on, nothing would ever hit it.
                 if selected.contains(where: \.carriesFileTree) {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     // Ordered smallest to largest, with "no files at all" at
                     // the top as the extreme of the same axis.
                     Menu {
@@ -240,7 +240,7 @@ struct BackupSettingsView: View {
                     } label: {
                         SettingsNovaPickerLabel(title: "Max Per-File Size", value: Text(fileSizeLabel))
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                 }
             }
             // The cap's consequence is stated, because §3.4's whole point is
@@ -284,8 +284,8 @@ struct BackupSettingsView: View {
         // same rule independently (it refuses credentials without a
         // passphrase), so this is the UI expressing a real invariant, not
         // inventing one.
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection("Encryption") {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection("Encryption") {
                 Toggle("Encrypt Backup", isOn: $encryptBackup.animation(reduceMotion ? nil : .default))
                     .tint(.green)
                     .settingsNovaControlRow()
@@ -300,7 +300,7 @@ struct BackupSettingsView: View {
                         .settingsNovaField("Confirm passphrase")
                     if passphrase != confirmPassphrase {
                         Text("Passphrases don't match.")
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                             .settingsNovaFooter()
                     }
                 }
@@ -320,7 +320,7 @@ struct BackupSettingsView: View {
                     // readable by anyone holding this file".
                     Label("This backup contains your API keys, OAuth tokens and environment variable values, and it is NOT encrypted — anyone with the file can read them. Turn on encryption to protect it.",
                           systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                 } else {
                     Text("Without encryption the backup is not protected — anyone with the file can read its contents.")
                 }
@@ -330,7 +330,7 @@ struct BackupSettingsView: View {
     }
 
     private var actionSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             backupActionRow
                 .settingsNovaControlRow()
 
@@ -375,22 +375,22 @@ struct BackupSettingsView: View {
             transferRows
 
             if let errorText {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Text(errorText)
-                    .font(CodyTypography.sectionHeader)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .font(PsycheTypography.sectionHeader)
+                    .foregroundStyle(PsycheColors.statusErrorText)
                     .settingsNovaControlRow()
             }
         }
     }
 
     private func resultSection(_ result: BackupExporter.Summary) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            CodySettingsNovaSection("Backup Ready") {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            PsycheSettingsNovaSection("Backup Ready") {
                 LabeledContent("Size", value: byteText(result.totalBytes))
                     .settingsNovaControlRow()
                 if result.skippedFiles > 0 {
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     // §3.4: a size-capped export has gaps, and the user is
                     // told here rather than discovering it at restore time.
                     // "too large" would be wrong when files were left out
@@ -424,14 +424,14 @@ struct BackupSettingsView: View {
                 // A failed delivery is not left without an exit: the
                 // per-destination rows below name what went wrong, and the
                 // footer states the local copy was kept, so the package is
-                // still reachable from Files (Cody ▸ Backups).
+                // still reachable from Files (Psyche ▸ Backups).
                 if shareURL != nil, deliveryResults.isEmpty {
-                    CodySettingsNovaDivider(leadingInset: 18)
-                    CodySettingsNovaActionRow("Share…", systemImage: nil) {
+                    PsycheSettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaActionRow("Share…", systemImage: nil) {
                         showShare = true
                     }
-                    CodySettingsNovaDivider(leadingInset: 18)
-                    CodySettingsNovaActionRow("Save to Files…", systemImage: nil) {
+                    PsycheSettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaActionRow("Save to Files…", systemImage: nil) {
                         showSaveToFiles = true
                     }
                 }
@@ -440,21 +440,21 @@ struct BackupSettingsView: View {
                 // than as one combined status: "2 of 3 saved" is only
                 // actionable if the user can see WHICH one failed.
                 ForEach(deliveryResults) { r in
-                    CodySettingsNovaDivider(leadingInset: 18)
+                    PsycheSettingsNovaDivider(leadingInset: 18)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        CodyInlineIcon(r.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(r.succeeded ? CodyColors.statusSuccessText : CodyColors.statusWarningText)
+                        PsycheInlineIcon(r.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(r.succeeded ? PsycheColors.statusSuccessText : PsycheColors.statusWarningText)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.folderName)
                             if let error = r.error {
                                 Text(error)
-                                    .font(CodyTypography.bodySmall)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.bodySmall)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
                         }
                     }
-                    .font(CodyTypography.sectionHeader)
+                    .font(PsycheTypography.sectionHeader)
                         .settingsNovaControlRow()
                 }
             }
@@ -462,12 +462,12 @@ struct BackupSettingsView: View {
                 if localCopyRemoved {
                     Text("Delivered to all \(deliveryResults.count) destination(s) and verified. The copy on this iPhone was removed to save space.")
                 } else if deliveryResults.isEmpty {
-                    Text("Saved in Cody ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
+                    Text("Saved in Psyche ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
                 } else {
                     let ok = deliveryResults.filter(\.succeeded).count
                     // The local copy is stated explicitly so a user whose
                     // NAS was offline can see the backup still exists.
-                    Text("Saved in Cody ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
+                    Text("Saved in Psyche ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
                 }
             }
             .settingsNovaFooter()
@@ -543,30 +543,30 @@ struct BackupSettingsView: View {
         // otherwise only move when the byte counter did.
         let _ = transfer.tick
         ForEach(transfer.destinations) { d in
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    CodyInlineIcon(d.error != nil ? "exclamationmark.triangle.fill" : d.finishedAt != nil ? "checkmark.circle.fill" : "arrow.up.circle")
-                        .foregroundStyle(d.error != nil ? CodyColors.statusWarningText
-                                         : d.finishedAt != nil ? CodyColors.statusSuccessText : CodyColors.iconAccent)
+                    PsycheInlineIcon(d.error != nil ? "exclamationmark.triangle.fill" : d.finishedAt != nil ? "checkmark.circle.fill" : "arrow.up.circle")
+                        .foregroundStyle(d.error != nil ? PsycheColors.statusWarningText
+                                         : d.finishedAt != nil ? PsycheColors.statusSuccessText : PsycheColors.iconAccent)
                         .accessibilityHidden(true)
                     Text(d.name).font(.callout)
                     Spacer()
                     Text("\(Int(d.fraction * 100))%")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
                 if d.error == nil {
-                    CodyProgressBar(progress: d.fraction)
+                    PsycheProgressBar(progress: d.fraction)
                 }
                 // Bytes / rate / elapsed / remaining — the four numbers that
                 // together answer "is this working, and how long more?".
                 if let error = d.error {
-                    Text(error).font(CodyTypography.bodySmall).foregroundStyle(CodyColors.statusWarningText)
+                    Text(error).font(PsycheTypography.bodySmall).foregroundStyle(PsycheColors.statusWarningText)
                 } else {
                     Text(transferDetail(d))
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             .padding(.vertical, 2)
@@ -574,14 +574,14 @@ struct BackupSettingsView: View {
         }
 
         if let note = transfer.cleanupNote {
-            CodySettingsNovaDivider(leadingInset: 18)
+            PsycheSettingsNovaDivider(leadingInset: 18)
             Label {
-                Text(note).font(CodyTypography.bodySmall)
+                Text(note).font(PsycheTypography.bodySmall)
             } icon: {
-                CodyIconView(systemName: "sparkles").foregroundStyle(CodyColors.statusSuccessText)
+                PsycheIconView(systemName: "sparkles").foregroundStyle(PsycheColors.statusSuccessText)
                     .accessibilityHidden(true)
             }
-            .foregroundStyle(CodyColors.textSecondary)
+            .foregroundStyle(PsycheColors.textSecondary)
                 .settingsNovaControlRow()
         }
 
@@ -634,9 +634,9 @@ struct BackupSettingsView: View {
     @ViewBuilder
     private var backupActionRow: some View {
         if runController.isRunning {
-            backupAction.buttonStyle(CodyPressableButtonStyle())
+            backupAction.buttonStyle(PsychePressableButtonStyle())
         } else {
-            backupAction.buttonStyle(CodyPrimaryCapsuleButtonStyle())
+            backupAction.buttonStyle(PsychePrimaryCapsuleButtonStyle())
         }
     }
 
@@ -649,23 +649,23 @@ struct BackupSettingsView: View {
             let t = Task { await runExport() }
             BackupRunController.shared.started(task: t)
         } label: {
-            HStack(spacing: CodySpacing.sm) {
-                CodyInlineIcon(runController.isRunning ? "stop.fill" : "externaldrive.badge.timemachine")
+            HStack(spacing: PsycheSpacing.sm) {
+                PsycheInlineIcon(runController.isRunning ? "stop.fill" : "externaldrive.badge.timemachine")
                     .accessibilityHidden(true)
                 Text(runController.isRunning ? "Stop Backup" : "Start Backup")
             }
-            .font(CodyTypography.titleMedium)
-            .frame(maxWidth: .infinity, minHeight: CodyControlHeight.standard - 2 * CodySpacing.smPlus)
-            .foregroundStyle(runController.isRunning ? CodyColors.statusErrorText : CodyColors.interactivePrimaryLabel)
+            .font(PsycheTypography.titleMedium)
+            .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.standard - 2 * PsycheSpacing.smPlus)
+            .foregroundStyle(runController.isRunning ? PsycheColors.statusErrorText : PsycheColors.interactivePrimaryLabel)
             .contentShape(Rectangle())
         }
         // Stop stays available even when a requirement for starting is no longer met.
         .disabled(!runController.isRunning && (selected.isEmpty || !passphraseValid || !hasDestination))
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 
     private var deviceNameSection: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             // A placeholder shows the automatic name while the override is empty.
             TextField(DeviceIdentity.automaticName, text: $deviceNameDraft)
                 .autocorrectionDisabled()
@@ -691,33 +691,33 @@ struct BackupSettingsView: View {
     @ViewBuilder
     private var historySection: some View {
         if !history.records.isEmpty {
-            CodySettingsNovaSection("Backup History", footer: "Records from the past month. Older ones are removed automatically.") {
+            PsycheSettingsNovaSection("Backup History", footer: "Records from the past month. Older ones are removed automatically.") {
                 ForEach(history.records) { record in
-                    if record.id != history.records.first?.id { CodySettingsNovaDivider(leadingInset: 18) }
+                    if record.id != history.records.first?.id { PsycheSettingsNovaDivider(leadingInset: 18) }
                     HStack(spacing: 0) {
                         NavigationLink {
                             BackupHistoryDetailView(record: record)
                         } label: {
                             BackupHistoryRow(record: record)
-                                .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                                .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         SettingsNovaRowMenu(title: "Backup history actions") {
                             Button(role: .destructive) {
                                 BackupHistory.shared.remove(record.id)
                             } label: {
-                                Label("Remove", image: "cody_trash")
+                                Label("Remove", image: "psyche_trash")
                             }
                             if isResumable(record) {
                                 Button {
                                     let task = Task { await runExport(resuming: true) }
                                     BackupRunController.shared.started(task: task)
                                 } label: {
-                                    Label("Resume", image: "cody_play_circle")
+                                    Label("Resume", image: "psyche_play_circle")
                                 }
                             }
                         }
-                        .padding(.trailing, CodySpacing.sm)
+                        .padding(.trailing, PsycheSpacing.sm)
                     }
                 }
             }
@@ -726,7 +726,7 @@ struct BackupSettingsView: View {
 
     private var destinationSection: some View {
         let eligible = BackupDestinations.eligibleFolders
-        return CodySettingsNovaSection(
+        return PsycheSettingsNovaSection(
             "Backup Destinations",
             footer: eligible.isEmpty
                 ? "Add a folder to also copy each backup there — including a server connected in the Files app (SMB, WebDAV) or a cloud provider."
@@ -734,26 +734,26 @@ struct BackupSettingsView: View {
         ) {
             ForEach(remotes) { remote in
                 remoteDestinationRow(remote)
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
             }
             ForEach(eligible) { folder in
                 folderDestinationRow(folder)
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
             }
             if eligible.isEmpty && remotes.isEmpty {
                 Text("No destinations yet — add one to back up.")
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .settingsNovaControlRow()
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
             }
-            CodySettingsNovaActionRow("Add Backup Destination…", systemImage: nil) {
+            PsycheSettingsNovaActionRow("Add Backup Destination…", systemImage: nil) {
                 showAddDestination = true
             }
             if let destinationWarning {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Text(destinationWarning)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.statusWarningText)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                     .settingsNovaControlRow()
             }
         }
@@ -804,8 +804,8 @@ struct BackupSettingsView: View {
         remove: @escaping () -> Void,
         @ViewBuilder destination: @escaping () -> Destination
     ) -> some View {
-        HStack(spacing: CodySpacing.xs) {
-            CodySettingsNovaNavRow("\(name)", subtitle: "\(subtitle)", systemImage: nil, destination: destination)
+        HStack(spacing: PsycheSpacing.xs) {
+            PsycheSettingsNovaNavRow("\(name)", subtitle: "\(subtitle)", systemImage: nil, destination: destination)
             Toggle(name, isOn: enabled)
                 .tint(.green)
                 .labelsHidden()
@@ -813,11 +813,11 @@ struct BackupSettingsView: View {
                 .fixedSize()
             SettingsNovaRowMenu(title: "Actions for \(name)") {
                 Button(role: .destructive, action: remove) {
-                    Label("Remove", image: "cody_trash")
+                    Label("Remove", image: "psyche_trash")
                 }
             }
         }
-        .padding(.trailing, CodySpacing.sm)
+        .padding(.trailing, PsycheSpacing.sm)
     }
 
     private func destinationBinding(for folder: MountedFolderEntry) -> Binding<Bool> {

@@ -31,43 +31,43 @@ struct KimiDeviceLoginSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: CodySpacing.xxl) {
+            VStack(spacing: PsycheSpacing.xxl) {
                 switch phase {
                 case .starting:
                     ProgressView()
                     Text(AppLocalized("Contacting Kimi…"))
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
 
                 case let .awaitingUser(userCode, url):
                     awaitingBody(userCode: userCode, url: url)
 
                 case .success:
-                    CodyIconView(systemName: "checkmark.circle.fill")
+                    PsycheIconView(systemName: "checkmark.circle.fill")
                         .font(.system(size: 44))
-                        .foregroundStyle(CodyColors.connectionReady)
+                        .foregroundStyle(PsycheColors.connectionReady)
                         .accessibilityHidden(true)
                     Text(AppLocalized("Signed in to Kimi Code"))
-                        .font(CodyTypography.titleMedium)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleMedium)
+                        .foregroundStyle(PsycheColors.textPrimary)
 
                 case let .failed(message):
-                    CodyIconView(systemName: "exclamationmark.triangle.fill")
+                    PsycheIconView(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 44))
-                        .foregroundStyle(CodyColors.statusWarningText)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                         .accessibilityHidden(true)
                     Text(message)
-                        .font(CodyTypography.bodyMedium)
+                        .font(PsycheTypography.bodyMedium)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(CodyColors.textSecondary)
-                        .padding(.horizontal, CodySpacing.lg)
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .padding(.horizontal, PsycheSpacing.lg)
                     Button(AppLocalized("Try Again")) { start() }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(CodySpacing.lg)
-            .background(CodyColors.bgGrouped)
+            .padding(PsycheSpacing.lg)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle(AppLocalized("Kimi Code Login"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -93,53 +93,53 @@ struct KimiDeviceLoginSheet: View {
 
     @ViewBuilder
     private func awaitingBody(userCode: String, url: String) -> some View {
-        Text(AppLocalized("1. Open the verification page\n2. Enter this code to authorize Cody"))
-            .font(CodyTypography.bodyMedium)
-            .foregroundStyle(CodyColors.textSecondary)
+        Text(AppLocalized("1. Open the verification page\n2. Enter this code to authorize Psyche"))
+            .font(PsycheTypography.bodyMedium)
+            .foregroundStyle(PsycheColors.textSecondary)
             .multilineTextAlignment(.center)
 
         // The user code — tap to copy.
-        let codeShape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let codeShape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         Button {
             UIPasteboard.general.string = userCode
             copied = true
         } label: {
-            HStack(spacing: CodySpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
                 Text(userCode)
                     .font(.system(.title, design: .monospaced).weight(.semibold))
-                    .foregroundStyle(CodyColors.textPrimary)
-                CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(copied ? CodyColors.connectionReady : CodyColors.iconSecondary)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                PsycheIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 17)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(copied ? PsycheColors.connectionReady : PsycheColors.iconSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(.vertical, CodySpacing.md)
-            .padding(.horizontal, CodySpacing.xl)
-            .background(codeShape.fill(CodyColors.bgCodeBlock))
+            .padding(.vertical, PsycheSpacing.md)
+            .padding(.horizontal, PsycheSpacing.xl)
+            .background(codeShape.fill(PsycheColors.bgCodeBlock))
             .overlay {
-                codeShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                codeShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(copied ? AppLocalized("Copied") : AppLocalized("Copy"))
 
         Button {
             if let u = URL(string: url) { presentSafari(u) }
         } label: {
-            Label(AppLocalized("Open verification page"), image: "cody_nav_browser")
-                .font(CodyTypography.titleSmall)
+            Label(AppLocalized("Open verification page"), image: "psyche_nav_browser")
+                .font(PsycheTypography.titleSmall)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
 
-        HStack(spacing: CodySpacing.xsPlus) {
+        HStack(spacing: PsycheSpacing.xsPlus) {
             ProgressView().controlSize(.small)
             Text(AppLocalized("Waiting for authorization…"))
-                .font(CodyTypography.sectionHeader)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.sectionHeader)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
-        .padding(.top, CodySpacing.xs)
+        .padding(.top, PsycheSpacing.xs)
     }
 
     private func start() {

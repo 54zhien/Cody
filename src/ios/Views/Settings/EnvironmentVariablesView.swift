@@ -41,8 +41,8 @@ struct EnvironmentVariablesView: View {
             if store.entries.isEmpty {
                 Section {
                     VStack(spacing: 8) {
-                        CodyIconView(.navTerminal, size: 28)
-                            .foregroundStyle(CodyColors.iconPrimary)
+                        PsycheIconView(.navTerminal, size: 28)
+                            .foregroundStyle(PsycheColors.iconPrimary)
                             .accessibilityHidden(true)
                         Text("No Environment Variables")
                             .font(.headline)
@@ -72,8 +72,8 @@ struct EnvironmentVariablesView: View {
                 Button {
                     showingAddSheet = true
                 } label: {
-                    CodyIconView(.plus, size: 24)
-                        .foregroundStyle(CodyColors.iconPrimary)
+                    PsycheIconView(.plus, size: 24)
+                        .foregroundStyle(PsycheColors.iconPrimary)
                         .accessibilityLabel(Text("Add Environment Variable"))
                 }
             }
@@ -179,33 +179,33 @@ struct EnvironmentVariablesView: View {
                         revealedKeys.insert(entry.id)
                     }
                 } label: {
-                    CodyIconView(isRevealed ? .eyeSlash : .eye, size: 20)
-                        .foregroundStyle(CodyColors.iconSecondary)
-                        .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+                    PsycheIconView(isRevealed ? .eyeSlash : .eye, size: 20)
+                        .foregroundStyle(PsycheColors.iconSecondary)
+                        .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel(isRevealed ? Text("Hide Value") : Text("Reveal Value"))
 
                 Button {
                     UIPasteboard.general.string = "\(entry.key)=\(currentValue)"
-                    withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { copiedId = entry.id }
+                    withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { copiedId = entry.id }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { if copiedId == entry.id { copiedId = nil } }
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { if copiedId == entry.id { copiedId = nil } }
                     }
                 } label: {
-                    CodyIconView(copiedId == entry.id ? .check : .copy, size: 20)
-                        .foregroundStyle(copiedId == entry.id ? CodyColors.statusSuccessText : CodyColors.iconSecondary)
-                        .frame(minWidth: CodyControlHeight.standard, minHeight: CodyControlHeight.standard)
+                    PsycheIconView(copiedId == entry.id ? .check : .copy, size: 20)
+                        .foregroundStyle(copiedId == entry.id ? PsycheColors.statusSuccessText : PsycheColors.iconSecondary)
+                        .frame(minWidth: PsycheControlHeight.standard, minHeight: PsycheControlHeight.standard)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel(Text("Copy"))
                 .accessibilityValue(copiedId == entry.id ? Text("Copied") : Text(verbatim: ""))
             }
         }
         .opacity(isEnabled ? 1 : 0.6)
-        .settingsNovaListCardRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+        .settingsNovaListCardRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
         .onTapGesture {
             editingEntry = entry
         }
@@ -220,7 +220,7 @@ struct EnvironmentVariablesView: View {
             Button(role: .destructive) {
                 store.delete(id: entry.id)
             } label: {
-                Label(AppLocalized("Delete"), image: "cody_trash")
+                Label(AppLocalized("Delete"), image: "psyche_trash")
             }
             Button {
                 store.setEnabled(id: entry.id, !isEnabled)
@@ -273,8 +273,8 @@ private struct EnvVarFormSheet: View {
 
     var body: some View {
         NavigationStack {
-            CodySettingsScrollPage {
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            PsycheSettingsScrollPage {
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     TextField("NAME", text: Binding(
                         get: { key },
                         set: { key = $0.uppercased() }
@@ -290,7 +290,7 @@ private struct EnvVarFormSheet: View {
                     if !key.isEmpty && !isValid {
                         Text("Must start with a letter and contain only letters, digits, and underscores.")
                             .settingsNovaFooter()
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                     }
                 }
 
@@ -319,7 +319,7 @@ private struct EnvVarFormSheet: View {
                     .overlay(alignment: .topLeading) {
                         if note.isEmpty {
                             Text("Describe what this variable is for (optional)")
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 8)
                                 .allowsHitTesting(false)
@@ -329,23 +329,23 @@ private struct EnvVarFormSheet: View {
                     .settingsNovaField("Note")
 
                 if mode == .edit, initialEnabled != nil {
-                    CodySettingsNovaSection {
+                    PsycheSettingsNovaSection {
                         Toggle(AppLocalized("Enabled"), isOn: $enabled)
                             .tint(.green)
                             .settingsNovaControlRow()
                     }
                     .overlay {
                         if highlightEnabled && !enabled {
-                            RoundedRectangle(cornerRadius: CodySettingsHairline.capsuleRadius, style: .continuous)
-                                .strokeBorder(CodyColors.statusWarningText, lineWidth: CodySpacing.px)
+                            RoundedRectangle(cornerRadius: PsycheSettingsHairline.capsuleRadius, style: .continuous)
+                                .strokeBorder(PsycheColors.statusWarningText, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
                     }
                 }
 
                 if mode == .edit, onDelete != nil {
-                    CodySettingsNovaSection {
-                        CodySettingsNovaActionRow("Delete Variable", systemImage: nil, isDestructive: true) {
+                    PsycheSettingsNovaSection {
+                        PsycheSettingsNovaActionRow("Delete Variable", systemImage: nil, isDestructive: true) {
                             showingDeleteConfirm = true
                         }
                     }

@@ -1,6 +1,6 @@
 //
 //  AutoTouch.m
-//  CodyApp
+//  PsycheApp
 //
 //  Simulates touch events using private UIKit APIs for debug/testing.
 //

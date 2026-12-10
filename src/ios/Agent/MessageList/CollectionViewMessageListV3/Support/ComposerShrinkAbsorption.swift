@@ -1,12 +1,12 @@
 //
 //  ComposerShrinkAbsorption.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-send-composer-shrink-absorb] Bookkeeping that lets a just-sent message
 //  land in the space the composer gives up, instead of the list jumping up for
 //  the new rows and then snapping back down. Pure: it sees heights only, so the
 //  rule is unit-tested without the list
-//  (CodyTests/Standalone/ComposerShrinkAbsorptionTests).
+//  (PsycheTests/Standalone/ComposerShrinkAbsorptionTests).
 //
 
 import CoreGraphics

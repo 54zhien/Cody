@@ -10,7 +10,7 @@ private let qtLog = AppLogger(category: "QuickTest")
 /// A model can have several modalities (e.g. text output + image generation +
 /// image input). We run up to the top-3 most distinctive applicable tests
 /// CONCURRENTLY and lay their results out side by side (stacked cards), each with
-/// its own running / success / failure state. All prompts are short + Cody-themed.
+/// its own running / success / failure state. All prompts are short + Psyche-themed.
 struct ModelQuickTestSheet: View {
     let entry: ModelEntry
     @Environment(\.dismiss) private var dismiss
@@ -46,16 +46,16 @@ struct ModelQuickTestSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: CodySpacing.mdPlus) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.mdPlus) {
                     header
                     ForEach(model.runs) { run in
                         TestCard(run: run, onPlay: playAudio)
                     }
                 }
-                .padding(CodySpacing.lg)
+                .padding(PsycheSpacing.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle("Quick Test")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -66,7 +66,7 @@ struct ModelQuickTestSheet: View {
                     Button {
                         model.runAll()
                     } label: {
-                        Label("Run again", image: "cody_refresh")
+                        Label("Run again", image: "psyche_refresh")
                     }
                     .disabled(model.isRunning)
                 }
@@ -76,15 +76,15 @@ struct ModelQuickTestSheet: View {
     }
 
     private var header: some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(systemImage: "bolt.badge.checkmark", tint: .orange)
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(systemImage: "bolt.badge.checkmark", tint: .orange)
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(entry.model.displayName)
-                    .font(CodyTypography.titleMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text(entry.model.id)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             }
             Spacer()
@@ -216,7 +216,7 @@ final class TestSession: ObservableObject {
             let provider = try await quickTestProvider(for: entry)
             let messages = [LLMMessage(
                 role: .user,
-                content: "Hi! I'm setting you up in Cody. Say hello back in one short, friendly sentence.")]
+                content: "Hi! I'm setting you up in Psyche. Say hello back in one short, friendly sentence.")]
             let resp = try await provider.sendMessage(
                 messages: messages, systemPrompt: nil, maxTokens: 128, temperature: nil)
             let text = resp.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -228,7 +228,7 @@ final class TestSession: ObservableObject {
                 throw QuickTestError.unsupported(AppLocalized("This model's provider doesn't support image generation via Quick Test."))
             }
             let resp = try await openAI.generateImage(
-                prompt: "A friendly cute mascot logo for an app called Cody, minimalist, centered, soft colors",
+                prompt: "A friendly cute mascot logo for an app called Psyche, minimalist, centered, soft colors",
                 n: 1, size: "1024x1024", quality: nil)
             guard let img = resp.mediaAttachments.first(where: { $0.type == .image }) else {
                 throw QuickTestError.noOutput(AppLocalized("No image was returned."))
@@ -257,7 +257,7 @@ final class TestSession: ObservableObject {
                 throw QuickTestError.unsupported(AppLocalized("This model can't be used for speech output."))
             }
             let req = VoiceOutputRequest(
-                input: "Hi! This is Cody testing text to speech.",
+                input: "Hi! This is Psyche testing text to speech.",
                 model: entry.model.id, voice: entry.model.id, speed: nil, responseFormat: .mp3,
                 resolvedModel: entry.model)
             let data = try await voice.synthesize(req)
@@ -269,7 +269,7 @@ final class TestSession: ObservableObject {
                   let voice = VoiceProviderFactory.make(for: instance), voice.supportsVoiceInput else {
                 throw QuickTestError.unsupported(AppLocalized("This model can't be used for transcription."))
             }
-            let spoken = "Hello from Cody, testing speech to text."
+            let spoken = "Hello from Psyche, testing speech to text."
             let wav = try await synthesizeTestWAV(spoken)
             // `resolvedModel` is what `VoiceProvider.transcribe` gates
             // chat-based ASR on (`if let model = request.resolvedModel`).
@@ -328,7 +328,7 @@ final class TestSession: ObservableObject {
             throw QuickTestError.noOutput("Couldn't build audio converter.")
         }
         let tmpURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("cody-quicktest-\(UUID().uuidString).wav")
+            .appendingPathComponent("psyche-quicktest-\(UUID().uuidString).wav")
         do {
             let outFile = try AVAudioFile(forWriting: tmpURL,
                                           settings: dstFormat.settings,
@@ -375,25 +375,25 @@ private struct TestCard: View {
     @State private var autoPlayed = false
 
     var body: some View {
-        let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-        VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
-            HStack(spacing: CodySpacing.sm) {
-                CodyInlineIcon(run.kind.icon)
-                    .foregroundStyle(CodyCategoryTint.blue.color)
+        let cardShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+        VStack(alignment: .leading, spacing: PsycheSpacing.smPlus) {
+            HStack(spacing: PsycheSpacing.sm) {
+                PsycheInlineIcon(run.kind.icon)
+                    .foregroundStyle(PsycheCategoryTint.blue.color)
                     .accessibilityHidden(true)
                 Text(run.kind.title)
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 statusBadge
             }
             content
         }
-        .padding(CodySpacing.lg)
+        .padding(PsycheSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardShape.fill(CodyColors.bgGroupedSurface))
+        .background(cardShape.fill(PsycheColors.bgGroupedSurface))
         .overlay {
-            cardShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+            cardShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                 .allowsHitTesting(false)
         }
         // Auto-play the speech result the moment it arrives, so a voice Quick Test
@@ -422,17 +422,17 @@ private struct TestCard: View {
                 .controlSize(.small)
         case .failure:
             Image(systemName: "xmark.octagon.fill")
-                .foregroundStyle(CodyColors.statusErrorText)
+                .foregroundStyle(PsycheColors.statusErrorText)
                 .accessibilityLabel(Text("Failed"))
         default:
-            HStack(spacing: CodySpacing.xs) {
-                CodyIconView(systemName: "checkmark.seal.fill")
-                    .foregroundStyle(CodyColors.connectionReady)
+            HStack(spacing: PsycheSpacing.xs) {
+                PsycheIconView(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(PsycheColors.connectionReady)
                     .accessibilityHidden(true)
                 if run.elapsed > 0 {
                     Text(String(format: "%.1fs", run.elapsed))
-                        .font(CodyTypography.labelSmall.monospacedDigit())
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
             }
         }
@@ -442,14 +442,14 @@ private struct TestCard: View {
         switch run.state {
         case .running:
             Text("Testing…")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
 
         case .text(let reply):
             codeStyledBlock {
                 Text(reply)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -458,62 +458,62 @@ private struct TestCard: View {
             if let img = UIImage(data: data) {
                 Image(uiImage: img).resizable().scaledToFit()
                     .frame(maxHeight: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous))
             } else {
                 Text("Received \(data.count) bytes (couldn't decode preview)")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
 
         case .audio(let data):
             Button {
                 onPlay(data)
             } label: {
-                Label("Play", image: "cody_play_circle_filled")
-                    .font(CodyTypography.labelLarge)
+                Label("Play", image: "psyche_play_circle_filled")
+                    .font(PsycheTypography.labelLarge)
             }
-            .buttonStyle(CodyPrimaryCapsuleButtonStyle())
+            .buttonStyle(PsychePrimaryCapsuleButtonStyle())
 
         case .transcript(let spoken, let heard):
             codeStyledBlock {
-                VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                     labeled("Spoken (test clip)", spoken)
                     labeled("Transcribed", heard)
                 }
             }
 
         case .failure(let message):
-            let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
             Text(message)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.statusErrorText)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.statusErrorText)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(CodySpacing.md)
-                .background(shape.fill(CodyColors.statusErrorBg))
+                .padding(PsycheSpacing.md)
+                .background(shape.fill(PsycheColors.statusErrorBg))
         }
     }
 
     private func codeStyledBlock<Content: View>(@ViewBuilder body: () -> Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         return body()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(CodySpacing.md)
-            .background(shape.fill(CodyColors.bgCodeBlock))
+            .padding(PsycheSpacing.md)
+            .background(shape.fill(PsycheColors.bgCodeBlock))
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
 
     private func labeled(_ title: LocalizedStringKey, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
             Text(title)
-                .font(CodyTypography.labelSmall.weight(.medium))
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelSmall.weight(.medium))
+                .foregroundStyle(PsycheColors.textSecondary)
             Text(text)
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

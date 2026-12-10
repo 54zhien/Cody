@@ -1,6 +1,6 @@
 //
 //  BridgedAssistantHeaderV3.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Cell content for the assistant header row ("✦ <name>" from SOUL.md; tap
 //  opens Soul Settings). Hosted by AssistantHeaderCellV3 via the Coordinator's
@@ -16,7 +16,7 @@ import UniformTypeIdentifiers
 
 // MARK: - V3 Bridged Cell Views (no GeometryReader)
 
-/// Header: "✦ Cody" label at the top of each assistant turn.
+/// Header: "✦ Psyche" label at the top of each assistant turn.
 /// Name comes from SOUL.md (user-editable in Soul Settings).
 ///
 /// [T-ios-assistant-header-open-soul] Tapping the row opens Soul Settings.
@@ -29,7 +29,7 @@ struct BridgedAssistantHeaderV3: View {
     /// [T-ios-assistant-header-open-soul] Injected, NOT read from the
     /// environment.
     ///
-    /// `\.openCodyURL` is set on AIChatView, but each cell here is hosted in
+    /// `\.openPsycheURL` is set on AIChatView, but each cell here is hosted in
     /// its own `UIHostingConfiguration`, which starts a fresh SwiftUI hierarchy
     /// rather than inheriting that one. Reading the environment inside a cell
     /// therefore silently yields the key's default — an action that returns
@@ -38,7 +38,7 @@ struct BridgedAssistantHeaderV3: View {
     /// is threaded down the same way every other cell callback already is.
     var onOpenSoulSettings: (() -> Void)?
     var body: some View {
-        HStack(spacing: CodySpacing.xsPlus) {
+        HStack(spacing: PsycheSpacing.xsPlus) {
             // [T-soul-custom-icon] Honours a user-chosen emoji or image;
             // falls back to the gradient sparkle when unset, so headers for
             // users who never customized are pixel-identical to before.
@@ -59,9 +59,9 @@ struct BridgedAssistantHeaderV3: View {
                 cornerRadius: 5
             )
             .accessibilityHidden(true)
-            Text(soulMeta.name.isEmpty ? "Cody" : soulMeta.name)
-                .font(CodyTypography.titleMedium)
-                .foregroundStyle(CodyColors.textPrimary)
+            Text(soulMeta.name.isEmpty ? "Psyche" : soulMeta.name)
+                .font(PsycheTypography.titleMedium)
+                .foregroundStyle(PsycheColors.textPrimary)
         }
         // [T-ios-assistant-header-open-soul] Hit area and tap, applied to the
         // icon+name HStack only — NOT to the full-width row below it.
@@ -88,7 +88,7 @@ struct BridgedAssistantHeaderV3: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(AppLocalized("Open Soul settings"))
-        .accessibilityValue(soulMeta.name.isEmpty ? "Cody" : soulMeta.name)
+        .accessibilityValue(soulMeta.name.isEmpty ? "Psyche" : soulMeta.name)
         .accessibilityHint(AppLocalized("Change the assistant's name, icon and personality"))
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             soulMeta = SoulStore.cachedMetadata
@@ -98,7 +98,7 @@ struct BridgedAssistantHeaderV3: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxWidth: maxWidth > 0 ? maxWidth : .infinity, alignment: .leading)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, CodyMetrics.Conversation.rowPaddingH)
+        .padding(.horizontal, PsycheMetrics.Conversation.rowPaddingH)
         .opacity(message.isCompactedHistory ? 0.5 : 1.0)
         .accessibilityIdentifier("assistantHeader")
     }

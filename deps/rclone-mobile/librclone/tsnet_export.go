@@ -2,13 +2,13 @@ package main
 
 // C entry points for the embedded Tailscale node (deps/rclone-mobile/tsnet).
 // Functions returning char* return a malloc'd JSON string the caller frees
-// with CodyTsFreeString: {"ok":true[,"result":...]} or {"ok":false,"error":"..."}.
+// with PsycheTsFreeString: {"ok":true[,"result":...]} or {"ok":false,"error":"..."}.
 
 /*
 #include <stdlib.h>
 
-typedef void (*cody_ts_log_fn)(const char *line);
-static void cody_ts_call_log(cody_ts_log_fn fn, const char *line) { if (fn) fn(line); }
+typedef void (*psyche_ts_log_fn)(const char *line);
+static void psyche_ts_call_log(psyche_ts_log_fn fn, const char *line) { if (fn) fn(line); }
 */
 import "C"
 
@@ -18,12 +18,12 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/54zhien/cody-rclone/tsnet"
+	"github.com/54zhien/psyche-rclone/tsnet"
 )
 
 var (
 	tsLogMu sync.Mutex
-	tsLogFn C.cody_ts_log_fn
+	tsLogFn C.psyche_ts_log_fn
 )
 
 func tsResult(extra string, err error) *C.char {
@@ -37,11 +37,11 @@ func tsResult(extra string, err error) *C.char {
 	return C.CString(`{"ok":true}`)
 }
 
-// CodyTsSetLogger registers where the node's log lines go (the app forwards
+// PsycheTsSetLogger registers where the node's log lines go (the app forwards
 // them to AppLogger). NULL turns logging off.
 //
-//export CodyTsSetLogger
-func CodyTsSetLogger(fn C.cody_ts_log_fn) {
+//export PsycheTsSetLogger
+func PsycheTsSetLogger(fn C.psyche_ts_log_fn) {
 	tsLogMu.Lock()
 	tsLogFn = fn
 	tsLogMu.Unlock()
@@ -54,69 +54,69 @@ func CodyTsSetLogger(fn C.cody_ts_log_fn) {
 		f := tsLogFn
 		tsLogMu.Unlock()
 		cs := C.CString(line)
-		C.cody_ts_call_log(f, cs)
+		C.psyche_ts_call_log(f, cs)
 		C.free(unsafe.Pointer(cs))
 	})
 }
 
-// CodyTsSetDefaultRouteInterface passes the OS default interface name (from
+// PsycheTsSetDefaultRouteInterface passes the OS default interface name (from
 // NWPathMonitor, e.g. "en0" / "pdp_ip0") to the node's network monitor.
 //
-//export CodyTsSetDefaultRouteInterface
-func CodyTsSetDefaultRouteInterface(ifName *C.char) {
+//export PsycheTsSetDefaultRouteInterface
+func PsycheTsSetDefaultRouteInterface(ifName *C.char) {
 	tsnet.SetDefaultRouteInterface(C.GoString(ifName))
 }
 
-// CodyTsStart starts the node. authKey may be empty (interactive login; the
-// AuthURL then shows up in CodyTsStatus).
+// PsycheTsStart starts the node. authKey may be empty (interactive login; the
+// AuthURL then shows up in PsycheTsStatus).
 //
-//export CodyTsStart
-func CodyTsStart(authKey, hostname, stateDir *C.char) *C.char {
+//export PsycheTsStart
+func PsycheTsStart(authKey, hostname, stateDir *C.char) *C.char {
 	return tsResult("", tsnet.Start(C.GoString(authKey), C.GoString(hostname), C.GoString(stateDir)))
 }
 
-// CodyTsSetAcceptRoutes accepts (1) or ignores (0) subnet routes that
+// PsycheTsSetAcceptRoutes accepts (1) or ignores (0) subnet routes that
 // peers advertise. Tailscale defaults to accepting; the app sets its own
-// setting (default off) after CodyTsStart.
+// setting (default off) after PsycheTsStart.
 //
-//export CodyTsSetAcceptRoutes
-func CodyTsSetAcceptRoutes(on C.int) *C.char {
+//export PsycheTsSetAcceptRoutes
+func PsycheTsSetAcceptRoutes(on C.int) *C.char {
 	return tsResult("", tsnet.SetAcceptRoutes(on != 0))
 }
 
-// CodyTsStop stops the SOCKS listener and the node (the login is kept).
+// PsycheTsStop stops the SOCKS listener and the node (the login is kept).
 //
-//export CodyTsStop
-func CodyTsStop() *C.char {
+//export PsycheTsStop
+func PsycheTsStop() *C.char {
 	return tsResult("", tsnet.Stop())
 }
 
-// CodyTsLogout signs the node out and stops it.
+// PsycheTsLogout signs the node out and stops it.
 //
-//export CodyTsLogout
-func CodyTsLogout() *C.char {
+//export PsycheTsLogout
+func PsycheTsLogout() *C.char {
 	return tsResult("", tsnet.Logout())
 }
 
-// CodyTsStatus returns the node status as JSON.
+// PsycheTsStatus returns the node status as JSON.
 //
-//export CodyTsStatus
-func CodyTsStatus() *C.char {
+//export PsycheTsStatus
+func PsycheTsStatus() *C.char {
 	return tsResult(tsnet.StatusJSON(), nil)
 }
 
-// CodyTsRoutes returns the prefixes currently reachable through the tailnet
+// PsycheTsRoutes returns the prefixes currently reachable through the tailnet
 // and the MagicDNS suffix.
 //
-//export CodyTsRoutes
-func CodyTsRoutes() *C.char {
+//export PsycheTsRoutes
+func PsycheTsRoutes() *C.char {
 	return tsResult(tsnet.RoutesJSON(), nil)
 }
 
-// CodyTsDialTest dials addr ("host:port") through the tailnet.
+// PsycheTsDialTest dials addr ("host:port") through the tailnet.
 //
-//export CodyTsDialTest
-func CodyTsDialTest(addr *C.char, timeoutMs C.int) *C.char {
+//export PsycheTsDialTest
+func PsycheTsDialTest(addr *C.char, timeoutMs C.int) *C.char {
 	d, err := tsnet.DialTest(C.GoString(addr), time.Duration(timeoutMs)*time.Millisecond)
 	if err != nil {
 		return tsResult("", err)
@@ -125,17 +125,17 @@ func CodyTsDialTest(addr *C.char, timeoutMs C.int) *C.char {
 	return tsResult(string(b), nil)
 }
 
-// CodyTsListenSocks starts a local SOCKS5 proxy on addr ("127.0.0.1:0" picks
+// PsycheTsListenSocks starts a local SOCKS5 proxy on addr ("127.0.0.1:0" picks
 // a port). The result carries the bound address and generated credentials.
 //
-//export CodyTsListenSocks
-func CodyTsListenSocks(addr *C.char) *C.char {
+//export PsycheTsListenSocks
+func PsycheTsListenSocks(addr *C.char) *C.char {
 	return tsResult(tsnet.ListenSocks(C.GoString(addr)))
 }
 
-// CodyTsFreeString frees a string returned by the functions above.
+// PsycheTsFreeString frees a string returned by the functions above.
 //
-//export CodyTsFreeString
-func CodyTsFreeString(s *C.char) {
+//export PsycheTsFreeString
+func PsycheTsFreeString(s *C.char) {
 	C.free(unsafe.Pointer(s))
 }

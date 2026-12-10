@@ -158,7 +158,7 @@ static void write_context(int sig, siginfo_t *info, void *ucontext, const char *
     write_str(fd, " si_addr=");
     write_str(fd, htoa_safe(info ? (uintptr_t)info->si_addr : 0, num, sizeof(num)));
     write_str(fd, " sync_fault=");
-    write_str(fd, cody_signal_is_synchronous_fault(sig, info, ucontext) ? "1" : "0");
+    write_str(fd, psyche_signal_is_synchronous_fault(sig, info, ucontext) ? "1" : "0");
 #if defined(__arm64__)
     if (ucontext) {
         ucontext_t *uc = (ucontext_t *)ucontext;
@@ -203,7 +203,7 @@ static void crash_signal_handler(int sig, siginfo_t *info, void *ucontext) {
     // Re-entrancy guard — only prevents recursive signal-in-signal (a crash
     // inside this handler). Skip the work and end the same way.
     if (__sync_val_compare_and_swap(&g_handlingSignal, 0, 1) != 0) {
-        cody_signal_finish(sig, info, ucontext);
+        psyche_signal_finish(sig, info, ucontext);
         return;
     }
 
@@ -216,14 +216,14 @@ static void crash_signal_handler(int sig, siginfo_t *info, void *ucontext) {
     // re-raise only a sent signal (abort(), kill). The old unconditional
     // re-raise turned every fault into `EXC_CRASH` with codes 0 / far 0.
     // ReportCrash and MetricKit still see the crash either way.
-    cody_signal_finish(sig, info, ucontext);
+    psyche_signal_finish(sig, info, ucontext);
 }
 
 /// [T-crash-signal-refault] Entry point for a handler installed on top of this
 /// one (iSH's JIT recovery handler) to hand over a signal from a thread it does
 /// not own. Records the same context, marked with the caller; does NOT end the
-/// signal - the caller does, with cody_signal_finish().
-void cody_crash_signal_record(int sig, siginfo_t *info, void *ucontext, const char *via) {
+/// signal - the caller does, with psyche_signal_finish().
+void psyche_crash_signal_record(int sig, siginfo_t *info, void *ucontext, const char *via) {
     if (__sync_val_compare_and_swap(&g_handlingSignal, 0, 1) != 0) return;
     write_context(sig, info, ucontext, via);
     capture_and_write_stack(sig);
@@ -244,7 +244,7 @@ static void uncaught_exception_handler(NSException *exception) {
     // a log the user can export immediately — the crash file is only surfaced on
     // the NEXT launch, and only if one happens. (2) On macOS the App Store crash
     // report strips `Application Specific Information`, which is exactly where
-    // the NSException reason would otherwise appear: the report for Cody'
+    // the NSException reason would otherwise appear: the report for Psyche'
     // Mac crashes showed only `_crashOnException:` with no reason at all. This
     // line is the one that makes the next occurrence diagnosable.
     //
@@ -310,7 +310,7 @@ static void uncaught_exception_handler(NSException *exception) {
 
 + (void)install {
     // [T-ios-mac-uncaught-nsexception] Idempotent. `install` is now called from
-    // CodyApp.init() as well as CrashReporter.onAppLaunch(), and re-installing
+    // PsycheApp.init() as well as CrashReporter.onAppLaunch(), and re-installing
     // would set g_prevExceptionHandler to OUR OWN handler — every uncaught
     // exception would then recurse into itself instead of reaching Apple's
     // reporter. The guard is deliberately not a dispatch_once: a failed first
@@ -340,10 +340,10 @@ static void uncaught_exception_handler(NSException *exception) {
     g_contextFd = open(contextPath.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0644);
 
     // Install signal handlers. We don't save previous handlers: ours always
-    // ends with cody_signal_finish() (SIG_DFL, then re-fault or re-raise),
+    // ends with psyche_signal_finish() (SIG_DFL, then re-fault or re-raise),
     // which lets ReportCrash (Mach exception port) capture the crash normally.
     // iSH's JIT handler is installed later on top of these and chains back
-    // through cody_crash_signal_record() for threads it does not own.
+    // through psyche_crash_signal_record() for threads it does not own.
     int signals[] = { SIGABRT, SIGSEGV, SIGBUS, SIGTRAP, SIGFPE, SIGILL };
     for (int i = 0; i < 6; i++) {
         struct sigaction action = {0};

@@ -1,6 +1,6 @@
 //
 //  OpenOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-open` — open URLs via UIApplication.
 //

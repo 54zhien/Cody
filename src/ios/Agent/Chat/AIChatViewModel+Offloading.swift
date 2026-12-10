@@ -29,7 +29,7 @@ extension AIChatViewModel {
     /// re-issuing its own earlier `file_write` pasted the placeholder back in.
     ///
     /// Mirrors Android `ContextOffload.SYSTEM_NOTICE_TAG`.
-    nonisolated static let offloadedStubNoticeTag = "[Cody System Notice]"
+    nonisolated static let offloadedStubNoticeTag = "[Psyche System Notice]"
 
     /// Envelope opener for the current stub format. Kept separate from the tag
     /// so detection can require BOTH (a bare `<system-reminder>` is a legitimate
@@ -39,7 +39,7 @@ extension AIChatViewModel {
     /// True when `value` is an offload placeholder in EITHER format.
     ///
     /// Both are recognised on purpose and neither branch may be dropped:
-    ///   • the `<system-reminder>` + `[Cody System Notice]` form is what the
+    ///   • the `<system-reminder>` + `[Psyche System Notice]` form is what the
     ///     offloader writes now;
     ///   • the bare `[CONTEXT OFFLOADED]` form is still present in every
     ///     session persisted before this change, and in iCloud-synced history
@@ -86,7 +86,7 @@ extension AIChatViewModel {
     func offloadContextContent(_ content: String, toolId: String, toolName: String, ext: String = "txt") -> String {
         let fm = FileManager.default
         let sid = sessionId ?? "unknown"
-        let persistDir = Self.codyOffloadsPersistentDir(for: sid)
+        let persistDir = Self.psycheOffloadsPersistentDir(for: sid)
             .appendingPathComponent("tools", isDirectory: true)
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
 
@@ -96,7 +96,7 @@ extension AIChatViewModel {
         let persistPath = persistDir.appendingPathComponent(fileName)
         try? content.write(to: persistPath, atomically: true, encoding: .utf8)
 
-        return "\(Self.codyOffloadsLinuxDir)/tools/\(fileName)"
+        return "\(Self.psycheOffloadsLinuxDir)/tools/\(fileName)"
     }
 
     /// Save context image data to disk for later retrieval.
@@ -104,7 +104,7 @@ extension AIChatViewModel {
     private func offloadContextImage(_ data: Data, toolId: String, mimeType: String) -> String {
         let fm = FileManager.default
         let sid = sessionId ?? "unknown"
-        let persistDir = Self.codyOffloadsPersistentDir(for: sid)
+        let persistDir = Self.psycheOffloadsPersistentDir(for: sid)
             .appendingPathComponent("tools", isDirectory: true)
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
 
@@ -122,7 +122,7 @@ extension AIChatViewModel {
         let persistPath = persistDir.appendingPathComponent(fileName)
         try? data.write(to: persistPath)
 
-        return "\(Self.codyOffloadsLinuxDir)/tools/\(fileName)"
+        return "\(Self.psycheOffloadsLinuxDir)/tools/\(fileName)"
     }
 
     /// Decode the pixel dimensions of an image blob without fully decoding it.
@@ -173,25 +173,25 @@ extension AIChatViewModel {
         }
     }
 
-    /// Decide whether a file path (Linux view) or cody:// URL is backed by
-    /// persistent session storage under `/var/cody/*`. Paths in those
+    /// Decide whether a file path (Linux view) or psyche:// URL is backed by
+    /// persistent session storage under `/var/psyche/*`. Paths in those
     /// locations survive shell restarts, session reloads, and cross-day
     /// reopens, so we don't need to write a snapshot copy of the bytes.
     ///
     /// Anything else (`/tmp/*`, absent, unknown prefix) is considered
     /// volatile and must be snapshotted before the original is dropped from
     /// context.
-    private static func isPersistentCodyPath(_ path: String) -> Bool {
-        // Linux view: bind-mounted persistent directories under /var/cody
-        if path.hasPrefix("/var/cody/workspace/") { return true }
-        if path.hasPrefix("/var/cody/browser/") { return true }
-        if path.hasPrefix("/var/cody/attachments/") { return true }
-        if path.hasPrefix("/var/cody/offloads/") { return true }
-        // cody:// URL view maps 1:1 to the directories above
-        if path.hasPrefix("cody://workspace/") { return true }
-        if path.hasPrefix("cody://browser/") { return true }
-        if path.hasPrefix("cody://attachments/") { return true }
-        if path.hasPrefix("cody://offloads/") { return true }
+    private static func isPersistentPsychePath(_ path: String) -> Bool {
+        // Linux view: bind-mounted persistent directories under /var/psyche
+        if path.hasPrefix("/var/psyche/workspace/") { return true }
+        if path.hasPrefix("/var/psyche/browser/") { return true }
+        if path.hasPrefix("/var/psyche/attachments/") { return true }
+        if path.hasPrefix("/var/psyche/offloads/") { return true }
+        // psyche:// URL view maps 1:1 to the directories above
+        if path.hasPrefix("psyche://workspace/") { return true }
+        if path.hasPrefix("psyche://browser/") { return true }
+        if path.hasPrefix("psyche://attachments/") { return true }
+        if path.hasPrefix("psyche://offloads/") { return true }
         return false
     }
 
@@ -199,7 +199,7 @@ extension AIChatViewModel {
     /// offload store — i.e. reading it returns content the offloader itself
     /// wrote, not new information from the world.
     ///
-    /// Deliberately narrower than `isPersistentCodyPath`, which also accepts
+    /// Deliberately narrower than `isPersistentPsychePath`, which also accepts
     /// workspace / browser / attachments. Those are legitimate sources whose
     /// results SHOULD be offloadable when they are large; only the offload
     /// directory creates the read → offload → read cycle.
@@ -208,7 +208,7 @@ extension AIChatViewModel {
     /// a result, off the main actor.
     nonisolated static func isOffloadStorePath(_ path: String) -> Bool {
         let p = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        return p.hasPrefix("/var/cody/offloads/") || p.hasPrefix("cody://offloads/")
+        return p.hasPrefix("/var/psyche/offloads/") || p.hasPrefix("psyche://offloads/")
     }
 
     /// Extract the original accessible path of an image produced by a known
@@ -225,7 +225,7 @@ extension AIChatViewModel {
     /// - `input`: the `tool_use` input JSON for this call.
     /// - `content`: the textual `tool_result` body. Used to recover paths
     ///   that only the tool knows at runtime (e.g. browser screenshot URLs
-    ///   emitted as `cody_url: cody://...`).
+    ///   emitted as `psyche_url: psyche://...`).
     private static func originalImagePath(
         toolName: String,
         input: [String: Any]?,
@@ -235,11 +235,11 @@ extension AIChatViewModel {
         if toolName == "read_image", let path = input?["path"] as? String, !path.isEmpty {
             return path
         }
-        // browser_use (any action) appends `cody_url: cody://...` to the
+        // browser_use (any action) appends `psyche_url: psyche://...` to the
         // result content when it persists a screenshot or fetched file to
-        // /var/cody/browser/. Extract that URL.
+        // /var/psyche/browser/. Extract that URL.
         if toolName == "browser_use" || toolName.isEmpty {
-            if let urlRange = content.range(of: #"cody://\S+"#, options: .regularExpression) {
+            if let urlRange = content.range(of: #"psyche://\S+"#, options: .regularExpression) {
                 return String(content[urlRange])
             }
         }
@@ -251,7 +251,7 @@ extension AIChatViewModel {
     /// replaced with a text placeholder.
     ///
     /// Snapshot policy: an image is **not** copied to offloads when its
-    /// original path lives under `/var/cody/*` (workspace, browser,
+    /// original path lives under `/var/psyche/*` (workspace, browser,
     /// attachments, offloads) — those directories are persistent and the
     /// placeholder's path hint is enough for the model to re-fetch via
     /// `read_image`. Any other origin — volatile (`/tmp/*`), unknown, or a
@@ -317,9 +317,9 @@ extension AIChatViewModel {
                     )
 
                     // Decide whether to snapshot: only skip the copy when the
-                    // original path is under /var/cody/* (persistent).
+                    // original path is under /var/psyche/* (persistent).
                     let snapshotPath: String?
-                    if let op = originalPath, Self.isPersistentCodyPath(op) {
+                    if let op = originalPath, Self.isPersistentPsychePath(op) {
                         snapshotPath = nil
                     } else {
                         snapshotPath = offloadContextImage(data, toolId: id, mimeType: mime ?? "image/jpeg")
@@ -852,33 +852,33 @@ extension AIChatViewModel {
             // recency stat'ed and sorted every file in the directory (hundreds
             // in a long chat) on the main thread, on every offload, for a log.
             let sid = sessionId ?? "unknown"
-            let toolsDir = Self.codyOffloadsPersistentDir(for: sid)
+            let toolsDir = Self.psycheOffloadsPersistentDir(for: sid)
                 .appendingPathComponent("tools", isDirectory: true)
             let fileCount = (try? FileManager.default.contentsOfDirectory(atPath: toolsDir.path).count) ?? 0
-            logger.info("  /var/cody/offloads/tools/ — \(fileCount) files")
+            logger.info("  /var/psyche/offloads/tools/ — \(fileCount) files")
             logger.info("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
         }
         let elapsedMs = Int((CFAbsoluteTimeGetCurrent() - offloadStart) * 1000)
         logger.info("[OffloadTiming] \(elapsedMs)ms scanned=\(candidateRange.count) candidates=\(candidates.count) offloaded=\(offloadedCount) budgetStop=\(stoppedByBudget) cacheHits=\(cache.hits) cacheMisses=\(cache.misses) force=\(force)")
     }
 
-    /// Remove persistent cody data for a given session.
-    private func cleanupCody(for sid: String) {
+    /// Remove persistent psyche data for a given session.
+    private func cleanupPsyche(for sid: String) {
         let fm = FileManager.default
-        let persistDir = Self.codyPersistentBase.appendingPathComponent(sid, isDirectory: true)
+        let persistDir = Self.psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
         try? fm.removeItem(at: persistDir)
     }
 
-    /// Sync a single cody subdirectory bidirectionally between persistent storage and iSH-visible path.
-    /// One-time migration: moves old `Library/CodyChat/offloads/<sid>/` to
-    /// `Library/CodyChat/cody/<sid>/offloads/`.
+    /// Sync a single psyche subdirectory bidirectionally between persistent storage and iSH-visible path.
+    /// One-time migration: moves old `Library/PsycheChat/offloads/<sid>/` to
+    /// `Library/PsycheChat/psyche/<sid>/offloads/`.
     func migrateOffloadsIfNeeded(for sid: String) {
         let fm = FileManager.default
         let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let oldDir = lib.appendingPathComponent("CodyChat/offloads/\(sid)", isDirectory: true)
+        let oldDir = lib.appendingPathComponent("PsycheChat/offloads/\(sid)", isDirectory: true)
         guard fm.fileExists(atPath: oldDir.path) else { return }
 
-        let newDir = Self.codyOffloadsPersistentDir(for: sid)
+        let newDir = Self.psycheOffloadsPersistentDir(for: sid)
         try? fm.createDirectory(at: newDir, withIntermediateDirectories: true)
 
         // Move each file from old location to new
@@ -892,21 +892,21 @@ extension AIChatViewModel {
 
         // Remove old directory
         try? fm.removeItem(at: oldDir)
-        logger.info("Migrated offloads for session \(sid) to new cody path")
+        logger.info("Migrated offloads for session \(sid) to new psyche path")
     }
 
-    /// Bind-mount a session's cody directories into iSH-visible /var/cody/.
+    /// Bind-mount a session's psyche directories into iSH-visible /var/psyche/.
     /// Delegates to ISHExecutionCoordinator for serialized mount management.
-    func mountCody(for sid: String) {
+    func mountPsyche(for sid: String) {
         // Always ensure symlinks exist in data/ for the file browser,
         // even when the iSH kernel isn't booted yet.
-        ensureCodySymlinks(for: sid)
+        ensurePsycheSymlinks(for: sid)
         Task { await ISHExecutionCoordinator.shared.mountForSession(sid) }
     }
 
     /// [T-ish-container-identity GH#99] One-shot per launch: detect an iOS
     /// data-container migration (the UUID rotates on EVERY app update /
-    /// reinstall; contents migrate). All /var/cody symlinks carry absolute
+    /// reinstall; contents migrate). All /var/psyche symlinks carry absolute
     /// paths from the previous container, so right after an update — before
     /// the first session mounts and re-points them — the shell sees dangling
     /// links / empty dirs, which users read as data loss. Log the migration
@@ -919,7 +919,7 @@ extension AIChatViewModel {
         let key = "lastKnownDataContainerUUID"
         let previous = UserDefaults.standard.string(forKey: key)
         if let previous, previous != current {
-            AppLogger(category: "CodySymlink").warning("[CodySymlink] Data container migrated \(previous.prefix(8))… → \(current.prefix(8))… (normal after an app update; contents were migrated by iOS). Session symlinks will be re-pointed as sessions mount.")
+            AppLogger(category: "PsycheSymlink").warning("[PsycheSymlink] Data container migrated \(previous.prefix(8))… → \(current.prefix(8))… (normal after an app update; contents were migrated by iOS). Session symlinks will be re-pointed as sessions mount.")
         }
         if previous != current {
             UserDefaults.standard.set(current, forKey: key)
@@ -927,11 +927,11 @@ extension AIChatViewModel {
     }
 
     /// Create symlinks in the fakefs data/ directory so the file browser
-    /// can access cody directories without requiring the iSH kernel to be booted.
-    /// [T-cody-symlink-placeholder-dir issue #380] Remove a real directory that
+    /// can access psyche directories without requiring the iSH kernel to be booted.
+    /// [T-psyche-symlink-placeholder-dir issue #380] Remove a real directory that
     /// is squatting where a symlink belongs, escalating until it is gone.
     ///
-    /// `/var/cody/mcp-servers` and its siblings are symlinks into the App Group.
+    /// `/var/psyche/mcp-servers` and its siblings are symlinks into the App Group.
     /// When a guest process wins the race and creates a plain directory there
     /// (the guest CLI used to `mkdir -p` it unconditionally), the host's App Group
     /// becomes unreachable from the sandbox: the app writes an OAuth bridge file
@@ -960,40 +960,40 @@ extension AIChatViewModel {
             for child in contents {
                 do { try fm.removeItem(at: child) } catch {
                     failedChildren += 1
-                    logger.error("[CodySymlink] \(label): cannot delete \(child.lastPathComponent): \(error.localizedDescription)")
+                    logger.error("[PsycheSymlink] \(label): cannot delete \(child.lastPathComponent): \(error.localizedDescription)")
                 }
             }
         }
         if rmdir(path.path) == 0 {
-            logger.info("[CodySymlink] \(label): placeholder dir cleared via rmdir after emptying it")
+            logger.info("[PsycheSymlink] \(label): placeholder dir cleared via rmdir after emptying it")
             return true
         }
 
         // Still there. Report why, including whether children blocked it.
         var buf = stat()
         if lstat(path.path, &buf) != 0 { return true }   // vanished under us — fine
-        logger.error("[CodySymlink] \(label): rmdir failed (errno=\(errno), undeletable children=\(failedChildren))")
+        logger.error("[PsycheSymlink] \(label): rmdir failed (errno=\(errno), undeletable children=\(failedChildren))")
         return false
     }
 
-    private func ensureCodySymlinks(for sid: String) {
+    private func ensurePsycheSymlinks(for sid: String) {
         let fm = FileManager.default
         let dataPath = RootfsManager.shared.dataPath
         Self.noteContainerMigrationIfNeeded()
 
-        // Ensure /var/cody/ exists in data/
-        let codyDataDir = dataPath.appendingPathComponent("var/cody")
-        try? fm.createDirectory(at: codyDataDir, withIntermediateDirectories: true)
+        // Ensure /var/psyche/ exists in data/
+        let psycheDataDir = dataPath.appendingPathComponent("var/psyche")
+        try? fm.createDirectory(at: psycheDataDir, withIntermediateDirectories: true)
 
         let mappings: [(persistDir: URL, linuxDir: String)] = [
-            (Self.codyOffloadsPersistentDir(for: sid), Self.codyOffloadsLinuxDir),
-            (Self.codyAttachmentsPersistentDir(for: sid), Self.codyAttachmentsLinuxDir),
-            (Self.codyWorkspacePersistentDir(for: sid), Self.codyWorkspaceLinuxDir),
-            (Self.codyBrowserPersistentDir(for: sid), Self.codyBrowserLinuxDir),
-            (Self.codyMemoryPersistentDir, Self.codyMemoryLinuxDir),
-            (Self.codySkillsPersistentDir, Self.codySkillsLinuxDir),
-            (Self.codySharedPersistentDir, Self.codySharedLinuxDir),
-            (Self.codyMcpServersPersistentDir, Self.codyMcpServersLinuxDir),
+            (Self.psycheOffloadsPersistentDir(for: sid), Self.psycheOffloadsLinuxDir),
+            (Self.psycheAttachmentsPersistentDir(for: sid), Self.psycheAttachmentsLinuxDir),
+            (Self.psycheWorkspacePersistentDir(for: sid), Self.psycheWorkspaceLinuxDir),
+            (Self.psycheBrowserPersistentDir(for: sid), Self.psycheBrowserLinuxDir),
+            (Self.psycheMemoryPersistentDir, Self.psycheMemoryLinuxDir),
+            (Self.psycheSkillsPersistentDir, Self.psycheSkillsLinuxDir),
+            (Self.psycheSharedPersistentDir, Self.psycheSharedLinuxDir),
+            (Self.psycheMcpServersPersistentDir, Self.psycheMcpServersLinuxDir),
         ]
 
         for (persistDir, linuxDir) in mappings {
@@ -1010,7 +1010,7 @@ extension AIChatViewModel {
                 let resolved = hostPath.resolvingSymlinksInPath().standardized.path
                 let expected = persistDir.resolvingSymlinksInPath().standardized.path
                 if resolved == expected { continue }
-                logger.info("[CodySymlink] \(linuxDir): stale symlink (-> \(resolved), want \(expected)), replacing")
+                logger.info("[PsycheSymlink] \(linuxDir): stale symlink (-> \(resolved), want \(expected)), replacing")
                 unlink(hostPath.path)
             } else if exists && (lstatBuf.st_mode & S_IFMT) == S_IFDIR {
                 // Real directory found where a symlink should be.
@@ -1027,16 +1027,16 @@ extension AIChatViewModel {
                                 try fm.moveItem(at: item, to: dest)
                                 moved += 1
                             } catch {
-                                logger.error("[CodySymlink] \(linuxDir): migrate FAILED for \(item.lastPathComponent): \(error.localizedDescription)")
+                                logger.error("[PsycheSymlink] \(linuxDir): migrate FAILED for \(item.lastPathComponent): \(error.localizedDescription)")
                             }
                         } else {
                             skipped += 1
                         }
                     }
                 }
-                logger.info("[CodySymlink] \(linuxDir): real dir -> persistDir migration, moved=\(moved) skipped(existing)=\(skipped)")
+                logger.info("[PsycheSymlink] \(linuxDir): real dir -> persistDir migration, moved=\(moved) skipped(existing)=\(skipped)")
 
-                // [T-cody-symlink-placeholder-dir issue #380] The removal must
+                // [T-psyche-symlink-placeholder-dir issue #380] The removal must
                 // actually succeed, or the symlink below cannot be created and the
                 // guest keeps reading a local empty directory that shadows the App
                 // Group — which is exactly how #380 presents: the host writes a
@@ -1052,19 +1052,19 @@ extension AIChatViewModel {
                 // rmdir the now-empty directory. Anything left after that is
                 // reported loudly rather than silently degrading.
                 if !Self.forceRemovePlaceholderDirectory(at: hostPath, logger: logger, label: linuxDir) {
-                    logger.error("[CodySymlink] \(linuxDir): could not clear placeholder dir at \(hostPath.path) — guest will keep seeing a shadowed local dir")
+                    logger.error("[PsycheSymlink] \(linuxDir): could not clear placeholder dir at \(hostPath.path) — guest will keep seeing a shadowed local dir")
                     continue
                 }
             } else if exists {
                 // Regular file — unexpected, remove
-                logger.info("[CodySymlink] \(linuxDir): unexpected regular file at \(hostPath.path), removing")
+                logger.info("[PsycheSymlink] \(linuxDir): unexpected regular file at \(hostPath.path), removing")
                 unlink(hostPath.path)
             }
 
             // Create symlink
             do {
                 try fm.createSymbolicLink(at: hostPath, withDestinationURL: persistDir)
-                logger.info("[CodySymlink] \(linuxDir): symlink created -> \(persistDir.path)")
+                logger.info("[PsycheSymlink] \(linuxDir): symlink created -> \(persistDir.path)")
             } catch {
                 // [issue #380] Read back what is actually there. "createSymbolicLink
                 // failed" alone does not say whether the path is now a stale dir, a
@@ -1080,7 +1080,7 @@ extension AIChatViewModel {
                     default: kind = "a regular file"
                     }
                 }
-                logger.error("[CodySymlink] \(linuxDir): createSymbolicLink FAILED: \(error.localizedDescription) — path now holds \(kind)")
+                logger.error("[PsycheSymlink] \(linuxDir): createSymbolicLink FAILED: \(error.localizedDescription) — path now holds \(kind)")
             }
         }
 
@@ -1088,11 +1088,11 @@ extension AIChatViewModel {
         Self.refreshMountedFolderSymlinks()
     }
 
-    /// Create/refresh `/var/cody/mounts/<name>` symlinks for every entry in
+    /// Create/refresh `/var/psyche/mounts/<name>` symlinks for every entry in
     /// `MountedFoldersManager`. Removes stale symlinks whose mounts were deleted.
     ///
     /// Called from:
-    ///   - `ensureCodySymlinks` on each session mount
+    ///   - `ensurePsycheSymlinks` on each session mount
     ///   - `MountedFoldersManager` after add/rename/remove
     ///   - App launch after `activateAll`
     ///
@@ -1146,14 +1146,14 @@ extension AIChatViewModel {
         }
     }
 
-    /// Reconcile `/var/cody/mounts/<name>` against `snapshot`. Runs entirely
+    /// Reconcile `/var/psyche/mounts/<name>` against `snapshot`. Runs entirely
     /// off the main thread — see `refreshMountedFolderSymlinks` for why.
     nonisolated private static func performMountedFolderSymlinkRefresh(
         snapshot: [MountedFolderSymlinkSpec]
     ) {
         let fm = FileManager.default
         let dataPath = RootfsManager.shared.dataPath
-        let mountsDir = dataPath.appendingPathComponent("var/cody/mounts", isDirectory: true)
+        let mountsDir = dataPath.appendingPathComponent("var/psyche/mounts", isDirectory: true)
         try? fm.createDirectory(at: mountsDir, withIntermediateDirectories: true)
 
         let desiredNames = Set(snapshot.map(\.name))
@@ -1208,20 +1208,20 @@ extension AIChatViewModel {
 
     /// Save an attachment (image, media) to the session's persistent attachments directory.
     /// With bind mounts, writing to persistent storage is automatically visible to iSH.
-    /// Returns a `cody://attachments/<filename>` URL string, or nil on failure.
+    /// Returns a `psyche://attachments/<filename>` URL string, or nil on failure.
     func saveAttachment(_ data: Data, filename: String) -> String? {
         let fm = FileManager.default
         let sid = sessionId ?? "unknown"
 
         // Write to persistent storage (bind-mounted, so iSH sees it automatically)
-        let persistDir = Self.codyAttachmentsPersistentDir(for: sid)
+        let persistDir = Self.psycheAttachmentsPersistentDir(for: sid)
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
 
         let persistPath = persistDir.appendingPathComponent(filename)
         guard (try? data.write(to: persistPath)) != nil else { return nil }
 
         let encoded = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? filename
-        return "cody://attachments/\(encoded)"
+        return "psyche://attachments/\(encoded)"
     }
 
 }

@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownTextView+AttachmentViews.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: TextKit - SelectableMarkdownTextView, attachment views.
 //
@@ -175,7 +175,7 @@ extension SelectableMarkdownTextView {
         var reusedIds: Set<ObjectIdentifier> = []
 
         guard let textStorage = self.textStorage as? NSTextStorage,
-              let layoutManager = self.layoutManager as? CodyLayoutManager else {
+              let layoutManager = self.layoutManager as? PsycheLayoutManager else {
             for view in attachmentViews { view.removeFromSuperview() }
             attachmentViews.removeAll()
             attachmentViewMap.removeAll()
@@ -414,7 +414,7 @@ extension SelectableMarkdownTextView {
             } else if let table = attachment as? TableAttachment {
                 // Re-wire every render: the prior closure may have captured a
                 // since-deallocated coordinator (`[weak self] → nil`), in which
-                // case taps fell through to UIApplication.open and cody://
+                // case taps fell through to UIApplication.open and psyche://
                 // links failed silently. Closure assignment is cheap.
                 table.onOpenURL = { [weak self] url in
                     if let coordinator = self?.delegate as? SelectableMarkdownView.Coordinator,
@@ -602,7 +602,7 @@ extension SelectableMarkdownTextView {
         // cell to grow before the typesetter can fit the new layout.
         //
         // (a) invalidate the layout so ensureLayout will re-typeset.
-        if let layoutManager = self.layoutManager as? CodyLayoutManager,
+        if let layoutManager = self.layoutManager as? PsycheLayoutManager,
            let textStorage = self.textStorage as? NSTextStorage {
             let full = NSRange(location: 0, length: textStorage.length)
             layoutManager.invalidateLayout(forCharacterRange: full, actualCharacterRange: nil)

@@ -47,12 +47,12 @@ enum WebAppPathResolver {
         switch shortcut.pathScope {
         case .sessionAttachment:
             guard let sid = shortcut.scopeContext else { throw ResolveError.missingContext }
-            base = AIChatViewModel.codyAttachmentsPersistentDir(for: sid)
+            base = AIChatViewModel.psycheAttachmentsPersistentDir(for: sid)
         case .sessionWorkspace:
             guard let sid = shortcut.scopeContext else { throw ResolveError.missingContext }
-            base = AIChatViewModel.codyWorkspacePersistentDir(for: sid)
+            base = AIChatViewModel.psycheWorkspacePersistentDir(for: sid)
         case .shared:
-            base = AIChatViewModel.codySharedPersistentDir
+            base = AIChatViewModel.psycheSharedPersistentDir
         case .mount:
             guard let raw = shortcut.scopeContext, let mountId = UUID(uuidString: raw) else {
                 throw ResolveError.missingContext
@@ -83,7 +83,7 @@ enum WebAppPathResolver {
         //      outside the sandbox"
         // which the user sees as a black screen with only the floating menu.
         // `workspace`/`attachments` escaped this because their base
-        // (Library/CodyChat/…) has no symlinked segment, so the two shapes
+        // (Library/PsycheChat/…) has no symlinked segment, so the two shapes
         // happened to agree.
         //
         // Resolving BEFORE the escape check below also closes a real hole:
@@ -119,7 +119,7 @@ enum WebAppPathResolver {
         let readAccessRoot: URL
         switch shortcut.pathScope {
         case .sessionAttachment, .sessionWorkspace:
-            // <codyPersistentBase>/<sid>/   ← parent of attachments/ and workspace/
+            // <psychePersistentBase>/<sid>/   ← parent of attachments/ and workspace/
             readAccessRoot = base.deletingLastPathComponent()
                 .standardizedFileURL
                 .resolvingSymlinksInPath()

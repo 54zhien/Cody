@@ -4,18 +4,18 @@ import SwiftUI
 
 struct VoiceWaveformView: View {
     let levels: [Float]  // 0...1, one per bar
-    var tint = CodyColors.iconPrimary
-    var height: CGFloat = CodySpacing.xxxl
+    var tint = PsycheColors.iconPrimary
+    var height: CGFloat = PsycheSpacing.xxxl
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.xxs) {
             ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
                 Capsule()
                     .fill(tint)
-                    .frame(width: CodySpacing.xxs, height: max(CodySpacing.xs, CGFloat(level) * height))
-                    .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: level)
+                    .frame(width: PsycheSpacing.xxs, height: max(PsycheSpacing.xs, CGFloat(level) * height))
+                    .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: level)
             }
         }
         .frame(height: height)

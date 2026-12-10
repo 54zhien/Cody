@@ -467,7 +467,7 @@ enum ContextSizeMeter {
     // MARK: Provider rejections
 
     /// Phrases providers use to refuse an over-length request. Matches Android's
-    /// ContextOverflowGuard, plus the wording in Cody#133.
+    /// ContextOverflowGuard, plus the wording in Psyche#133.
     static let overflowMarkers = [
         "maximum context length", "context length exceeded", "context_length_exceeded",
         "reduce the length of the messages", "too many tokens", "prompt is too long",
@@ -1094,7 +1094,7 @@ enum ContextTrimPlanner {
         let shown = lines.suffix(indexMaxLines)
         let hidden = lines.count - shown.count
         var s = "\(AIChatViewModel.offloadedStubEnvelope)\n"
-        s += "[Cody context] \(collapsed.count) earlier step(s) of this task were collapsed to save context. "
+        s += "[Psyche context] \(collapsed.count) earlier step(s) of this task were collapsed to save context. "
         s += "Their full records stay in the chat history; large outputs are on disk at the paths shown. "
         s += "Do not redo a step listed as ok - read its output path if you need the details.\n"
         s += "Tool calls collapsed: \(counts.map { "\($0.name) \($0.count)" }.joined(separator: ", "))\n"

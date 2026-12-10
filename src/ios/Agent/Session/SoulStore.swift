@@ -108,7 +108,7 @@ enum SoulIconImage {
     }
 }
 
-/// [T-soul-icon-config-images] Turns whatever `cody-config set soul.icon`
+/// [T-soul-icon-config-images] Turns whatever `psyche-config set soul.icon`
 /// was given into a stored icon value, so the tool and the Settings picker
 /// end up applying the SAME rules.
 ///
@@ -167,8 +167,8 @@ enum SoulIconSource {
                 return "no file at \(p)"
             case .outsideAllowedDirs(let p):
                 return "\(p) is outside the directories this tool may read. "
-                     + "Use a cody:// URL (e.g. cody://attachments/icon.png) "
-                     + "or a path under the session's cody directories."
+                     + "Use a psyche:// URL (e.g. psyche://attachments/icon.png) "
+                     + "or a path under the session's psyche directories."
             case .badURL(let s):
                 return "couldn't parse '\(s)' as an image source"
             case .blockedHost(let h):
@@ -192,7 +192,7 @@ enum SoulIconSource {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if s.isEmpty { return false }
         if s.hasPrefix("data:") { return true }
-        if s.hasPrefix("cody://") { return true }
+        if s.hasPrefix("psyche://") { return true }
         if s.hasPrefix("http://") || s.hasPrefix("https://") { return true }
         if s.hasPrefix("/") || s.hasPrefix("~/") { return true }
         // A bare base64 blob: long, and only base64 characters. The length
@@ -214,8 +214,8 @@ enum SoulIconSource {
         let data: Data
         if s.hasPrefix("data:") {
             data = try decodeDataURI(s)
-        } else if s.hasPrefix("cody://") {
-            data = try readCodyURL(s)
+        } else if s.hasPrefix("psyche://") {
+            data = try readPsycheURL(s)
         } else if s.hasPrefix("http://") || s.hasPrefix("https://") {
             data = try await download(s)
         } else if s.hasPrefix("/") || s.hasPrefix("~/") {
@@ -270,17 +270,17 @@ enum SoulIconSource {
         return d
     }
 
-    /// `cody://` goes through the app's own resolver, which is what enforces
+    /// `psyche://` goes through the app's own resolver, which is what enforces
     /// session scoping — this must not reach into another session's files.
-    private static func readCodyURL(_ s: String) throws -> Data {
+    private static func readPsycheURL(_ s: String) throws -> Data {
         guard let url = URL(string: s) else { throw SourceError.badURL(s) }
-        guard let fileURL = AIChatViewModel.resolveCodyURL(url) else {
+        guard let fileURL = AIChatViewModel.resolvePsycheURL(url) else {
             throw SourceError.notFound(s)
         }
         return try readFile(at: fileURL, label: s)
     }
 
-    /// A raw filesystem path is accepted only inside the cody persistent
+    /// A raw filesystem path is accepted only inside the psyche persistent
     /// tree. Everything else in the container (Keychain-adjacent plists, other
     /// apps' shared data, the rootfs) stays unreadable through this tool.
     private static func readLocalPath(_ s: String) throws -> Data {
@@ -307,15 +307,15 @@ enum SoulIconSource {
     }
 
     /// The directories a config-driven read may touch. Session-scoped dirs use
-    /// the ACTIVE session only, matching `resolveCodyURL`'s isolation rule.
+    /// the ACTIVE session only, matching `resolvePsycheURL`'s isolation rule.
     private static func allowedRoots() -> [URL] {
         var roots: [URL] = [
-            AIChatViewModel.codySkillsPersistentDir,
-            AIChatViewModel.codyMemoryPersistentDir,
-            AIChatViewModel.codySharedPersistentDir,
+            AIChatViewModel.psycheSkillsPersistentDir,
+            AIChatViewModel.psycheMemoryPersistentDir,
+            AIChatViewModel.psycheSharedPersistentDir,
         ]
         if let sid = AIChatViewModel.activeSessionId {
-            roots.append(AIChatViewModel.codyPersistentBase
+            roots.append(AIChatViewModel.psychePersistentBase
                 .appendingPathComponent(sid, isDirectory: true))
         }
         return roots
@@ -478,7 +478,7 @@ struct SoulIconView: View {
         } else if icon.isEmpty, let gradient = sparkleGradient {
             // Default: keep the SF Symbol so the chat header's existing
             // gradient treatment is untouched for users who never set one.
-            CodyIconView(systemName: "sparkles")
+            PsycheIconView(systemName: "sparkles")
                 .font(.system(size: size, weight: .semibold))
                 .foregroundStyle(gradient)
         } else {
@@ -538,7 +538,7 @@ struct SoulMetadata: Equatable {
     var displayEmoji: String { "✨" }
 
     static let `default` = SoulMetadata(
-        name: "Cody",
+        name: "Psyche",
         // Default emoji is intentionally empty — the UI uses the fixed
         // `displayEmoji` sparkle and serialize() no longer writes the
         // `emoji:` line. Kept on the struct only so the parser can
@@ -676,7 +676,7 @@ enum SoulBodyLimitCheck: Equatable {
 enum SoulStore {
 
     static var fileURL: URL {
-        AIChatViewModel.codyMemoryPersistentDir.appendingPathComponent("SOUL.md")
+        AIChatViewModel.psycheMemoryPersistentDir.appendingPathComponent("SOUL.md")
     }
 
     // MARK: - [T-soul-icon-sidecar] Icon sidecar file
@@ -684,14 +684,14 @@ enum SoulStore {
     // A picked avatar is ~20 KB of base64. Held inline in the frontmatter it
     // made SOUL.md a ~20 KB file whose bulk is one unreadable line, which is a
     // problem in three separate places: anything that reads the file as text
-    // (a misread by cody-config, a debug dump, a diff) drags the payload with
+    // (a misread by psyche-config, a debug dump, a diff) drags the payload with
     // it; the whole blob rides every `contentMarkdown` sync record; and a
     // user opening SOUL.md in the file browser sees noise instead of their
     // persona.
     //
     // So the BYTES live in `SOUL.icon.png` beside SOUL.md, and the frontmatter
     // holds the filename. In memory `SoulMetadata.icon` still carries the data
-    // URI exactly as before — every consumer (SoulIconView, cody-config's
+    // URI exactly as before — every consumer (SoulIconView, psyche-config's
     // `<image>` summary, the Settings picker) is unchanged. The split happens
     // only at the disk boundary: `load()` folds the sidecar back in,
     // `save()` writes it out.
@@ -702,7 +702,7 @@ enum SoulStore {
 
     /// URL of the PNG sidecar holding the icon bytes.
     static var iconFileURL: URL {
-        AIChatViewModel.codyMemoryPersistentDir
+        AIChatViewModel.psycheMemoryPersistentDir
             .appendingPathComponent(SoulIconImage.sidecarName)
     }
 
@@ -771,7 +771,7 @@ enum SoulStore {
     // MARK: - Body length rules (unified token count)
     //
     // The personality body has a single hard cap of 2000 tokens, applied
-    // at every write surface (Settings UI Save button, cody-config writer,
+    // at every write surface (Settings UI Save button, psyche-config writer,
     // and the prompt-build-time fallback in `SystemPromptBuilder`).
     //
     // Counting rules — see `tokenCount(_:)`:
@@ -872,7 +872,7 @@ enum SoulStore {
     /// style / lang) is seeded.
     static let defaultContent: String = """
     ---
-    name: "Cody"
+    name: "Psyche"
     style: ""
     lang: "auto"
     ---
@@ -1021,7 +1021,7 @@ enum SoulStore {
 extension Notification.Name {
     /// Posted on the main thread whenever SOUL.md has been (re-)written
     /// via SoulStore. Listeners refresh derived UI state.
-    static let soulMdChanged = Notification.Name("CodySoulMdChanged")
+    static let soulMdChanged = Notification.Name("PsycheSoulMdChanged")
 }
 
 // MARK: - System prompt composition
@@ -1033,7 +1033,7 @@ enum SystemPromptBuilder {
     /// The identity sentence template. `{name}` is substituted from the
     /// SOUL metadata. This wording is owned by the app — users never see
     /// it in the Personality editor, and it's stable so model-side
-    /// expectations ("Cody, capable AI assistant, iSH Linux shell")
+    /// expectations ("Psyche, capable AI assistant, iSH Linux shell")
     /// stay intact regardless of what the user writes in SOUL.md.
     ///
     /// IMPORTANT: keep this sentence in sync with the original literal
@@ -1069,7 +1069,7 @@ enum SystemPromptBuilder {
         let name: String = {
             let n = (file?.metadata.name ?? SoulMetadata.default.name)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            return n.isEmpty ? "Cody" : n
+            return n.isEmpty ? "Psyche" : n
         }()
         let style: String = (file?.metadata.style ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1085,7 +1085,7 @@ enum SystemPromptBuilder {
         let soulEditHint =
             "---\n" +
             "SOUL.md fields (name / icon / style / lang / body) can be edited two ways:\n" +
-            "1. Tool: call `cody-config` to propose changes (user must approve).\n" +
+            "1. Tool: call `psyche-config` to propose changes (user must approve).\n" +
             "2. UI: ask the user to go to Settings → Soul to edit directly.\n" +
             "Pick whichever the user finds easier in context. Do not say you cannot change your personality."
 
@@ -1167,18 +1167,18 @@ enum SystemPromptBuilder {
 
 // MARK: - Reusable SwiftUI text view
 
-/// Renders the current SOUL.md `name` (falling back to "Cody") and
+/// Renders the current SOUL.md `name` (falling back to "Psyche") and
 /// auto-refreshes whenever SoulStore posts `.soulMdChanged`. Use this in
-/// any place that previously hard-coded "Cody" as a label.
+/// any place that previously hard-coded "Psyche" as a label.
 @MainActor
 struct AssistantSoulName: View {
     @State private var name: String = SoulStore.cachedMetadata.name.isEmpty
-        ? "Cody" : SoulStore.cachedMetadata.name
+        ? "Psyche" : SoulStore.cachedMetadata.name
     var body: some View {
         Text(name)
             .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
                 let n = SoulStore.cachedMetadata.name
-                name = n.isEmpty ? "Cody" : n
+                name = n.isEmpty ? "Psyche" : n
             }
     }
 }

@@ -1,6 +1,6 @@
 //
 //  MountDetailView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Unified detail page for both "Shared Folders" (shared/skills/memory) and
 //  "Mount External Folders" (user-picked external directories). Provides:
@@ -106,7 +106,7 @@ struct MountDetailView: View {
     // MARK: - Body
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             headerSection
 
             if context.canRename {
@@ -169,7 +169,7 @@ struct MountDetailView: View {
     // MARK: - Sections
 
     private var headerSection: some View {
-        CodySettingsNovaSection {
+        PsycheSettingsNovaSection {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(context.initialName)
@@ -199,23 +199,23 @@ struct MountDetailView: View {
     }
 
     private var nameSection: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             TextField("name", text: $nameText)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .settingsNovaField("Name")
-            Text("Becomes the folder name under /var/cody/mounts/")
+            Text("Becomes the folder name under /var/psyche/mounts/")
                 .settingsNovaFooter()
             if nameChanged && !nameIsValid {
                 Text("Mount name must not be empty, contain '/', or be '.' or '..'.")
                     .settingsNovaFooter()
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .foregroundStyle(PsycheColors.statusErrorText)
             }
         }
     }
 
     private var allowWriteSection: some View {
-        CodySettingsNovaSection("Permissions", footer: "When off, the iSH shell and AI tools cannot create, edit, or delete files in this mount.") {
+        PsycheSettingsNovaSection("Permissions", footer: "When off, the iSH shell and AI tools cannot create, edit, or delete files in this mount.") {
             Toggle(isOn: $allowWrite) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Allow writes")
@@ -227,26 +227,26 @@ struct MountDetailView: View {
                 }
             }
             .tint(.green)
-            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+            .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
         }
     }
 
     private var visibilitySection: some View {
-        CodySettingsNovaSection("Files app") {
+        PsycheSettingsNovaSection("Files app") {
             Toggle(isOn: $visibleInFiles) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Show in Files app")
                     Text(visibleInFiles
-                         ? AppLocalized("This folder appears in Files → On My iPhone → Cody.")
+                         ? AppLocalized("This folder appears in Files → On My iPhone → Psyche.")
                          : AppLocalized("This folder is hidden from the iOS Files app."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
             .tint(.green)
-            .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+            .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
             if context.isReadOnlyFromFiles {
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 Text("Read-only from the Files app. The app itself can always read and write.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -256,16 +256,16 @@ struct MountDetailView: View {
     }
 
     private var browseSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaActionRow("Browse Files", systemImage: nil, showsDisclosure: true) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaActionRow("Browse Files", systemImage: nil, showsDisclosure: true) {
                 showingBrowser = true
             }
         }
     }
 
     private var unmountSection: some View {
-        CodySettingsNovaSection {
-            CodySettingsNovaActionRow("Unmount", systemImage: nil, isDestructive: true) {
+        PsycheSettingsNovaSection {
+            PsycheSettingsNovaActionRow("Unmount", systemImage: nil, isDestructive: true) {
                 showingUnmountConfirm = true
             }
         }
@@ -308,7 +308,7 @@ struct MountDetailView: View {
     }
 
     private func signalFileProviderRoot() {
-        let domainIdentifier = NSFileProviderDomainIdentifier("com.cody.app.files")
+        let domainIdentifier = NSFileProviderDomainIdentifier("com.psyche.app.files")
         NSFileProviderManager.getDomainsWithCompletionHandler { domains, _ in
             guard let domain = domains.first(where: { $0.identifier == domainIdentifier }) else {
                 return

@@ -681,12 +681,12 @@ struct MessageListTestView: View {
                             }
                         }
                     } label: {
-                        Label("Built-in Sample", image: "cody_file_doc")
+                        Label("Built-in Sample", image: "psyche_file_doc")
                     }
                     Button {
                         showPasteSheet = true
                     } label: {
-                        Label("Paste Session JSON", image: "cody_copy")
+                        Label("Paste Session JSON", image: "psyche_copy")
                     }
                     Button {
                         if let str = UIPasteboard.general.string {
@@ -705,7 +705,7 @@ struct MessageListTestView: View {
                 // Playback controls
                 if simulator.state == .playing {
                     Button { simulator.pause() } label: {
-                        CodyIconView(systemName: "pause.fill")
+                        PsycheIconView(systemName: "pause.fill")
                     }
                     .accessibilityIdentifier("pauseButton")
                     .font(.caption.weight(.semibold))
@@ -713,7 +713,7 @@ struct MessageListTestView: View {
                     .background(Color.secondary.opacity(0.12)).clipShape(Capsule())
                 } else {
                     Button { simulator.play() } label: {
-                        CodyIconView(systemName: "play.fill")
+                        PsycheIconView(systemName: "play.fill")
                     }
                     .accessibilityIdentifier("playButton")
                     .font(.caption.weight(.semibold))
@@ -730,7 +730,7 @@ struct MessageListTestView: View {
                 .background(Color.secondary.opacity(0.12)).clipShape(Capsule())
 
                 Button { simulator.reset() } label: {
-                    CodyIconView(systemName: "arrow.counterclockwise")
+                    PsycheIconView(systemName: "arrow.counterclockwise")
                 }
                 .accessibilityIdentifier("resetButton")
                 .font(.caption.weight(.semibold))

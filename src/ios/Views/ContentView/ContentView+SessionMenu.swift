@@ -1,6 +1,6 @@
 //
 //  ContentView+SessionMenu.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, session context menu: the biometry-aware lock label and the
 //  wiring of the row-menu and FAB action channels (SessionMenuActionChannel,

@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+TurnCompletion.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, how a turn ends: completion haptic, surfacing a failure
 //  with no bubble to attach to, clearing superseded error banners, settling a
@@ -277,7 +277,7 @@ extension AIChatViewModel {
             // content, no committed prior iteration, and history does not
             // end with a tool_result (would mean Case 1 owns it). The
             // placeholder ChatMessage runAgentLoop pushed would otherwise
-            // render as a bare "Cody" header bubble with the typing
+            // render as a bare "Psyche" header bubble with the typing
             // indicator hosted on it. Drop the placeholder so the UI snaps
             // back to idle. Boundary against #566/#569 8bb0bf83: a candidate
             // with any non-empty text block or any tool_use block is kept

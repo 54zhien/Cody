@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cloud ASR wire vectors shared by iOS, Android and Windows (FIX-261022-06,
-Cody#468 / #469). This script is an independent reference of the rules
+Psyche#468 / #469). This script is an independent reference of the rules
 in CloudASRProtocols.swift / CloudAsrProtocols.kt / speech/cloud_asr.rs;
 run it to regenerate cloud_asr_vectors.json.
 
@@ -102,7 +102,7 @@ vectors = {
     "doubao_resource": [[None, "volc.bigasr.auc_turbo"], ["bigmodel", "volc.bigasr.auc_turbo"],
                         ["volc.seedasr.auc_turbo", "volc.seedasr.auc_turbo"]],
     "doubao_body": {"wav": b64(b'RIFFfakewav'),
-                    "body": {"user": {"uid": "cody_user"}, "audio": {"data": b64(b'RIFFfakewav')},
+                    "body": {"user": {"uid": "psyche_user"}, "audio": {"data": b64(b'RIFFfakewav')},
                              "request": {"model_name": "bigmodel", "enable_itn": True, "enable_punc": True}}},
 }
 

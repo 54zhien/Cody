@@ -1,6 +1,6 @@
 //
 //  PhotosOffload.m
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-photos`.
 //  Subcommands: list, near, albums, album, stats, export, import,
@@ -30,7 +30,7 @@ static NSString *const HELP_TEXT =
      "  albums        List all albums\n"
      "  album         List assets in an album\n"
      "  stats         Photo library statistics\n"
-     "  export        Export a photo/video to /var/cody/offloads/\n"
+     "  export        Export a photo/video to /var/psyche/offloads/\n"
      "  import        Import an image/video file into the photo library (alias: save)\n"
      "  create-album  Create a new album\n"
      "  add-to-album  Add assets to an album\n"
@@ -70,7 +70,7 @@ static NSString *const HELP_TEXT =
      "IMPORT OPTIONS (alias: save):\n"
      "  --path <file>        File to import. Image or video. The flag is\n"
      "                       optional: `import <file>` works the same.\n"
-     "                       Accepts guest paths (/var/cody/attachments/a.jpg),\n"
+     "                       Accepts guest paths (/var/psyche/attachments/a.jpg),\n"
      "                       relative paths (attachments/a.jpg), or host-absolute\n"
      "                       paths.\n"
      "  --album <id>         Add to album by local identifier (optional)\n"
@@ -87,7 +87,7 @@ static NSString *const HELP_TEXT =
      "                       (one of --album or --album-name is required)\n"
      "  --assets <ids>       Comma-separated existing asset IDs\n"
      "  --paths <files>      Comma-separated file paths to import and add.\n"
-     "                       Accepts guest paths (/var/cody/...), paths relative\n"
+     "                       Accepts guest paths (/var/psyche/...), paths relative\n"
      "                       to the current directory (attachments/foo.jpg), or\n"
      "                       host-absolute paths. At least one of --assets or\n"
      "                       --paths is required.\n"
@@ -107,10 +107,10 @@ static NSString *const HELP_TEXT =
      "  apple-photos stats\n"
      "  apple-photos export --id ABC123\n"
      "  apple-photos export --id ABC123 --size medium\n"
-     "  apple-photos import /var/cody/offloads/pic.jpg\n"
-     "  apple-photos import --path /var/cody/offloads/pic.jpg\n"
-     "  apple-photos import --path /var/cody/offloads/pic.jpg --album-name \"My Album\"\n"
-     "  apple-photos save --path /var/cody/offloads/clip.mov --album <album-id>\n"
+     "  apple-photos import /var/psyche/offloads/pic.jpg\n"
+     "  apple-photos import --path /var/psyche/offloads/pic.jpg\n"
+     "  apple-photos import --path /var/psyche/offloads/pic.jpg --album-name \"My Album\"\n"
+     "  apple-photos save --path /var/psyche/offloads/clip.mov --album <album-id>\n"
      "  apple-photos add-to-album --album-name \"Trip\" --paths attachments/a.jpg,attachments/b.jpg\n"
      "  apple-photos create-album --name \"My Album\"\n"
      "  apple-photos favorite --id ABC123\n"
@@ -121,7 +121,7 @@ static dispatch_queue_t authQueue(void) {
     static dispatch_queue_t q = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        q = dispatch_queue_create("com.cody.photos.auth", DISPATCH_QUEUE_SERIAL);
+        q = dispatch_queue_create("com.psyche.photos.auth", DISPATCH_QUEUE_SERIAL);
     });
     return q;
 }
@@ -159,7 +159,7 @@ static BOOL requestPhotosAccess(NSString **outError) {
     if (!granted && outError) {
         *outError = @"Photo library access not granted. "
                      "To grant access, open Settings > Privacy & Security > Photos "
-                     "and enable Cody.";
+                     "and enable Psyche.";
     }
     return granted;
 }
@@ -607,7 +607,7 @@ static int cmd_export(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL 
                          [[NSCharacterSet alphanumericCharacterSet] invertedSet]]
                         componentsJoinedByString:@"_"];
 
-    NSString *guestDir = @"/var/cody/offloads";
+    NSString *guestDir = @"/var/psyche/offloads";
     NSString *hostDir = noff_resolve_host_path(guestDir);
 
     // Ensure host directory exists
@@ -769,7 +769,7 @@ static int cmd_export(int argc, char **argv, int stdout_fd, int stderr_fd, BOOL 
 
 // Resolve a user-provided path to a host filesystem path that exists.
 // Supports three forms:
-//   1. Guest-absolute: "/var/cody/attachments/foo.jpg" → mapped into fakefs data dir.
+//   1. Guest-absolute: "/var/psyche/attachments/foo.jpg" → mapped into fakefs data dir.
 //   2. Relative:       "attachments/foo.jpg"           → resolved against host CWD,
 //                                                        which the offload runtime has already
 //                                                        chdir'd to the guest CWD equivalent.

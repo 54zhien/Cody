@@ -1,6 +1,6 @@
 //
 //  ChatStore+Folders.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, folders (groups): list / create / rename / pin / dissolve,
 //  membership, last activity, and applying remote folder changes.

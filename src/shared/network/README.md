@@ -26,7 +26,7 @@ tailnet). JSON keys and defaults:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `routingEnabled` | bool | `true` | Master switch. `false` = everything direct at once, the rest of the settings kept. `cody-config` and the UI use `routingEnabled`. |
+| `routingEnabled` | bool | `true` | Master switch. `false` = everything direct at once, the rest of the settings kept. `psyche-config` and the UI use `routingEnabled`. |
 | `defaultRoute` | route | `"direct"` | Route of every tag that follows the default. Never `"default"`. |
 | `scopes` | {scope: route} | `{}` | `shell`, `browser`, `mcp`, `backup`. Absent or `"default"` = follow `defaultRoute`. |
 | `providerRoutes` | {instanceId: route} | `{}` | Per AI provider instance. Absent = follow `defaultRoute`; setting `"default"` removes the key. |
@@ -35,7 +35,7 @@ tailnet). JSON keys and defaults:
 | `hostname` | string | `""` | Node name; empty = derived from the device. |
 | `acceptRoutes` | bool | `false` | Use subnet routes advertised in the tailnet. |
 | `exitNodeIP` | string? | `null` | Tailscale IP of the exit node; `null` = none. |
-| `bonjourEnabled` | bool | `true` | iOS only: `cody-bonjour` may browse / advertise / connect. Independent of routing. **[may differ]** |
+| `bonjourEnabled` | bool | `true` | iOS only: `psyche-bonjour` may browse / advertise / connect. Independent of routing. **[may differ]** |
 
 Decoding must accept any subset of keys (older builds wrote fewer): missing
 keys take the defaults above. `{}` decodes to the defaults.
@@ -49,11 +49,11 @@ where a tag may follow the default route.
 - `bypass`: list of `host`, `*.suffix` / `.suffix`, CIDR or IP; loopback
   (`localhost`, `*.localhost`, 127.0.0.0/8, ::1) is always bypassed.
 - The password is **not** in the JSON: it lives in the platform keystore
-  (iOS Keychain service `com.cody.network.proxy`, account = id; Android
+  (iOS Keychain service `com.psyche.network.proxy`, account = id; Android
   EncryptedSharedPreferences), and is never logged.
 - Deleting a proxy that is in use sends those routes to `direct`.
 
-### 1.1 `cody-config` paths [same]
+### 1.1 `psyche-config` paths [same]
 
 | Path | Get / set |
 |---|---|
@@ -73,7 +73,7 @@ where a tag may follow the default route.
 **Open decision (owner):** today `network.tailscale.status` returns the raw
 sign-in URL as `loginURL` while the node needs login. It works like a bearer
 link, so the proposal is to return the app's own deep link
-(`cody://settings/tailscale`) instead. Until decided, implementations keep
+(`psyche://settings/tailscale`) instead. Until decided, implementations keep
 returning `loginURL` and never log it.
 
 ---
@@ -88,7 +88,7 @@ Every connection the app routes carries one **policy tag**:
 | `prov:<instanceId>` | one AI provider instance | chats and streams, model list, OAuth token refresh, quota, TTS/STT of that instance |
 | `shell` | the shell (iSH / PRoot) | proxy variables and transparent TCP forwarding |
 | `browser` | in-app browser (WKWebView / WebView) | |
-| `mcp` | MCP | the app's MCP OAuth requests, and `cody-mcp-cli` through `CODY_MCP_PROXY` (5.3) |
+| `mcp` | MCP | the app's MCP OAuth requests, and `psyche-mcp-cli` through `PSYCHE_MCP_PROXY` (5.3) |
 | `backup` | rclone | backup destinations and network mounts: HTTP backends (WebDAV, S3, drives) via `HTTPProxy`, SFTP and FTP via `socks_proxy`; **SMB always direct** |
 
 Not routable on any platform (documented, not hidden): iCloud / CloudKit,
@@ -98,7 +98,7 @@ push, OS weather / location services, the system sign-in sheet
 **[may differ]**:
 - iOS 16: URLSession and WKWebView cannot be routed (the API is iOS 17+):
   `default`, `prov:*`, `browser` and the app's MCP OAuth connect directly; the
-  shell, `cody-mcp-cli` and backup still follow their routes. Settings says so.
+  shell, `psyche-mcp-cli` and backup still follow their routes. Settings says so.
 - iOS: SwiftUI `AsyncImage` (remote markdown images) uses URLSession.shared
   internally and is not routed yet.
 - Android WebView: routed only where `ProxyController` is supported; otherwise
@@ -195,9 +195,9 @@ only when something needs it (a non-direct route, or Tailscale on).
   connections and ICMP/ping: **not supported**, and Settings / Diagnose say so.
 
 ### 5.3 MCP
-- `CODY_MCP_PROXY` = `http://mcp:<pw>@127.0.0.1:<http>` whenever the HTTP
+- `PSYCHE_MCP_PROXY` = `http://mcp:<pw>@127.0.0.1:<http>` whenever the HTTP
   front listens (also for a direct MCP route, so the entry applies the mcp
-  tag); absent otherwise. `cody-mcp-cli` then uses it for every HTTP MCP
+  tag); absent otherwise. `psyche-mcp-cli` then uses it for every HTTP MCP
   request and OAuth refresh and ignores the shell's proxy variables; a
   server on loopback is never proxied. stdio MCP servers do no networking of
   their own.

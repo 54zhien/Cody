@@ -25,7 +25,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
     }
 
     private var concentricEdgeInset: CGFloat {
-        CodyDisplayGeometry.concentricEdgeInset(forCapsuleHeight: NovaDrawerMetrics.bottomPillHeight)
+        PsycheDisplayGeometry.concentricEdgeInset(forCapsuleHeight: NovaDrawerMetrics.bottomPillHeight)
     }
 
     private var concentricBottomOffsetY: CGFloat {
@@ -33,7 +33,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
         // Shift by `(safeBottom - concentricEdgeInset)` so the capsule's physical bottom
         // distance equals its horizontal inset (`R_screen - H/2`), aligning the capsule
         // semicircle centers concentrically with the physical display corners.
-        CodyDisplayGeometry.bottomSafeAreaInset - concentricEdgeInset
+        PsycheDisplayGeometry.bottomSafeAreaInset - concentricEdgeInset
     }
 
     var body: some View {
@@ -55,7 +55,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
         let clearance = max(56, protrusionAboveSafeArea + 14)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
             content
-                .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodySpacing.lg))
+                .modifier(PsycheTopScrollEdgeHostModifier(extraHeight: PsycheSpacing.lg))
                 .mask(alignment: .top) {
                     VStack(spacing: 0) {
                         LinearGradient(
@@ -91,7 +91,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
                             startPoint: .top,
                             endPoint: .bottom
                         )
-                        .frame(height: showsPinnedHeader ? CodySpacing.sm : 44)
+                        .frame(height: showsPinnedHeader ? PsycheSpacing.sm : 44)
                         Rectangle().fill(.white)
                     }
                 }
@@ -106,7 +106,7 @@ struct NovaDrawerView<PinnedHeader: View, Content: View, Actions: View>: View {
 }
 
 extension ContentView {
-    var novaPrimaryDestinations: [CodyNovaDestination] {
+    var novaPrimaryDestinations: [PsycheNovaDestination] {
         [.home] + novaTabStore.pinnedTools.map { .tool($0) } + [.more]
     }
 
@@ -129,9 +129,9 @@ extension ContentView {
                     novaSearchHeader
                 }
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.top, CodySpacing.lg)
-            .padding(.bottom, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.lg)
+            .padding(.top, PsycheSpacing.lg)
+            .padding(.bottom, PsycheSpacing.sm)
         } content: {
             // Whole drawer scrolls as one unified sheet (top nav + Pinned + Chats).
             sessionList(useNavigationLinks: true)
@@ -155,7 +155,7 @@ extension ContentView {
                     ) {
                         selectNovaDestination(destination)
                     }
-                    .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
+                    .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
                     .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -171,14 +171,14 @@ extension ContentView {
     }
 
     private var novaSearchHeader: some View {
-        HStack(spacing: CodySpacing.sm) {
-            HStack(spacing: CodySpacing.sm) {
-                CodyIconView(.search, size: 22)
-                    .foregroundStyle(CodyColors.iconSecondary)
+        HStack(spacing: PsycheSpacing.sm) {
+            HStack(spacing: PsycheSpacing.sm) {
+                PsycheIconView(.search, size: 22)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .accessibilityHidden(true)
                 TextField("Search chats", text: $searchText)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .submitLabel(.search)
                     .focused($searchFocused)
                     .onChange(of: searchText) { _ in scheduleSearch() }
@@ -190,21 +190,21 @@ extension ContentView {
                     }
                 }
             }
-            .padding(.leading, CodySpacing.md)
-            .padding(.trailing, searchText.isEmpty ? CodySpacing.md : 0)
+            .padding(.leading, PsycheSpacing.md)
+            .padding(.trailing, searchText.isEmpty ? PsycheSpacing.md : 0)
             .frame(minHeight: 48)
             .modifier(NovaDrawerGlassCapsule())
 
             Button("Cancel", action: dismissSearch)
-                .font(CodyTypography.labelLarge)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.labelLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .frame(minHeight: 48)
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
         }
     }
 
     private var novaSelectionHeader: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
             Group {
                 if selectedIds.isEmpty {
                     Text("Select Sessions")
@@ -212,14 +212,14 @@ extension ContentView {
                     Text("\(selectedIds.count) Selected")
                 }
             }
-            .font(CodyTypography.titleSmall)
+            .font(PsycheTypography.titleSmall)
             .accessibilityAddTraits(.isHeader)
             HStack {
                 Button("Cancel") {
                     isSelecting = false
                     selectedIds.removeAll()
                 }
-                Spacer(minLength: CodySpacing.sm)
+                Spacer(minLength: PsycheSpacing.sm)
                 let allSelected = !sessions.isEmpty && selectedIds.count == sessions.count
                 Button {
                     selectedIds = allSelected ? [] : Set(sessions.map(\.id))
@@ -231,55 +231,55 @@ extension ContentView {
                     }
                 }
             }
-            .font(CodyTypography.labelLarge)
+            .font(PsycheTypography.labelLarge)
             .frame(minHeight: 44)
         }
-        .foregroundStyle(CodyColors.textPrimary)
+        .foregroundStyle(PsycheColors.textPrimary)
     }
 
     func novaDrawerDestination(
         _ title: LocalizedStringKey,
-        icon: CodyIcon,
+        icon: PsycheIcon,
         isSelected: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 20) {
-                CodyIconView(icon, size: 28)
+                PsycheIconView(icon, size: 28)
                     .frame(width: 30, height: 30, alignment: .center)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
+                    .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .medium))
             }
-            .foregroundStyle(CodyColors.textPrimary)
+            .foregroundStyle(PsycheColors.textPrimary)
             .modifier(SidebarContentSoftMask(isHighlighted: isSelected))
-            .frame(maxWidth: .infinity, minHeight: CodyMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 
     var novaSplitDestinations: some View {
-        HStack(spacing: CodySpacing.xxs) {
+        HStack(spacing: PsycheSpacing.xxs) {
             ForEach(novaPrimaryDestinations) { destination in
                 let isSelected = novaDestination == destination
                 Button {
                     selectNovaDestination(destination)
                 } label: {
-                    CodyIconView(destination.novaIcon, size: 24)
-                        .foregroundStyle(CodyColors.textPrimary)
+                    PsycheIconView(destination.novaIcon, size: 24)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isSelected ? CodyColors.interactiveSecondaryBg : .clear, in: Capsule())
+                        .background(isSelected ? PsycheColors.interactiveSecondaryBg : .clear, in: Capsule())
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel(Text(destination.novaTitle))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, CodySpacing.sm)
-        .padding(.bottom, CodySpacing.xs)
-        .background(CodyColors.bgCanvas)
+        .padding(.horizontal, PsycheSpacing.sm)
+        .padding(.bottom, PsycheSpacing.xs)
+        .background(PsycheColors.bgCanvas)
     }
 
     private var novaDrawerActions: some View {
@@ -294,7 +294,7 @@ extension ContentView {
                 startNewNovaChat()
             } label: {
                 HStack(spacing: 10) {
-                    CodyIconView(.chatAdd, size: 26)
+                    PsycheIconView(.chatAdd, size: 26)
                         .accessibilityHidden(true)
                     Text("New Chat")
                         .font(.system(size: 19, weight: .semibold))
@@ -304,34 +304,34 @@ extension ContentView {
                 .frame(height: pillHeight)
                 .modifier(NovaDrawerNewChatGlassCapsule())
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
 
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
 
             HStack(spacing: 6) {
                 Button {
                     if showSearchBar { dismissSearch() }
                     else { focusSearch() }
                 } label: {
-                    CodyIconView(.search, size: 27)
-                        .foregroundStyle(CodyColors.iconPrimary)
+                    PsycheIconView(.search, size: 27)
+                        .foregroundStyle(PsycheColors.iconPrimary)
                         .frame(width: 52, height: pillHeight)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel(Text("Search chats"))
                 .accessibilityAddTraits(showSearchBar ? .isSelected : [])
 
                 Button { openNovaToolSheet(.settings) } label: {
                     SoulIconView(icon: SoulStore.cachedMetadata.icon, size: 24)
                         .frame(width: avatarSize, height: avatarSize)
-                        .background(CodyColors.statusSuccessBg, in: Circle())
+                        .background(PsycheColors.statusSuccessBg, in: Circle())
                         .clipShape(Circle())
                         .frame(width: avatarSize + 8, height: pillHeight)
                         .contentShape(Rectangle())
                 }
                 .padding(.trailing, max(0, avatarEdgeInset - 4))
-                .buttonStyle(CodyPressableButtonStyle())
+                .buttonStyle(PsychePressableButtonStyle())
                 .accessibilityLabel("Settings")
                 .accessibilityValue(Text(verbatim: soulName))
                 .contextMenu { novaProfileMenu }
@@ -345,18 +345,18 @@ extension ContentView {
     private var novaProfileMenu: some View {
         if #available(iOS 17.0, *), SyncV2Bootstrap.isEnabled {
             Button { openNovaToolSheet(.syncMigrationDetail) } label: {
-                Label("Sync Status", image: "cody_cloud_sync")
+                Label("Sync Status", image: "psyche_cloud_sync")
             }
         }
         Button { openNovaToolSheet(.rootfsManagement) } label: {
-            Label("Rootfs Management", image: "cody_nav_storage")
+            Label("Rootfs Management", image: "psyche_nav_storage")
         }
         Button { openNovaToolSheet(.browserManagement) } label: {
-            Label("Browser Settings", image: "cody_nav_browser")
+            Label("Browser Settings", image: "psyche_nav_browser")
         }
         #if DEBUG
         Button(action: toggleDebugScreenAwake) {
-            Label("Keep Screen Awake", image: (keepScreenAwake ? CodyIcon.checkCircleFilled : .sun).rawValue)
+            Label("Keep Screen Awake", image: (keepScreenAwake ? PsycheIcon.checkCircleFilled : .sun).rawValue)
         }
         #endif
     }
@@ -368,19 +368,19 @@ extension ContentView {
         activeToolSheet = sheet
     }
 
-    private func novaDrawerIcon(_ label: LocalizedStringKey, icon: CodyIcon, action: @escaping () -> Void) -> some View {
+    private func novaDrawerIcon(_ label: LocalizedStringKey, icon: PsycheIcon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            CodyIconView(icon, size: 21)
-                .foregroundStyle(CodyColors.iconPrimary)
+            PsycheIconView(icon, size: 21)
+                .foregroundStyle(PsycheColors.iconPrimary)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(Text(label))
     }
 }
 
-private extension CodyNovaDestination {
+private extension PsycheNovaDestination {
     var novaTitle: LocalizedStringKey {
         switch self {
         case .home: "Home"
@@ -389,7 +389,7 @@ private extension CodyNovaDestination {
         }
     }
 
-    var novaIcon: CodyIcon {
+    var novaIcon: PsycheIcon {
         switch self {
         case .home: .home
         case .tool(let tool): tool.navigationIcon
@@ -412,7 +412,7 @@ private struct NovaDrawerGlassCapsule: ViewModifier {
             content
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay {
-                    Capsule().strokeBorder(CodyColors.borderDefault, lineWidth: 1)
+                    Capsule().strokeBorder(PsycheColors.borderDefault, lineWidth: 1)
                         .allowsHitTesting(false)
                 }
                 .contentShape(Capsule())

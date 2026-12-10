@@ -1,6 +1,6 @@
 //
 //  MessageListInfrastructure.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Shared types for the V3 collection-view-based chat message list.
 //  These types were originally defined in the now-removed V1 and V2
@@ -21,7 +21,7 @@ import UIKit
 enum MessageListItem: Hashable {
     /// A complete user message, compact divider, or system info message.
     case wholeMessage(UUID)
-    /// The "sparkles Cody" label row at the top of an assistant turn.
+    /// The "sparkles Psyche" label row at the top of an assistant turn.
     case assistantHeader(UUID)
     /// A single AssistantBlock within an assistant turn.
     case assistantBlock(UUID, UUID)  // (messageId, blockId)
@@ -677,7 +677,7 @@ class SelfSizingCell: UICollectionViewCell {
         // Optional" inside UIKit's own
         // UIKitLiquidMorphAnimationContext.configureMorphAnimationHierarchyIfNeeded,
         // reached from _UIContextMenuLiquidMorphPresentationAnimation
-        // .performTransition(). No Cody frames on the stack: iOS 26/27's Liquid
+        // .performTransition(). No Psyche frames on the stack: iOS 26/27's Liquid
         // Glass morph resolves the source view's hierarchy as the animation
         // configures itself, and traps if that view is no longer in a window.
         //
@@ -835,7 +835,7 @@ final class NoAnimationCollectionView: UICollectionView {
             // `frame.y − contentOffset.y`. If BOTH the frame AND the offset
             // animate (the naive `UIView.animate { super.layoutSubviews() }`),
             // they interpolate on independent CA timings, so cells above the
-            // streaming one (the "Cody" header) drift — the header↔body spacing
+            // streaming one (the "Psyche" header) drift — the header↔body spacing
             // jitter. Animating ONLY the offset means there is a single moving
             // quantity: every cell, header included, slides up together in
             // lock-step as the viewport eases to the bottom. No relative drift.
@@ -1088,7 +1088,7 @@ final class MessageListViewController: UIViewController {
             if composerBlurHeight != oldValue { layoutComposerBlur() }
         }
     }
-    private var composerBlurView: CodyVariableBlurView?
+    private var composerBlurView: PsycheVariableBlurView?
 
     /// Extra vertical distance below the navigation bar that Apple's native
     /// iOS 26 `.hard` top scroll-edge host covers when top banners are visible.
@@ -1148,7 +1148,7 @@ final class MessageListViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
-            collectionView.settleCodyScrollEdgeEffect()
+            collectionView.settlePsycheScrollEdgeEffect()
         }
     }
 
@@ -1178,11 +1178,11 @@ final class MessageListViewController: UIViewController {
             return
         }
 
-        let blur: CodyVariableBlurView
+        let blur: PsycheVariableBlurView
         if let composerBlurView {
             blur = composerBlurView
         } else {
-            blur = CodyVariableBlurView(radius: 4, ramp: .composer)
+            blur = PsycheVariableBlurView(radius: 4, ramp: .composer)
             view.insertSubview(blur, aboveSubview: collectionView)
             composerBlurView = blur
         }
@@ -1372,7 +1372,7 @@ final class MessageListViewController: UIViewController {
                 if let table = value as? TableAttachment {
                     table.invalidateCachedLayoutForWidthChange()
                     count += 1
-                    if let lm = tv.layoutManager as? CodyLayoutManager {
+                    if let lm = tv.layoutManager as? PsycheLayoutManager {
                         lm.invalidateLayout(forCharacterRange: range, actualCharacterRange: nil)
                     }
                 }
@@ -1409,8 +1409,8 @@ final class CellStateBridgeV2: ObservableObject {
     @Published var onShareMessages: (() -> Void)?
     /// Read this whole reply aloud from the start (clears in-progress TTS).
     @Published var onReadAloud: (() -> Void)?
-    /// [T-selection-menu-cody-tts] Speak an arbitrary text snippet (the
-    /// selection-menu "Read Selection" action) via the Cody TTS stack.
+    /// [T-selection-menu-psyche-tts] Speak an arbitrary text snippet (the
+    /// selection-menu "Read Selection" action) via the Psyche TTS stack.
     @Published var onSpeakText: ((String) -> Void)?
     /// True while this reply is still streaming — disables "Read from Start".
     @Published var isStreaming: Bool = false

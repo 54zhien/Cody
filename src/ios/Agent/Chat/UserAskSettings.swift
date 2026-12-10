@@ -1,10 +1,10 @@
 //
 //  UserAskSettings.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] Settings for the user_ask tool (Settings › Agent Tools, and
-//  `cody-config agentTools.userAsk.*`). Foundation only, so
-//  CodyTests/Standalone/UserAskSettingsTests.swift compiles the block below.
+//  `psyche-config agentTools.userAsk.*`). Foundation only, so
+//  PsycheTests/Standalone/UserAskSettingsTests.swift compiles the block below.
 //
 
 import Foundation
@@ -20,7 +20,7 @@ struct UserAskSettings: Equatable {
     /// (its detector is a first cut, to be judged on real turn-end logs).
     static let textAskNudgeKey = "agent.tools.userAsk.textAskNudge"
 
-    // cody-config paths (topic `agentTools`).
+    // psyche-config paths (topic `agentTools`).
     static let configPathPrefix = "agentTools.userAsk."
     static let enabledPath = configPathPrefix + "enabled"
     static let timeoutMinutesPath = configPathPrefix + "timeoutMinutes"

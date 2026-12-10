@@ -1,6 +1,6 @@
 //
 //  ContentView+Search.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, search: debounced session search (titles, then message
 //  content), dismissing it, and focusing the field (Cmd-F).

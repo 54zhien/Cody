@@ -23,10 +23,10 @@ enum WebAppPathClassifier {
         let target = hostURL.standardizedFileURL.path
 
         // 1. Session attachments / workspace under
-        //    Library/CodyChat/cody/<sid>/{attachments,workspace}/...
-        let codyBase = AIChatViewModel.codyPersistentBase.standardizedFileURL.path
-        if target.hasPrefix(codyBase + "/") {
-            let rel = String(target.dropFirst(codyBase.count + 1))
+        //    Library/PsycheChat/psyche/<sid>/{attachments,workspace}/...
+        let psycheBase = AIChatViewModel.psychePersistentBase.standardizedFileURL.path
+        if target.hasPrefix(psycheBase + "/") {
+            let rel = String(target.dropFirst(psycheBase.count + 1))
             // <sid>/<subdir>/<rest>
             let parts = rel.split(separator: "/", maxSplits: 2, omittingEmptySubsequences: true)
             if parts.count >= 3 {
@@ -42,7 +42,7 @@ enum WebAppPathClassifier {
                     // Other session subdirs (offloads/, browser/, …) aren't
                     // exposed as WebApp scopes — refuse to classify so the
                     // user gets a clean error instead of a broken tile.
-                    classifierLogger.info("classify: cody subdir not supported sub=\(sub) rel=\(rel)")
+                    classifierLogger.info("classify: psyche subdir not supported sub=\(sub) rel=\(rel)")
                     return nil
                 }
             }
@@ -50,7 +50,7 @@ enum WebAppPathClassifier {
         }
 
         // 2. Shared persistent dir.
-        let sharedBase = AIChatViewModel.codySharedPersistentDir.standardizedFileURL.path
+        let sharedBase = AIChatViewModel.psycheSharedPersistentDir.standardizedFileURL.path
         if target.hasPrefix(sharedBase + "/") {
             let rel = String(target.dropFirst(sharedBase.count + 1))
             return Classified(scope: .shared, scopeContext: nil, htmlPath: rel)

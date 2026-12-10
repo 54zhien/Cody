@@ -1,6 +1,6 @@
 //
 //  BluetoothOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-bluetooth` — CoreBluetooth BLE operations.
 //

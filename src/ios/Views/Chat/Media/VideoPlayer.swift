@@ -1,6 +1,6 @@
 //
 //  VideoPlayer.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Inline video thumbnail bubble + fullscreen player overlay +
 //  AVPlayerLayer UIViewRepresentable. Extracted from AIChatView.swift.
@@ -14,7 +14,7 @@ import UIKit
 
 // MARK: - Inline Video Player
 
-struct CodyVideoPlayerView: View {
+struct PsycheVideoPlayerView: View {
     let url: URL
     let fileURL: URL
     @State private var thumbnail: UIImage?
@@ -47,7 +47,7 @@ struct CodyVideoPlayerView: View {
                     Image(uiImage: thumb)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                    CodyIconView(.playCircleFilled, size: 48)
+                    PsycheIconView(.playCircleFilled, size: 48)
                         .foregroundStyle(.white.opacity(0.9))
                         .shadow(radius: 4)
                 }
@@ -62,7 +62,7 @@ struct CodyVideoPlayerView: View {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(ChatColors.secondaryBg)
                     VStack(spacing: 8) {
-                        CodyIconView(.playCircleFilled, size: 48)
+                        PsycheIconView(.playCircleFilled, size: 48)
                             .foregroundStyle(.secondary)
                         Text(url.lastPathComponent)
                             .lineLimit(1)
@@ -76,7 +76,7 @@ struct CodyVideoPlayerView: View {
 
             if thumbnail != nil {
                 HStack(spacing: 4) {
-                    CodyIconView(.film, size: filmIconSize)
+                    PsycheIconView(.film, size: filmIconSize)
                     Text(url.lastPathComponent)
                         .lineLimit(1)
                         .font(.caption)
@@ -90,7 +90,7 @@ struct CodyVideoPlayerView: View {
             loadThumbnail()
         }
         .fullScreenCover(isPresented: $showPlayer) {
-            CodyVideoFullscreenPlayer(fileURL: fileURL)
+            PsycheVideoFullscreenPlayer(fileURL: fileURL)
         }
         // [T-applock-cover-bypass] Child presentation of the chat page: the
         // lock's dismiss-all must close it, or the fullscreen player would sit
@@ -127,19 +127,19 @@ struct CodyVideoPlayerView: View {
     private func notifyFileReadyOnce() {
         guard !didNotifyFileReady else { return }
         didNotifyFileReady = true
-        NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: url.absoluteString)
+        NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: url.absoluteString)
     }
 
     private func notifyThumbnailOnce() {
         guard !didNotifyThumbnail else { return }
         didNotifyThumbnail = true
-        NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: url.absoluteString)
+        NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: url.absoluteString)
     }
 
     private func loadThumbnail() {
         let cacheKey = fileURL.path
         // Check cache first — avoids regenerating on cell recycle
-        if let cached = CodyMediaCache.shared.thumbnail(for: cacheKey) {
+        if let cached = PsycheMediaCache.shared.thumbnail(for: cacheKey) {
             thumbnail = cached
             // [T-attachment-size-invalidate] Even cache hit changes layout
             // (placeholder fixed height → aspect-fit thumbnail).
@@ -155,7 +155,7 @@ struct CodyVideoPlayerView: View {
         ) { _, cgImage, _, _, _ in
             if let cgImage {
                 let img = UIImage(cgImage: cgImage)
-                CodyMediaCache.shared.setThumbnail(img, for: cacheKey)
+                PsycheMediaCache.shared.setThumbnail(img, for: cacheKey)
                 DispatchQueue.main.async {
                     self.thumbnail = img
                     self.notifyThumbnailOnce()
@@ -167,7 +167,7 @@ struct CodyVideoPlayerView: View {
 
 // MARK: - Fullscreen Video Player
 
-struct CodyVideoFullscreenPlayer: View {
+struct PsycheVideoFullscreenPlayer: View {
     let fileURL: URL
     /// Optional externally-managed AVPlayer (e.g. from PlayerOffloadBridge).
     /// When provided, the view skips creating its own player.
@@ -205,7 +205,7 @@ struct CodyVideoFullscreenPlayer: View {
             Color.black.opacity(1.0 - Double(max(dragOffset, 0) / dismissThreshold) * 0.4)
                 .ignoresSafeArea()
             if let player {
-                CodyAVPlayerLayerView(player: player)
+                PsycheAVPlayerLayerView(player: player)
                     .ignoresSafeArea()
                     .offset(y: dragOffset)
             }
@@ -242,7 +242,7 @@ struct CodyVideoFullscreenPlayer: View {
                             player?.pause()
                             dismiss()
                         } label: {
-                            CodyIconView(systemName: "xmark")
+                            PsycheIconView(systemName: "xmark")
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(ChatColors.primaryText)
                                 .frame(width: 44, height: 44)
@@ -258,16 +258,16 @@ struct CodyVideoFullscreenPlayer: View {
                             Group {
                                 switch saveStatus {
                                 case .idle:
-                                    CodyIconView(systemName: "square.and.arrow.down")
+                                    PsycheIconView(systemName: "square.and.arrow.down")
                                         .offset(y: -1)
                                 case .saving:
                                     ProgressView()
                                         .tint(ChatColors.primaryText)
                                 case .saved:
-                                    CodyIconView(systemName: "checkmark")
+                                    PsycheIconView(systemName: "checkmark")
                                         .foregroundStyle(.green)
                                 case .failed:
-                                    CodyIconView(systemName: "exclamationmark.triangle")
+                                    PsycheIconView(systemName: "exclamationmark.triangle")
                                 }
                             }
                             .font(.body.weight(.semibold))
@@ -281,7 +281,7 @@ struct CodyVideoFullscreenPlayer: View {
                         Button {
                             showShareSheet = true
                         } label: {
-                            CodyIconView(systemName: "square.and.arrow.up")
+                            PsycheIconView(systemName: "square.and.arrow.up")
                                 .offset(y: -1)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(ChatColors.primaryText)
@@ -317,7 +317,7 @@ struct CodyVideoFullscreenPlayer: View {
                             }
                             scheduleHide()
                         } label: {
-                            CodyInlineIcon(isPlaying ? "pause.fill" : "play.fill", size: 22, relativeTo: .title2)
+                            PsycheInlineIcon(isPlaying ? "pause.fill" : "play.fill", size: 22, relativeTo: .title2)
                                 .font(.title2)
                                 .foregroundStyle(.white)
                                 .frame(width: 44, height: 44)
@@ -428,7 +428,7 @@ struct CodyVideoFullscreenPlayer: View {
             player = nil
         }
         .sheet(isPresented: $showShareSheet) {
-            CodyShareSheet(url: fileURL)
+            PsycheShareSheet(url: fileURL)
         }
         .statusBar(hidden: true)
     }
@@ -477,7 +477,7 @@ struct CodyVideoFullscreenPlayer: View {
 }
 
 /// Raw AVPlayerLayer wrapper – renders video with no system controls.
-struct CodyAVPlayerLayerView: UIViewRepresentable {
+struct PsycheAVPlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
 
     func makeUIView(context: Context) -> UIView {

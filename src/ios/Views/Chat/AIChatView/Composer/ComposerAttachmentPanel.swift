@@ -14,7 +14,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
         }
     }
 
-    var icon: CodyIcon {
+    var icon: PsycheIcon {
         switch self {
         case .camera: .camera
         case .photos: .photos
@@ -24,7 +24,7 @@ enum ComposerAttachmentAction: CaseIterable, Hashable {
     }
 }
 
-/// Adapts Zen's ComposerKeyboardMenuSession to Cody's existing focus binding
+/// Adapts Zen's ComposerKeyboardMenuSession to Psyche's existing focus binding
 /// and retains the occupied input region until UIKit finishes the handoff.
 @MainActor
 final class ComposerAttachmentPanel: NSObject, ObservableObject {
@@ -315,7 +315,7 @@ struct ComposerAttachmentGlyph: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CodyIconView(.plus, size: 25)
+        PsycheIconView(.plus, size: 25)
             .rotationEffect(.degrees(panel.keyboardGlyphExpanded ? 45 : 0))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: panel.keyboardGlyphExpanded)
     }
@@ -442,7 +442,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         view.frame = window.bounds
         windowSize = window.bounds.size
         overrideUserInterfaceStyle = source?.traitCollection.userInterfaceStyle ?? .unspecified
-        let screenRadius = CodyDisplayGeometry.displayCornerRadius
+        let screenRadius = PsycheDisplayGeometry.displayCornerRadius
         let inset = keyboardHeight == nil ? min(8, screenRadius) : 6
         let keyboardSheet = keyboardHeight != nil
         // The floating panel hangs above the composer, aligned to its leading
@@ -463,7 +463,7 @@ private final class ComposerAttachmentPresenter: UIViewController {
         bottomRadius = screenRadius
         openedRadius = keyboardSheet
             ? max(0, screenRadius - inset)
-            : min(max(0, screenRadius - inset), CodyRaisedComposerGeometry.cornerRadius)
+            : min(max(0, screenRadius - inset), PsycheRaisedComposerGeometry.cornerRadius)
 
         if UIAccessibility.isReduceTransparencyEnabled {
             glass.backgroundColor = .systemBackground
@@ -637,8 +637,8 @@ private struct ComposerAttachmentRows: View {
             rows
             ScrollView { rows }
         }
-        .font(CodyTypography.bodyLarge)
-        .foregroundStyle(CodyColors.textPrimary)
+        .font(PsycheTypography.bodyLarge)
+        .foregroundStyle(PsycheColors.textPrimary)
         .buttonStyle(.plain)
         .frame(width: maximum.width)
         .frame(height: keyboardSheet ? maximum.height : nil)
@@ -653,13 +653,13 @@ private struct ComposerAttachmentRows: View {
             ForEach(ComposerAttachmentAction.allCases, id: \.self) { action in
                 Button { onSelect(action) } label: {
                     HStack(spacing: 12) {
-                        CodyIconView(action.icon, size: 25)
+                        PsycheIconView(action.icon, size: 25)
                             .frame(width: iconDiameter, height: iconDiameter)
                             .background(Color(uiColor: .secondarySystemFill), in: Circle())
                             .accessibilityHidden(true)
                         Text(action.title)
                         Spacer(minLength: 0)
-                        CodyIconView(.chevronRight, size: 14)
+                        PsycheIconView(.chevronRight, size: 14)
                             .accessibilityHidden(true)
                     }
                     .padding(.leading, iconCenter - iconDiameter / 2)

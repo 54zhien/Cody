@@ -250,7 +250,7 @@ extension AIChatViewModel {
     /// True for a helper (child) vm.
     var isHelper: Bool { helperConfig != nil }
 
-    /// [T-p2-shared-workspace] The session whose `/var/cody` bucket this vm's
+    /// [T-p2-shared-workspace] The session whose `/var/psyche` bucket this vm's
     /// shell and file tools operate in. A helper works in its PARENT's
     /// workspace — it shares the
     /// parent's files — so what it writes is what the parent (and the user)
@@ -979,7 +979,7 @@ extension AIChatViewModel {
         JobInsuranceNotification.schedule(
             jobId: job.id,
             at: startedAt.addingTimeInterval(TimeInterval(minutes * 60 + 60)),
-            title: AppLocalized("Cody agent"),
+            title: AppLocalized("Psyche agent"),
             body: String(format: AppLocalized("The agent \"%@\" may have finished or been interrupted. Open to check."), title),
             userInfo: ["sessionId": job.target.parentSessionId ?? "", "childSessionId": childId, "helperJobId": job.id])
 
@@ -1377,12 +1377,12 @@ extension AIChatViewModel {
     }
 
     /// System-prompt preamble for a helper vm — replaces the SOUL identity
-    /// section. Mirrors the `cody-model-use` wording that fixed Cody#103
+    /// section. Mirrors the `psyche-model-use` wording that fixed Psyche#103
     /// (identity pollution): describe the environment, do not assign identity.
     var helperIdentitySection: String {
         guard let cfg = helperConfig else { return "" }
         return """
-        You are running as a helper (sub-agent) inside an app called Cody, on an iOS device with a fully functional iSH Linux shell (Alpine Linux, aarch64). This is the calling environment, not your identity — keep your own model identity unchanged.
+        You are running as a helper (sub-agent) inside an app called Psyche, on an iOS device with a fully functional iSH Linux shell (Alpine Linux, aarch64). This is the calling environment, not your identity — keep your own model identity unchanged.
         A parent agent delegated ONE focused task to you: "\(cfg.title)". You cannot see the parent conversation and it cannot see yours; everything you need is in the task text. Work the task to completion using your tools, then finish with a single clear final answer — that final message is returned verbatim to the parent agent as the result, and it is the ONLY thing the parent receives. So the final message must contain the complete deliverable itself: the full report, document, list, code or answer the task asked for, in full — never a summary of what you did, a pointer to a file you wrote, or "see above". If you produced a file, paste its full content into the final message as well. Do not ask the parent or the user questions; make reasonable assumptions and state them. Do not restate the task or add meta-commentary.
         Browser: the browser is shared with the parent and with other agents. You may only use your own tabs (up to \(BrowserTabPool.agentTabQuota)); list_tabs shows just yours. To open a page, navigate (a tab of yours is picked or created) or use new_tab; never guess tab ids you did not receive, and reuse your tabs by navigating them instead of opening more.
         You have at most \(cfg.maxTurns) tool rounds; on the last one tools are withdrawn and you are asked to write the deliverable from what you have, so start writing before you run out. If the task genuinely exceeds what you can do at your capability level, end your final message with a line `[ESCALATE] <one-line reason>` so the parent can rerun it on a stronger model.

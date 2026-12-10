@@ -24,7 +24,7 @@ struct BackupAndRestoreView: View {
     @State private var tab: Tab
 
     /// A package to open immediately in the restore tab — set when the user
-    /// opened a `.codybak` from Files / AirDrop.
+    /// opened a `.psychebak` from Files / AirDrop.
     private let initialPackageURL: URL?
 
     init(initialTab: Tab = .backup, initialPackageURL: URL? = nil) {
@@ -34,7 +34,7 @@ struct BackupAndRestoreView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CodySettingsNovaSection {
+            PsycheSettingsNovaSection {
                 Picker("Backup & Restore", selection: $tab) {
                     Text("Backup").tag(Tab.backup)
                     Text("Restore").tag(Tab.restore)
@@ -42,8 +42,8 @@ struct BackupAndRestoreView: View {
                 .pickerStyle(.segmented)
                 .settingsNovaControlRow()
             }
-            .padding(.horizontal, CodySpacing.lg)
-            .padding(.top, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.lg)
+            .padding(.top, PsycheSpacing.sm)
 
             // Both children own their own scrolling, so they sit
             // directly under the picker rather than inside another container.
@@ -74,7 +74,7 @@ struct BackupAndRestoreView: View {
                     .accessibilityHidden(tab != .restore)
             }
         }
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
         .navigationTitle("Backup & Restore")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -1,6 +1,6 @@
 //
 //  SidebarActionChannels.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Action channels between closure-free row / FAB views and ContentView.
 //

@@ -1,6 +1,6 @@
 //
 //  TableAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments / Table.
 //
@@ -778,15 +778,15 @@ final class TableAttachment: NSTextAttachment {
             // and the standard `.backgroundColor` (the rect range the painter
             // keys off). Two cell render paths consume this:
             //   - Link cells -> TableCellTextView, now backed by a
-            //     CodyLayoutManager whose fillBackgroundRectArray draws the
+            //     PsycheLayoutManager whose fillBackgroundRectArray draws the
             //     same rounded rect as body inline code (theme.inlineCodeCornerRadius=5).
             //   - Link-inert cells -> TableCellLabel, which has no layout
             //     manager; it strips `.backgroundColor` (to avoid the square
             //     fill) and paints the rounded background itself in drawText.
-            // Both resolve codyInlineCodeBackgroundColor at draw time and
+            // Both resolve psycheInlineCodeBackgroundColor at draw time and
             // repaint on trait changes, so light/dark stay correct.
             codeAttrs[.inlineCodeBackground] = true
-            codeAttrs[.backgroundColor] = codyInlineCodeBackgroundColor
+            codeAttrs[.backgroundColor] = psycheInlineCodeBackgroundColor
             return NSAttributedString(string: code, attributes: codeAttrs)
         case .html(let h):
             return NSAttributedString(string: h, attributes: attrs)
@@ -933,7 +933,7 @@ final class TableAttachment: NSTextAttachment {
             guard let self else { return }
             UIPasteboard.general.string = self.plainText()
             // [T-toast-feedback] Confirm the copy succeeded.
-            CodyToast.show(AppLocalized("Table copied"))
+            PsycheToast.show(AppLocalized("Table copied"))
         }
 
         // [T-ios-copy-table-image] Render the FULL table (all rows/cols, not
@@ -991,7 +991,7 @@ final class TableAttachment: NSTextAttachment {
             }
             UIPasteboard.general.image = image
             // [T-toast-feedback] Confirm the image copy succeeded.
-            CodyToast.show(AppLocalized("Table image copied"))
+            PsycheToast.show(AppLocalized("Table image copied"))
         }
 
         var yOffset: CGFloat = 0

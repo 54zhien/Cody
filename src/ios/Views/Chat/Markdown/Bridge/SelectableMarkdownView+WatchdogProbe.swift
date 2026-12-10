@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownView+WatchdogProbe.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Bridge - SelectableMarkdownView, DEBUG-only watchdog probe.
 //

@@ -1,6 +1,6 @@
 //
 //  ANSIParser.swift
-//  CodyApp
+//  PsycheApp
 //
 //  VT100/xterm escape sequence parser (state machine)
 //

@@ -32,7 +32,7 @@ final class FileProviderItem: NSObject, NSFileProviderItem {
     }
 
     var filename: String {
-        if isRoot { return "Cody" }
+        if isRoot { return "Psyche" }
         return fileURL.lastPathComponent
     }
 

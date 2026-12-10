@@ -185,7 +185,7 @@ struct HelperTranscriptPage: View {
                     Button {
                         dismiss()
                     } label: {
-                        CodyIconView(systemName: "chevron.left")
+                        PsycheIconView(systemName: "chevron.left")
                             .font(.system(size: 16, weight: .semibold))
                     }
                     .accessibilityLabel(AppLocalized("Close"))
@@ -195,7 +195,7 @@ struct HelperTranscriptPage: View {
                         Button {
                             childVM?.cancel()
                         } label: {
-                            CodyIconView(.stopCircle, size: 17)
+                            PsycheIconView(.stopCircle, size: 17)
                                 .foregroundStyle(.red)
                         }
                         .accessibilityLabel(AppLocalized("Stop"))
@@ -332,7 +332,7 @@ struct HelperTranscriptPage: View {
                 if isRunning {
                     ReattachingSpinner(size: 12, lineWidth: 1.8, color: HelperAccent.color)
                 } else {
-                    CodyIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 13))
+                    PsycheIconView(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.system(size: 13))
                 }
                 Text(AgentJobRegistry.childSessionTitle(target.title))
                     .font(.system(size: 15, weight: .semibold))

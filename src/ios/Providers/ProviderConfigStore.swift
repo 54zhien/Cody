@@ -60,9 +60,9 @@ struct ProviderConfig: Codable, Equatable {
     var defaultSubGroupId: String?
     /// Stores per-session model bindings keyed by sessionId.
     var sessionBindings: [String: SessionModelBinding]
-    /// ModelEntry IDs for individual models available in agent loop (cody-model-use).
+    /// ModelEntry IDs for individual models available in agent loop (psyche-model-use).
     var agentLoopModelEntryIds: [String]
-    /// ModelGroup IDs whose members are available in agent loop (cody-model-use).
+    /// ModelGroup IDs whose members are available in agent loop (psyche-model-use).
     var agentLoopGroupIds: [String]
     /// Model group used for voice INPUT (speech-to-text), parallel to the
     /// Default Primary/Sub group selectors. Per-device (local-only, not synced).
@@ -239,7 +239,7 @@ final class ProviderConfigStore: ObservableObject {
     /// still written exclusively through `save()`.
     nonisolated static var configFileURLForBackup: URL {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        return library.appendingPathComponent("CodyChat/provider-config.json")
+        return library.appendingPathComponent("PsycheChat/provider-config.json")
     }
 
     /// v3 SQLite store. Populated on first launch from `provider-config.json`
@@ -273,7 +273,7 @@ final class ProviderConfigStore: ObservableObject {
 
     init() {
         let libraryURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let baseURL = libraryURL.appendingPathComponent("CodyChat", isDirectory: true)
+        let baseURL = libraryURL.appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
         self.fileURL = baseURL.appendingPathComponent("provider-config.json")
         // First-frame value comes from the V2 JSON so the UI has something to
@@ -1667,7 +1667,7 @@ final class ProviderConfigStore: ObservableObject {
     /// [T-model-release-ranking] Deliberately NOT alphabetical. Sorting by
     /// `baseModel.id` puts `gpt-5` above `gpt-5.6-sol` — i.e. it surfaces the
     /// oldest model first, and in the Codex OAuth case the top of the list was
-    /// a model the account cannot even call (Cody#83: the 400 renders as an
+    /// a model the account cannot even call (Psyche#83: the 400 renders as an
     /// empty reply, so a new user reads it as "the app is broken"). Ranking by
     /// release date, then output price, then context window puts the six
     /// callable Codex models in the top six with no hand-maintained order.
@@ -1778,7 +1778,7 @@ final class ProviderConfigStore: ObservableObject {
         return nil
     }
 
-    /// [T-ios-cody-config-entry-id-composite] Normalize an entry reference in
+    /// [T-ios-psyche-config-entry-id-composite] Normalize an entry reference in
     /// any historical form (composite key, legacy random uuid, legacy ":"
     /// composite) to the entry's CURRENT id (the composite key). Returns the
     /// input unchanged when nothing resolves — callers validate afterwards, so
@@ -2558,7 +2558,7 @@ final class ProviderConfigStore: ObservableObject {
                 // per-device state that a peer's config knows nothing about, so
                 // an inbound snapshot legitimately carries `[]` for it; without
                 // this the replace below would erase the user's agent-loop
-                // selection on every merge (Cody#98 defect 2). The
+                // selection on every merge (Psyche#98 defect 2). The
                 // user-initiated save() path deliberately does NOT set this —
                 // there, an empty list really does mean "clear it".
                 await db.bulkReplace(from: snapshot, preserveLocalOnlyStateIfEmpty: true)
@@ -3067,7 +3067,7 @@ final class ProviderConfigStore: ObservableObject {
         // (`isDateInToday`). Field case 2026-09-19: GitHub enabled gpt-6-astra
         // and claude-opus-5 for the account mid-day; the Mac had refreshed at
         // 09:55 and held a 7-model Copilot list until a manual refresh at
-        // 22:20 returned 26 — the user's "the official CLI has it, Cody
+        // 22:20 returned 26 — the user's "the official CLI has it, Psyche
         // can't see it" report exactly. Providers add models whenever they
         // like; a day-boundary gate turns that into a same-day outage. Now a
         // rolling window (6 h) checked at launch AND on every foreground
@@ -3613,7 +3613,7 @@ enum ProviderKeychainHelper {
     }
 
     static func saveAPIKey(_ key: String, instanceId: String, caller: String = #function) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         // Delete both legacy (non-sync) and synchronizable entries
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3638,7 +3638,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadAPIKey(instanceId: String, caller: String = #function) -> String? {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         // Try synchronizable first, then fallback to legacy
         let syncQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3695,7 +3695,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteAPIKey(instanceId: String, caller: String = #function) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3732,7 +3732,7 @@ enum ProviderKeychainHelper {
     /// read/write the exact same Keychain item as the typed
     /// `saveOAuthToken`/`loadOAuthToken` pair.
     static func saveRawOAuthToken(_ data: Data, instanceId: String) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let acct = "oauth-token"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3755,7 +3755,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadRawOAuthToken(instanceId: String) -> Data? {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3774,7 +3774,7 @@ enum ProviderKeychainHelper {
             AppLogger(category: "Keychain").warning("write oauthToken instanceId=\(instanceId.prefix(8)) ENCODE FAILED caller=\(caller)")
             return
         }
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let acct = "oauth-token"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3796,7 +3796,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadOAuthToken<T: Codable>(instanceId: String, as type: T.Type, caller: String = #function) -> T? {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let acct = "oauth-token"
         // Try synchronizable first
         let syncQuery: [String: Any] = [
@@ -3845,7 +3845,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteOAuthToken(instanceId: String, caller: String = #function) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let acct = "oauth-token"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3921,7 +3921,7 @@ enum ProviderKeychainHelper {
     // MARK: - OAuth Strings (per-instance, e.g. email, project ID)
 
     static func saveOAuthString(_ value: String, instanceId: String, account: String, caller: String = #function) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -3941,7 +3941,7 @@ enum ProviderKeychainHelper {
     }
 
     static func loadOAuthString(instanceId: String, account: String, caller: String = #function) -> String? {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         // Try synchronizable first
         let syncQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -3983,7 +3983,7 @@ enum ProviderKeychainHelper {
     }
 
     static func deleteOAuthString(instanceId: String, account: String, caller: String = #function) {
-        let service = "com.cody.app.provider.\(instanceId)"
+        let service = "com.psyche.app.provider.\(instanceId)"
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

@@ -1,6 +1,6 @@
 //
 //  ChatStore+Helpers.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, small helpers shared by the other ChatStore files: next sort
 //  order, touching a session's updated_at, optional text binding, file

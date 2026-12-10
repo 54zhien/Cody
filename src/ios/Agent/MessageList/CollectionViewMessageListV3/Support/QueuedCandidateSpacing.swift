@@ -1,12 +1,12 @@
 //
 //  QueuedCandidateSpacing.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-queued-candidate-spacing] The two rules that keep a queued candidate
 //  bubble (dashed outline, withdraw button) at the normal distance from the
 //  "is thinking…" row and from the tool rows above it. Pure: they see flags and
 //  heights only, so they are unit-tested without the list
-//  (CodyTests/Standalone/QueuedCandidateSpacingTests).
+//  (PsycheTests/Standalone/QueuedCandidateSpacingTests).
 //
 
 import CoreGraphics

@@ -1,6 +1,6 @@
 import Foundation
 
-// [T-config-readable] Human-readable descriptions of cody-config changes.
+// [T-config-readable] Human-readable descriptions of psyche-config changes.
 //
 // The confirmation sheet and Logs → Config Changes used to show only the raw
 // path and JSON old/new values — for a model group's `entries` that is a list
@@ -16,7 +16,7 @@ import Foundation
 // `auditEntryDict`).
 //
 // This file is Foundation-only on purpose: standalone tests compile it
-// together with ConfigField.swift (see CodyTests/Standalone).
+// together with ConfigField.swift (see PsycheTests/Standalone).
 
 // MARK: - Declaration (per field)
 
@@ -49,7 +49,7 @@ struct ConfigReadable {
     }
 
     /// For fields that never reach the write path (read-only / hidden).
-    static let notWritable = ConfigReadable.generic(reason: "not writable through cody-config")
+    static let notWritable = ConfigReadable.generic(reason: "not writable through psyche-config")
 
     var isGeneric: Bool { genericReason != nil }
 }

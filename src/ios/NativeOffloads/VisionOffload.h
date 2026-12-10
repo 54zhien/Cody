@@ -1,6 +1,6 @@
 //
 //  VisionOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-vision` — Vision framework.
 //

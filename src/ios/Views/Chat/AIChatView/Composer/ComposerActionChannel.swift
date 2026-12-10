@@ -1,6 +1,6 @@
 //
 //  ComposerActionChannel.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Class relays that keep closures out of composer views: SendPrimaryActionBox
 //  (the send menu's tap action) and ComposerActionChannel (the composer's key

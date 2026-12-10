@@ -343,7 +343,7 @@ final class LoggingManager: ObservableObject {
     private func safeWrite(_ data: Data) -> Bool {
         guard let handle = logFileHandle else { return false }
         var reason: NSString?
-        let ok = CodyFileHandleSafeWrite(handle, data, &reason)
+        let ok = PsycheFileHandleSafeWrite(handle, data, &reason)
         if !ok {
             // Drop the handle — next rotateLogFileIfNeeded() will recreate
             // it against a fresh fd (or the next calendar-day rollover).
@@ -394,7 +394,7 @@ final class LoggingManager: ObservableObject {
 
         logFileHandle?.closeFile()
 
-        let fileURL = logDirectory.appendingPathComponent("cody-\(today).log")
+        let fileURL = logDirectory.appendingPathComponent("psyche-\(today).log")
         if !FileManager.default.fileExists(atPath: fileURL.path) {
             FileManager.default.createFile(atPath: fileURL.path, contents: nil)
         }
@@ -430,7 +430,7 @@ final class LoggingManager: ObservableObject {
     private static let logRetentionDays = 15
 
     /// The log's OWN date: parsed from the filename when it matches a known
-    /// pattern (`cody-YYYY-MM-DD.log`, `crash-YYYYMMDD-HHmmss.log`) — the
+    /// pattern (`psyche-YYYY-MM-DD.log`, `crash-YYYYMMDD-HHmmss.log`) — the
     /// filename day is the log's true content day, immune to mtime drift from
     /// backups/copies — falling back to the modification date otherwise.
     private static func logDate(of url: URL) -> Date? {
@@ -438,9 +438,9 @@ final class LoggingManager: ObservableObject {
         let df = DateFormatter()
         df.locale = Locale(identifier: "en_US_POSIX")
         df.timeZone = .current
-        if name.hasPrefix("cody-") {
+        if name.hasPrefix("psyche-") {
             df.dateFormat = "yyyy-MM-dd"
-            if let d = df.date(from: String(name.dropFirst("cody-".count))) { return d }
+            if let d = df.date(from: String(name.dropFirst("psyche-".count))) { return d }
         } else if name.hasPrefix("crash-") {
             df.dateFormat = "yyyyMMdd-HHmmss"
             if let d = df.date(from: String(name.dropFirst("crash-".count))) { return d }
@@ -500,7 +500,7 @@ final class LoggingManager: ObservableObject {
 
         let keepBytes = maxLogFileSize / 2
         let fm = FileManager.default
-        let fileURL = logDirectory.appendingPathComponent("cody-\(currentLogDate).log")
+        let fileURL = logDirectory.appendingPathComponent("psyche-\(currentLogDate).log")
         let tmpURL = fileURL.appendingPathExtension("truncating")
 
         // Close first; rotateLogFileIfNeeded() reopens (and seeks to the end)
@@ -539,7 +539,7 @@ final class LoggingManager: ObservableObject {
     // MARK: - Log File Management
 
     /// Lists all `.log` files in the Logs directory, tagging each with a `type`:
-    /// `"running"` for `cody-*.log`, `"crash"` for `crash-*.log` (written by
+    /// `"running"` for `psyche-*.log`, `"crash"` for `crash-*.log` (written by
     /// CrashReporter into the same directory), `"other"` for anything else.
     func logFiles() -> [(name: String, url: URL, date: Date, size: Int64, type: String)] {
         let fm = FileManager.default
@@ -557,7 +557,7 @@ final class LoggingManager: ObservableObject {
                 let date = values?.contentModificationDate ?? Date.distantPast
                 let name = url.lastPathComponent
                 let type: String
-                if name.hasPrefix("cody-") {
+                if name.hasPrefix("psyche-") {
                     type = "running"
                 } else if name.hasPrefix("crash-") {
                     type = "crash"
@@ -603,7 +603,7 @@ final class LoggingManager: ObservableObject {
         writerQueue.async { [weak self] in
             guard let self else { return }
             let today = self.fileDateFormatter.string(from: Date())
-            if url.lastPathComponent == "cody-\(today).log" {
+            if url.lastPathComponent == "psyche-\(today).log" {
                 self.logFileHandle?.closeFile()
                 self.logFileHandle = nil
                 self.currentLogDate = ""

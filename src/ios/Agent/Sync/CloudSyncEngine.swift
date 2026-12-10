@@ -83,7 +83,7 @@ final class SyncLogStore: ObservableObject {
     /// message content is never included. Safe for sharing with developers.
     func exportSanitizedReport() -> String {
         var lines: [String] = []
-        lines.append("=== CodyApp iCloud Sync Diagnostic Log ===")
+        lines.append("=== PsycheApp iCloud Sync Diagnostic Log ===")
         lines.append("Exported: \(ISO8601DateFormatter().string(from: Date()))")
         lines.append("Entries: \(entries.count)")
         lines.append("")
@@ -232,7 +232,7 @@ final class PendingRecordChanges: @unchecked Sendable {
 final class CloudSyncEngine: ObservableObject {
     static let shared = CloudSyncEngine()
 
-    private lazy var container = CKContainer(identifier: "iCloud.com.imzhien.cody")
+    private lazy var container = CKContainer(identifier: "iCloud.com.imzhien.psyche")
     private let devicesZoneName = "devices"
 
     private var syncEngine: CKSyncEngine?
@@ -425,9 +425,9 @@ final class CloudSyncEngine: ObservableObject {
 
     private init() {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        self.stateURL = library.appendingPathComponent("CodyChat/sync_state.json")
-        self.sessionCacheDir = library.appendingPathComponent("CodyChat/sync_etag_cache")
-        self.globalEtagCacheURL = library.appendingPathComponent("CodyChat/sync_etag_global.plist")
+        self.stateURL = library.appendingPathComponent("PsycheChat/sync_state.json")
+        self.sessionCacheDir = library.appendingPathComponent("PsycheChat/sync_etag_cache")
+        self.globalEtagCacheURL = library.appendingPathComponent("PsycheChat/sync_etag_global.plist")
         try? FileManager.default.createDirectory(at: sessionCacheDir, withIntermediateDirectories: true)
         self.isEnabled = UserDefaults.standard.bool(forKey: "cloudSync.enabled")
 
@@ -466,7 +466,7 @@ final class CloudSyncEngine: ObservableObject {
         // kill during scene creation. Removing a legacy file is pure cleanup
         // with no ordering requirement, so it does not belong on this path at
         // all.
-        let legacyCacheURL = library.appendingPathComponent("CodyChat/sync_record_cache.bin")
+        let legacyCacheURL = library.appendingPathComponent("PsycheChat/sync_record_cache.bin")
         DispatchQueue.global(qos: .utility).async { [logger] in
             guard FileManager.default.fileExists(atPath: legacyCacheURL.path) else { return }
             try? FileManager.default.removeItem(at: legacyCacheURL)
@@ -1271,7 +1271,7 @@ final class CloudSyncEngine: ObservableObject {
             let sessionId = String(parts[0])
             let relativePath = String(parts[1])
             let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            let fileURL = library.appendingPathComponent("CodyChat/cody/\(sessionId)/\(relativePath)")
+            let fileURL = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)/\(relativePath)")
             guard FileManager.default.fileExists(atPath: fileURL.path),
                   FileManager.default.isReadableFile(atPath: fileURL.path) else { return nil }
             let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
@@ -1355,7 +1355,7 @@ final class CloudSyncEngine: ObservableObject {
             // The local on-disk `provider-config.json` is left untouched; we only
             // re-serialize a filtered copy for the wire.
             let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            let configURL = library.appendingPathComponent("CodyChat/provider-config.json")
+            let configURL = library.appendingPathComponent("PsycheChat/provider-config.json")
             guard let rawData = try? Data(contentsOf: configURL),
                   var uploadConfig = try? JSONDecoder().decode(ProviderConfig.self, from: rawData) else {
                 return nil
@@ -1385,7 +1385,7 @@ final class CloudSyncEngine: ObservableObject {
         case "EnvVar":
             // Sync env var keys and base64-encoded values.
             let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-            let envURL = library.appendingPathComponent("CodyChat/env-vars.json")
+            let envURL = library.appendingPathComponent("PsycheChat/env-vars.json")
             guard let data = try? Data(contentsOf: envURL) else { return nil }
             let envJson = String(data: data, encoding: .utf8) ?? "[]"
             // Record hash so we can detect our own echo on receive
@@ -1513,7 +1513,7 @@ final class CloudSyncEngine: ObservableObject {
             let relativePath = record["relativePath"] as? String ?? ""
             if let asset = record["asset"] as? CKAsset, let srcURL = asset.fileURL {
                 let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-                let destURL = library.appendingPathComponent("CodyChat/cody/\(sessionId)/\(relativePath)")
+                let destURL = library.appendingPathComponent("PsycheChat/psyche/\(sessionId)/\(relativePath)")
                 let fm = FileManager.default
                 try? fm.createDirectory(at: destURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 // Overwrite if exists (last-write-wins)
@@ -1632,7 +1632,7 @@ final class CloudSyncEngine: ObservableObject {
             // V2 record types live in v2's shared zone and are handled by
             // ICloudSharedZoneTransport. CKSyncEngine still hands them to
             // v1's fetched-changes delegate when v1 fetches anything from
-            // cody-shared (e.g. when v1 is briefly active before pause
+            // psyche-shared (e.g. when v1 is briefly active before pause
             // takes effect). Silently ignore — warning would spam the log
             // tens of thousands of times during migration.
             if record.recordType.hasSuffix("V2") {
@@ -2586,7 +2586,7 @@ final class CloudSyncEngine: ObservableObject {
         }
 
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let localURL = library.appendingPathComponent("CodyChat/env-vars.json")
+        let localURL = library.appendingPathComponent("PsycheChat/env-vars.json")
         let localVars: [EnvVarEntry]
         if let data = try? Data(contentsOf: localURL),
            let decoded = try? JSONDecoder().decode([EnvVarEntry].self, from: data) {
@@ -2956,7 +2956,7 @@ extension CloudSyncEngine: CKSyncEngineDelegate {
                     let deviceId = zoneName.replacingOccurrences(of: "device-", with: "")
                     let deviceName = knownDevices.first(where: { $0.id == deviceId })?.deviceName
                     // V2 record types belong to v2 transport; v1 just sees
-                    // them when fetching cody-shared. Skip logging to
+                    // them when fetching psyche-shared. Skip logging to
                     // avoid tens of thousands of noise lines during
                     // migration.
                     if rec.recordType.hasSuffix("V2") { continue }

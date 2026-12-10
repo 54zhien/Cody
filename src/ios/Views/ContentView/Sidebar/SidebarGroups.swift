@@ -1,6 +1,6 @@
 //
 //  SidebarGroups.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  The sidebar's data model: SidebarGroup (one date bucket or folder section,
 //  ids only so the list diffs cheaply), FolderGlyph, and the memo key / box

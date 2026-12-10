@@ -1,10 +1,10 @@
 //
 //  ImageAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments.
 //
-//  Markdown image. Resolves the source (cody://, file or remote), loads and
+//  Markdown image. Resolves the source (psyche://, file or remote), loads and
 //  downsamples it asynchronously, and reserves its final size up front from
 //  NativeMediaImageCache's persisted pixel sizes. Taps are handled by
 //  ImageTapGesture in Media/MediaPreviewPresentation.swift.
@@ -61,7 +61,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
     /// shows grey boxes, re-entering fixes it" family).
     private var loadGeneration: Int = 0
     private var isLoading = false
-    /// Set when a cody:// file was not found; allows retry on next render.
+    /// Set when a psyche:// file was not found; allows retry on next render.
     private var fileNotFound = false
     /// Number of file-not-found retries remaining (prevents infinite polling).
     private var retriesRemaining = 15
@@ -90,9 +90,9 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
 
     /// Rewrite a markdown image source so relative paths resolve against
     /// the active session's workspace directory. Paths that already carry
-    /// a URL scheme (`http`, `https`, `cody`, `file`, …) are returned
+    /// a URL scheme (`http`, `https`, `psyche`, `file`, …) are returned
     /// unchanged. Bare filenames and relative paths (e.g. `foo.png`,
-    /// `./foo.png`, `subdir/bar.jpg`) become `cody://workspace/<path>`
+    /// `./foo.png`, `subdir/bar.jpg`) become `psyche://workspace/<path>`
     /// with non-ASCII segments percent-encoded so `URL(string:)` parses
     /// them cleanly.
     static func canonicalizeMarkdownImageSource(_ src: String) -> String {
@@ -101,13 +101,13 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
             let maybeScheme = src[src.startIndex..<colon]
             // Only accept alphabetic-prefixed schemes (RFC 3986 § 3.1).
             if !maybeScheme.isEmpty && maybeScheme.allSatisfy({ $0.isLetter }) {
-                // [T-cody-url-fullwidth-pipe-ios] Exception: a cody:// source the
+                // [T-psyche-url-fullwidth-pipe-ios] Exception: a psyche:// source the
                 // model emitted with raw non-ASCII in the path (e.g. `｜`, CJK) that
                 // URL(string:) can't parse. Re-encode the path so the image resolves
                 // instead of bailing with a dead source. Idempotent for already-
-                // encoded URLs (encodeRawCodyURL decodes-then-encodes per segment).
-                if src.hasPrefix("cody://"), URL(string: src) == nil,
-                   let fixed = encodeRawCodyURL(src) {
+                // encoded URLs (encodeRawPsycheURL decodes-then-encodes per segment).
+                if src.hasPrefix("psyche://"), URL(string: src) == nil,
+                   let fixed = encodeRawPsycheURL(src) {
                     return fixed.absoluteString
                 }
                 return src
@@ -123,7 +123,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         let encoded = segments.map { seg -> String in
             String(seg).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String(seg)
         }.joined(separator: "/")
-        return "cody://workspace/\(encoded)"
+        return "psyche://workspace/\(encoded)"
     }
 
     /// Drop the currently-loaded bitmap so the next `beginLoadingIfNeeded`
@@ -320,10 +320,10 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
 
         // Local files only. A remote source has no header to read without a
         // network fetch, which is the load pipeline's job, not a bounds call's.
-        guard let url = URL(string: canonicalSrc), url.scheme == "cody" else { return }
+        guard let url = URL(string: canonicalSrc), url.scheme == "psyche" else { return }
         Task.detached(priority: .utility) {
-            guard let resolved = resolveCodyFileURLForNativeText(url: url) else { return }
-            imgLogger.info("[CodyImage][Probe] bounds-kick src=\(canonicalSrc) — placeholder branch had no recorded size")
+            guard let resolved = resolvePsycheFileURLForNativeText(url: url) else { return }
+            imgLogger.info("[PsycheImage][Probe] bounds-kick src=\(canonicalSrc) — placeholder branch had no recorded size")
             Self.probeAndPublishSize(at: resolved, canonicalSrc: canonicalSrc)
         }
     }
@@ -358,9 +358,9 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         guard NativeMediaImageCache.shared.size(forSource: canonicalSrc) == nil else { return }
         guard let size = probePixelSize(at: url) else { return }
         NativeMediaImageCache.shared.recordSize(size, forSource: canonicalSrc)
-        imgLogger.info("[CodyImage][Probe] header size=\(Int(size.width))x\(Int(size.height)) src=\(canonicalSrc) — publishing before full decode")
+        imgLogger.info("[PsycheImage][Probe] header size=\(Int(size.width))x\(Int(size.height)) src=\(canonicalSrc) — publishing before full decode")
         DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: canonicalSrc)
+            NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: canonicalSrc)
         }
     }
 
@@ -380,21 +380,21 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         loadedFingerprint = fingerprint
         isLoading = false
         fileNotFound = false
-        imgLogger.info("[CodyImage][Adopt] via=\(via) src=\(canonicalSrc) size=\(Int(image.size.width))x\(Int(image.size.height))")
+        imgLogger.info("[PsycheImage][Adopt] via=\(via) src=\(canonicalSrc) size=\(Int(image.size.width))x\(Int(image.size.height))")
         onLoad?()
         // Adoption grows the cell: placeholder bounds → image bounds. The
         // cell must re-measure even on the synchronous cache-hit path.
-        NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: canonicalSrc)
+        NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: canonicalSrc)
     }
 
     func beginLoadingIfNeeded() {
-        // Canonicalize scheme-less / relative sources to cody://workspace/…
+        // Canonicalize scheme-less / relative sources to psyche://workspace/…
         // so the rest of the pipeline (cache key, resolve, fingerprint)
         // treats them uniformly. Agents writing plain markdown like
         // `![img](foo.png)` or `![img](subdir/foo.png)` land here.
         let canonicalSrc = Self.canonicalizeMarkdownImageSource(source)
         if canonicalSrc != source {
-            imgLogger.info("[CodyImage][Load] canonicalized src=\(self.source) → \(canonicalSrc)")
+            imgLogger.info("[PsycheImage][Load] canonicalized src=\(self.source) → \(canonicalSrc)")
         }
 
         // [T-ios-image-single-writer] Cache first, flags second — the shared
@@ -404,21 +404,21 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         // early and never saw the cache, even after that load had populated
         // it: the exact window every "first open shows grey boxes, re-enter
         // fixes it" report landed in. Fingerprint-keyed so an in-place rewrite
-        // of the same cody:// path misses and falls through to a fresh decode.
-        let fpKey = codyMediaCacheKey(for: canonicalSrc)
+        // of the same psyche:// path misses and falls through to a fresh decode.
+        let fpKey = psycheMediaCacheKey(for: canonicalSrc)
         if loadedImage == nil, let cached = NativeMediaImageCache.shared.image(for: fpKey) {
             adoptLoaded(cached, fingerprint: fpKey, canonicalSrc: canonicalSrc, via: "memory-cache")
             return
         }
 
         guard loadedImage == nil, !isLoading else {
-            imgLogger.info("[CodyImage][Load] skip src=\(self.source) alreadyLoaded=\(self.loadedImage != nil) isLoading=\(self.isLoading) — the in-flight completion or the next render's cache check will adopt")
+            imgLogger.info("[PsycheImage][Load] skip src=\(self.source) alreadyLoaded=\(self.loadedImage != nil) isLoading=\(self.isLoading) — the in-flight completion or the next render's cache check will adopt")
             return
         }
         // Reset fileNotFound so we don't spin; it will be set again if still missing.
         fileNotFound = false
         guard retriesRemaining > 0 else {
-            imgLogger.warning("[CodyImage][Load] no retries left src=\(self.source)")
+            imgLogger.warning("[PsycheImage][Load] no retries left src=\(self.source)")
             return
         }
         retriesRemaining -= 1
@@ -431,90 +431,90 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         loadGeneration &+= 1
         let gen = loadGeneration
         let parsedURL = URL(string: canonicalSrc)
-        imgLogger.info("[CodyImage][Load] START gen=\(gen) src=\(canonicalSrc) scheme=\(parsedURL?.scheme ?? "nil") host=\(parsedURL?.host ?? "nil") path=\(parsedURL?.path ?? "nil") ext=\(parsedURL?.pathExtension ?? "nil") retriesRemaining=\(self.retriesRemaining)")
+        imgLogger.info("[PsycheImage][Load] START gen=\(gen) src=\(canonicalSrc) scheme=\(parsedURL?.scheme ?? "nil") host=\(parsedURL?.host ?? "nil") path=\(parsedURL?.path ?? "nil") ext=\(parsedURL?.pathExtension ?? "nil") retriesRemaining=\(self.retriesRemaining)")
 
         let src = canonicalSrc
-        let isCodyURL = URL(string: src).map { $0.scheme == "cody" } ?? false
-        // [T-ios-failed-image-refetch-storm] For remote (non-cody) URLs that
+        let isPsycheURL = URL(string: src).map { $0.scheme == "psyche" } ?? false
+        // [T-ios-failed-image-refetch-storm] For remote (non-psyche) URLs that
         // failed recently, don't re-dispatch a network fetch on every cell
-        // recycle — render the placeholder and bail. cody:// is exempt: those
+        // recycle — render the placeholder and bail. psyche:// is exempt: those
         // are local files that may be written shortly after the markdown
         // references them, so the retriesRemaining-scheduled flow must stay.
-        if !isCodyURL, NativeMediaImageCache.shared.isRecentlyFailed(src) {
-            imgLogger.info("[CodyImage][Load] SUPPRESSED (recent failure within TTL) src=\(src)")
+        if !isPsycheURL, NativeMediaImageCache.shared.isRecentlyFailed(src) {
+            imgLogger.info("[PsycheImage][Load] SUPPRESSED (recent failure within TTL) src=\(src)")
             isLoading = false
             fileNotFound = true
             return
         }
-        imgLogger.info("[CodyImage][Load] dispatching async load src=\(src) isCodyURL=\(isCodyURL)")
+        imgLogger.info("[PsycheImage][Load] dispatching async load src=\(src) isPsycheURL=\(isPsycheURL)")
         // [T-ios-image-single-writer] Captured on the caller's (main) thread;
         // `displayTargetPixels` needs it off-main where UIScreen is off-limits.
         let screenScale = UIScreen.main.scale
         Task.detached(priority: .userInitiated) {
             var fileURL: URL?
             let img: UIImage?
-            if let url = URL(string: src), url.scheme == "cody" {
-                imgLogger.info("[CodyImage][Load] resolving cody:// URL src=\(src) host=\(url.host ?? "nil") path=\(url.path)")
-                if let resolved = resolveCodyFileURLForNativeText(url: url) {
-                    imgLogger.info("[CodyImage][Load] cody:// resolved to localPath=\(resolved.path)")
+            if let url = URL(string: src), url.scheme == "psyche" {
+                imgLogger.info("[PsycheImage][Load] resolving psyche:// URL src=\(src) host=\(url.host ?? "nil") path=\(url.path)")
+                if let resolved = resolvePsycheFileURLForNativeText(url: url) {
+                    imgLogger.info("[PsycheImage][Load] psyche:// resolved to localPath=\(resolved.path)")
                     fileURL = resolved
                     // [T-ios-image-squish-probe] Publish the true aspect ratio
                     // from the file header before paying for the full decode.
                     Self.probeAndPublishSize(at: resolved, canonicalSrc: src)
                     if let data = try? Data(contentsOf: resolved) {
-                        imgLogger.info("[CodyImage][Load] read \(data.count) bytes from localPath=\(resolved.path)")
+                        imgLogger.info("[PsycheImage][Load] read \(data.count) bytes from localPath=\(resolved.path)")
                         // [T-ios-image-single-writer] Decode straight to display
                         // size — the one and only decode this image gets.
                         let downsampled = downsampleImageData(data, maxPixelSize: displayTargetPixels(for: data, screenScale: screenScale))
                         if let downsampled {
-                            imgLogger.info("[CodyImage][Load] downsample OK src=\(src) resultSize=\(downsampled.size.width)x\(downsampled.size.height)")
+                            imgLogger.info("[PsycheImage][Load] downsample OK src=\(src) resultSize=\(downsampled.size.width)x\(downsampled.size.height)")
                         } else {
-                            imgLogger.error("[CodyImage][Load] downsample FAILED src=\(src) dataSize=\(data.count)")
+                            imgLogger.error("[PsycheImage][Load] downsample FAILED src=\(src) dataSize=\(data.count)")
                         }
                         img = downsampled
                     } else {
-                        imgLogger.error("[CodyImage][Load] Data(contentsOf:) FAILED localPath=\(resolved.path)")
+                        imgLogger.error("[PsycheImage][Load] Data(contentsOf:) FAILED localPath=\(resolved.path)")
                         img = nil
                     }
                 } else {
-                    imgLogger.warning("[CodyImage][Load] resolveCodyFileURLForNativeText returned nil src=\(src)")
+                    imgLogger.warning("[PsycheImage][Load] resolvePsycheFileURLForNativeText returned nil src=\(src)")
                     img = nil
                 }
             } else if let url = URL(string: src), url.scheme == "http" || url.scheme == "https" {
-                imgLogger.info("[CodyImage][Load] fetching HTTP(S) url=\(src)")
+                imgLogger.info("[PsycheImage][Load] fetching HTTP(S) url=\(src)")
                 if let data = try? Data(contentsOf: url) {
-                    imgLogger.info("[CodyImage][Load] HTTP fetched \(data.count) bytes src=\(src)")
+                    imgLogger.info("[PsycheImage][Load] HTTP fetched \(data.count) bytes src=\(src)")
                     img = downsampleImageData(data, maxPixelSize: displayTargetPixels(for: data, screenScale: screenScale))
                 } else {
-                    imgLogger.warning("[CodyImage][Load] HTTP fetch FAILED src=\(src)")
+                    imgLogger.warning("[PsycheImage][Load] HTTP fetch FAILED src=\(src)")
                     img = nil
                 }
             } else if let url = URL(string: src) {
                 // file URL or relative
-                imgLogger.info("[CodyImage][Load] trying file/relative URL scheme=\(url.scheme ?? "nil") path=\(url.path)")
+                imgLogger.info("[PsycheImage][Load] trying file/relative URL scheme=\(url.scheme ?? "nil") path=\(url.path)")
                 fileURL = url
                 // [T-ios-image-squish-probe] Same early header probe as the
-                // cody:// branch. HTTP(S) is deliberately NOT probed — a
+                // psyche:// branch. HTTP(S) is deliberately NOT probed — a
                 // range-request header fetch isn't worth the complexity; the
                 // full download records the size as before.
                 Self.probeAndPublishSize(at: url, canonicalSrc: src)
                 if let data = try? Data(contentsOf: url) {
-                    imgLogger.info("[CodyImage][Load] file loaded \(data.count) bytes src=\(src)")
+                    imgLogger.info("[PsycheImage][Load] file loaded \(data.count) bytes src=\(src)")
                     img = downsampleImageData(data, maxPixelSize: displayTargetPixels(for: data, screenScale: screenScale))
                 } else {
-                    imgLogger.warning("[CodyImage][Load] file load FAILED src=\(src)")
+                    imgLogger.warning("[PsycheImage][Load] file load FAILED src=\(src)")
                     img = nil
                 }
             } else {
-                imgLogger.error("[CodyImage][Load] cannot parse URL src=\(src)")
+                imgLogger.error("[PsycheImage][Load] cannot parse URL src=\(src)")
                 img = nil
             }
 
             // Recompute the fingerprint post-load in case the file was
             // rewritten between the pre-check at entry and this point.
-            let postLoadKey = codyMediaCacheKey(for: src)
+            let postLoadKey = psycheMediaCacheKey(for: src)
             if let img {
-                imgLogger.info("[CodyImage][Load] SUCCESS src=\(src) finalSize=\(img.size.width)x\(img.size.height) — caching in memory")
+                imgLogger.info("[PsycheImage][Load] SUCCESS src=\(src) finalSize=\(img.size.width)x\(img.size.height) — caching in memory")
                 NativeMediaImageCache.shared.set(img, for: postLoadKey)
                 // Also record the size (keyed by canonical source) so future
                 // ImageAttachment instances can compute correct bounds before
@@ -522,15 +522,15 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
                 NativeMediaImageCache.shared.recordSize(img.size, forSource: src)
                 // [T-ios-failed-image-refetch-storm] A previously-failed URL
                 // that now succeeded — clear its negative-cache entry.
-                if !isCodyURL { NativeMediaImageCache.shared.clearFailure(src) }
+                if !isPsycheURL { NativeMediaImageCache.shared.clearFailure(src) }
             } else {
-                imgLogger.warning("[CodyImage][Load] FAILED src=\(src) — no image produced")
+                imgLogger.warning("[PsycheImage][Load] FAILED src=\(src) — no image produced")
                 // [T-ios-failed-image-refetch-storm] Negative-cache remote
                 // failures so cell recycling during scroll doesn't re-fetch the
                 // same broken URL every recycle (the image-session decel storm).
-                // cody:// is exempt — its not-yet-written-file case is handled
+                // psyche:// is exempt — its not-yet-written-file case is handled
                 // by the retriesRemaining-scheduled retry below.
-                if !isCodyURL { NativeMediaImageCache.shared.recordFailure(src) }
+                if !isPsycheURL { NativeMediaImageCache.shared.recordFailure(src) }
             }
 
             // Snapshot the local `var` before the @Sendable main-actor hop.
@@ -543,7 +543,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
                 // above, so the live generation adopts it from there anyway;
                 // nothing is lost, and nothing stale ever lands.
                 guard gen == self.loadGeneration else {
-                    imgLogger.info("[CodyImage][Load] DROP STALE completion gen=\(gen) current=\(self.loadGeneration) src=\(src)")
+                    imgLogger.info("[PsycheImage][Load] DROP STALE completion gen=\(gen) current=\(self.loadGeneration) src=\(src)")
                     return
                 }
                 self.resolvedFileURL = resolvedURLSnapshot
@@ -551,16 +551,16 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
                     self.adoptLoaded(img, fingerprint: postLoadKey, canonicalSrc: src, via: "disk-load")
                 } else {
                     self.isLoading = false
-                    if isCodyURL && self.retriesRemaining > 0 {
-                        imgLogger.info("[CodyImage][Load] RETRY scheduled src=\(src) retriesRemaining=\(self.retriesRemaining)")
+                    if isPsycheURL && self.retriesRemaining > 0 {
+                        imgLogger.info("[PsycheImage][Load] RETRY scheduled src=\(src) retriesRemaining=\(self.retriesRemaining)")
                         self.fileNotFound = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                             guard let self, self.fileNotFound else { return }
                             self.beginLoadingIfNeeded()
                         }
                     } else {
-                        if isCodyURL {
-                            imgLogger.error("[CodyImage][Load] GAVE UP src=\(src) — all retries exhausted")
+                        if isPsycheURL {
+                            imgLogger.error("[PsycheImage][Load] GAVE UP src=\(src) — all retries exhausted")
                         }
                         // Failure still signals: views waiting on this load
                         // must get a pass to render their file-not-found state
@@ -581,10 +581,10 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         // updateAttachmentViews reuse path.
         AppLogger(category: "AttachHotPath").info("[IMG][MAKEVIEW] #\(self.makeViewCallCount) src=\(Self.shortSrc(self.source)) ptr=\(ObjectIdentifier(self).hashValue & 0xFFFFFF) hasImg=\(self.loadedImage != nil) width=\(String(format: "%.0f", width))")
         if let img = loadedImage {
-            imgLogger.info("[CodyImage][MakeView] rendering LOADED image src=\(self.source) imgSize=\(img.size.width)x\(img.size.height) containerWidth=\(width)")
+            imgLogger.info("[PsycheImage][MakeView] rendering LOADED image src=\(self.source) imgSize=\(img.size.width)x\(img.size.height) containerWidth=\(width)")
             return makeImageView(img, width: width)
         } else {
-            imgLogger.info("[CodyImage][MakeView] rendering PLACEHOLDER src=\(self.source) containerWidth=\(width) fileNotFound=\(self.fileNotFound) retriesRemaining=\(self.retriesRemaining)")
+            imgLogger.info("[PsycheImage][MakeView] rendering PLACEHOLDER src=\(self.source) containerWidth=\(width) fileNotFound=\(self.fileNotFound) retriesRemaining=\(self.retriesRemaining)")
             return makePlaceholderView(width: width)
         }
     }
@@ -599,7 +599,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         let aspect = img.size.height / max(img.size.width, 1)
         let maxH = UIScreen.main.bounds.height / 2
         let h = min(imgWidth * aspect, maxH)
-        imgLogger.info("[CodyImage][MakeView] layout src=\(self.source) displayWidth=\(imgWidth) displayHeight=\(h) aspect=\(aspect) maxImageWidth=\(Self.maxImageWidth)")
+        imgLogger.info("[PsycheImage][MakeView] layout src=\(self.source) displayWidth=\(imgWidth) displayHeight=\(h) aspect=\(aspect) maxImageWidth=\(Self.maxImageWidth)")
 
         let shadowInset: CGFloat = Self.imageShadowInset
         // Container == the attachment box (image + shadow room on all sides).
@@ -648,7 +648,7 @@ final class ImageAttachment: NSTextAttachment, @unchecked Sendable {
         bg.clipsToBounds = true
         container.addSubview(bg)
 
-        let icon = UIImageView(image: CodyIcon.uiImage(for: "photo", pointSize: 32))
+        let icon = UIImageView(image: PsycheIcon.uiImage(for: "photo", pointSize: 32))
         icon.tintColor = .tertiaryLabel
         icon.sizeToFit()
         icon.center = CGPoint(x: bg.bounds.midX, y: bg.bounds.midY - 12)

@@ -30,6 +30,6 @@ NS_ASSUME_NONNULL_BEGIN
 /// [T-crash-signal-refault] For a handler installed on top of this one (iSH's
 /// JIT recovery handler): record a signal from a thread that handler does not
 /// own. Async-signal-safe. Does not end the signal; the caller does.
-void cody_crash_signal_record(int sig, siginfo_t *info, void *_Nullable ucontext, const char *via);
+void psyche_crash_signal_record(int sig, siginfo_t *info, void *_Nullable ucontext, const char *via);
 
 NS_ASSUME_NONNULL_END

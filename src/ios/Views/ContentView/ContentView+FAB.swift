@@ -1,6 +1,6 @@
 //
 //  ContentView+FAB.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  ContentView, floating buttons: the draggable new-chat and search FABs and
 //  the search bar they expand into (Liquid Glass on iOS 26+). Their drag /
@@ -19,15 +19,15 @@ extension ContentView {
         Button { dismissSearch() } label: {
             Group {
                 if #available(iOS 26.0, *) {
-                    CodyIconView(systemName: "xmark")
+                    PsycheIconView(systemName: "xmark")
                         .font(.system(size: 13, weight: .semibold))
                 } else {
-                    CodyIconView(systemName: "xmark.circle.fill")
+                    PsycheIconView(systemName: "xmark.circle.fill")
                 }
             }
-            .foregroundStyle(CodyColors.textSecondary)
+            .foregroundStyle(PsycheColors.textSecondary)
             // [T-ios-search-bar-glass-hit-hole] Include the area around the glyph.
-            .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+            .frame(width: PsycheControlHeight.standard, height: PsycheControlHeight.standard)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -60,14 +60,14 @@ extension ContentView {
 
     @ViewBuilder
     var fabRow: some View {
-        // Wrap draggable FABs in `CodyLiquidGlassContainer` with a `36pt` merge
+        // Wrap draggable FABs in `PsycheLiquidGlassContainer` with a `36pt` merge
         // radius (or `6pt` when search bar is expanded) so the two circular
         // glass FABs stay distinct on opposite edges at rest and exhibit native
         // Liquid Glass adhesion only when dragged close together. Long-press
         // group creation routes through `fabActions.send(.newChatGroupMenu)` +
         // `.confirmationDialog` outside the container so `UIContextMenuInteraction`
         // inside `GlassEffectContainer` is never relied upon.
-        CodyLiquidGlassContainer(spacing: showSearchBar ? 6 : 36) {
+        PsycheLiquidGlassContainer(spacing: showSearchBar ? 6 : 36) {
             fabRowContent
         }
         .confirmationDialog("New Chat with Group", isPresented: $showNewChatGroupDialog, titleVisibility: .visible) {
@@ -85,12 +85,12 @@ extension ContentView {
     var sidebarFABInset: some View {
         fabRow.background(alignment: .bottom) {
             VStack(spacing: 0) {
-                CodyEdgeFadeBar(
+                PsycheEdgeFadeBar(
                     direction: .bottom,
-                    height: CodyMetrics.Conversation.bottomFadeHeight,
-                    color: CodyColors.bgCanvas
+                    height: PsycheMetrics.Conversation.bottomFadeHeight,
+                    color: PsycheColors.bgCanvas
                 )
-                CodyColors.bgCanvas.frame(height: CodySpacing.s40)
+                PsycheColors.bgCanvas.frame(height: PsycheSpacing.s40)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -114,7 +114,7 @@ extension ContentView {
                 fabActions.send(.newChat)
             } label: {
                 Self.fabCircleSurface(isPrimary: true) {
-                    CodyIconView(.chatAdd, size: 22)
+                    PsycheIconView(.chatAdd, size: 22)
                 }
                     .accessibilityLabel(Text("New Chat"))
                     .simultaneousGesture(
@@ -131,29 +131,29 @@ extension ContentView {
                 if showSearchBar {
                     // Inline search bar — fills space between edges, leaving room for New Chat
                     GeometryReader { geo in
-                        let fabSize = CodySpacing.s56
-                        let edgePad = CodySpacing.lg
-                        let gap = CodySpacing.smPlus
+                        let fabSize = PsycheSpacing.s56
+                        let edgePad = PsycheSpacing.lg
+                        let gap = PsycheSpacing.smPlus
                         let barX: CGFloat = fabOnLeft
                             ? edgePad + fabSize + gap
                             : edgePad
                         let barWidth: CGFloat = geo.size.width - edgePad * 2 - fabSize - gap
 
-                        HStack(spacing: CodySpacing.sm) {
-                            CodyIconView(systemName: "magnifyingglass")
+                        HStack(spacing: PsycheSpacing.sm) {
+                            PsycheIconView(systemName: "magnifyingglass")
                                 .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .accessibilityHidden(true)
                             TextField("Search chats...", text: $searchText)
                                 .textFieldStyle(.plain)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .autocorrectionDisabled()
                                 .focused($searchFocused)
                                 .onChange(of: searchText) { _ in scheduleSearch() }
                             searchClearButton
                         }
-                        .padding(.leading, CodyMetrics.Sidebar.rowPaddingH)
-                        .padding(.trailing, CodyMetrics.Sidebar.badgeTrailingPadding)
+                        .padding(.leading, PsycheMetrics.Sidebar.rowPaddingH)
+                        .padding(.trailing, PsycheMetrics.Sidebar.badgeTrailingPadding)
                         .frame(width: barWidth, height: fabSize)
                         .modifier(SearchBarSurface())
                         // [T-ios-search-bar-glass-hit-hole] `glassEffect(in:)`
@@ -192,7 +192,7 @@ extension ContentView {
                         fabActions.send(.openSearch)
                     } label: {
                         Self.fabCircleSurface(isPrimary: false) {
-                            CodyIconView(systemName: "magnifyingglass")
+                            PsycheIconView(systemName: "magnifyingglass")
                                 .font(.system(size: 22, weight: .semibold))
                         }
                             .accessibilityLabel(Text("Search chats..."))
@@ -203,8 +203,8 @@ extension ContentView {
             }
         }
         .modifier(FABSearchAnimation(showSearchBar: showSearchBar))
-        .frame(height: CodySpacing.s56)
-        .padding(.bottom, CodySpacing.xl)
+        .frame(height: PsycheSpacing.s56)
+        .padding(.bottom, PsycheSpacing.xl)
     }
 }
 
@@ -214,29 +214,29 @@ private struct FABCircleSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         let icon = content
-            .foregroundStyle(isPrimary ? CodyColors.interactivePrimaryLabel : CodyColors.textPrimary)
-            .frame(width: CodySpacing.s56, height: CodySpacing.s56)
+            .foregroundStyle(isPrimary ? PsycheColors.interactivePrimaryLabel : PsycheColors.textPrimary)
+            .frame(width: PsycheSpacing.s56, height: PsycheSpacing.s56)
 
         Group {
             if isPrimary {
                 if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
-                    icon.glassEffect(.regular.tint(CodyColors.interactivePrimaryBg).interactive(), in: .circle)
+                    icon.glassEffect(.regular.tint(PsycheColors.interactivePrimaryBg).interactive(), in: .circle)
                 } else {
                     icon
-                        .background(CodyColors.interactivePrimaryBg, in: Circle())
-                        .shadow(color: .black.opacity(0.2), radius: CodySpacing.sm, y: CodySpacing.xs)
+                        .background(PsycheColors.interactivePrimaryBg, in: Circle())
+                        .shadow(color: .black.opacity(0.2), radius: PsycheSpacing.sm, y: PsycheSpacing.xs)
                 }
             } else if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive, !reduceTransparency {
                 icon.glassEffect(.regular.interactive(), in: .circle)
             } else {
                 icon
-                    .background(CodyColors.bgSecondary, in: Circle())
+                    .background(PsycheColors.bgSecondary, in: Circle())
                     .overlay {
                         Circle()
-                            .strokeBorder(CodyColors.borderDefault, lineWidth: CodySpacing.px)
+                            .strokeBorder(PsycheColors.borderDefault, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
-                    .shadow(color: .black.opacity(0.15), radius: CodySpacing.sm, y: CodySpacing.xs)
+                    .shadow(color: .black.opacity(0.15), radius: PsycheSpacing.sm, y: PsycheSpacing.xs)
             }
         }
         // The interaction and menu preview both use the full circular surface.
@@ -259,6 +259,6 @@ private struct FABSearchAnimation: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        content.animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: showSearchBar)
+        content.animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: showSearchBar)
     }
 }

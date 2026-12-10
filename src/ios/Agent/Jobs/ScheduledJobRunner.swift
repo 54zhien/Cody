@@ -4,7 +4,7 @@ import UIKit
 
 private let logger = AppLogger(category: "ScheduledJobRunner")
 
-// [T-p2-cody-scheduled] The execution half of component B: arms a job's
+// [T-p2-psyche-scheduled] The execution half of component B: arms a job's
 // trigger (once / loop / cron / on-completion / immediate) as an in-process
 // Task and, when it fires, lands the job's prompt on its target through
 // component A (`submitProgrammaticPrompt`).
@@ -433,7 +433,7 @@ enum ScheduledJobRunner {
             JobInsuranceNotification.schedule(
                 jobId: job.id,
                 at: Date().addingTimeInterval(TimeInterval(AIChatViewModel.helperMaxMinutes * 60)),
-                title: AppLocalized("Cody agent"),
+                title: AppLocalized("Psyche agent"),
                 body: String(format: AppLocalized("The agent \"%@\" may have finished or been interrupted. Open to check."), title),
                 userInfo: ["sessionId": parentSid, "childSessionId": session.id, "helperJobId": job.id])
             return session.id
@@ -672,8 +672,8 @@ enum ScheduledJobRunner {
         let name = job.label ?? job.title
         JobInsuranceNotification.schedule(
             jobId: job.id, at: date.addingTimeInterval(5),
-            title: AppLocalized("Cody scheduled task"),
-            body: String(format: AppLocalized("\"%@\" is due. Cody to see whether it ran."), name),
+            title: AppLocalized("Psyche scheduled task"),
+            body: String(format: AppLocalized("\"%@\" is due. Psyche to see whether it ran."), name),
             userInfo: job.target.parentSessionId.map { ["sessionId": $0] }
                 ?? job.target.sessionIdForNavigation.map { ["sessionId": $0] } ?? [:])
     }
@@ -738,7 +738,7 @@ extension AgentJobTarget {
 // BEGIN ScheduledFireClaim
 /// [T-sched-run-now] Pure rules behind the pill's "Run now" and the one claim
 /// every fire of a scheduled job takes. Foundation-only:
-/// CodyTests/Standalone/ScheduledRunNowTests.swift compiles this block.
+/// PsycheTests/Standalone/ScheduledRunNowTests.swift compiles this block.
 enum ScheduledFireClaim {
     enum Kind: Equatable { case once, loop, cron, onCompletion, immediate }
 

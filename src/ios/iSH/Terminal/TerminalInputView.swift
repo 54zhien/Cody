@@ -1,6 +1,6 @@
 //
 //  TerminalInputView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  UIViewRepresentable keyboard input capture using UITextInput.
 //  Supports CJK (Chinese/Japanese/Korean) input methods by handling
@@ -315,7 +315,7 @@ class TerminalKeyInputView: UIView, UITextInput {
         return commands
     }
 
-    /// [Cody#277] Kept as a second path for Ctrl+letter (see
+    /// [Psyche#277] Kept as a second path for Ctrl+letter (see
     /// `pressesBegan`). `lowercased()` + the shared mapper replace the old
     /// `ascii - 'a' + 1`, which underflowed UInt8 (a runtime trap) whenever the
     /// input arrived upper-case, e.g. with Caps Lock on.
@@ -340,7 +340,7 @@ class TerminalKeyInputView: UIView, UITextInput {
 
     /// Presses consumed in `pressesBegan`. Their ended/cancelled phases are
     /// consumed too, so UIKit never sees an end for a press whose begin it was
-    /// not given (Cody#277 step 3).
+    /// not given (Psyche#277 step 3).
     private var consumedPresses: Set<ObjectIdentifier> = []
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -424,7 +424,7 @@ class TerminalKeyInputView: UIView, UITextInput {
                 sendBytes([0x1B, 0x5B, 0x32, 0x34, 0x7E]) // ESC[24~
                 handled = true
             default:
-                // [Cody#277] Hardware Ctrl+key. Handled here, before
+                // [Psyche#277] Hardware Ctrl+key. Handled here, before
                 // super, because on iPadOS the press otherwise travels on into
                 // the text-input system, which inserts nothing for a Ctrl
                 // combination and drops it: typing worked, Ctrl+C / Ctrl+D did
@@ -464,7 +464,7 @@ class TerminalKeyInputView: UIView, UITextInput {
     /// Last control code sent, which path sent it, and when.
     private var lastControlEmit: (code: UInt8, fromPress: Bool, at: CFTimeInterval)?
 
-    /// [Cody#277] Single exit for hardware Ctrl+key from both paths.
+    /// [Psyche#277] Single exit for hardware Ctrl+key from both paths.
     ///
     /// Ctrl+letter can reach this view twice for ONE keystroke: through
     /// `pressesBegan` and through the `keyCommands` action, depending on how a
@@ -545,7 +545,7 @@ private class TerminalTextRange: UITextRange {
 
 // MARK: - Hardware Ctrl+key mapping
 
-// [Cody#277] BEGIN control-key-mapper
+// [Psyche#277] BEGIN control-key-mapper
 /// Maps the key pressed together with Control to the byte a terminal expects.
 /// Pure and UIKit-free so it can be unit-tested in isolation.
 enum TerminalControlKeyMapper {
@@ -572,4 +572,4 @@ enum TerminalControlKeyMapper {
         }
     }
 }
-// [Cody#277] END control-key-mapper
+// [Psyche#277] END control-key-mapper

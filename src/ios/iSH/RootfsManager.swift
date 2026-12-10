@@ -1,6 +1,6 @@
 //
 //  RootfsManager.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Manages Alpine Linux rootfs installation and paths
 //
@@ -13,10 +13,10 @@ class RootfsManager {
     static let shared = RootfsManager()
     private let logger = AppLogger(category: "RootfsManager")
 
-    /// [T-mcp-cli-help-and-readonly-ios] Guest path of the bundled cody-mcp-cli
+    /// [T-mcp-cli-help-and-readonly-ios] Guest path of the bundled psyche-mcp-cli
     /// Python lib. Its files are mounted read-only (see applyDefaultMountOverlay).
-    private static let mcpCliLibDir = "/usr/local/lib/cody-mcp-cli"
-    private static let mcpCliLibPrefix = "/usr/local/lib/cody-mcp-cli/"
+    private static let mcpCliLibDir = "/usr/local/lib/psyche-mcp-cli"
+    private static let mcpCliLibPrefix = "/usr/local/lib/psyche-mcp-cli/"
 
     /// [T-rootfs-reset-terminal-crash] Set once `reset()` deletes the rootfs
     /// directory from disk. The `ISHKernel` singleton boots exactly once per
@@ -200,9 +200,9 @@ class RootfsManager {
         // Write architecture tag so we detect mismatches on future launches
         try currentArch.write(to: archTagPath, atomically: true, encoding: .utf8)
 
-        // Pre-create /var/cody/ shared directory structure
-        let codySubdirs = ["var/cody/attachments", "var/cody/offloads", "var/cody/workspace", "var/cody/skills", "var/cody/shared"]
-        for subdir in codySubdirs {
+        // Pre-create /var/psyche/ shared directory structure
+        let psycheSubdirs = ["var/psyche/attachments", "var/psyche/offloads", "var/psyche/workspace", "var/psyche/skills", "var/psyche/shared"]
+        for subdir in psycheSubdirs {
             let dirPath = dataPath.appendingPathComponent(subdir)
             try? FileManager.default.createDirectory(at: dirPath, withIntermediateDirectories: true)
         }
@@ -330,7 +330,7 @@ class RootfsManager {
                 // `attributesOfItem` is unreliable for the +x case. Fall
                 // back to a path-based heuristic: anything shipped under
                 // a standard *bin directory is forced to 0755 so scripts
-                // like /usr/local/bin/cody-open are always executable.
+                // like /usr/local/bin/psyche-open are always executable.
                 var posixMode: UInt16 = 0o644
                 if let attrs = try? fm.attributesOfItem(atPath: fileURL.path),
                    let num = attrs[.posixPermissions] as? NSNumber {
@@ -340,7 +340,7 @@ class RootfsManager {
                 if binDirs.contains(where: { relativePath.hasPrefix($0) }) {
                     posixMode = 0o755
                 }
-                // [T-mcp-cli-help-and-readonly-ios] The bundled cody-mcp-cli
+                // [T-mcp-cli-help-and-readonly-ios] The bundled psyche-mcp-cli
                 // Python lib is app-managed and shipped read-only so users
                 // cannot tamper with it from inside iSH (e.g. `vi`). Register
                 // these regular files as 0o444 (read-only) — iSH's access_check
@@ -364,7 +364,7 @@ class RootfsManager {
         }
 
         // [T-mcp-cli-help-and-readonly-ios] The per-file loop above stamped the
-        // cody-mcp-cli lib FILES read-only (0o444), but ensureParentDirsInMetaDB
+        // psyche-mcp-cli lib FILES read-only (0o444), but ensureParentDirsInMetaDB
         // creates the containing directories with the default writable mode
         // (0o040755) — which would still let the guest create/delete files
         // inside them. Re-register the lib directories as 0o555 (read+execute,

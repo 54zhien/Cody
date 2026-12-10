@@ -69,26 +69,26 @@ struct AboutView: View {
     }()
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             brandingHeader
-            CodySettingsNovaSection {
+            PsycheSettingsNovaSection {
                 detailsRow("Version", value: appVersion)
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 detailsRow("Built", value: buildDate)
-                CodySettingsNovaDivider(leadingInset: 18)
+                PsycheSettingsNovaDivider(leadingInset: 18)
                 detailsRow("Environment", value: environmentLine)
             }
-            CodySettingsNovaSection("Licenses") {
-                externalLink("Cody License", url: "https://github.com/54zhien/Cody/blob/main/LICENSE")
-                CodySettingsNovaDivider(leadingInset: 18)
-                externalLink("Third-Party Licenses", url: "https://github.com/54zhien/Cody/blob/main/THIRD_PARTY_LICENSES.md")
+            PsycheSettingsNovaSection("Licenses") {
+                externalLink("Psyche License", url: "https://github.com/54zhien/Psyche/blob/main/LICENSE")
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                externalLink("Third-Party Licenses", url: "https://github.com/54zhien/Psyche/blob/main/THIRD_PARTY_LICENSES.md")
             }
-            CodySettingsNovaSection("Links") {
-                externalLink("GitHub Repository", url: "https://github.com/54zhien/Cody")
-                CodySettingsNovaDivider(leadingInset: 18)
-                externalLink("Report an Issue", url: "https://github.com/54zhien/Cody/issues")
-                CodySettingsNovaDivider(leadingInset: 18)
-                externalLink("Privacy Policy", url: "https://54zhien.github.io/Cody/privacy-policy.html")
+            PsycheSettingsNovaSection("Links") {
+                externalLink("GitHub Repository", url: "https://github.com/54zhien/Psyche")
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                externalLink("Report an Issue", url: "https://github.com/54zhien/Psyche/issues")
+                PsycheSettingsNovaDivider(leadingInset: 18)
+                externalLink("Privacy Policy", url: "https://54zhien.github.io/Psyche/privacy-policy.html")
             }
         }
         .navigationTitle("About")
@@ -96,47 +96,47 @@ struct AboutView: View {
     }
 
     private var brandingHeader: some View {
-        VStack(spacing: CodySpacing.sm) {
-            let shape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
-            CodyAppIconPreview()
+        VStack(spacing: PsycheSpacing.sm) {
+            let shape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
+            PsycheAppIconPreview()
                 .frame(width: 80, height: 80)
                 .clipShape(shape)
-                .overlay { shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px) }
+                .overlay { shape.strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px) }
                 .accessibilityHidden(true)
-            Text("Cody")
-                .font(CodyTypography.headlineSmall)
-                .foregroundStyle(CodyColors.textPrimary)
+            Text("Psyche")
+                .font(PsycheTypography.headlineSmall)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("Cody is Your Fully Local, Fully Private On-Device Agent.")
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textSecondary)
+            Text("Psyche is Your Fully Local, Fully Private On-Device Agent.")
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, CodySpacing.lg)
+        .padding(.vertical, PsycheSpacing.lg)
         .multilineTextAlignment(.center)
     }
 
     private func detailsRow(_ title: LocalizedStringKey, value: String) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
             Text(title)
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
             Text(verbatim: value)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .textSelection(.enabled)
         }
-        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
     }
 
     private func externalLink(_ title: LocalizedStringKey, url: String) -> some View {
         Link(destination: URL(string: url)!) {
-            CodySettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
-                CodyIconView(.externalLink, size: 17)
-                    .foregroundStyle(CodyColors.iconDisclosure)
+            PsycheSettingsNovaRowContent(title: title, subtitle: nil, systemImage: nil, tint: nil, showsDisclosure: false) {
+                PsycheIconView(.externalLink, size: 17)
+                    .foregroundStyle(PsycheColors.iconDisclosure)
                     .accessibilityHidden(true)
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 }

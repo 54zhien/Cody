@@ -1,6 +1,6 @@
 //
 //  ChatStore+WebAppShortcuts.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, web-app shortcuts: list / get / save / delete.
 //

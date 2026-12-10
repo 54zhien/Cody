@@ -19,7 +19,7 @@ struct NovaFilesTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(NovaBottomScrollEdgeHost(clearance: bottomClearance))
         }
-        .background(CodyColors.bgCanvas)
+        .background(PsycheColors.bgCanvas)
         .navigationTitle("Files")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -32,22 +32,22 @@ struct NovaFilesTabView: View {
                 ForEach(Root.allCases, id: \.self) { root in
                     let selected = root == selectedRoot
                     Button {
-                        withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                             selectedRoot = root
                         }
                     } label: {
                         Text(LocalizedStringKey(root.rawValue))
-                            .font(CodyTypography.labelMedium)
-                            .foregroundStyle(selected ? CodyColors.textPrimary : CodyColors.textSecondary)
+                            .font(PsycheTypography.labelMedium)
+                            .foregroundStyle(selected ? PsycheColors.textPrimary : PsycheColors.textSecondary)
                             .lineLimit(1)
                             .fixedSize()
                             .padding(.horizontal, 14)
                             .frame(minHeight: 36)
-                            .background(selected ? CodyColors.interactiveSecondaryBg : .clear, in: Capsule())
+                            .background(selected ? PsycheColors.interactiveSecondaryBg : .clear, in: Capsule())
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .modifier(CodyNovaGlassCapsule(reduceTransparency: reduceTransparency))
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .modifier(PsycheNovaGlassCapsule(reduceTransparency: reduceTransparency))
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
@@ -65,18 +65,18 @@ struct NovaFilesTabView: View {
 
         var url: URL {
             switch self {
-            case .shared: AIChatViewModel.codySharedPersistentDir
-            case .skills: AIChatViewModel.codySkillsPersistentDir
-            case .memory: AIChatViewModel.codyMemoryPersistentDir
+            case .shared: AIChatViewModel.psycheSharedPersistentDir
+            case .skills: AIChatViewModel.psycheSkillsPersistentDir
+            case .memory: AIChatViewModel.psycheMemoryPersistentDir
             case .linux: RootfsManager.shared.dataPath
             }
         }
 
         var linuxPath: String {
             switch self {
-            case .shared: AIChatViewModel.codySharedLinuxDir
-            case .skills: AIChatViewModel.codySkillsLinuxDir
-            case .memory: AIChatViewModel.codyMemoryLinuxDir
+            case .shared: AIChatViewModel.psycheSharedLinuxDir
+            case .skills: AIChatViewModel.psycheSkillsLinuxDir
+            case .memory: AIChatViewModel.psycheMemoryLinuxDir
             case .linux: "/"
             }
         }

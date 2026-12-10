@@ -1,6 +1,6 @@
 //
 //  QuickActionRouter.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Home-screen Quick Actions (long-press app icon → "New Chat",
 //  "Chat with Voice", "Chat with Camera").
@@ -48,9 +48,9 @@ final class QuickActionRouter: ObservableObject {
     // MARK: - Shortcut item types (also referenced from AppDelegate)
 
     enum ShortcutType {
-        static let newChat = "me.wsen.cody.newChat"
-        static let voiceChat = "me.wsen.cody.voiceChat"
-        static let cameraChat = "me.wsen.cody.cameraChat"
+        static let newChat = "me.wsen.psyche.newChat"
+        static let voiceChat = "me.wsen.psyche.voiceChat"
+        static let cameraChat = "me.wsen.psyche.cameraChat"
     }
 
     /// Install the dynamic shortcut items on the running app. Idempotent —

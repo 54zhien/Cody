@@ -5,8 +5,8 @@ private let auditLogger = AppLogger(category: "ConfigAudit")
 
 /// SQLite-backed rolling log of config changes.
 ///
-/// Storage: a dedicated `cody-config-audit.db` next to the chat db.
-/// Keeping it separate from `cody.db` means the audit table never
+/// Storage: a dedicated `psyche-config-audit.db` next to the chat db.
+/// Keeping it separate from `psyche.db` means the audit table never
 /// gets caught in sync-dirty queries and can be wiped independently
 /// if it ever corrupts. Capacity: most-recent **1000** rows; older
 /// rows are pruned in the same transaction as each insert.
@@ -25,9 +25,9 @@ final class ConfigAuditLog: ObservableObject {
 
     init() {
         let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first!
-        let base = library.appendingPathComponent("CodyChat", isDirectory: true)
+        let base = library.appendingPathComponent("PsycheChat", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        self.dbURL = base.appendingPathComponent("cody-config-audit.db")
+        self.dbURL = base.appendingPathComponent("psyche-config-audit.db")
         openAndMigrate()
         // [T-config-audit-wal-loss] See checkpoint(): a disappeared log and a
         // never-used one look identical without this line.
@@ -164,7 +164,7 @@ final class ConfigAuditLog: ObservableObject {
     }
 
     /// Clear ALL entries. Surfaced via Logs UI as a manual action; not
-    /// callable through `cody-config` (would let the agent erase its
+    /// callable through `psyche-config` (would let the agent erase its
     /// own trail).
     func clearAll() {
         guard db != nil else { return }
@@ -174,13 +174,13 @@ final class ConfigAuditLog: ObservableObject {
 
     /// [T-config-audit-wal-loss] Fold the WAL back into the main DB file.
     ///
-    /// This database is deliberately separate from `cody.db` so the audit table
+    /// This database is deliberately separate from `psyche.db` so the audit table
     /// never lands in a sync-dirty query — but that also left it out of
-    /// `ICloudBackupManager.walCheckpoint`, which covers cody.db and skills.db.
+    /// `ICloudBackupManager.walCheckpoint`, which covers psyche.db and skills.db.
     /// It runs in WAL mode with nothing ever checkpointing it, so a jetsam or
     /// crash can drop history that was only in the `-wal` sidecar.
     ///
-    /// This is the defensive half of Cody#98 defect 3. The report's "audit
+    /// This is the defensive half of Psyche#98 defect 3. The report's "audit
     /// log was erased" could NOT be reproduced from code — no path in this tree
     /// deletes the DB or bulk-deletes rows outside the 1000-row cap — so the two
     /// surviving explanations are an uncheckpointed WAL (fixed here) or a

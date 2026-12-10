@@ -1,11 +1,11 @@
 //
 //  ToolFoldPlanner.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-fold-consecutive-tools] Decides which runs of consecutive tool calls in
 //  one assistant message the message list folds into a single "Ran N tools"
 //  row. Pure: it sees only a compact description of each block, so the rule
-//  is unit-tested without the list (CodyTests/Standalone/ToolFoldPlannerTests).
+//  is unit-tested without the list (PsycheTests/Standalone/ToolFoldPlannerTests).
 //
 
 import Foundation

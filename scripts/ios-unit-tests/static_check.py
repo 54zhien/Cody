@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """[T-ios-unit-test-infra] Static guard: tests must not reach real app data.
 
-Scans every .swift file under src/ios/CodyTests/ (XCTest files AND Standalone
+Scans every .swift file under src/ios/PsycheTests/ (XCTest files AND Standalone
 scripts, including code they embed in strings and compile later) for APIs that
 resolve to real storage. Comment lines are skipped; everything else counts,
 because a Standalone script may emit source text that it compiles and runs.
@@ -16,7 +16,7 @@ every unexplained hit as path:line.
 import hashlib, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-TESTS = os.path.join(ROOT, 'src', 'ios', 'CodyTests')
+TESTS = os.path.join(ROOT, 'src', 'ios', 'PsycheTests')
 ALLOW = os.path.join(os.path.dirname(__file__), 'static-check-allowlist.tsv')
 
 PATTERNS = [

@@ -122,72 +122,72 @@ struct SyncMigrationDetailView: View {
             }
             if vm == nil {
                 Section {
-                    HStack(spacing: CodySpacing.sm) {
+                    HStack(spacing: PsycheSpacing.sm) {
                         ProgressView().controlSize(.small)
                         Text("Loading…")
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             }
             let vm = vm ?? .empty
             // Top status — always visible while v2 is enabled.
             Section {
                 LabeledContent("iCloud Sync") {
-                    CodyStatusPill(
+                    PsycheStatusPill(
                         vm.v2Enabled ? "On" : "Off",
                         tone: vm.v2Enabled ? .success : .neutral,
-                        dotColor: vm.v2Enabled ? CodyColors.connectionReady : nil
+                        dotColor: vm.v2Enabled ? PsycheColors.connectionReady : nil
                     )
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
                 if vm.v2Enabled {
                     HStack {
                         Text("Engine")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                         Spacer()
                         if let until = vm.pausedUntil {
                             Text(pauseRemaining(until: until))
-                                .font(CodyTypography.bodyMedium)
+                                .font(PsycheTypography.bodyMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         } else if let until = vm.bootDelayUntil, until > Date() {
                             Text(bootDelayRemaining(until: until))
-                                .font(CodyTypography.bodyMedium)
+                                .font(PsycheTypography.bodyMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         } else if !vm.isRunning {
                             // boot deadline passed but SyncCore.start() is still
                             // mid-flight (CKDatabase ensureZonesExist + initial
                             // sendChanges take a few seconds after the delay
                             // expires). Show 'Starting…' until isRunning flips.
                             Text("Starting…")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         } else if let until = vm.throttledUntil, until > Date() {
                             Text(throttleRemaining(until: until))
-                                .font(CodyTypography.bodyMedium)
+                                .font(PsycheTypography.bodyMedium)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.statusWarningText)
+                                .foregroundStyle(PsycheColors.statusWarningText)
                         } else {
                             Text("Running")
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         }
                         if vm.isRunning {
-                            Spacer().frame(width: CodySpacing.md)
+                            Spacer().frame(width: PsycheSpacing.md)
                             if vm.pausedUntil != nil {
                                 Button {
                                     if #available(iOS 17.0, *) { SyncCore.shared.resume() }
                                     Task { await refresh() }
                                 } label: {
-                                    CodyIconView(systemName: "play.fill")
+                                    PsycheIconView(systemName: "play.fill")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                                        .frame(width: CodySpacing.xxxl, height: CodySpacing.xxxl)
-                                        .background(CodyColors.interactivePrimaryBg, in: Circle())
+                                        .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                                        .frame(width: PsycheSpacing.xxxl, height: PsycheSpacing.xxxl)
+                                        .background(PsycheColors.interactivePrimaryBg, in: Circle())
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(Text("Resume"))
@@ -195,36 +195,36 @@ struct SyncMigrationDetailView: View {
                                 Button {
                                     showPauseDialog = true
                                 } label: {
-                                    CodyIconView(systemName: "pause.fill")
+                                    PsycheIconView(systemName: "pause.fill")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(CodyColors.iconPrimary)
-                                        .frame(width: CodySpacing.xxxl, height: CodySpacing.xxxl)
-                                        .background(CodyColors.bgSecondary, in: Circle())
+                                        .foregroundStyle(PsycheColors.iconPrimary)
+                                        .frame(width: PsycheSpacing.xxxl, height: PsycheSpacing.xxxl)
+                                        .background(PsycheColors.bgSecondary, in: Circle())
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(Text("Pause"))
                             }
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     if !vm.transportName.isEmpty {
                         LabeledContent("Transport", value: vm.transportName)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                     if !vm.network.isEmpty {
                         LabeledContent(AppLocalized("Network"), value: vm.network)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                     if !vm.throttleLabel.isEmpty {
                         LabeledContent(AppLocalized("Throttle"), value: vm.throttleLabel)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                     LabeledContent(AppLocalized("Rate (last 1 min)")) {
                         Text(formatRate(vm.ratePerSecond))
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } header: {
                 Text("Status")
@@ -237,56 +237,56 @@ struct SyncMigrationDetailView: View {
                         LabeledContent(AppLocalized("Pending push")) {
                             Text("\(vm.pendingPush)")
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                         if vm.pendingPushNew > 0 {
                             LabeledContent {
                                 Text("\(vm.pendingPushNew)")
                                     .monospacedDigit()
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             } label: {
                                 Text("· New writes")
-                                    .foregroundStyle(CodyColors.textSecondary)
-                                    .font(CodyTypography.bodyMedium)
+                                    .foregroundStyle(PsycheColors.textSecondary)
+                                    .font(PsycheTypography.bodyMedium)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                         if vm.pendingPushMigration > 0 {
                             LabeledContent {
                                 Text("\(vm.pendingPushMigration)")
                                     .monospacedDigit()
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             } label: {
                                 Text("· Migration backlog")
-                                    .foregroundStyle(CodyColors.textSecondary)
-                                    .font(CodyTypography.bodyMedium)
+                                    .foregroundStyle(PsycheColors.textSecondary)
+                                    .font(PsycheTypography.bodyMedium)
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     } else {
                         LabeledContent(AppLocalized("Pending push")) {
                             Text("Up to date")
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                     LabeledContent(AppLocalized("Sent this session")) {
                         Text("\(vm.totalSent)")
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     LabeledContent(AppLocalized("Received this session")) {
                         Text("\(vm.totalReceived)")
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     LabeledContent(AppLocalized("Last send"), value: relative(vm.lastSendAt))
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     LabeledContent(AppLocalized("Last fetch"), value: relative(vm.lastFetchAt))
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 } header: {
                     Text("Sync Activity")
                         .settingsSectionHeading()
@@ -311,20 +311,20 @@ struct SyncMigrationDetailView: View {
                     LabeledContent {
                         Text("\(vm.unmigratedHistoryCount)")
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     } label: {
                         Text("Eligible records")
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     Button {
                         showRequestMigrationConfirm = true
                     } label: {
                         Text("Migrate History to iCloud")
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
+                    .psycheGroupedRow()
                 } header: {
                     Text("Historical Data")
                         .settingsSectionHeading()
@@ -342,30 +342,30 @@ struct SyncMigrationDetailView: View {
                vm.lastFailureMessage != nil || vm.isCanceledByUser {
                 Section {
                     if let err = vm.lastFailureMessage {
-                        VStack(alignment: .leading, spacing: CodySpacing.xs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                             Text("Last attempt failed")
-                                .font(CodyTypography.labelMedium)
-                                .foregroundStyle(CodyColors.statusErrorText)
+                                .font(PsycheTypography.labelMedium)
+                                .foregroundStyle(PsycheColors.statusErrorText)
                             Text(err)
-                                .font(CodyTypography.code)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.code)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     } else if vm.isCanceledByUser {
                         Text("Migration canceled. Tap to resume backfilling local history.")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
-                            .codyGroupedRow()
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
+                            .psycheGroupedRow()
                     }
                     Button {
                         showRequestMigrationConfirm = true
                     } label: {
                         Text(vm.lastFailureMessage != nil ? "Retry Migration" : "Resume Migration")
-                            .font(CodyTypography.labelLarge)
+                            .font(PsycheTypography.labelLarge)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .buttonStyle(CodyPrimaryCapsuleButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePrimaryCapsuleButtonStyle())
+                    .psycheGroupedRow()
                 } header: {
                     Text("Migration")
                         .settingsSectionHeading()
@@ -375,14 +375,14 @@ struct SyncMigrationDetailView: View {
             if let m = vm.migration {
                 Section {
                     LabeledContent("Phase", value: m.phase)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     LabeledContent("Status", value: m.status)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     progressRow(
                         title: AppLocalized("Records pushed"),
                         done: m.pushDone, total: m.pushTotal
                     )
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     // [T-icloud-migration-suspended-ui] A deferred phase leaves
                     // `status` at "in_progress" even though nothing is running,
                     // so the sheet used to show an active status over a frozen
@@ -396,15 +396,15 @@ struct SyncMigrationDetailView: View {
                     // While it runs, say what it is actually doing instead of
                     // letting a throttled wait read as "stuck".
                     if m.isSuspended {
-                        HStack(alignment: .top, spacing: CodySpacing.sm) {
-                            CodyIconView(systemName: "pause.circle.fill")
-                                .foregroundStyle(CodyColors.statusWarningText)
+                        HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                            PsycheIconView(systemName: "pause.circle.fill")
+                                .foregroundStyle(PsycheColors.statusWarningText)
                                 .accessibilityHidden(true)
-                            Text("Paused — no progress for 30 minutes. Cody continues automatically when you come back to the app.")
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                            Text("Paused — no progress for 30 minutes. Psyche continues automatically when you come back to the app.")
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                         Button {
                             Task { await MigrationEngine.shared.resumeIfSuspended(trigger: "continueButton", force: true) }
                             Task {
@@ -413,47 +413,47 @@ struct SyncMigrationDetailView: View {
                             }
                         } label: {
                             Text("Continue Migration")
-                                .font(CodyTypography.labelLarge)
+                                .font(PsycheTypography.labelLarge)
                                 .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .buttonStyle(CodyPrimaryCapsuleButtonStyle())
-                        .codyGroupedRow()
+                        .buttonStyle(PsychePrimaryCapsuleButtonStyle())
+                        .psycheGroupedRow()
                     } else {
                         if let line = migrationActivityLine(m.activity) {
                             LabeledContent(AppLocalized("Activity"), value: line)
-                                .codyGroupedRow()
+                                .psycheGroupedRow()
                         }
                         LabeledContent(AppLocalized("Estimated time")) {
                             Text(estimateETA(remaining: max(0, m.pushTotal - m.pushDone), rps: vm.ratePerSecond))
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                     Button(role: .destructive) {
                         showCancelMigrationConfirm = true
                     } label: {
                         Text("Cancel Migration")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
                     // [T-icloud-migration-reset] Escape hatch for a migration
-                    // that no retry can un-stick (Cody#154). Distinct from
+                    // that no retry can un-stick (Psyche#154). Distinct from
                     // "Force Delete V1 Zone" below: this only discards LOCAL
                     // progress, nothing on the server.
                     Button {
                         showResetMigrationConfirm = true
                     } label: {
                         Text("Reset Migration Progress")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textAccent)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textAccent)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
-                    .codyGroupedRow()
+                    .buttonStyle(PsychePressableButtonStyle())
+                    .psycheGroupedRow()
                 } header: {
                     Text("Migration")
                         .settingsSectionHeading()
@@ -466,42 +466,42 @@ struct SyncMigrationDetailView: View {
                     LabeledContent(AppLocalized("Reclaimed (v1 records deleted)")) {
                         Text("\(m.v1Deleted)")
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     LabeledContent(AppLocalized("Pending delete")) {
                         Text("\(m.v1DeletePending)")
                             .monospacedDigit()
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     if v1ZoneForceDeletedAtTs > 0 {
                         // Permanent confirmation row — once the user has
                         // force-deleted, the destructive action is no
                         // longer relevant on this device, so we hide
                         // the button and show a green confirmation
                         // instead. Survives relaunches via @AppStorage.
-                        HStack(spacing: CodySpacing.sm) {
-                            CodyIconView(systemName: "checkmark.seal.fill")
-                                .foregroundStyle(CodyColors.connectionReady)
+                        HStack(spacing: PsycheSpacing.sm) {
+                            PsycheIconView(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(PsycheColors.connectionReady)
                                 .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                                 Text("V1 zone deleted")
-                                    .font(CodyTypography.bodyLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Text(AppLocalized("Deleted \(deletedAtRelativeString())"))
-                                    .font(CodyTypography.labelSmall)
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.labelSmall)
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     } else {
                         Button(role: .destructive) {
                             showForceDeleteV1Confirm = true
                         } label: {
                             Group {
                                 if forceDeleteV1InProgress {
-                                    HStack(spacing: CodySpacing.sm) {
+                                    HStack(spacing: PsycheSpacing.sm) {
                                         ProgressView().controlSize(.small)
                                         Text("Deleting v1 zone…")
                                     }
@@ -509,18 +509,18 @@ struct SyncMigrationDetailView: View {
                                     Text("Force Delete V1 Zone of This Device")
                                 }
                             }
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                             .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .disabled(forceDeleteV1InProgress)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                         if let status = forceDeleteV1Status {
                             Text(status)
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(status.hasPrefix("⚠️") ? CodyColors.statusErrorText : CodyColors.textSecondary)
-                                .codyGroupedRow()
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(status.hasPrefix("⚠️") ? PsycheColors.statusErrorText : PsycheColors.textSecondary)
+                                .psycheGroupedRow()
                         }
                     }
                 } header: {
@@ -534,9 +534,9 @@ struct SyncMigrationDetailView: View {
                 if let err = m.lastError {
                     Section {
                         Text(err)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.statusErrorText)
-                            .codyGroupedRow()
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.statusErrorText)
+                            .psycheGroupedRow()
                     } header: {
                         Text("Last error")
                             .settingsSectionHeading()
@@ -550,7 +550,7 @@ struct SyncMigrationDetailView: View {
             // deleting whole zones they no longer need.
             iCloudZonesSection
         }
-        .codyGroupedFormCanvas()
+        .psycheGroupedFormCanvas()
         .confirmationDialog("Request Migration", isPresented: $showRequestMigrationConfirm, titleVisibility: .visible) {
             Button("Start Migration") {
                 if #available(iOS 17.0, *) {
@@ -730,27 +730,27 @@ struct SyncMigrationDetailView: View {
     private var iCloudZonesSection: some View {
         Section {
             if zonesLoading && zonesList.isEmpty {
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     ProgressView().controlSize(.small)
                     Text("Loading zones…")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } else if let err = zonesLoadError {
                 Text(err)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.statusErrorText)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.statusErrorText)
+                    .psycheGroupedRow()
             } else if zonesList.isEmpty {
                 Text("No zones found.")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
-                    .codyGroupedRow()
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
+                    .psycheGroupedRow()
             } else {
                 ForEach(zonesList) { row in
                     zoneRowView(row)
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                 }
             }
             // [T-icloud-zone-delete-resurrect] A delete that failed says so,
@@ -758,42 +758,42 @@ struct SyncMigrationDetailView: View {
             // was written into a slot the following refresh cleared, so the
             // row silently stayed and the user was left retrying forever.
             if let zoneDeleteError {
-                HStack(alignment: .top, spacing: CodySpacing.xsPlus) {
-                    CodyIconView(systemName: "exclamationmark.triangle.fill")
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusWarningText)
+                HStack(alignment: .top, spacing: PsycheSpacing.xsPlus) {
+                    PsycheIconView(systemName: "exclamationmark.triangle.fill")
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusWarningText)
                         .accessibilityHidden(true)
                     Text(zoneDeleteError)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             }
             Button {
                 Task { await refreshZones(force: true) }
             } label: {
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     if zonesLoading {
                         ProgressView().controlSize(.small)
                     } else {
-                        CodyIconView(systemName: "arrow.clockwise")
+                        PsycheIconView(systemName: "arrow.clockwise")
                             .accessibilityHidden(true)
                     }
                     Text("Refresh")
                 }
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textAccent)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textAccent)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .disabled(zonesLoading)
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             Text("iCloud Zones")
                 .settingsSectionHeading()
         } footer: {
-            Text("Every zone Cody has created in your iCloud private database. **V2** holds the current sync engine's data; **V1** holds legacy per-device backups from older builds. Deleting a zone is permanent and removes everything inside (records + assets). Use this to reclaim space after migration completes.")
+            Text("Every zone Psyche has created in your iCloud private database. **V2** holds the current sync engine's data; **V1** holds legacy per-device backups from older builds. Deleting a zone is permanent and removes everything inside (records + assets). Use this to reclaim space after migration completes.")
                 .settingsSectionFooter()
         }
     }
@@ -801,36 +801,36 @@ struct SyncMigrationDetailView: View {
     @ViewBuilder
     private func zoneRowView(_ row: ZoneRow) -> some View {
         let inFlight = zoneDeleteInProgress == row.name
-        HStack(spacing: CodySpacing.smPlus) {
-            CodyStatusPill(localized: badgeText(for: row.kind), tone: badgeTone(for: row.kind))
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xs) {
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheStatusPill(localized: badgeText(for: row.kind), tone: badgeTone(for: row.kind))
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xs) {
                     Text(row.name)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if row.isOwn {
                         Image(systemName: "person.crop.circle.fill")
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.textAccent)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.textAccent)
                             .accessibilityLabel(Text("This device"))
                     }
                 }
                 Text(zoneDescription(for: row))
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(2)
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             if inFlight {
                 ProgressView().controlSize(.small)
             } else {
                 Button(role: .destructive) {
                     pendingZoneDelete = row
                 } label: {
-                    CodyIconView(systemName: "trash")
-                        .foregroundStyle(row.kind == .system ? CodyColors.iconTertiary : CodyColors.statusErrorText)
+                    PsycheIconView(systemName: "trash")
+                        .foregroundStyle(row.kind == .system ? PsycheColors.iconTertiary : PsycheColors.statusErrorText)
                 }
                 .buttonStyle(.borderless)
                 // The default _defaultZone is system-managed and can't
@@ -839,7 +839,7 @@ struct SyncMigrationDetailView: View {
                 .accessibilityLabel(Text("Delete"))
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 
     /// Human-readable explanation of what each zone stores. Branches on
@@ -847,11 +847,11 @@ struct SyncMigrationDetailView: View {
     /// names) and falls back to kind for V1 / other.
     private func zoneDescription(for row: ZoneRow) -> String {
         switch row.name {
-        case "cody-shared":
+        case "psyche-shared":
             return AppLocalized("V2 sync · chat sessions, messages, compact markers, attachments, skills. Shared by all your devices.")
-        case "cody-devices":
+        case "psyche-devices":
             return AppLocalized("V2 sync · per-device presence records so each device knows the others online.")
-        case "cody-secrets":
+        case "psyche-secrets":
             return AppLocalized("V2 sync · environment variables (API keys, etc.) used by your AI tools.")
         default:
             break
@@ -863,7 +863,7 @@ struct SyncMigrationDetailView: View {
             }
             return AppLocalized("V1 sync (legacy) · another device's pre-v2 backup. Safe to delete if that device has migrated to V2.")
         case .system:
-            return AppLocalized("CloudKit built-in zone. Not used by Cody.")
+            return AppLocalized("CloudKit built-in zone. Not used by Psyche.")
         case .other:
             return AppLocalized("Legacy or unknown zone. Inspect before deleting.")
         case .v2:
@@ -879,7 +879,7 @@ struct SyncMigrationDetailView: View {
         case .other:  return "?"
         }
     }
-    private func badgeTone(for kind: ZoneRow.Kind) -> CodyStatusPill.Tone {
+    private func badgeTone(for kind: ZoneRow.Kind) -> PsycheStatusPill.Tone {
         switch kind {
         case .v2:     return .success
         case .v1:     return .warning
@@ -942,7 +942,7 @@ struct SyncMigrationDetailView: View {
             let zones = try await V1FetcherShim.listAllZones()
             zonesList = zones
                 // _defaultZone is CloudKit's built-in zone present in every
-                // private database. Cody never writes to it and CK refuses
+                // private database. Psyche never writes to it and CK refuses
                 // to delete it, so showing it just adds noise + a disabled
                 // trash button. Hide it.
                 .filter { $0.name != "_defaultZone" }
@@ -1021,39 +1021,39 @@ struct SyncMigrationDetailView: View {
 
     @ViewBuilder
     private var upgradeTipsBanner: some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
-        HStack(alignment: .top, spacing: CodySpacing.smPlus) {
-            CodyIconView(systemName: "lightbulb.fill")
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
+        HStack(alignment: .top, spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: "lightbulb.fill")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(CodyColors.statusWarningText)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                 Text("iCloud Sync upgraded to v2")
-                    .font(CodyTypography.labelMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.labelMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text("To improve sync experience and reduce iCloud storage, we've upgraded the sync engine. Historical data is being migrated automatically — this may consume some extra battery or cellular data. You can cancel migration any time below.")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Button {
                 tipsDismissed = true
             } label: {
-                CodyIconView(systemName: "xmark")
+                PsycheIconView(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(CodyColors.iconSecondary)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .frame(width: 24, height: 24)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .accessibilityLabel(Text("Dismiss"))
         }
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.md)
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.vertical, PsycheSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(CodyColors.statusWarningBg))
+        .background(shape.fill(PsycheColors.statusWarningBg))
         .overlay {
-            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                 .allowsHitTesting(false)
         }
     }
@@ -1065,40 +1065,40 @@ struct SyncMigrationDetailView: View {
         title: LocalizedStringKey,
         titleColor: Color? = nil
     ) -> some View {
-        HStack(spacing: CodySpacing.smPlus) {
-            CodySettingsIconBadge(systemImage: systemImage, tint: .neutral, outline: .circle)
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheSettingsIconBadge(systemImage: systemImage, tint: .neutral, outline: .circle)
             Text(title)
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(titleColor ?? CodyColors.textPrimary)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(titleColor ?? PsycheColors.textPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .center)
     }
 
     private func progressRow(title: String, done: Int, total: Int) -> some View {
-        VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.smPlus) {
             HStack {
                 Text(title)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 if total > 0 {
                     let pct = Int(Double(min(done, total)) * 100 / Double(total))
                     Text("\(done) / \(total) (\(pct)%)")
-                        .font(CodyTypography.bodySmall)
+                        .font(PsycheTypography.bodySmall)
                         .monospacedDigit()
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 } else {
                     Text("\(done)")
-                        .font(CodyTypography.bodySmall)
+                        .font(PsycheTypography.bodySmall)
                         .monospacedDigit()
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             if total > 0 {
-                CodyProgressBar(progress: Double(min(done, total)) / Double(total))
+                PsycheProgressBar(progress: Double(min(done, total)) / Double(total))
             }
         }
-        .padding(.vertical, CodySpacing.xs)
+        .padding(.vertical, PsycheSpacing.xs)
     }
 
     private func pauseLabel(hours: Int) -> String {
@@ -1290,24 +1290,24 @@ private struct PauseSyncSheet: View {
                         } label: {
                             HStack {
                                 Text(pauseLabel(hours))
-                                    .font(CodyTypography.bodyLarge)
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.bodyLarge)
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Spacer()
-                                CodyIconView(systemName: "chevron.right")
-                                    .font(.system(size: CodyMetrics.Settings.disclosureSize, weight: .semibold))
-                                    .foregroundStyle(CodyColors.iconDisclosure)
+                                PsycheIconView(systemName: "chevron.right")
+                                    .font(.system(size: PsycheMetrics.Settings.disclosureSize, weight: .semibold))
+                                    .foregroundStyle(PsycheColors.iconDisclosure)
                                     .accessibilityHidden(true)
                             }
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
-                        .codyGroupedRow()
+                        .buttonStyle(PsychePressableButtonStyle())
+                        .psycheGroupedRow()
                     }
                 } footer: {
                     Text("Pending changes are preserved locally and pushed once the pause ends.")
                         .settingsSectionFooter()
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("Pause iCloud Sync")
 #if !os(macOS)
             .navigationBarTitleDisplayMode(.inline)

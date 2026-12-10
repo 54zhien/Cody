@@ -26,7 +26,7 @@ import Foundation
 // Ultrafast (never an unknown value). The tier itself lives under a new String
 // key, written together with the Bool.
 //
-// Foundation-only on purpose: CodyTests/Standalone/SpeedTierTests.swift
+// Foundation-only on purpose: PsycheTests/Standalone/SpeedTierTests.swift
 // compiles this file as shipped.
 
 enum SpeedTier: String, CaseIterable, Equatable {

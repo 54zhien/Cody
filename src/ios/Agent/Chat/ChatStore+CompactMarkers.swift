@@ -1,6 +1,6 @@
 //
 //  ChatStore+CompactMarkers.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  ChatStore, compaction markers: insert / update / read / merge, session
 //  extras, the latest and previous marker, list and delete.

@@ -1,6 +1,6 @@
 //
 //  ChatColors.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Design-system color names used by existing chat views.
 //
@@ -10,19 +10,19 @@
 import SwiftUI
 
 enum ChatColors {
-    static let background = CodyColors.bgCanvas
-    static let secondaryBg = CodyColors.bgSecondary
-    static let inputIconBg = CodyColors.bgListIcon
-    static let inputIconBorder = CodyColors.borderListIcon
-    static let inputBg = CodyColors.bgPrimary
-    static let inputBorder = CodyColors.borderInput
-    static let primaryText = CodyColors.textPrimary
-    static let secondaryText = CodyColors.textSecondary
-    static let tertiaryText = CodyColors.textTertiary
-    static let userBubble = CodyColors.bgUserBubble
-    static let toolBg = CodyColors.bgSecondary
-    static let toolBorder = CodyColors.borderLight
-    static let accent = CodyColors.textPrimary
-    static let sendButton = CodyColors.interactivePrimaryBg
-    static let sendButtonDisabled = CodyColors.interactiveControlDefault
+    static let background = PsycheColors.bgCanvas
+    static let secondaryBg = PsycheColors.bgSecondary
+    static let inputIconBg = PsycheColors.bgListIcon
+    static let inputIconBorder = PsycheColors.borderListIcon
+    static let inputBg = PsycheColors.bgPrimary
+    static let inputBorder = PsycheColors.borderInput
+    static let primaryText = PsycheColors.textPrimary
+    static let secondaryText = PsycheColors.textSecondary
+    static let tertiaryText = PsycheColors.textTertiary
+    static let userBubble = PsycheColors.bgUserBubble
+    static let toolBg = PsycheColors.bgSecondary
+    static let toolBorder = PsycheColors.borderLight
+    static let accent = PsycheColors.textPrimary
+    static let sendButton = PsycheColors.interactivePrimaryBg
+    static let sendButtonDisabled = PsycheColors.interactiveControlDefault
 }

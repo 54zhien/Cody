@@ -1,11 +1,11 @@
 //
 //  SharedFoldersSettingsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Settings screen that lists the three FileProvider-exposed shared directories
 //  (shared, skills, memory), lets the user tap each row to browse its contents,
 //  and toggles whether each one is visible in the iOS Files app under
-//  "On My iPhone → Cody".
+//  "On My iPhone → Psyche".
 //
 
 import SwiftUI
@@ -15,14 +15,14 @@ struct SharedFoldersSettingsView: View {
     @StateObject private var model = SharedFoldersViewModel()
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection(
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection(
                 "Folders",
-                footer: "These directories appear in iOS Files under On My iPhone → Cody. Tap a row to see details, browse, or toggle visibility."
+                footer: "These directories appear in iOS Files under On My iPhone → Psyche. Tap a row to see details, browse, or toggle visibility."
             ) {
                 ForEach(model.entries) { entry in
                     if entry.id != model.entries.first?.id {
-                        CodySettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaDivider(leadingInset: 18)
                     }
                     NavigationLink {
                         MountDetailView(
@@ -34,9 +34,9 @@ struct SharedFoldersSettingsView: View {
                             entry: entry,
                             isVisible: model.isVisible(entry.name)
                         )
-                        .settingsNovaControlRow(minHeight: CodyMetrics.Settings.navRowMinHeight)
+                        .settingsNovaControlRow(minHeight: PsycheMetrics.Settings.navRowMinHeight)
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                 }
             }
         }
@@ -74,7 +74,7 @@ private struct SharedFolderRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.displayName)
-                        .font(CodyTypography.titleMedium)
+                        .font(PsycheTypography.titleMedium)
                     accessBadge
                     if !isVisible {
                         Text("Hidden")
@@ -83,7 +83,7 @@ private struct SharedFolderRow: View {
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(
-                                Capsule().strokeBorder(CodyColors.borderHeavy, lineWidth: CodySpacing.px)
+                                Capsule().strokeBorder(PsycheColors.borderHeavy, lineWidth: PsycheSpacing.px)
                             )
                     }
                 }
@@ -93,7 +93,7 @@ private struct SharedFolderRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
-            Spacer(minLength: CodySpacing.sm)
+            Spacer(minLength: PsycheSpacing.sm)
             SettingsNovaDisclosure()
         }
         .padding(.vertical, 2)
@@ -105,20 +105,20 @@ private struct SharedFolderRow: View {
         if entry.isWritableFromFiles {
             Text("R/W")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(CodyColors.statusSuccessText)
+                .foregroundStyle(PsycheColors.statusSuccessText)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(
-                    CodyColors.statusSuccessBg, in: Capsule()
+                    PsycheColors.statusSuccessBg, in: Capsule()
                 )
         } else {
             Text("Read-only")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(CodyColors.statusWarningText)
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(
-                    CodyColors.statusWarningBg, in: Capsule()
+                    PsycheColors.statusWarningBg, in: Capsule()
                 )
         }
     }
@@ -130,13 +130,13 @@ struct SharedFolderEntry: Identifiable, Hashable {
     /// UserDefaults key / FileProvider subdir name ("shared", "skills", "memory").
     let name: String
     let displayName: String
-    /// Linux path inside iSH (e.g. "/var/cody/shared").
+    /// Linux path inside iSH (e.g. "/var/psyche/shared").
     let linuxPath: String
     /// Host filesystem URL (App Group container) for FileBrowserView.
     let hostURL: URL
     /// Whether the Files app (via FileProvider extension) can write to this
     /// folder. `memory` and `skills` are read-only from Files; `shared` is r/w.
-    /// Note: the CodyApp itself always reads/writes all three — this flag only
+    /// Note: the PsycheApp itself always reads/writes all three — this flag only
     /// describes the Files-app-facing surface.
     let isWritableFromFiles: Bool
 
@@ -181,26 +181,26 @@ final class SharedFoldersViewModel: ObservableObject {
     }
 
     private static func buildEntries() -> [SharedFolderEntry] {
-        let root = AIChatViewModel.codyAppGroupRoot
+        let root = AIChatViewModel.psycheAppGroupRoot
         return [
             SharedFolderEntry(
                 name: "shared",
                 displayName: AppLocalized("Shared"),
-                linuxPath: "/var/cody/shared",
+                linuxPath: "/var/psyche/shared",
                 hostURL: root.appendingPathComponent("shared", isDirectory: true),
                 isWritableFromFiles: true
             ),
             SharedFolderEntry(
                 name: "skills",
                 displayName: AppLocalized("Skills"),
-                linuxPath: "/var/cody/skills",
+                linuxPath: "/var/psyche/skills",
                 hostURL: root.appendingPathComponent("skills", isDirectory: true),
                 isWritableFromFiles: false
             ),
             SharedFolderEntry(
                 name: "memory",
                 displayName: AppLocalized("Memory"),
-                linuxPath: "/var/cody/memory",
+                linuxPath: "/var/psyche/memory",
                 hostURL: root.appendingPathComponent("memory", isDirectory: true),
                 isWritableFromFiles: false
             ),
@@ -208,7 +208,7 @@ final class SharedFoldersViewModel: ObservableObject {
     }
 
     private static func signalFileProviderRoot() {
-        let domainIdentifier = NSFileProviderDomainIdentifier("com.cody.app.files")
+        let domainIdentifier = NSFileProviderDomainIdentifier("com.psyche.app.files")
         NSFileProviderManager.getDomainsWithCompletionHandler { domains, _ in
             guard let domain = domains.first(where: { $0.identifier == domainIdentifier }) else {
                 return

@@ -1,6 +1,6 @@
 //
 //  ViewWillDisappearHook.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  ViewWillDisappearHook: runs an action once the page is really leaving (a
 //  committed pop), used to lower the keyboard during the pop animation.

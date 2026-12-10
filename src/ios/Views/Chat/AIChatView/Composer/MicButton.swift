@@ -1,6 +1,6 @@
 //
 //  MicButton.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  The composer's mic button: starts voice input on touch release (finger
 //  lift) so a brushing touch does not activate it.
@@ -49,7 +49,7 @@ struct MicButton: View {
         case lock
     }
 
-    private static let diameter = CodyMetrics.Composer.buttonVisualSize
+    private static let diameter = PsycheMetrics.Composer.buttonVisualSize
     private static let holdThresholdNs: UInt64 = 260_000_000
 
     private var isRecording: Bool { speechManager.state == .recording }
@@ -61,9 +61,9 @@ struct MicButton: View {
         //   slide left to cancel, slide up to lock into full voice mode, or release to finish.
         Group {
             if isVoiceActive {
-                CodyIconView(.keyboard, size: 24)
+                PsycheIconView(.keyboard, size: 24)
             } else {
-                CodyIconView(.mic, size: 26)
+                PsycheIconView(.mic, size: 26)
             }
         }
             .foregroundStyle(glyphForeground)
@@ -71,22 +71,22 @@ struct MicButton: View {
             .background {
                 if isHoldingDictation {
                     Circle()
-                        .fill(holdTarget == .cancel ? CodyColors.statusErrorBg : CodyColors.textAccent.opacity(0.18))
+                        .fill(holdTarget == .cancel ? PsycheColors.statusErrorBg : PsycheColors.textAccent.opacity(0.18))
                         .overlay {
                             Circle()
-                                .strokeBorder(holdTarget == .cancel ? CodyColors.statusErrorText : CodyColors.textAccent, lineWidth: 1.5)
+                                .strokeBorder(holdTarget == .cancel ? PsycheColors.statusErrorText : PsycheColors.textAccent, lineWidth: 1.5)
                         }
                 } else if isRecording {
-                    Circle().fill(CodyColors.statusErrorBg)
+                    Circle().fill(PsycheColors.statusErrorBg)
                 }
             }
             .scaleEffect(isHoldingDictation && !reduceMotion ? 1.22 : 1.0)
             .offset(y: isHoldingDictation && !reduceMotion ? -4 : 0)
-            .opacity(micPressed && !isHoldingDictation ? CodyMotion.pressedOpacity : 1)
-            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isRecording)
-            .animation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion), value: isVoiceActive)
-            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isHoldingDictation)
-            .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: holdTarget)
+            .opacity(micPressed && !isHoldingDictation ? PsycheMotion.pressedOpacity : 1)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: isRecording)
+            .animation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion), value: isVoiceActive)
+            .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: isHoldingDictation)
+            .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: holdTarget)
             .overlay(alignment: .topLeading) {
                 if isHoldingDictation {
                     holdStatusBadge
@@ -155,9 +155,9 @@ struct MicButton: View {
 
     private var glyphForeground: Color {
         if isHoldingDictation {
-            return holdTarget == .cancel ? CodyColors.statusErrorText : CodyColors.textAccent
+            return holdTarget == .cancel ? PsycheColors.statusErrorText : PsycheColors.textAccent
         }
-        return isRecording ? CodyColors.statusErrorText : CodyColors.iconPrimary
+        return isRecording ? PsycheColors.statusErrorText : PsycheColors.iconPrimary
     }
 
     private var holdStatusBadge: some View {
@@ -167,14 +167,14 @@ struct MicButton: View {
         case .finish: "Slide ← cancel · ↑ lock"
         }
         return Text(label)
-            .font(CodyTypography.labelMedium)
-            .foregroundStyle(holdTarget == .cancel ? CodyColors.statusErrorText : CodyColors.textPrimary)
-            .padding(.horizontal, CodySpacing.smPlus)
-            .padding(.vertical, CodySpacing.xsPlus)
+            .font(PsycheTypography.labelMedium)
+            .foregroundStyle(holdTarget == .cancel ? PsycheColors.statusErrorText : PsycheColors.textPrimary)
+            .padding(.horizontal, PsycheSpacing.smPlus)
+            .padding(.vertical, PsycheSpacing.xsPlus)
             .background(.regularMaterial, in: Capsule())
             .overlay {
                 Capsule()
-                    .strokeBorder(holdTarget == .cancel ? CodyColors.statusErrorText.opacity(0.5) : CodyColors.borderDefault, lineWidth: 1)
+                    .strokeBorder(holdTarget == .cancel ? PsycheColors.statusErrorText.opacity(0.5) : PsycheColors.borderDefault, lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
     }

@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+AgentLoop.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, the agent loop: runAgentLoop / runAgentLoopCore - build
 //  the request, stream the reply, run tools, feed results back and repeat

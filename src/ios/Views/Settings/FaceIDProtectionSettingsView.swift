@@ -1,6 +1,6 @@
 //
 //  FaceIDProtectionSettingsView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Settings entry for per-session biometric protection. Surfaces the
 //  master toggle, an idle-timeout picker, and (when relevant) a count of
@@ -24,9 +24,9 @@ struct FaceIDProtectionSettingsView: View {
     @State private var appLockAuthInFlight = false
 
     var body: some View {
-        CodySettingsScrollPage {
+        PsycheSettingsScrollPage {
             // MARK: - App Lock
-            CodySettingsNovaSection(footer: "When enabled, \(BiometricAuth.biometryDisplayName) (or device passcode) is required every time you open the app.") {
+            PsycheSettingsNovaSection(footer: "When enabled, \(BiometricAuth.biometryDisplayName) (or device passcode) is required every time you open the app.") {
                 // [T-applock-toggle-intent] The user's tap is the only caller of
                 // `set`; programmatic writes to `appLockEnabled` (@AppStorage) or
                 // `store.appLockEnabled` never route through here. Nothing is
@@ -38,9 +38,9 @@ struct FaceIDProtectionSettingsView: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Lock App")
-                        Text("Require \(BiometricAuth.biometryDisplayName) to cody.")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                        Text("Require \(BiometricAuth.biometryDisplayName) to psyche.")
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
                 .tint(.green)
@@ -48,11 +48,11 @@ struct FaceIDProtectionSettingsView: View {
             }
 
             if appLockEnabled {
-                CodySettingsNovaSection("App Lock Timeout", footer: "How long after leaving the app before the lock re-engages.") {
+                PsycheSettingsNovaSection("App Lock Timeout", footer: "How long after leaving the app before the lock re-engages.") {
                     HStack {
                         Text(AppLocalized("Require unlock"))
-                            .foregroundStyle(CodyColors.textPrimary)
-                        Spacer(minLength: CodySpacing.sm)
+                            .foregroundStyle(PsycheColors.textPrimary)
+                        Spacer(minLength: PsycheSpacing.sm)
                         Picker(AppLocalized("Require unlock"), selection: $appLockIdleSeconds) {
                             ForEach(SessionLockIdleOption.allOptions) { opt in
                                 Text(opt.labelKey).tag(opt.seconds)
@@ -60,7 +60,7 @@ struct FaceIDProtectionSettingsView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .tint(CodyColors.textSecondary)
+                        .tint(PsycheColors.textSecondary)
                         .onChange(of: appLockIdleSeconds) { newValue in
                             store.appLockIdleSeconds = newValue
                         }
@@ -70,13 +70,13 @@ struct FaceIDProtectionSettingsView: View {
             }
 
             // MARK: - Per-Session Lock
-            CodySettingsNovaSection(footer: "When enabled, locked sessions require \(BiometricAuth.biometryDisplayName) (or device passcode) before their contents are revealed.") {
+            PsycheSettingsNovaSection(footer: "When enabled, locked sessions require \(BiometricAuth.biometryDisplayName) (or device passcode) before their contents are revealed.") {
                 Toggle(isOn: $enabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Lock Sessions")
                         Text("Long-press a session in the list to lock it.")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
                 .tint(.green)
@@ -94,11 +94,11 @@ struct FaceIDProtectionSettingsView: View {
             }
 
             if enabled {
-                CodySettingsNovaSection("Session Lock Timeout", footer: "After leaving an unlocked session, the lock re-engages once the idle window elapses.") {
+                PsycheSettingsNovaSection("Session Lock Timeout", footer: "After leaving an unlocked session, the lock re-engages once the idle window elapses.") {
                     HStack {
                         Text(AppLocalized("Re-lock after idle"))
-                            .foregroundStyle(CodyColors.textPrimary)
-                        Spacer(minLength: CodySpacing.sm)
+                            .foregroundStyle(PsycheColors.textPrimary)
+                        Spacer(minLength: PsycheSpacing.sm)
                         Picker(AppLocalized("Re-lock after idle"), selection: $idleSeconds) {
                             ForEach(SessionLockIdleOption.allOptions) { opt in
                                 Text(opt.labelKey).tag(opt.seconds)
@@ -106,12 +106,12 @@ struct FaceIDProtectionSettingsView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .tint(CodyColors.textSecondary)
+                        .tint(PsycheColors.textSecondary)
                     }
                     .settingsNovaControlRow()
                 }
 
-                CodySettingsNovaSection {
+                PsycheSettingsNovaSection {
                     HStack {
                         Text("Locked sessions")
                         Spacer()
@@ -121,8 +121,8 @@ struct FaceIDProtectionSettingsView: View {
                     }
                     .settingsNovaControlRow()
                     if !store.lockedSessionIds.isEmpty {
-                        CodySettingsNovaDivider(leadingInset: 18)
-                        CodySettingsNovaActionRow("Remove All Locks", systemImage: nil, isDestructive: true) {
+                        PsycheSettingsNovaDivider(leadingInset: 18)
+                        PsycheSettingsNovaActionRow("Remove All Locks", systemImage: nil, isDestructive: true) {
                             Task { @MainActor in
                                 let reason = AppLocalized("Remove all session locks")
                                 let ok = await BiometricAuth.authenticate(reason: reason)

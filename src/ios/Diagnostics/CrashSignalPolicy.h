@@ -32,7 +32,7 @@
 //  transparently handled page fault cannot pass. Anything else - and any
 //  non-arm64 build - is treated as sent: re-raised, as before.
 //
-//  CodyTests/Standalone/CrashSignalRefaultTests.swift compiles this header
+//  PsycheTests/Standalone/CrashSignalRefaultTests.swift compiles this header
 //  as shipped.
 //
 
@@ -48,7 +48,7 @@
 /// True when the signal was raised by the instruction that was executing
 /// (re-executing it faults again), false for a sent signal or anything we do
 /// not recognise.
-static inline bool cody_signal_is_synchronous_fault(int sig, const siginfo_t *info, const void *ucontext) {
+static inline bool psyche_signal_is_synchronous_fault(int sig, const siginfo_t *info, const void *ucontext) {
 #if defined(__arm64__)
     if (info == NULL || ucontext == NULL) return false;
     if (info->si_code == SI_USER || info->si_code == SI_QUEUE) return false;
@@ -85,13 +85,13 @@ static inline bool cody_signal_is_synchronous_fault(int sig, const siginfo_t *in
 /// synchronous fault re-faults into the real exception) or re-raise (a sent
 /// signal). The signal is blocked while its handler runs, so a re-raise is
 /// delivered - with SIG_DFL - right after the handler returns.
-static inline void cody_signal_finish(int sig, const siginfo_t *info, const void *ucontext) {
+static inline void psyche_signal_finish(int sig, const siginfo_t *info, const void *ucontext) {
     struct sigaction dfl;
     memset(&dfl, 0, sizeof(dfl));
     dfl.sa_handler = SIG_DFL;
     sigemptyset(&dfl.sa_mask);
     sigaction(sig, &dfl, NULL);
-    if (cody_signal_is_synchronous_fault(sig, info, ucontext)) return;
+    if (psyche_signal_is_synchronous_fault(sig, info, ucontext)) return;
     raise(sig);
 }
 

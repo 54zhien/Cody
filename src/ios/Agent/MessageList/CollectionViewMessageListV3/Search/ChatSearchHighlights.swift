@@ -1,6 +1,6 @@
 //
 //  ChatSearchHighlights.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  [T-in-chat-search] How search highlights reach the cells without touching
 //  the list.
@@ -14,7 +14,7 @@
 //    ChatSearchController --apply/setCurrent--> ChatSearchHighlightCenter
 //        --token(for: key).state--> SearchHighlightText (SwiftUI Text rows)
 //                                 \-> SelectableMarkdownTextView (TextKit,
-//                                     draws in CodyLayoutManager)
+//                                     draws in PsycheLayoutManager)
 //
 //  The center reaches a cell through the `chatSearchHighlights` environment
 //  value, injected by the list's cell configuration (a UIHostingConfiguration

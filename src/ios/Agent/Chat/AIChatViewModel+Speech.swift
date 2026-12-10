@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+Speech.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, speech output: speed / pause, read a reply from the start,
 //  speak text, dynamic cloud-TTS windowing (feedDynamicTTS with its coherent

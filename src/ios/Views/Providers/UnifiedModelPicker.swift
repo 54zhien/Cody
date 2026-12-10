@@ -495,7 +495,7 @@ struct UnifiedModelPicker: View {
                     // section renders `entries.prefix(1)`: the one model on
                     // screen was the alphabetically-first, which is exactly the
                     // "first entry is a stale/dead model" hazard
-                    // T-model-release-ranking exists to prevent (Cody#83 —
+                    // T-model-release-ranking exists to prevent (Psyche#83 —
                     // the unusable model's 400 renders as an empty reply and
                     // reads as "the app is broken").
                     result.append((instance, ProviderConfigStore.sortedByReleaseRank(entries)))
@@ -647,34 +647,34 @@ struct UnifiedModelPicker: View {
             if !availableCapabilityFilters.isEmpty {
                 Section {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: CodySpacing.sm) {
+                        HStack(spacing: PsycheSpacing.sm) {
                             ForEach(availableCapabilityFilters) { filter in
                                 let isSelected = capabilityFilter == filter
                                 Button {
-                                    withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                                    withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                                         capabilityFilter = filter
                                     }
                                 } label: {
                                     Text(filter.title)
-                                        .font(CodyTypography.labelMedium)
-                                        .foregroundStyle(isSelected ? CodyColors.interactivePrimaryLabel : CodyColors.textSecondary)
-                                        .padding(.horizontal, CodySpacing.md)
-                                        .frame(minHeight: CodyControlHeight.sm)
+                                        .font(PsycheTypography.labelMedium)
+                                        .foregroundStyle(isSelected ? PsycheColors.interactivePrimaryLabel : PsycheColors.textSecondary)
+                                        .padding(.horizontal, PsycheSpacing.md)
+                                        .frame(minHeight: PsycheControlHeight.sm)
                                         .background(
-                                            isSelected ? CodyColors.interactivePrimaryBg :
-                                                (usesSettingsChrome ? CodySettingsHairline.cardFill : CodyColors.bgSecondary),
+                                            isSelected ? PsycheColors.interactivePrimaryBg :
+                                                (usesSettingsChrome ? PsycheSettingsHairline.cardFill : PsycheColors.bgSecondary),
                                             in: Capsule()
                                         )
                                         .overlay {
                                             if usesSettingsChrome && !isSelected {
-                                                Capsule().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                                                Capsule().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px)
                                             }
                                         }
                                 }
-                                .buttonStyle(CodyPressableButtonStyle())
+                                .buttonStyle(PsychePressableButtonStyle())
                             }
                         }
-                        .padding(.vertical, CodySpacing.xxs)
+                        .padding(.vertical, PsycheSpacing.xxs)
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -684,14 +684,14 @@ struct UnifiedModelPicker: View {
 
             if let note = config.headerNote {
                 Section {
-                    HStack(alignment: .top, spacing: CodySpacing.sm) {
-                        CodyIconView(systemName: "info.circle")
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.iconSecondary)
+                    HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+                        PsycheIconView(systemName: "info.circle")
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.iconSecondary)
                             .accessibilityHidden(true)
                         Text(note)
-                            .font(CodyTypography.bodySmall)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.bodySmall)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                     .modelPickerRow(settings: usesSettingsChrome)
                 }
@@ -753,8 +753,8 @@ struct UnifiedModelPicker: View {
                     // catalog lookup and never resolve.
                     Text(String(format: AppLocalized("Showing the %d best matches of %d. Type more to narrow the search."),
                                 Self.maxSearchResults, totalSearchMatches))
-                        .font(CodyTypography.bodySmall.monospacedDigit())
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall.monospacedDigit())
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .modelPickerRow(settings: usesSettingsChrome)
                 }
@@ -766,15 +766,15 @@ struct UnifiedModelPicker: View {
                 Section {
                     HStack {
                         Spacer()
-                        VStack(spacing: CodySpacing.sm) {
+                        VStack(spacing: PsycheSpacing.sm) {
                             ProgressView()
                             Text("Loading models...")
-                                .font(CodyTypography.bodySmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.bodySmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                         Spacer()
                     }
-                    .padding(.vertical, CodySpacing.sm)
+                    .padding(.vertical, PsycheSpacing.sm)
                     .modelPickerRow(settings: usesSettingsChrome)
                 }
             } else if visibleGroups.isEmpty && cappedEntriesByInstance.isEmpty {
@@ -786,9 +786,9 @@ struct UnifiedModelPicker: View {
                     Button {
                         showCreateGroupSheet = true
                     } label: {
-                        Label("Create group from models…", image: CodyIcon.folderPlus.rawValue)
-                            .font(CodyTypography.bodyMedium.weight(.medium))
-                            .foregroundStyle(CodyColors.textAccent)
+                        Label("Create group from models…", image: PsycheIcon.folderPlus.rawValue)
+                            .font(PsycheTypography.bodyMedium.weight(.medium))
+                            .foregroundStyle(PsycheColors.textAccent)
                     }
                     .modelPickerRow(settings: usesSettingsChrome)
                 }
@@ -890,7 +890,7 @@ struct UnifiedModelPicker: View {
     /// ids wrap. `fixedSize` keeps the capsule whole, so a long name wraps
     /// beside it exactly as it did before rather than squeezing it.
     private var activeBadge: some View {
-        CodyStatusPill("Active", tone: .success)
+        PsycheStatusPill("Active", tone: .success)
     }
 
     /// Compact per-row Quick Test button — opens the SAME ModelQuickTestSheet used
@@ -901,9 +901,9 @@ struct UnifiedModelPicker: View {
         Button {
             quickTestEntry = entry
         } label: {
-            CodyIconView(systemName: "bolt.badge.checkmark")
+            PsycheIconView(systemName: "bolt.badge.checkmark")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(CodyColors.iconSecondary)
+                .foregroundStyle(PsycheColors.iconSecondary)
                 .frame(width: 32, height: 32)
                 .contentShape(Rectangle())
         }
@@ -1002,20 +1002,20 @@ struct UnifiedModelPicker: View {
     private func groupRow(_ group: ModelGroup) -> some View {
         let isSelected = isGroupSelected(group)
 
-        HStack(spacing: CodySpacing.smPlus) {
-            CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
-                .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
+                .foregroundStyle(isSelected ? PsycheColors.interactivePrimaryBg : PsycheColors.iconTertiary)
                 .accessibilityHidden(true)
-            CodyIconView(.navModelGroups)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyCategoryTint.blue.color)
+            PsycheIconView(.navModelGroups)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheCategoryTint.blue.color)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodySpacing.xsPlus) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     Text(group.name)
-                        .font(CodyTypography.titleSmall)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.titleSmall)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     strategyBadge(group.strategy)
                 }
                 groupSubtitle(group)
@@ -1031,18 +1031,18 @@ struct UnifiedModelPicker: View {
                 // the full word. One line, never squeezed: a long translation
                 // narrows the group name beside it instead of wrapping here.
                 Text("Default (badge)", comment: "Short tag on the default model group in the model picker; keep it as short as possible")
-                    .font(CodyTypography.labelSmall.weight(.semibold))
-                    .foregroundStyle(CodyColors.textAccent)
+                    .font(PsycheTypography.labelSmall.weight(.semibold))
+                    .foregroundStyle(PsycheColors.textAccent)
                     .lineLimit(1)
-                    .padding(.horizontal, CodySpacing.xsPlus)
+                    .padding(.horizontal, PsycheSpacing.xsPlus)
                     .padding(.vertical, 1)
-                    .background(CodyColors.bgSecondary)
+                    .background(PsycheColors.bgSecondary)
                     .clipShape(Capsule())
                     .fixedSize()
             }
 
             Button {
-                withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                     if expandedGroupIds.contains(group.id) {
                         _ = expandedGroupIds.remove(group.id)
                     } else {
@@ -1050,10 +1050,10 @@ struct UnifiedModelPicker: View {
                     }
                 }
             } label: {
-                CodyIconView(systemName: expandedGroupIds.contains(group.id) ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
-                    .foregroundStyle(CodyColors.iconSecondary)
+                PsycheIconView(systemName: expandedGroupIds.contains(group.id) ? "chevron.up" : "chevron.down", size: 11, fallbackWeight: .semibold)
+                    .foregroundStyle(PsycheColors.iconSecondary)
                     .frame(width: 28, height: 28)
-                    .background(CodyColors.bgSecondary)
+                    .background(PsycheColors.bgSecondary)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -1067,9 +1067,9 @@ struct UnifiedModelPicker: View {
         .contextMenu {
             Button {
                 UIPasteboard.general.string = "group:\(group.id)"
-                CodyToast.show(AppLocalized("Copied: \(group.name)"))
+                PsycheToast.show(AppLocalized("Copied: \(group.name)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "psyche_link")
             }
         }
     }
@@ -1082,44 +1082,44 @@ struct UnifiedModelPicker: View {
     private func groupSubtitle(_ group: ModelGroup) -> some View {
         if group.memberEntryIds.isEmpty {
             Text(AppLocalized("No models"))
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textTertiary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textTertiary)
         } else if isGroupSelected(group),
                   let eid = config.currentEntryId?(),
                   let entry = store.entry(for: eid) {
             Text("→ \(entry.model.displayName)")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         } else {
             let available = availableMemberEntryIds(group).count
             let total = group.memberEntryIds.count
             if available == total {
                 Text(AppLocalized("\(total) models"))
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.textTertiary)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.textTertiary)
             } else if available == 0 {
                 Text(AppLocalized("\(total) models · all unavailable"))
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.statusErrorText)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.statusErrorText)
             } else {
                 Text(AppLocalized("\(available)/\(total) available"))
-                    .font(CodyTypography.bodySmall.monospacedDigit())
-                    .foregroundStyle(CodyColors.statusWarningText)
+                    .font(PsycheTypography.bodySmall.monospacedDigit())
+                    .foregroundStyle(PsycheColors.statusWarningText)
             }
         }
     }
 
     private func strategyBadge(_ strategy: RoutingStrategy) -> some View {
         HStack(spacing: 2) {
-            CodyIconView(systemName: strategy == .fallback ? "arrow.down.circle" : "arrow.triangle.branch", size: 8)
+            PsycheIconView(systemName: strategy == .fallback ? "arrow.down.circle" : "arrow.triangle.branch", size: 8)
                 .accessibilityHidden(true)
             Text(strategy == .fallback ? "FB" : "LB")
                 .font(.system(size: 9, weight: .semibold, design: .rounded))
         }
-        .foregroundStyle(CodyColors.textSecondary)
-        .padding(.horizontal, CodySpacing.xsPlus)
+        .foregroundStyle(PsycheColors.textSecondary)
+        .padding(.horizontal, PsycheSpacing.xsPlus)
         .padding(.vertical, 1)
-        .background(CodyColors.bgSecondary)
+        .background(PsycheColors.bgSecondary)
         .clipShape(Capsule())
     }
 
@@ -1268,9 +1268,9 @@ struct UnifiedModelPicker: View {
             || (isSystem && VoiceProviderResolver.isSystemEntry(config.currentEntryId?()))
         let disabled = config.isDisabled?(entry) ?? false
 
-        HStack(spacing: CodySpacing.smPlus) {
-            CodyIconView(systemName: isActive ? "checkmark.circle.fill" : "circle", size: 17)
-                .foregroundStyle(isActive ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
+        HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: isActive ? "checkmark.circle.fill" : "circle", size: 17)
+                .foregroundStyle(isActive ? PsycheColors.interactivePrimaryBg : PsycheColors.iconTertiary)
                 .accessibilityHidden(true)
 
             providerDot(entry.model.provider)
@@ -1284,30 +1284,30 @@ struct UnifiedModelPicker: View {
                 // [Active]"), and a wrapped text is only as wide as its longest
                 // line, which left the unused space on the right.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .quotaCapCenter, spacing: CodySpacing.xs) {
+                    HStack(alignment: .quotaCapCenter, spacing: PsycheSpacing.xs) {
                         memberRowName(entry, disabled: disabled)
                             .fixedSize(horizontal: true, vertical: false)
                         memberRowTags(entry, isSystem: isSystem, isActive: isActive, disabled: disabled)
                     }
-                    VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                         memberRowName(entry, disabled: disabled)
-                        HStack(alignment: .center, spacing: CodySpacing.xs) {
+                        HStack(alignment: .center, spacing: PsycheSpacing.xs) {
                             memberRowTags(entry, isSystem: isSystem, isActive: isActive, disabled: disabled)
                         }
                     }
                 }
-                HStack(spacing: CodySpacing.xs) {
+                HStack(spacing: PsycheSpacing.xs) {
                     if let instanceLabel = store.instance(for: entry.providerInstanceId)?.label {
                         Text(instanceLabel)
-                            .font(CodyTypography.labelSmall.weight(.medium))
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.labelSmall.weight(.medium))
+                            .foregroundStyle(PsycheColors.textSecondary)
                         Text("·")
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                     }
                     Text(entry.model.id)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.textTertiary)
                 }
             }
             // [T-model-row-premature-wrap] The column takes the free width
@@ -1331,9 +1331,9 @@ struct UnifiedModelPicker: View {
         .contextMenu {
             Button {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
-                CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
+                PsycheToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "psyche_link")
             }
         }
     }
@@ -1341,8 +1341,8 @@ struct UnifiedModelPicker: View {
     /// Model name on a group member row.
     private func memberRowName(_ entry: ModelEntry, disabled: Bool) -> some View {
         Text(entry.model.displayName)
-            .font(CodyTypography.bodyMedium)
-            .foregroundStyle(disabled ? CodyColors.textTertiary : CodyColors.textPrimary)
+            .font(PsycheTypography.bodyMedium)
+            .foregroundStyle(disabled ? PsycheColors.textTertiary : PsycheColors.textPrimary)
             .alignmentGuide(.quotaCapCenter) { $0.quotaCapCenter }
     }
 
@@ -1364,10 +1364,10 @@ struct UnifiedModelPicker: View {
         if disabled {
             Text("unavailable", comment: "Modality-incompatible model tag")
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(CodyColors.statusWarningText)
-                .padding(.horizontal, CodySpacing.xs)
+                .foregroundStyle(PsycheColors.statusWarningText)
+                .padding(.horizontal, PsycheSpacing.xs)
                 .padding(.vertical, 1)
-                .background(CodyColors.statusWarningBg, in: Capsule())
+                .background(PsycheColors.statusWarningBg, in: Capsule())
         }
     }
 
@@ -1397,16 +1397,16 @@ struct UnifiedModelPicker: View {
         guard fresh.memberEntryIds.contains(entryId) else { return }
         fresh.memberEntryIds.removeAll { $0 == entryId }
         store.updateGroup(fresh, orderReason: "user-delete")
-        CodyToast.show(AppLocalized("Removed from group"))
+        PsycheToast.show(AppLocalized("Removed from group"))
     }
 
     @ViewBuilder
     private func unavailableMemberRow(entryId: String, reason: String, group: ModelGroup) -> some View {
         let entry = store.entry(for: entryId)
-        HStack(spacing: CodySpacing.smPlus) {
+        HStack(spacing: PsycheSpacing.smPlus) {
             Image(systemName: "circle")
                 .font(.system(size: 17))
-                .foregroundStyle(CodyColors.iconTertiary.opacity(0.45))
+                .foregroundStyle(PsycheColors.iconTertiary.opacity(0.45))
                 .accessibilityHidden(true)
 
             if let entry {
@@ -1415,30 +1415,30 @@ struct UnifiedModelPicker: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.model.displayName)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textTertiary)
-                    HStack(spacing: CodySpacing.xs) {
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textTertiary)
+                    HStack(spacing: PsycheSpacing.xs) {
                         if let instanceLabel = store.instance(for: entry.providerInstanceId)?.label {
                             Text(instanceLabel)
-                                .font(CodyTypography.labelSmall.weight(.medium))
-                                .foregroundStyle(CodyColors.textTertiary)
+                                .font(PsycheTypography.labelSmall.weight(.medium))
+                                .foregroundStyle(PsycheColors.textTertiary)
                         }
                         Text("·")
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.textTertiary)
                         Text(reason)
-                            .font(CodyTypography.labelSmall)
-                            .foregroundStyle(CodyColors.statusErrorText)
+                            .font(PsycheTypography.labelSmall)
+                            .foregroundStyle(PsycheColors.statusErrorText)
                     }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entryId.components(separatedBy: "/").last ?? entryId)
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textTertiary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textTertiary)
                     Text(reason)
-                        .font(CodyTypography.labelSmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .font(PsycheTypography.labelSmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                 }
             }
 
@@ -1456,9 +1456,9 @@ struct UnifiedModelPicker: View {
                 Button {
                     removeDanglingMember(entryId, from: group)
                 } label: {
-                    CodyIconView(systemName: "minus.circle.fill")
+                    PsycheIconView(systemName: "minus.circle.fill")
                         .font(.system(size: 17))
-                        .foregroundStyle(CodyColors.statusErrorText)
+                        .foregroundStyle(PsycheColors.statusErrorText)
                 }
                 // The row sits inside a tappable list; without this the button's
                 // tap would also fall through to the row behind it.
@@ -1500,18 +1500,18 @@ struct UnifiedModelPicker: View {
             }
             if showsExpandButton {
                 Button {
-                    withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                    withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                         _ = collapsedInstanceIds.remove(item.instance.id)
                     }
                 } label: {
-                    HStack(spacing: CodySpacing.xsPlus) {
-                        CodyIconView(systemName: "chevron.down")
+                    HStack(spacing: PsycheSpacing.xsPlus) {
+                        PsycheIconView(systemName: "chevron.down")
                             .font(.system(size: 11, weight: .semibold))
                             .accessibilityHidden(true)
                         Text(AppLocalized("Show \(item.entries.count) models"))
-                            .font(CodyTypography.bodySmall.monospacedDigit())
+                            .font(PsycheTypography.bodySmall.monospacedDigit())
                     }
-                    .foregroundStyle(CodyColors.textAccent)
+                    .foregroundStyle(PsycheColors.textAccent)
                 }
                 .modelPickerRow(settings: usesSettingsChrome,
                                 position: settingsPosition(visibleEntries.count, of: rowCount))
@@ -1555,7 +1555,7 @@ struct UnifiedModelPicker: View {
                 if searchText.isEmpty && capabilityFilter == .all && item.entries.count > 1 {
                     let collapsed = collapsedInstanceIds.contains(item.instance.id)
                     Button {
-                        withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                        withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                             if collapsed {
                                 _ = collapsedInstanceIds.remove(item.instance.id)
                             } else {
@@ -1563,10 +1563,10 @@ struct UnifiedModelPicker: View {
                             }
                         }
                     } label: {
-                        CodyIconView(systemName: collapsed ? "chevron.down" : "chevron.up", size: 11, fallbackWeight: .semibold)
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(systemName: collapsed ? "chevron.down" : "chevron.up", size: 11, fallbackWeight: .semibold)
+                            .foregroundStyle(PsycheColors.iconSecondary)
                             .frame(width: 28, height: 28)
-                            .background(CodyColors.bgSecondary)
+                            .background(PsycheColors.bgSecondary)
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -1598,25 +1598,25 @@ struct UnifiedModelPicker: View {
         // Tap-gesture pattern (not a Button wrapper) so the trailing Quick Test
         // Button nests correctly — a Button inside a Button's label doesn't route
         // taps in SwiftUI.
-        return HStack(spacing: CodySpacing.smPlus) {
-                CodyIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
-                    .foregroundStyle(isSelected ? CodyColors.interactivePrimaryBg : CodyColors.iconTertiary)
+        return HStack(spacing: PsycheSpacing.smPlus) {
+                PsycheIconView(systemName: isSelected ? "checkmark.circle.fill" : "circle", size: 20)
+                    .foregroundStyle(isSelected ? PsycheColors.interactivePrimaryBg : PsycheColors.iconTertiary)
                     .accessibilityHidden(true)
 
-                CodyIconView(systemName: traits.iconSymbol, size: 11)
+                PsycheIconView(systemName: traits.iconSymbol, size: 11)
                     .foregroundStyle(
                         VoiceProviderResolver.isSystemEntry(entry.providerInstanceId)
-                            ? CodyCategoryTint.blue.color
-                            : CodyProviderVisuals.tint(forProviderName: entry.model.provider).color
+                            ? PsycheCategoryTint.blue.color
+                            : PsycheProviderVisuals.tint(forProviderName: entry.model.provider).color
                     )
                     .frame(width: 14)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: CodySpacing.xs) {
+                    HStack(spacing: PsycheSpacing.xs) {
                         Text(entry.model.displayName)
-                            .font(CodyTypography.bodyMedium)
-                            .foregroundStyle(disabled ? CodyColors.textTertiary : CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyMedium)
+                            .foregroundStyle(disabled ? PsycheColors.textTertiary : PsycheColors.textPrimary)
                         if !isMulti, config.currentGroupId?() != nil,
                            config.currentEntryId?() == entry.id {
                             activeBadge
@@ -1635,8 +1635,8 @@ struct UnifiedModelPicker: View {
                                 .fixedSize(horizontal: true, vertical: false)
                             if !badges.isEmpty {
                                 Text("·")
-                                    .font(CodyTypography.labelSmall)
-                                    .foregroundStyle(CodyColors.textTertiary)
+                                    .font(PsycheTypography.labelSmall)
+                                    .foregroundStyle(PsycheColors.textTertiary)
                             }
                             entryRowTags(badges, disabled: disabled)
                         }
@@ -1670,9 +1670,9 @@ struct UnifiedModelPicker: View {
         .contextMenu {
             Button {
                 UIPasteboard.general.string = "entry:\(entry.compositeKey)"
-                CodyToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
+                PsycheToast.show(AppLocalized("Copied: \(entry.model.displayName)"))
             } label: {
-                Label(AppLocalized("Copy Shortcut Model ID"), image: "cody_link")
+                Label(AppLocalized("Copy Shortcut Model ID"), image: "psyche_link")
             }
         }
     }
@@ -1680,7 +1680,7 @@ struct UnifiedModelPicker: View {
     /// Quota hint + the subtitle (built-ins) or raw model id (cloud models).
     @ViewBuilder
     private func entryRowSubtitle(_ entry: ModelEntry, traits: ModelDisplayTraits) -> some View {
-        HStack(spacing: CodySpacing.xs) {
+        HStack(spacing: PsycheSpacing.xs) {
             // [T-provider-quota P2] Only a warning on a pool bound to
             // THIS model; the shared account is on the section header.
             ModelQuotaHintView(instanceId: entry.providerInstanceId,
@@ -1688,8 +1688,8 @@ struct UnifiedModelPicker: View {
             // Subtitle from traits (e.g. "iOS built-in, works offline")
             // for built-ins; the raw model id for cloud models.
             Text(traits.subtitle ?? entry.model.id)
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textTertiary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textTertiary)
         }
     }
 
@@ -1697,15 +1697,15 @@ struct UnifiedModelPicker: View {
     @ViewBuilder
     private func entryRowTags(_ badges: [String], disabled: Bool) -> some View {
         ForEach(badges, id: \.self) { badge in
-            CodyModalityCapsule(text: badge)
+            PsycheModalityCapsule(text: badge)
         }
         if disabled {
             Text("unavailable", comment: "Modality-incompatible model tag")
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(CodyColors.statusWarningText)
-                .padding(.horizontal, CodySpacing.xs)
+                .foregroundStyle(PsycheColors.statusWarningText)
+                .padding(.horizontal, PsycheSpacing.xs)
                 .padding(.vertical, 1)
-                .background(CodyColors.statusWarningBg, in: Capsule())
+                .background(PsycheColors.statusWarningBg, in: Capsule())
         }
     }
 
@@ -1714,7 +1714,7 @@ struct UnifiedModelPicker: View {
     private var emptySection: some View {
         let isUnfiltered = searchText.isEmpty && capabilityFilter == .all
         return Section {
-            CodyEmptyStateCard(
+            PsycheEmptyStateCard(
                 systemImage: isUnfiltered ? "cpu" : "magnifyingglass",
                 title: isUnfiltered ? "No models available" : "No results",
                 subtitle: isUnfiltered
@@ -1734,13 +1734,13 @@ struct UnifiedModelPicker: View {
     @ViewBuilder
     private func providerDot(_ provider: String) -> some View {
         Circle()
-            .fill(CodyProviderVisuals.tint(forProviderName: provider).color)
+            .fill(PsycheProviderVisuals.tint(forProviderName: provider).color)
             .frame(width: 6, height: 6)
             .accessibilityHidden(true)
     }
 
     private func modalityBadges(_ model: LLMModel) -> [String] {
-        CodyProviderVisuals.modalityBadges(for: model)
+        PsycheProviderVisuals.modalityBadges(for: model)
     }
 
     private func toggleSelection(_ entryId: String) {
@@ -1851,7 +1851,7 @@ private struct ModelPickerCanvasChrome: ViewModifier {
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)
         } else {
-            content.codyGroupedListCanvas()
+            content.psycheGroupedListCanvas()
         }
     }
 }
@@ -1868,9 +1868,9 @@ private struct ModelPickerRowChrome: ViewModifier {
         if settings {
             content
                 .listRowBackground(SettingsCardRowBackground(position: position))
-                .listRowSeparatorTint(CodySettingsHairline.dividerColor)
+                .listRowSeparatorTint(PsycheSettingsHairline.dividerColor)
         } else {
-            content.codyGroupedRow()
+            content.psycheGroupedRow()
         }
     }
 }
@@ -1883,13 +1883,13 @@ private struct SettingsCardRowBackground: View {
     var body: some View {
         GeometryReader { proxy in
             let rect = CGRect(origin: .zero, size: proxy.size).insetBy(dx: 0.5, dy: 0.5)
-            let radius = min(CodySettingsHairline.capsuleRadius,
+            let radius = min(PsycheSettingsHairline.capsuleRadius,
                              min(rect.width, rect.height) / 2)
             ZStack {
                 fillPath(in: rect, radius: radius)
-                    .fill(CodySettingsHairline.cardFill)
+                    .fill(PsycheSettingsHairline.cardFill)
                 strokePath(in: rect, radius: radius)
-                    .stroke(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                    .stroke(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px)
             }
         }
     }
@@ -1961,10 +1961,10 @@ private struct ModelPickerSectionHeaderChrome: ViewModifier {
     func body(content: Content) -> some View {
         if settings {
             content
-                .font(CodyTypography.bodyMedium.weight(.medium))
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodyMedium.weight(.medium))
+                .foregroundStyle(PsycheColors.textSecondary)
         } else {
-            content.codySectionHeaderText()
+            content.psycheSectionHeaderText()
         }
     }
 }

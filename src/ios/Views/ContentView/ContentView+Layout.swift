@@ -24,7 +24,7 @@ extension ContentView {
     private var novaToolScrollEdgeClearance: CGFloat {
         // Preserve the existing tool-page scroll-edge layout independently of chat.
         !novaKeyboard.isVisible && !isSelecting && navigationPath.isEmpty
-            ? CodyNovaTabBar.totalClearance : 0
+            ? PsycheNovaTabBar.totalClearance : 0
     }
 
     private var novaSidebarHasUnread: Bool {
@@ -34,7 +34,7 @@ extension ContentView {
     }
 
     var stackLayout: some View {
-        CodySidebarDrawer(
+        PsycheSidebarDrawer(
             isOpen: $isNovaDrawerOpen,
             edgeDragEnabled: !isSelecting && navigationPath.isEmpty
                 && (novaDestination != .more || novaExplorePath.isEmpty),
@@ -50,16 +50,16 @@ extension ContentView {
     }
 
     private func novaPageHost<Content: View>(
-        @ViewBuilder content: @escaping (CodyNovaDestination) -> Content
+        @ViewBuilder content: @escaping (PsycheNovaDestination) -> Content
     ) -> some View {
-        CodyNovaRouteHost(destination: $novaDestination) { destination in
+        PsycheNovaRouteHost(destination: $novaDestination) { destination in
             content(destination)
                 .environment(\.novaSidebarHasUnread, novaSidebarHasUnread)
         }
     }
 
     @ViewBuilder
-    private func novaDestinationContent(_ destination: CodyNovaDestination) -> some View {
+    private func novaDestinationContent(_ destination: PsycheNovaDestination) -> some View {
         switch destination {
         case .home:
             NavigationStack(path: $navigationPath) {
@@ -105,7 +105,7 @@ extension ContentView {
                 onOpenSettings: { activeToolSheet = .settings }
             )
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: CodyNovaPinnedTool.self) { tool in
+            .navigationDestination(for: PsycheNovaPinnedTool.self) { tool in
                 if #available(iOS 18.0, *), !reduceMotion {
                     novaTool(tool, isWide: isWide)
                         .navigationTransition(.zoom(sourceID: tool.rawValue, in: novaExploreTransition))
@@ -116,7 +116,7 @@ extension ContentView {
         }
     }
 
-    private func openExploreTool(_ tool: CodyNovaPinnedTool) {
+    private func openExploreTool(_ tool: PsycheNovaPinnedTool) {
         switch tool {
         case .terminal, .browser:
             selectNovaDestination(.tool(tool))
@@ -127,7 +127,7 @@ extension ContentView {
         }
     }
 
-    private func novaTool(_ tool: CodyNovaPinnedTool, isWide: Bool) -> some View {
+    private func novaTool(_ tool: PsycheNovaPinnedTool, isWide: Bool) -> some View {
         let clearance = novaToolScrollEdgeClearance
         return Group {
             if tool == .files {
@@ -141,7 +141,7 @@ extension ContentView {
     }
 
     @ViewBuilder
-    private func novaToolContent(_ tool: CodyNovaPinnedTool) -> some View {
+    private func novaToolContent(_ tool: PsycheNovaPinnedTool) -> some View {
         switch tool {
         case .skills: SkillsManagementView()
         case .mcp: MCPIntegrationsView()
@@ -153,12 +153,12 @@ extension ContentView {
         case .usage: UsageStatsView()
         case .alarms:
             Text("Alarms are unavailable on this device.")
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .multilineTextAlignment(.center)
-                .padding(CodySpacing.lg)
+                .padding(PsycheSpacing.lg)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(CodyColors.bgCanvas)
+                .background(PsycheColors.bgCanvas)
                 .navigationTitle(tool.title)
         case .files, .terminal, .browser:
             EmptyView()
@@ -181,19 +181,19 @@ extension ContentView {
                     draftLog.info("🔑DRAFT detailView DISAPPEAR id=\(id)")
                 }
         } else {
-            VStack(spacing: CodySpacing.md) {
-                CodyListIconBadge(systemImage: "bubble.left.and.bubble.right", tint: .neutral)
+            VStack(spacing: PsycheSpacing.md) {
+                PsycheListIconBadge(systemImage: "bubble.left.and.bubble.right", tint: .neutral)
                 Text("No Conversation Selected")
-                    .font(CodyTypography.titleLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Text("Select a conversation or start a new one")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
             .multilineTextAlignment(.center)
-            .padding(CodySpacing.xxl)
+            .padding(PsycheSpacing.xxl)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(CodyColors.bgCanvas)
+            .background(PsycheColors.bgCanvas)
         }
     }
 
@@ -212,9 +212,9 @@ extension ContentView {
     }
 }
 
-private struct CodyNovaRouteHost<Page: View>: View {
-    @Binding var destination: CodyNovaDestination
-    @ViewBuilder let page: (CodyNovaDestination) -> Page
+private struct PsycheNovaRouteHost<Page: View>: View {
+    @Binding var destination: PsycheNovaDestination
+    @ViewBuilder let page: (PsycheNovaDestination) -> Page
 
     var body: some View {
         page(destination).id(destination)
@@ -229,9 +229,9 @@ private struct NovaDestinationToolbar: ViewModifier {
             if let onOpenDrawer {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(action: onOpenDrawer) {
-                        CodyDrawerGlyph(size: 23)
+                        PsycheDrawerGlyph(size: 23)
                     }
-                    .modifier(CodyDrawerAccessibility())
+                    .modifier(PsycheDrawerAccessibility())
                 }
             }
         }
@@ -244,7 +244,7 @@ struct NovaBottomScrollEdgeHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodyMetrics.Conversation.topFadeExtraHeight))
-            .modifier(CodyBottomScrollEdgeHost(clearance: clearance))
+            .modifier(PsycheTopScrollEdgeHostModifier(extraHeight: PsycheMetrics.Conversation.topFadeExtraHeight))
+            .modifier(PsycheBottomScrollEdgeHost(clearance: clearance))
     }
 }

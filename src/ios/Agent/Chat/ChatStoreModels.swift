@@ -1,6 +1,6 @@
 //
 //  ChatStoreModels.swift
-//  Cody - chat persistence (Agent/Chat)
+//  Psyche - chat persistence (Agent/Chat)
 //
 //  The persisted chat data model: sessions, folders, messages (RawMessage
 //  with its ContentPart parts, tool uses / results / snapshots, media refs),
@@ -61,7 +61,7 @@ struct ChatSession: Identifiable, Codable, Hashable {
     var pinnedAt: Date?       // non-nil if session is pinned; timestamp of when it was pinned
     var folderId: String?     // non-nil if filed into a folder; NULL = ungrouped
     /// [T-p1-delegate-task] Non-nil ⇒ this is a hidden CHILD session (a
-    /// helper run spawned by `delegate_task`, later also `cody-scheduled
+    /// helper run spawned by `delegate_task`, later also `psyche-scheduled
     /// --target child-of-current`). Visibility is derived from this one
     /// column: nil → home list; set → reachable only from the parent.
     var parentSessionId: String?
@@ -205,14 +205,14 @@ enum MessageRole: String, Codable {
     case assistant
 }
 
-/// Reference to a media file stored in Library/CodyChat/cody/<sessionId>/
+/// Reference to a media file stored in Library/PsycheChat/psyche/<sessionId>/
 struct MediaRef: Codable, Hashable {
     let id: String
     let relativePath: String
     let mimeType: String
     let originalFileName: String?
     /// iSH-visible linux path the file is mirrored to (e.g.
-    /// `/var/cody/attachments/uploads/<name>`, `/var/cody/browser/<sid>/...`).
+    /// `/var/psyche/attachments/uploads/<name>`, `/var/psyche/browser/<sid>/...`).
     /// Optional — older persisted rows decode with `nil` and fall back to
     /// spillover at request-budget elide time. New writes always populate
     /// this when the file is offloaded to iSH-visible storage.

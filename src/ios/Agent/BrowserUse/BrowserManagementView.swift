@@ -37,7 +37,7 @@ struct BrowserManagementView: View {
             cookiesSection
             domainListSection
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .searchable(text: $searchText, prompt: "Filter by domain")
         .navigationTitle("Browser Settings")
         .navigationBarTitleDisplayMode(.inline)
@@ -51,7 +51,7 @@ struct BrowserManagementView: View {
                 clearAllCookies()
             }
         } message: {
-            Text("This will remove all cookies and website data from the Cody browser.")
+            Text("This will remove all cookies and website data from the Psyche browser.")
         }
         .task {
             await loadCookies()
@@ -73,7 +73,7 @@ struct BrowserManagementView: View {
             Text("Viewport: \(vp.width)×\(vp.height)")
                 .settingsSectionFooter()
         }
-        // cody-config writes these settings straight to UserDefaults; show
+        // psyche-config writes these settings straight to UserDefaults; show
         // what is stored now, not what this pool read when it was created.
         .onAppear { pool.syncGlobalDefaultsFromStore() }
     }
@@ -92,56 +92,56 @@ struct BrowserManagementView: View {
         return Button {
             pool.setUserAgentProfile(profile)
         } label: {
-            HStack(spacing: CodySpacing.md) {
-                CodySettingsIconBadge(systemImage: profile.icon, tint: isSelected ? .blue : .neutral)
-                VStack(alignment: .leading, spacing: CodySpacing.xs) {
+            HStack(spacing: PsycheSpacing.md) {
+                PsycheSettingsIconBadge(systemImage: profile.icon, tint: isSelected ? .blue : .neutral)
+                VStack(alignment: .leading, spacing: PsycheSpacing.xs) {
                     Text(profile.displayName)
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Text(displayUA(for: profile))
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(2)
                 }
                 Spacer()
                 if isSelected {
-                    CodyIconView(systemName: "checkmark")
-                        .foregroundStyle(CodyColors.textAccent)
+                    PsycheIconView(systemName: "checkmark")
+                        .foregroundStyle(PsycheColors.textAccent)
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.vertical, CodySpacing.xxs)
+            .padding(.vertical, PsycheSpacing.xxs)
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .codyGroupedRow()
+        .psycheGroupedRow()
         .contextMenu {
             Button {
                 UIPasteboard.general.string = displayUA(for: profile)
             } label: {
-                Label("Copy User Agent", image: "cody_copy")
+                Label("Copy User Agent", image: "psyche_copy")
             }
         }
     }
 
     private var customUserAgentRow: some View {
         let isSelected = pool.userAgentProfile == .custom
-        return VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+        return VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
             Button {
                 if !customUA.isEmpty {
                     pool.customUserAgentString = customUA
                     pool.setUserAgentProfile(.custom)
                 }
             } label: {
-                HStack(spacing: CodySpacing.md) {
-                    CodySettingsIconBadge(systemImage: "pencil.line", tint: isSelected ? .blue : .neutral)
+                HStack(spacing: PsycheSpacing.md) {
+                    PsycheSettingsIconBadge(systemImage: "pencil.line", tint: isSelected ? .blue : .neutral)
                     Text("Custom")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                     Spacer()
                     if isSelected {
-                        CodyIconView(systemName: "checkmark")
-                            .foregroundStyle(CodyColors.textAccent)
+                        PsycheIconView(systemName: "checkmark")
+                            .foregroundStyle(PsycheColors.textAccent)
                             .accessibilityHidden(true)
                     }
                 }
@@ -149,16 +149,16 @@ struct BrowserManagementView: View {
             .buttonStyle(.borderless)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             TextField("Enter custom user agent...", text: $customUA, axis: .vertical)
-                .font(CodyTypography.code)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.code)
+                .foregroundStyle(PsycheColors.textSecondary)
                 .lineLimit(2...4)
                 .onSubmit {
                     pool.customUserAgentString = customUA
                     pool.setUserAgentProfile(.custom)
                 }
         }
-        .padding(.vertical, CodySpacing.xxs)
-        .codyGroupedRow()
+        .padding(.vertical, PsycheSpacing.xxs)
+        .psycheGroupedRow()
         .onAppear {
             customUA = pool.customUserAgentString
         }
@@ -167,7 +167,7 @@ struct BrowserManagementView: View {
                 Button {
                     UIPasteboard.general.string = customUA
                 } label: {
-                    Label("Copy User Agent", image: "cody_copy")
+                    Label("Copy User Agent", image: "psyche_copy")
                 }
             }
         }
@@ -217,51 +217,51 @@ struct BrowserManagementView: View {
             pool.setGlobalViewport(width: 0, height: 0)
             viewportWidthText = ""
             viewportHeightText = ""
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
                 showCustomViewportEditor = false
             }
         } label: {
-            HStack(spacing: CodySpacing.md) {
-                CodySettingsIconBadge(systemImage: "arrow.counterclockwise", tint: !isCustomViewportActive ? .blue : .neutral)
+            HStack(spacing: PsycheSpacing.md) {
+                PsycheSettingsIconBadge(systemImage: "arrow.counterclockwise", tint: !isCustomViewportActive ? .blue : .neutral)
                 Text("Default (auto by UA)")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 if !isCustomViewportActive {
-                    CodyIconView(systemName: "checkmark")
-                        .foregroundStyle(CodyColors.textAccent)
+                    PsycheIconView(systemName: "checkmark")
+                        .foregroundStyle(PsycheColors.textAccent)
                         .accessibilityHidden(true)
                 }
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityAddTraits(!isCustomViewportActive ? .isSelected : [])
-        .codyGroupedRow()
+        .psycheGroupedRow()
     }
 
     private var customViewportRow: some View {
         Button {
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) {
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) {
                 showCustomViewportEditor = true
             }
             commitCustomViewport()
         } label: {
-            HStack(spacing: CodySpacing.md) {
-                CodySettingsIconBadge(systemImage: "aspectratio", tint: isCustomViewportActive ? .blue : .neutral)
+            HStack(spacing: PsycheSpacing.md) {
+                PsycheSettingsIconBadge(systemImage: "aspectratio", tint: isCustomViewportActive ? .blue : .neutral)
                 Text("Custom")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 if isCustomViewportActive {
-                    CodyIconView(systemName: "checkmark")
-                        .foregroundStyle(CodyColors.textAccent)
+                    PsycheIconView(systemName: "checkmark")
+                        .foregroundStyle(PsycheColors.textAccent)
                         .accessibilityHidden(true)
                 }
             }
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityAddTraits(isCustomViewportActive ? .isSelected : [])
-        .codyGroupedRow()
+        .psycheGroupedRow()
     }
 
     /// Common viewport presets shown under the editor. Mix of mobile and
@@ -280,12 +280,12 @@ struct BrowserManagementView: View {
     /// viewport. Visually distinct from the selector row above so the sizes
     /// read as a single value rather than a separate choice.
     private var customViewportEditor: some View {
-        VStack(alignment: .center, spacing: CodySpacing.smPlus) {
-            HStack(spacing: CodySpacing.smPlus) {
+        VStack(alignment: .center, spacing: PsycheSpacing.smPlus) {
+            HStack(spacing: PsycheSpacing.smPlus) {
                 Spacer()
                 viewportField(placeholder: "Width", text: $viewportWidthText)
                 Text("×")
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                 viewportField(placeholder: "Height", text: $viewportHeightText)
                 Spacer()
             }
@@ -294,22 +294,22 @@ struct BrowserManagementView: View {
             }
             quickSetPresets
         }
-        .padding(.vertical, CodySpacing.xs)
-        .codyGroupedRow()
+        .padding(.vertical, PsycheSpacing.xs)
+        .psycheGroupedRow()
     }
 
     private func viewportField(placeholder: LocalizedStringKey, text: Binding<String>) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
         return TextField(placeholder, text: text)
             .keyboardType(.numberPad)
-            .font(CodyTypography.code)
+            .font(PsycheTypography.code)
             .monospacedDigit()
-            .foregroundStyle(CodyColors.textPrimary)
+            .foregroundStyle(PsycheColors.textPrimary)
             .multilineTextAlignment(.center)
-            .frame(width: 76, height: CodyControlHeight.sm)
-            .background(shape.fill(CodyColors.bgSecondary))
+            .frame(width: 76, height: PsycheControlHeight.sm)
+            .background(shape.fill(PsycheColors.bgSecondary))
             .overlay {
-                shape.strokeBorder(CodyColors.borderInput, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderInput, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .onSubmit { commitCustomViewport() }
@@ -345,33 +345,33 @@ struct BrowserManagementView: View {
     }
 
     private func uaMismatchBanner(_ message: String) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
-        return HStack(alignment: .top, spacing: CodySpacing.sm) {
-            CodyIconView(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(CodyColors.statusWarningText)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
+        return HStack(alignment: .top, spacing: PsycheSpacing.sm) {
+            PsycheIconView(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(PsycheColors.statusWarningText)
                 .accessibilityHidden(true)
             Text(message)
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, CodySpacing.md)
-        .padding(.vertical, CodySpacing.sm)
-        .background(shape.fill(CodyColors.statusWarningBg))
+        .padding(.horizontal, PsycheSpacing.md)
+        .padding(.vertical, PsycheSpacing.sm)
+        .background(shape.fill(PsycheColors.statusWarningBg))
         .overlay {
-            shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+            shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                 .allowsHitTesting(false)
         }
     }
 
     private var quickSetPresets: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.xsPlus) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.xsPlus) {
             Text("Quick Set")
-                .font(CodyTypography.bodySmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodySmall)
+                .foregroundStyle(PsycheColors.textSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CodySpacing.sm) {
+                HStack(spacing: PsycheSpacing.sm) {
                     ForEach(Self.viewportPresets, id: \.label) { preset in
                         let active = isPresetActive(preset)
                         Button {
@@ -379,23 +379,23 @@ struct BrowserManagementView: View {
                             viewportHeightText = String(preset.height)
                             pool.setGlobalViewport(width: preset.width, height: preset.height)
                         } label: {
-                            VStack(spacing: CodySpacing.xxs) {
+                            VStack(spacing: PsycheSpacing.xxs) {
                                 Text(preset.label)
-                                    .font(CodyTypography.labelMedium)
+                                    .font(PsycheTypography.labelMedium)
                                 Text("\(preset.width)×\(preset.height)")
-                                    .font(CodyTypography.labelSmall)
+                                    .font(PsycheTypography.labelSmall)
                                     .monospacedDigit()
-                                    .foregroundStyle(active ? CodyColors.textAccent : CodyColors.textSecondary)
+                                    .foregroundStyle(active ? PsycheColors.textAccent : PsycheColors.textSecondary)
                             }
-                            .padding(.horizontal, CodySpacing.smPlus)
-                            .padding(.vertical, CodySpacing.xsPlus)
+                            .padding(.horizontal, PsycheSpacing.smPlus)
+                            .padding(.vertical, PsycheSpacing.xsPlus)
                             .background(
-                                active ? CodyColors.bgProgressTrack : CodyColors.bgSecondary,
-                                in: RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                                active ? PsycheColors.bgProgressTrack : PsycheColors.bgSecondary,
+                                in: RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
                             )
-                            .foregroundStyle(active ? CodyColors.textAccent : CodyColors.textPrimary)
+                            .foregroundStyle(active ? PsycheColors.textAccent : PsycheColors.textPrimary)
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }
@@ -422,31 +422,31 @@ struct BrowserManagementView: View {
         Section {
             HStack {
                 Text("Cookies")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
                 Text("\(cookieCount)")
-                    .font(CodyTypography.bodyMedium)
+                    .font(PsycheTypography.bodyMedium)
                     .monospacedDigit()
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .codyGroupedRow()
+            .psycheGroupedRow()
 
             Button(role: .destructive) {
                 showClearConfirm = true
             } label: {
-                Label("Clear All Cookies", image: "cody_trash")
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.statusErrorText)
+                Label("Clear All Cookies", image: "psyche_trash")
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.statusErrorText)
             }
-            .buttonStyle(CodyPressableButtonStyle())
+            .buttonStyle(PsychePressableButtonStyle())
             .disabled(cookieCount == 0)
-            .codyGroupedRow()
+            .psycheGroupedRow()
         } header: {
             Text("Cookies & Data")
                 .settingsSectionHeading()
         } footer: {
-            Text("Clearing cookies will sign you out of all websites in the Cody browser.")
+            Text("Clearing cookies will sign you out of all websites in the Psyche browser.")
                 .settingsSectionFooter()
         }
     }
@@ -459,23 +459,23 @@ struct BrowserManagementView: View {
             Section {
                 ForEach(domains) { group in
                     HStack {
-                        VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                             Text(group.domain)
-                                .font(CodyTypography.bodyMedium)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyMedium)
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text("\(group.cookies.count) cookie\(group.cookies.count == 1 ? "" : "s")")
-                                .font(CodyTypography.bodySmall)
+                                .font(PsycheTypography.bodySmall)
                                 .monospacedDigit()
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .foregroundStyle(PsycheColors.textSecondary)
                         }
                         Spacer()
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
                             clearCookies(for: group.domain)
                         } label: {
-                            Label("Delete", image: "cody_trash")
+                            Label("Delete", image: "psyche_trash")
                         }
                     }
                 }

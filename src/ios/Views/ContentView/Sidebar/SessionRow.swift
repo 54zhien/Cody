@@ -1,6 +1,6 @@
 //
 //  SessionRow.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Session list rows and their parts: the category icon map, folder composed
 //  icon, SessionRow, FolderSummaryLine, the Face ID lock effect,
@@ -19,7 +19,7 @@ func sessionCategoryIcon(for category: String?) -> (systemName: String, color: C
     return (icon.systemName, icon.tint.color)
 }
 
-private func sessionCategoryBadge(for category: String?) -> (systemName: String, tint: CodyCategoryTint) {
+private func sessionCategoryBadge(for category: String?) -> (systemName: String, tint: PsycheCategoryTint) {
     switch category {
     case "code":         return ("terminal.fill", .orange)
     case "writing":      return ("doc.text.fill", .blue)
@@ -75,19 +75,19 @@ struct GroupGlyphShape: Shape {
 /// Group badge tinted by its newest member's category.
 struct FolderComposedIcon: View {
     let glyphs: [FolderGlyph]
-    var diameter: CGFloat = CodyMetrics.Sidebar.iconSize
+    var diameter: CGFloat = PsycheMetrics.Sidebar.iconSize
 
     var body: some View {
-        let tint = glyphs.first?.color ?? CodyCategoryTint.neutral.color
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+        let tint = glyphs.first?.color ?? PsycheCategoryTint.neutral.color
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
         GroupGlyphShape()
             .fill(tint, style: FillStyle(eoFill: true))
             .frame(width: diameter * 0.64, height: diameter * 0.64)
             .frame(width: diameter, height: diameter)
             .background(shape.fill(tint.opacity(0.08)))
-            .background(shape.fill(CodyColors.bgListIcon))
+            .background(shape.fill(PsycheColors.bgListIcon))
             .overlay {
-                shape.strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .accessibilityHidden(true)
@@ -221,13 +221,13 @@ struct SessionRow: View, Equatable {
     }
 
     private var framelessRow: some View {
-        let titleSize = CodyMetrics.Sidebar.drawerTitleSize
-        return HStack(spacing: CodySpacing.sm) {
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+        let titleSize = PsycheMetrics.Sidebar.drawerTitleSize
+        return HStack(spacing: PsycheSpacing.sm) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 highlightedText(
                     session.title ?? AppLocalized("New Chat"),
                     font: .system(size: titleSize, weight: .medium),
-                    color: CodyColors.textPrimary
+                    color: PsycheColors.textPrimary
                 )
                 .lineLimit(1)
 
@@ -235,7 +235,7 @@ struct SessionRow: View, Equatable {
                     highlightedText(
                         snippet,
                         font: .system(size: fontSettings.scaledApp(14)),
-                        color: CodyColors.textSecondary
+                        color: PsycheColors.textSecondary
                     )
                     .lineLimit(2)
                 }
@@ -247,9 +247,9 @@ struct SessionRow: View, Equatable {
 
             statusIndicators(tint: sessionCategoryBadge(for: session.category).tint.color, titleSize: titleSize)
         }
-        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-        .padding(.vertical, CodySpacing.xs)
-        .frame(minHeight: CodyMetrics.Sidebar.drawerRowMinHeight)
+        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+        .padding(.vertical, PsycheSpacing.xs)
+        .frame(minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isVisuallyLocked ? Text("Locked") : Text(verbatim: session.title ?? AppLocalized("New Chat")))
@@ -260,21 +260,21 @@ struct SessionRow: View, Equatable {
     private var detailedRow: some View {
         let icon = sessionCategoryBadge(for: session.category)
         let date = relativeDate(session.updatedAt)
-        HStack(spacing: CodyMetrics.Sidebar.itemSpacing) {
-            CodyListIconBadge(systemImage: icon.systemName, tint: icon.tint)
+        HStack(spacing: PsycheMetrics.Sidebar.itemSpacing) {
+            PsycheListIconBadge(systemImage: icon.systemName, tint: icon.tint)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
-                HStack(spacing: CodyMetrics.Sidebar.pinnedIconSpacing) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
+                HStack(spacing: PsycheMetrics.Sidebar.pinnedIconSpacing) {
                     if session.isPinned {
-                        CodyIconView(systemName: "pin.fill")
+                        PsycheIconView(systemName: "pin.fill")
                             .font(.system(size: 10))
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .foregroundStyle(PsycheColors.textTertiary)
                             .accessibilityHidden(true)
                     }
                     highlightedText(
                         session.title ?? "New Chat",
                         font: .system(size: fontSettings.scaledApp(16), weight: .semibold),
-                        color: CodyColors.textPrimary
+                        color: PsycheColors.textPrimary
                     )
                     .lineLimit(1)
                 }
@@ -283,14 +283,14 @@ struct SessionRow: View, Equatable {
                     highlightedText(
                         snippet,
                         font: .system(size: fontSettings.scaledApp(14)),
-                        color: CodyColors.textSecondary
+                        color: PsycheColors.textSecondary
                     )
                     .lineLimit(2)
                 } else {
                     highlightedText(
                         session.lastMessage ?? "No messages yet",
                         font: .system(size: fontSettings.scaledApp(14)),
-                        color: CodyColors.textSecondary
+                        color: PsycheColors.textSecondary
                     )
                     .lineLimit(1)
                 }
@@ -313,14 +313,14 @@ struct SessionRow: View, Equatable {
 
             Text(date)
                 .font(.system(size: fontSettings.scaledApp(13)))
-                .foregroundStyle(CodyColors.textTertiary)
+                .foregroundStyle(PsycheColors.textTertiary)
                 .lineLimit(1)
 
             statusIndicators(tint: icon.tint.color, titleSize: fontSettings.scaledApp(16))
         }
-        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-        .padding(.vertical, CodySpacing.xxs)
-        .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
+        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+        .padding(.vertical, PsycheSpacing.xxs)
+        .frame(minHeight: PsycheMetrics.Sidebar.rowMinHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -344,31 +344,31 @@ struct SessionRow: View, Equatable {
     @ViewBuilder
     private func statusIndicators(tint: Color, titleSize: CGFloat) -> some View {
         if visibleBadge == .paused && !isVisuallyLocked && !isSuspended {
-            CodyIconView(.warningCircle, size: titleSize)
-                .foregroundStyle(CodyColors.statusErrorText)
+            PsycheIconView(.warningCircle, size: titleSize)
+                .foregroundStyle(PsycheColors.statusErrorText)
                 .fixedSize()
                 .accessibilityHidden(true)
         } else if isActive || isSuspended || isVisuallyLocked || visibleBadge != nil
             || session.source == "shortcut" || session.isRemote || showsUnreadDot {
-            VStack(spacing: CodySpacing.xxs) {
+            VStack(spacing: PsycheSpacing.xxs) {
                 if isSuspended || isActive {
                     SidebarRowActivity(isSuspended: isSuspended, tint: tint)
                 }
                 if isVisuallyLocked {
-                    SidebarRowBadge(systemImage: "lock.fill", tint: CodyColors.textSecondary)
+                    SidebarRowBadge(systemImage: "lock.fill", tint: PsycheColors.textSecondary)
                 } else if let badge = visibleBadge {
                     badgeView(for: badge)
                 } else if session.source == "shortcut" {
-                    SidebarRowBadge(systemImage: "bolt.fill", tint: CodyColors.statusWarningText)
+                    SidebarRowBadge(systemImage: "bolt.fill", tint: PsycheColors.statusWarningText)
                 } else if session.isRemote {
-                    SidebarRowBadge(systemImage: "icloud.fill", tint: CodyCategoryTint.blue.color)
+                    SidebarRowBadge(systemImage: "icloud.fill", tint: PsycheCategoryTint.blue.color)
                 }
                 if showsUnreadDot {
                     SidebarUnreadDot()
                 }
             }
-            .frame(width: CodyMetrics.Sidebar.statusIndicatorSlot)
-            .padding(.trailing, isFrameless ? 0 : CodyMetrics.Sidebar.badgeTrailingPadding)
+            .frame(width: PsycheMetrics.Sidebar.statusIndicatorSlot)
+            .padding(.trailing, isFrameless ? 0 : PsycheMetrics.Sidebar.badgeTrailingPadding)
             .accessibilityHidden(true)
         }
     }
@@ -397,7 +397,7 @@ struct SessionRow: View, Equatable {
         case .paused:
             EmptyView()
         case .iCloudSyncing:
-            SidebarRowBadge(systemImage: "icloud.fill", tint: CodyCategoryTint.blue.color)
+            SidebarRowBadge(systemImage: "icloud.fill", tint: PsycheCategoryTint.blue.color)
         case .unread:
             EmptyView()
         }
@@ -431,7 +431,7 @@ struct SessionRow: View, Equatable {
         var attr = AttributedString(text)
         attr.foregroundColor = baseColor
         guard !query.isEmpty else { return attr }
-        let highlightBg = CodyColors.textAccent.opacity(0.25)
+        let highlightBg = PsycheColors.textAccent.opacity(0.25)
         let totalChars = text.count
         for range in SearchKeywords.hitRanges(in: text, terms: SearchKeywords.terms(query)) {
             let lo = text.distance(from: text.startIndex, to: range.lowerBound)
@@ -446,7 +446,7 @@ struct SessionRow: View, Equatable {
             let attrHi = attr.index(attr.startIndex, offsetByCharacters: hi)
             let r = attrLo..<attrHi
             attr[r].backgroundColor = highlightBg
-            attr[r].foregroundColor = CodyColors.textAccent
+            attr[r].foregroundColor = PsycheColors.textAccent
             attr[r].inlinePresentationIntent = .stronglyEmphasized
         }
         return attr
@@ -567,18 +567,18 @@ struct RemoteSessionRow: View {
         if isFrameless {
             HStack {
                 Text(session.title ?? AppLocalized("Untitled"))
-                    .font(.system(size: CodyMetrics.Sidebar.drawerTitleSize, weight: .medium))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .medium))
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                     .modifier(SidebarContentSoftMask(isHighlighted: isHighlighted))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                CodyIconView(systemName: "icloud")
+                PsycheIconView(systemName: "icloud")
                     .font(.system(size: 12))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-            .frame(minHeight: CodyMetrics.Sidebar.drawerRowMinHeight)
+            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .frame(minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight)
             .contentShape(Rectangle())
         } else {
             detailedRow
@@ -588,27 +588,27 @@ struct RemoteSessionRow: View {
     @ViewBuilder
     private var detailedRow: some View {
         let icon = sessionCategoryBadge(for: session.category)
-        HStack(spacing: CodyMetrics.Sidebar.itemSpacing) {
-            CodyListIconBadge(systemImage: icon.systemName, tint: icon.tint)
+        HStack(spacing: PsycheMetrics.Sidebar.itemSpacing) {
+            PsycheListIconBadge(systemImage: icon.systemName, tint: icon.tint)
 
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(session.title ?? "Untitled")
                     .font(.system(size: fontSettings.scaledApp(16), weight: .semibold))
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                 Text(session.updatedAt, style: .relative)
                     .font(.system(size: fontSettings.scaledApp(14)))
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            SidebarRowBadge(systemImage: "icloud.fill", tint: CodyCategoryTint.blue.color)
-                .padding(.trailing, CodyMetrics.Sidebar.badgeTrailingPadding)
+            SidebarRowBadge(systemImage: "icloud.fill", tint: PsycheCategoryTint.blue.color)
+                .padding(.trailing, PsycheMetrics.Sidebar.badgeTrailingPadding)
         }
-        .padding(.horizontal, CodyMetrics.Sidebar.rowPaddingH)
-        .padding(.vertical, CodySpacing.xxs)
-        .frame(minHeight: CodyMetrics.Sidebar.rowMinHeight)
+        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+        .padding(.vertical, PsycheSpacing.xxs)
+        .frame(minHeight: PsycheMetrics.Sidebar.rowMinHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -619,11 +619,11 @@ struct SidebarRowBadge: View {
     let tint: Color
 
     var body: some View {
-        CodyIconView(systemName: systemImage, size: 10, fallbackWeight: .semibold)
+        PsycheIconView(systemName: systemImage, size: 10, fallbackWeight: .semibold)
             .foregroundStyle(tint)
-            .frame(width: CodyMetrics.Sidebar.statusIndicatorSlot,
-                   height: CodyMetrics.Sidebar.statusIndicatorSlot)
-            .background(CodyColors.bgListIcon, in: Circle())
+            .frame(width: PsycheMetrics.Sidebar.statusIndicatorSlot,
+                   height: PsycheMetrics.Sidebar.statusIndicatorSlot)
+            .background(PsycheColors.bgListIcon, in: Circle())
             .accessibilityHidden(true)
     }
 }
@@ -631,8 +631,8 @@ struct SidebarRowBadge: View {
 struct SidebarUnreadDot: View {
     var body: some View {
         Circle()
-            .fill(CodyColors.statusErrorText)
-            .frame(width: CodySpacing.sm, height: CodySpacing.sm)
+            .fill(PsycheColors.statusErrorText)
+            .frame(width: PsycheSpacing.sm, height: PsycheSpacing.sm)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -646,16 +646,16 @@ struct SidebarRowActivity: View {
     var body: some View {
         Group {
             if isSuspended {
-                SuspendedRing(color: CodyColors.statusWarningText)
+                SuspendedRing(color: PsycheColors.statusWarningText)
             } else if reduceMotion {
-                CodyIconView(systemName: "arrow.triangle.2.circlepath")
+                PsycheIconView(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(tint)
             } else {
                 SpinningRing(color: tint)
             }
         }
-        .frame(width: CodyMetrics.Sidebar.statusIndicatorSlot, height: CodyMetrics.Sidebar.statusIndicatorSlot)
+        .frame(width: PsycheMetrics.Sidebar.statusIndicatorSlot, height: PsycheMetrics.Sidebar.statusIndicatorSlot)
         .accessibilityHidden(true)
     }
 }

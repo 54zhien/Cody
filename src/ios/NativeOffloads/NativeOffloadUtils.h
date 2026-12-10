@@ -1,6 +1,6 @@
 //
 //  NativeOffloadUtils.h
-//  CodyApp
+//  PsycheApp
 //
 //  Shared utilities for native offload CLI tools.
 //  Provides arg parsing, JSON envelope construction, date parsing,
@@ -126,7 +126,7 @@ void noff_ensure_guest_stub(const char *guest_path);
 // ── Path resolution ──
 
 /// Convert a guest (Linux) absolute path to the corresponding host (iOS) path.
-/// e.g. "/var/cody/offloads" → "…/Documents/alpine-rootfs/data/var/cody/offloads"
+/// e.g. "/var/psyche/offloads" → "…/Documents/alpine-rootfs/data/var/psyche/offloads"
 /// Returns nil if the path is empty.
 NSString *_Nullable noff_resolve_host_path(NSString *guestPath);
 
@@ -145,7 +145,7 @@ BOOL noff_try_objc(void (NS_NOESCAPE ^_Nonnull block)(void));
 /// [T-browser-pool-caller-session] The fs_context of the guest task running
 /// this handler (`current->group->fs_context`): the per-session token
 /// ISHExecutionCoordinator stamps on every command's task group
-/// (CodyFsRouter.context(for:)). 0 when there is none (interactive terminal,
+/// (PsycheFsRouter.context(for:)). 0 when there is none (interactive terminal,
 /// kernel-internal tasks). Identifies the chat that ISSUED the command, which
 /// the process-wide `mountedSessionIdSnapshot` does not once shells from
 /// several chats run concurrently. MUST be called on the handler's own guest

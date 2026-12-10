@@ -1,14 +1,14 @@
 //
 //  MediaPreviewPresentation.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  What happens when a media attachment is tapped.
 //
 //  - ImageTapGesture: routes the tap to the message's image gallery
 //    (MarkdownImageTapRouter), or shows a single full-screen preview when the
 //    markdown is not inside a message.
-//  - VideoTapGesture: full-screen CodyVideoFullscreenPlayer.
-//  - AudioTapGesture: CodyAudioPreviewView sheet.
+//  - VideoTapGesture: full-screen PsycheVideoFullscreenPlayer.
+//  - AudioTapGesture: PsycheAudioPreviewView sheet.
 //  - ScrollRestoringDismissWrapper: restores the chat's scroll offset when an
 //    image / video preview is dismissed.
 //
@@ -120,9 +120,9 @@ final class VideoTapGesture: UITapGestureRecognizer {
         // Save scroll position to restore after dismiss.
         let scrollView = self.view?.enclosingScrollView()
         let savedOffset = scrollView?.contentOffset
-        // Reuse the shared CodyVideoFullscreenPlayer from AIChatView.
+        // Reuse the shared PsycheVideoFullscreenPlayer from AIChatView.
         let playerView = ScrollRestoringDismissWrapper(scrollView: scrollView, savedOffset: savedOffset) {
-            CodyVideoFullscreenPlayer(fileURL: url)
+            PsycheVideoFullscreenPlayer(fileURL: url)
         }
         let hosting = UIHostingController(rootView: playerView)
         hosting.modalPresentationStyle = .overFullScreen
@@ -140,7 +140,7 @@ final class AudioTapGesture: UITapGestureRecognizer {
         guard let url = fileURL else { return }
         guard let presenter = self.view?.nearestViewController() else { return }
         // Playback continues seamlessly — global player is shared with preview
-        let preview = CodyAudioPreviewView(fileURL: url)
+        let preview = PsycheAudioPreviewView(fileURL: url)
         let hosting = UIHostingController(rootView: preview)
         if let sheet = hosting.sheetPresentationController {
             sheet.detents = [.large()]

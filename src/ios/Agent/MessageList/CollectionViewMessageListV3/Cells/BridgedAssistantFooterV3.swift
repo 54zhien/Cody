@@ -1,6 +1,6 @@
 //
 //  BridgedAssistantFooterV3.swift
-//  Cody - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
+//  Psyche - V3 chat message list (Agent/MessageList/CollectionViewMessageListV3)
 //
 //  Cell content for the assistant footer row: typing indicator (with the
 //  retry marker), error, resume banner, token usage, and its long-press menu.
@@ -51,10 +51,10 @@ struct BridgedAssistantFooterV3: View {
         return showTyping || showError || showResume || showUsageRow || bridge.showsReplyActions
     }
 
-    nonisolated static let replyActionsHeight = CodyControlHeight.standard + 2 * CodySpacing.xxs
+    nonisolated static let replyActionsHeight = PsycheControlHeight.standard + 2 * PsycheSpacing.xxs
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
             // Typing indicator — "request out, nothing back yet", evaluated per
             // ROUND. See `ChatMessage.shouldShowTypingIndicator`.
             if showsTypingIndicator {
@@ -107,7 +107,7 @@ struct BridgedAssistantFooterV3: View {
                     if bridge.showUsage, let completedAt = message.completedAt {
                         Text(Self.completedAtFormatter.string(from: completedAt))
                             .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .opacity(bridge.usageContentVisible ? 1 : 0)
                             .accessibilityHidden(!bridge.usageContentVisible)
                     }
@@ -117,8 +117,8 @@ struct BridgedAssistantFooterV3: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxWidth: maxWidth > 0 ? maxWidth : nil, alignment: .leading)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, hasFooterContent ? CodyMetrics.Conversation.rowPaddingH : 0)
-        .padding(.vertical, hasFooterContent ? CodySpacing.xxs : 0)
+        .padding(.horizontal, hasFooterContent ? PsycheMetrics.Conversation.rowPaddingH : 0)
+        .padding(.vertical, hasFooterContent ? PsycheSpacing.xxs : 0)
         .environment(\.chatSearchDimmed, message.isCompactedHistory)
         .opacity(message.isCompactedHistory ? 0.5 : 1.0)
         .accessibilityIdentifier("assistantFooter")
@@ -133,16 +133,16 @@ struct BridgedAssistantFooterV3: View {
                 }
                 .contextMenu {
                     Button(action: copyReply) {
-                        Label(AppLocalized("Copy All"), image: "cody_copy")
+                        Label(AppLocalized("Copy All"), image: "psyche_copy")
                     }
                     Button(action: copyReply) {
-                        Label(AppLocalized("Copy as Markdown"), image: "cody_quote")
+                        Label(AppLocalized("Copy as Markdown"), image: "psyche_quote")
                     }
                     if let onReadAloud = bridge.onReadAloud {
                         Button {
                             onReadAloud()
                         } label: {
-                            Label(AppLocalized("Read from Start"), image: CodyIcon.playCircle.rawValue)
+                            Label(AppLocalized("Read from Start"), image: PsycheIcon.playCircle.rawValue)
                         }
                         // Greyed out while streaming so it can't clash with the
                         // live streaming TTS of the same reply.
@@ -152,7 +152,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onShareMessages()
                         } label: {
-                            Label(AppLocalized("Share Chat…"), image: "cody_share")
+                            Label(AppLocalized("Share Chat…"), image: "psyche_share")
                         }
                     }
                     // [T-in-chat-search]
@@ -160,7 +160,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             open(nil)
                         } label: {
-                            Label(AppLocalized("Search in Chat"), image: "cody_search")
+                            Label(AppLocalized("Search in Chat"), image: "psyche_search")
                         }
                     }
                     if let onForceSync = bridge.onForceSync {
@@ -168,7 +168,7 @@ struct BridgedAssistantFooterV3: View {
                         Button {
                             onForceSync()
                         } label: {
-                            Label(AppLocalized("Force Sync"), image: CodyIcon.cloudSync.rawValue)
+                            Label(AppLocalized("Force Sync"), image: PsycheIcon.cloudSync.rawValue)
                         }
                     }
                     if let onCompact = bridge.onCompact {
@@ -176,7 +176,7 @@ struct BridgedAssistantFooterV3: View {
                         Button(role: .destructive) {
                             onCompact()
                         } label: {
-                            Label(AppLocalized("Compact Above"), image: "cody_collapse")
+                            Label(AppLocalized("Compact Above"), image: "psyche_collapse")
                         }
                     }
                 } preview: {
@@ -219,12 +219,12 @@ struct BridgedAssistantFooterV3: View {
 
     private func replyAction(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            CodyIconView(systemName: icon, size: 21, fallbackWeight: .medium)
-                .foregroundStyle(CodyColors.iconSecondary)
-                .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+            PsycheIconView(systemName: icon, size: 21, fallbackWeight: .medium)
+                .foregroundStyle(PsycheColors.iconSecondary)
+                .frame(width: PsycheControlHeight.standard, height: PsycheControlHeight.standard)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(Text(title))
     }
 
@@ -234,7 +234,7 @@ struct BridgedAssistantFooterV3: View {
     private func inlineError(_ error: String) -> some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(.red)
                 SearchHighlightText(error, key: ChatSearchUnitKey(messageId: message.id, blockId: nil, field: .footerError))
                     .font(.caption).foregroundStyle(.red).lineLimit(2)
@@ -244,7 +244,7 @@ struct BridgedAssistantFooterV3: View {
                 Button {
                     UIPasteboard.general.string = error
                 } label: {
-                    Label(AppLocalized("Copy Error"), image: "cody_copy")
+                    Label(AppLocalized("Copy Error"), image: "psyche_copy")
                 }
             }
             Spacer()
@@ -256,7 +256,7 @@ struct BridgedAssistantFooterV3: View {
             } else if let onRetry = bridge.onRetry {
                 Button(action: onRetry) {
                     HStack(spacing: 4) {
-                        CodyIconView(systemName: "arrow.clockwise").font(.caption.weight(.semibold))
+                        PsycheIconView(systemName: "arrow.clockwise").font(.caption.weight(.semibold))
                         Text(AppLocalized("Retry")).font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(ChatColors.primaryText)
@@ -272,14 +272,14 @@ struct BridgedAssistantFooterV3: View {
     private var resumeBanner: some View {
         HStack(alignment: .center, spacing: 8) {
             HStack(spacing: 6) {
-                CodyIconView(systemName: "pause.circle.fill").font(.caption).foregroundStyle(.orange)
+                PsycheIconView(systemName: "pause.circle.fill").font(.caption).foregroundStyle(.orange)
                 Text(AppLocalized("Interrupted — tap Resume to continue")).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if let onResume = bridge.onResume {
                 Button(action: onResume) {
                     HStack(spacing: 4) {
-                        CodyIconView(systemName: "play.fill").font(.caption.weight(.semibold))
+                        PsycheIconView(systemName: "play.fill").font(.caption.weight(.semibold))
                         Text(AppLocalized("Resume")).font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(.white)
@@ -308,12 +308,12 @@ struct BridgedAssistantFooterV3: View {
     @ViewBuilder
     private func usageCapsule(_ usage: TokenUsage) -> some View {
         HStack(spacing: 4) {
-            CodyIconView(.speedometer, size: 10)
+            PsycheIconView(.speedometer, size: 10)
             Text(usageSummary(usage)).font(.system(size: 10, design: .monospaced))
         }
-        .foregroundStyle(CodyColors.textSecondary)
+        .foregroundStyle(PsycheColors.textSecondary)
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(CodyColors.bgUserBubble).clipShape(Capsule())
+        .background(PsycheColors.bgUserBubble).clipShape(Capsule())
         .transition(.opacity.combined(with: .scale(scale: 0.8)))
     }
 

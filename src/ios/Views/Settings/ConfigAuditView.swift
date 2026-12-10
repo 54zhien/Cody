@@ -17,63 +17,63 @@ struct ConfigAuditView: View {
     @State private var revertCandidate: ConfigAuditEntry?
 
     var body: some View {
-        CodySettingsScrollPage {
-            CodySettingsNovaSection {
+        PsycheSettingsScrollPage {
+            PsycheSettingsNovaSection {
                 HStack {
                     Text("\(usage.count) / \(usage.capacity) used")
                         .font(.footnote)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                     Spacer()
                     if !entries.isEmpty {
                         Button("Clear All", role: .destructive) {
                             ConfigAuditLog.shared.clearAll()
                             reload()
                         }
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.statusErrorText)
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.statusErrorText)
+                        .buttonStyle(PsychePressableButtonStyle())
                     }
                 }
                 .settingsNovaControlRow()
             }
 
             if entries.isEmpty {
-                CodySettingsNovaSection {
+                PsycheSettingsNovaSection {
                     Text("No config changes recorded yet.")
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .settingsNovaControlRow()
                 }
             } else {
                 ForEach(entries) { entry in
-                    CodySettingsNovaSection {
+                    PsycheSettingsNovaSection {
                         // [T-config-readable] Tap a record for its details: the
                         // readable description plus the full raw change.
                         NavigationLink {
                             ConfigAuditDetailView(entry: entry)
                         } label: {
-                            HStack(spacing: CodySpacing.sm) {
+                            HStack(spacing: PsycheSpacing.sm) {
                                 auditRow(entry)
                                 SettingsNovaDisclosure()
                             }
                             .settingsNovaControlRow()
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
 
                         if entry.status == .applied {
-                            CodySettingsNovaDivider(leadingInset: 18)
+                            PsycheSettingsNovaDivider(leadingInset: 18)
                             Button {
                                 revert(entry)
                             } label: {
                                 HStack(spacing: 4) {
-                                    CodyIconView(.restore, size: 16)
+                                    PsycheIconView(.restore, size: 16)
                                         .accessibilityHidden(true)
                                     Text("Revert")
                                 }
-                                .font(CodyTypography.labelLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.labelLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .settingsNovaControlRow()
                             }
-                            .buttonStyle(CodyPressableButtonStyle())
+                            .buttonStyle(PsychePressableButtonStyle())
                             .disabled(revertingId == entry.id)
                         }
                     }
@@ -139,8 +139,8 @@ struct ConfigAuditView: View {
                     Text(displayJSON(entry.oldValueJSON))
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
-                    CodyIconView(.arrowRight, size: 13)
-                        .foregroundStyle(CodyColors.iconTertiary)
+                    PsycheIconView(.arrowRight, size: 13)
+                        .foregroundStyle(PsycheColors.iconTertiary)
                         .accessibilityHidden(true)
                     Text(displayJSON(entry.newValueJSON))
                         .lineLimit(1)
@@ -156,14 +156,14 @@ struct ConfigAuditView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
                 } icon: {
-                    CodyIconView(.quote, size: 13)
-                        .foregroundStyle(CodyColors.iconTertiary)
+                    PsycheIconView(.quote, size: 13)
+                        .foregroundStyle(PsycheColors.iconTertiary)
                         .accessibilityHidden(true)
                 }
             }
 
             if entry.status == .reverted {
-                Label("Reverted", image: "cody_restore")
+                Label("Reverted", image: "psyche_restore")
                     .font(.caption2)
                     .foregroundStyle(.purple)
                     .padding(.top, 2)

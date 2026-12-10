@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct NovaExploreView: View {
-    @ObservedObject var tabStore: CodyNovaTabStore
+    @ObservedObject var tabStore: PsycheNovaTabStore
     let bottomClearance: CGFloat
     let isWide: Bool
     let transitionNamespace: Namespace.ID
     let onOpenDrawer: () -> Void
-    let onSelectTool: (CodyNovaPinnedTool) -> Void
+    let onSelectTool: (PsycheNovaPinnedTool) -> Void
     let onOpenSettings: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,7 +22,7 @@ struct NovaExploreView: View {
 
     private var isSearching: Bool { searchFocused || !searchText.isEmpty }
 
-    private var matchingTools: [CodyNovaPinnedTool] {
+    private var matchingTools: [PsycheNovaPinnedTool] {
         let order = tabStore.exploreOrder
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return order }
@@ -37,7 +37,7 @@ struct NovaExploreView: View {
         Group {
             if #available(iOS 26.0, *), !MacOS27GlassWorkaround.isActive {
                 exploreScrollContent
-                    .modifier(CodyTopScrollEdgeHostModifier(extraHeight: CodyControlHeight.standard))
+                    .modifier(PsycheTopScrollEdgeHostModifier(extraHeight: PsycheControlHeight.standard))
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
                     .safeAreaBar(edge: .top, spacing: 0) {
                         header
@@ -56,17 +56,17 @@ struct NovaExploreView: View {
                             .padding(.bottom, bottomClearance)
                             .background(alignment: .top) {
                                 VStack(spacing: 0) {
-                                    CodyEdgeFadeBar(direction: .bottom, height: CodyMetrics.Conversation.bottomFadeHeight)
-                                    CodyColors.bgCanvas
+                                    PsycheEdgeFadeBar(direction: .bottom, height: PsycheMetrics.Conversation.bottomFadeHeight)
+                                    PsycheColors.bgCanvas
                                 }
-                                .offset(y: -CodyMetrics.Conversation.bottomFadeHeight)
+                                .offset(y: -PsycheMetrics.Conversation.bottomFadeHeight)
                                 .ignoresSafeArea(edges: .bottom)
                                 .allowsHitTesting(false)
                             }
                     }
             }
         }
-        .background(CodyColors.bgCanvas.ignoresSafeArea())
+        .background(PsycheColors.bgCanvas.ignoresSafeArea())
     }
 
     private var exploreScrollContent: some View {
@@ -75,7 +75,7 @@ struct NovaExploreView: View {
             if isSearching {
                 HStack {
                     Text("Search Results")
-                        .font(CodyTypography.titleSmall)
+                        .font(PsycheTypography.titleSmall)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button("Done") {
@@ -84,15 +84,15 @@ struct NovaExploreView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, CodySpacing.sm)
+                .padding(.top, PsycheSpacing.sm)
                 .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : -8)))
             }
             if tools.isEmpty {
                 Text("No matching tools")
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textSecondary)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, CodySpacing.xl)
+                    .padding(.top, PsycheSpacing.xl)
             } else {
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(tools) { tool in
@@ -100,28 +100,28 @@ struct NovaExploreView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, CodySpacing.sm)
-                .padding(.bottom, CodySpacing.lg)
+                .padding(.top, PsycheSpacing.sm)
+                .padding(.bottom, PsycheSpacing.lg)
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .animation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion), value: isSearching)
+        .animation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion), value: isSearching)
     }
 
     private var header: some View {
         HStack {
             headerButton("Open sidebar", action: onOpenDrawer) {
-                CodyDrawerGlyph(size: 24)
+                PsycheDrawerGlyph(size: 24)
             }
-            .modifier(CodyDrawerAccessibility())
+            .modifier(PsycheDrawerAccessibility())
             Spacer()
             headerButton("Settings", action: onOpenSettings) {
-                CodyIconView(.settings, size: 25)
-                    .foregroundStyle(CodyColors.iconPrimary)
+                PsycheIconView(.settings, size: 25)
+                    .foregroundStyle(PsycheColors.iconPrimary)
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, CodySpacing.xsPlus)
+        .padding(.vertical, PsycheSpacing.xsPlus)
     }
 
     /// Apple HIG standard 44×44pt circular Liquid Glass control button (iOS 26+),
@@ -136,14 +136,14 @@ struct NovaExploreView: View {
             action()
         } label: {
             glyph()
-                .frame(width: CodyControlHeight.standard, height: CodyControlHeight.standard)
+                .frame(width: PsycheControlHeight.standard, height: PsycheControlHeight.standard)
                 .modifier(NovaExploreGlassCircle(reduceTransparency: reduceTransparency))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(Text(title))
     }
 
-    private func toolCard(_ tool: CodyNovaPinnedTool) -> some View {
+    private func toolCard(_ tool: PsycheNovaPinnedTool) -> some View {
         let isPinned = tabStore.isPinned(tool)
         return Button {
             searchFocused = false
@@ -158,16 +158,16 @@ struct NovaExploreView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: CodySpacing.xsPlus) {
-            HStack(spacing: CodySpacing.sm) {
-                CodyIconView(.search, size: 23)
-                    .foregroundStyle(CodyColors.iconPrimary)
+        VStack(spacing: PsycheSpacing.xsPlus) {
+            HStack(spacing: PsycheSpacing.sm) {
+                PsycheIconView(.search, size: 23)
+                    .foregroundStyle(PsycheColors.iconPrimary)
                     .frame(width: 36)
                     .accessibilityHidden(true)
 
                 TextField("Search", text: $searchText)
-                    .font(CodyTypography.bodyMedium)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyMedium)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .submitLabel(.search)
@@ -179,37 +179,37 @@ struct NovaExploreView: View {
                         .accessibilityHidden(true)
                 } else {
                     Button { searchText = "" } label: {
-                        CodyIconView(.close, size: 16)
-                            .foregroundStyle(CodyColors.iconSecondary)
+                        PsycheIconView(.close, size: 16)
+                            .foregroundStyle(PsycheColors.iconSecondary)
                             .frame(width: 36, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(CodyPressableButtonStyle())
+                    .buttonStyle(PsychePressableButtonStyle())
                     .accessibilityLabel("Clear search")
                 }
             }
-            .padding(.horizontal, CodySpacing.sm)
+            .padding(.horizontal, PsycheSpacing.sm)
             .frame(height: 48)
             .modifier(NovaExploreGlassCapsule(reduceTransparency: reduceTransparency))
         }
         .padding(.horizontal, 16)
-        .padding(.top, CodySpacing.xs)
-        .padding(.bottom, CodySpacing.xsPlus)
+        .padding(.top, PsycheSpacing.xs)
+        .padding(.bottom, PsycheSpacing.xsPlus)
     }
 }
 
 /// Card shown in the Explore grid.
 struct NovaExploreCardBody: View {
-    let tool: CodyNovaPinnedTool
+    let tool: PsycheNovaPinnedTool
     let isPinned: Bool
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: CodySpacing.xs) {
+        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: PsycheSpacing.xs) {
                 Text(tool.title)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
                 Spacer(minLength: 0)
@@ -223,7 +223,7 @@ struct NovaExploreCardBody: View {
 
             Spacer(minLength: 0)
 
-            CodyIconView(tool.navigationIcon, size: 34)
+            PsycheIconView(tool.navigationIcon, size: 34)
                 .foregroundStyle(tool.exploreGlyphColor)
                 .accessibilityHidden(true)
         }
@@ -231,11 +231,11 @@ struct NovaExploreCardBody: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: 108, alignment: .topLeading)
         .background {
-            shape.fill(CodySettingsHairline.cardFill)
+            shape.fill(PsycheSettingsHairline.cardFill)
                 .shadow(color: .black.opacity(0.04), radius: 10, y: 4)
         }
         .overlay {
-            shape.strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
+            shape.strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: 1)
                 .allowsHitTesting(false)
         }
         .contentShape(shape)
@@ -253,9 +253,9 @@ private struct NovaExploreGlassCircle: ViewModifier {
                 .contentShape(Circle())
         } else {
             content
-                .background(CodySettingsHairline.cardFill, in: Circle())
+                .background(PsycheSettingsHairline.cardFill, in: Circle())
                 .overlay {
-                    Circle().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
+                    Circle().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: 1)
                         .allowsHitTesting(false)
                 }
                 .contentShape(Circle())
@@ -274,9 +274,9 @@ private struct NovaExploreGlassCapsule: ViewModifier {
                 .contentShape(Capsule())
         } else {
             content
-                .background(CodySettingsHairline.cardFill, in: Capsule())
+                .background(PsycheSettingsHairline.cardFill, in: Capsule())
                 .overlay {
-                    Capsule().strokeBorder(CodySettingsHairline.strokeColor, lineWidth: 1)
+                    Capsule().strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: 1)
                         .allowsHitTesting(false)
                 }
                 .contentShape(Capsule())

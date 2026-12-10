@@ -16,7 +16,7 @@ final class ICloudBackupManager: ObservableObject {
     static let shared = ICloudBackupManager()
 
     enum BackupCategory: String, CaseIterable, Identifiable {
-        case sessions           // cody.db + media/ + cody/
+        case sessions           // psyche.db + media/ + psyche/
         case skillsAndMemories  // skills.db + skills/ + memory/
         case full               // all
 
@@ -82,7 +82,7 @@ final class ICloudBackupManager: ObservableObject {
     @Published var availableBackups: [BackupEntry] = []
 
     private let fm = FileManager.default
-    private let containerID = "iCloud.com.imzhien.cody"
+    private let containerID = "iCloud.com.imzhien.psyche"
 
     // MARK: - iCloud Container
 
@@ -116,17 +116,17 @@ final class ICloudBackupManager: ObservableObject {
 
     // MARK: - Local Paths
 
-    private var codyBaseURL: URL {
+    private var psycheBaseURL: URL {
         let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        return lib.appendingPathComponent("CodyChat", isDirectory: true)
+        return lib.appendingPathComponent("PsycheChat", isDirectory: true)
     }
 
-    private var codyDBURL: URL { codyBaseURL.appendingPathComponent("cody.db") }
-    private var skillsDBURL: URL { codyBaseURL.appendingPathComponent("skills.db") }
-    private var mediaURL: URL { codyBaseURL.appendingPathComponent("media", isDirectory: true) }
-    private var sessionCodyURL: URL { codyBaseURL.appendingPathComponent("cody", isDirectory: true) }
-    private var skillsURL: URL { codyBaseURL.appendingPathComponent("skills", isDirectory: true) }
-    private var memoryURL: URL { codyBaseURL.appendingPathComponent("memory", isDirectory: true) }
+    private var psycheDBURL: URL { psycheBaseURL.appendingPathComponent("psyche.db") }
+    private var skillsDBURL: URL { psycheBaseURL.appendingPathComponent("skills.db") }
+    private var mediaURL: URL { psycheBaseURL.appendingPathComponent("media", isDirectory: true) }
+    private var sessionPsycheURL: URL { psycheBaseURL.appendingPathComponent("psyche", isDirectory: true) }
+    private var skillsURL: URL { psycheBaseURL.appendingPathComponent("skills", isDirectory: true) }
+    private var memoryURL: URL { psycheBaseURL.appendingPathComponent("memory", isDirectory: true) }
 
     // MARK: - Backup
 
@@ -202,13 +202,13 @@ final class ICloudBackupManager: ObservableObject {
     // MARK: - Stage Files
 
     private func stageSessionFiles(to dir: URL) async throws {
-        // WAL checkpoint cody.db before copying
-        try walCheckpoint(dbPath: codyDBURL.path)
+        // WAL checkpoint psyche.db before copying
+        try walCheckpoint(dbPath: psycheDBURL.path)
 
-        // Copy cody.db
-        let dbDest = dir.appendingPathComponent("cody.db")
-        if fm.fileExists(atPath: codyDBURL.path) {
-            try fm.copyItem(at: codyDBURL, to: dbDest)
+        // Copy psyche.db
+        let dbDest = dir.appendingPathComponent("psyche.db")
+        if fm.fileExists(atPath: psycheDBURL.path) {
+            try fm.copyItem(at: psycheDBURL, to: dbDest)
         }
 
         // Copy media/
@@ -216,9 +216,9 @@ final class ICloudBackupManager: ObservableObject {
             try fm.copyItem(at: mediaURL, to: dir.appendingPathComponent("media"))
         }
 
-        // Copy cody/ (session workspace files)
-        if fm.fileExists(atPath: sessionCodyURL.path) {
-            try fm.copyItem(at: sessionCodyURL, to: dir.appendingPathComponent("cody"))
+        // Copy psyche/ (session workspace files)
+        if fm.fileExists(atPath: sessionPsycheURL.path) {
+            try fm.copyItem(at: sessionPsycheURL, to: dir.appendingPathComponent("psyche"))
         }
     }
 
@@ -551,21 +551,21 @@ final class ICloudBackupManager: ObservableObject {
     }
 
     private func restoreSessionFiles(from dir: URL) async throws {
-        let dbSrc = dir.appendingPathComponent("cody.db")
+        let dbSrc = dir.appendingPathComponent("psyche.db")
         if fm.fileExists(atPath: dbSrc.path) {
             // Close existing DB connection before replacing
             await ChatStore.shared.closeDatabase()
 
-            if fm.fileExists(atPath: codyDBURL.path) {
-                try fm.removeItem(at: codyDBURL)
+            if fm.fileExists(atPath: psycheDBURL.path) {
+                try fm.removeItem(at: psycheDBURL)
             }
             // Also remove WAL and SHM files
-            let walPath = codyDBURL.path + "-wal"
-            let shmPath = codyDBURL.path + "-shm"
+            let walPath = psycheDBURL.path + "-wal"
+            let shmPath = psycheDBURL.path + "-shm"
             try? fm.removeItem(atPath: walPath)
             try? fm.removeItem(atPath: shmPath)
 
-            try fm.copyItem(at: dbSrc, to: codyDBURL)
+            try fm.copyItem(at: dbSrc, to: psycheDBURL)
         }
 
         let mediaSrc = dir.appendingPathComponent("media")
@@ -576,12 +576,12 @@ final class ICloudBackupManager: ObservableObject {
             try fm.copyItem(at: mediaSrc, to: mediaURL)
         }
 
-        let codySrc = dir.appendingPathComponent("cody")
-        if fm.fileExists(atPath: codySrc.path) {
-            if fm.fileExists(atPath: sessionCodyURL.path) {
-                try fm.removeItem(at: sessionCodyURL)
+        let psycheSrc = dir.appendingPathComponent("psyche")
+        if fm.fileExists(atPath: psycheSrc.path) {
+            if fm.fileExists(atPath: sessionPsycheURL.path) {
+                try fm.removeItem(at: sessionPsycheURL)
             }
-            try fm.copyItem(at: codySrc, to: sessionCodyURL)
+            try fm.copyItem(at: psycheSrc, to: sessionPsycheURL)
         }
     }
 

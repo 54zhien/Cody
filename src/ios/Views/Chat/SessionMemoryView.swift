@@ -1,6 +1,6 @@
 //
 //  SessionMemoryView.swift
-//  CodyApp
+//  PsycheApp
 //
 //  Shows all memory used in the current session: auto-injected + tool-recalled.
 //
@@ -22,7 +22,7 @@ struct SessionMemoryView: View {
                         } label: {
                             row(name: item.name, detail: item.detail, icon: item.icon, tint: .purple)
                         }
-                        .codyGroupedRow()
+                        .psycheGroupedRow()
                     }
                 } header: {
                     Text("Auto-injected")
@@ -50,7 +50,7 @@ struct SessionMemoryView: View {
                                     tint: item.isWrite ? .orange : .blue
                                 )
                             }
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                         }
                     } header: {
                         Text("Tool Activity")
@@ -61,7 +61,7 @@ struct SessionMemoryView: View {
                     }
                 }
             }
-            .codyGroupedListCanvas()
+            .psycheGroupedListCanvas()
             .navigationTitle("Memories in Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -74,22 +74,22 @@ struct SessionMemoryView: View {
 
     // MARK: - Row
 
-    private func row(name: String, detail: String, icon: String, tint: CodyCategoryTint = .red) -> some View {
-        HStack(spacing: CodySpacing.md) {
-            CodySettingsIconBadge(systemImage: icon, tint: tint)
-            VStack(alignment: .leading, spacing: CodySpacing.xxs) {
+    private func row(name: String, detail: String, icon: String, tint: PsycheCategoryTint = .red) -> some View {
+        HStack(spacing: PsycheSpacing.md) {
+            PsycheSettingsIconBadge(systemImage: icon, tint: tint)
+            VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 Text(name)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 if !detail.isEmpty {
                     Text(detail)
-                        .font(CodyTypography.bodySmall)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodySmall)
+                        .foregroundStyle(PsycheColors.textSecondary)
                         .lineLimit(2)
                 }
             }
         }
-        .padding(.vertical, CodySpacing.xxs)
+        .padding(.vertical, PsycheSpacing.xxs)
     }
 
     // MARK: - Auto-injected
@@ -105,7 +105,7 @@ struct SessionMemoryView: View {
     private var autoInjected: [AutoItem] {
         var items: [AutoItem] = []
         let fm = FileManager.default
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
+        let memDir = AIChatViewModel.psycheMemoryPersistentDir
 
         // SOUL.md — listed first because it's the identity/personality
         // layer that SystemPromptBuilder.identitySection() injects at
@@ -272,23 +272,23 @@ private struct MemoryContentView: View {
         Group {
             if isEditing {
                 TextEditor(text: $editedContent)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .scrollContentBackground(.hidden)
-                    .background(CodyColors.bgGroupedSurface)
-                    .padding(.horizontal, CodySpacing.sm)
+                    .background(PsycheColors.bgGroupedSurface)
+                    .padding(.horizontal, PsycheSpacing.sm)
             } else {
                 ScrollView {
                     Text(content)
-                        .font(CodyTypography.code)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.code)
+                        .foregroundStyle(PsycheColors.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                         .textSelection(.enabled)
                 }
             }
         }
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -303,7 +303,7 @@ private struct MemoryContentView: View {
                             editedContent = content
                             isEditing = true
                         } label: {
-                            CodyIconView(systemName: "pencil")
+                            PsycheIconView(systemName: "pencil")
                         }
                         .accessibilityLabel(Text("Edit"))
                     }
@@ -313,12 +313,12 @@ private struct MemoryContentView: View {
         .overlay(alignment: .bottom) {
             if saved {
                 Text("Saved")
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.bottom, CodySpacing.lg)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.bottom, PsycheSpacing.lg)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -339,9 +339,9 @@ private struct MemoryContentView: View {
                 Task { await ChatStore.shared.markDirty(recordType: "SoulV2", recordId: "soul") }
             }
             isEditing = false
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { saved = true }
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { saved = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { saved = false }
+                withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { saved = false }
             }
         } catch {
             // stay in editing mode on failure
@@ -366,41 +366,41 @@ private struct MemoryWriteDetailView: View {
         Group {
             if isEditing {
                 TextEditor(text: $editedContent)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .scrollContentBackground(.hidden)
-                    .background(CodyColors.bgGroupedSurface)
-                    .padding(.horizontal, CodySpacing.sm)
+                    .background(PsycheColors.bgGroupedSurface)
+                    .padding(.horizontal, PsycheSpacing.sm)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: CodySpacing.md) {
+                    VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                         if let written = item.writtenContent {
                             SectionHeader(title: "Written Content")
                             Text(written)
-                                .font(CodyTypography.code)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.code)
+                                .foregroundStyle(PsycheColors.textPrimary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(CodySpacing.md)
-                                .modifier(CodySurfaceModifier(radius: CodyRadius.surface))
-                                .padding(.horizontal, CodySpacing.lg)
+                                .padding(PsycheSpacing.md)
+                                .modifier(PsycheSurfaceModifier(radius: PsycheRadius.surface))
+                                .padding(.horizontal, PsycheSpacing.lg)
                                 .textSelection(.enabled)
                         }
 
                         SectionHeader(title: "Tool Result")
                         Text(item.content)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(CodySpacing.md)
-                            .modifier(CodySurfaceModifier(radius: CodyRadius.surface))
-                            .padding(.horizontal, CodySpacing.lg)
+                            .padding(PsycheSpacing.md)
+                            .modifier(PsycheSurfaceModifier(radius: PsycheRadius.surface))
+                            .padding(.horizontal, PsycheSpacing.lg)
                             .textSelection(.enabled)
                     }
-                    .padding(.vertical, CodySpacing.md)
+                    .padding(.vertical, PsycheSpacing.md)
                 }
             }
         }
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .navigationTitle(item.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -413,14 +413,14 @@ private struct MemoryWriteDetailView: View {
                             editedContent = item.writtenContent ?? ""
                             isEditing = true
                         } label: {
-                            CodyIconView(systemName: "pencil")
+                            PsycheIconView(systemName: "pencil")
                         }
                         .accessibilityLabel(Text("Edit"))
                     }
                     Button {
                         showRevokeAlert = true
                     } label: {
-                        CodyIconView(systemName: "arrow.uturn.backward")
+                        PsycheIconView(systemName: "arrow.uturn.backward")
                     }
                     .disabled(item.writtenContent == nil)
                     .accessibilityLabel(Text("Revoke"))
@@ -430,12 +430,12 @@ private struct MemoryWriteDetailView: View {
         .overlay(alignment: .bottom) {
             if saved {
                 Text("Saved")
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.vertical, CodySpacing.smPlus)
-                    .background(CodyColors.interactivePrimaryBg, in: Capsule())
-                    .padding(.bottom, CodySpacing.lg)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.vertical, PsycheSpacing.smPlus)
+                    .background(PsycheColors.interactivePrimaryBg, in: Capsule())
+                    .padding(.bottom, PsycheSpacing.lg)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -462,9 +462,9 @@ private struct MemoryWriteDetailView: View {
         let result = replaceEntryInLog(oldContent: written, newContent: editedContent)
         if result != nil {
             isEditing = false
-            withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { saved = true }
+            withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { saved = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                withAnimation(CodyMotion.resolved(CodyMotion.house, reduceMotion: reduceMotion)) { saved = false }
+                withAnimation(PsycheMotion.resolved(PsycheMotion.house, reduceMotion: reduceMotion)) { saved = false }
             }
         }
     }
@@ -473,7 +473,7 @@ private struct MemoryWriteDetailView: View {
     /// Returns the filename on success, nil on failure.
     private func replaceEntryInLog(oldContent: String, newContent: String) -> String? {
         let fm = FileManager.default
-        let memDir = AIChatViewModel.codyMemoryPersistentDir
+        let memDir = AIChatViewModel.psycheMemoryPersistentDir
         let dateFmt = DateFormatter()
         dateFmt.dateFormat = "yyyy-MM-dd"
         let candidates = [
@@ -538,35 +538,35 @@ private struct MemoryGetDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: CodySpacing.md) {
+            VStack(alignment: .leading, spacing: PsycheSpacing.md) {
                 if let kw = item.keywords, !kw.isEmpty {
-                    HStack(spacing: CodySpacing.xsPlus) {
-                        CodyIconView(systemName: "magnifyingglass")
-                            .foregroundStyle(CodyColors.iconSecondary)
+                    HStack(spacing: PsycheSpacing.xsPlus) {
+                        PsycheIconView(systemName: "magnifyingglass")
+                            .foregroundStyle(PsycheColors.iconSecondary)
                             .accessibilityHidden(true)
                         Text(kw)
-                            .font(CodyTypography.labelLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.labelLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                     }
-                    .padding(.horizontal, CodySpacing.md)
-                    .padding(.vertical, CodySpacing.sm)
-                    .modifier(CodySurfaceModifier(radius: CodyRadius.control))
-                    .padding(.horizontal, CodySpacing.lg)
-                    .padding(.top, CodySpacing.sm)
+                    .padding(.horizontal, PsycheSpacing.md)
+                    .padding(.vertical, PsycheSpacing.sm)
+                    .modifier(PsycheSurfaceModifier(radius: PsycheRadius.control))
+                    .padding(.horizontal, PsycheSpacing.lg)
+                    .padding(.top, PsycheSpacing.sm)
                 }
 
                 Text(item.content)
-                    .font(CodyTypography.code)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.code)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(CodySpacing.md)
-                    .modifier(CodySurfaceModifier(radius: CodyRadius.surface))
-                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(PsycheSpacing.md)
+                    .modifier(PsycheSurfaceModifier(radius: PsycheRadius.surface))
+                    .padding(.horizontal, PsycheSpacing.lg)
                     .textSelection(.enabled)
             }
-            .padding(.bottom, CodySpacing.lg)
+            .padding(.bottom, PsycheSpacing.lg)
         }
-        .background(CodyColors.bgGrouped)
+        .background(PsycheColors.bgGrouped)
         .navigationTitle(item.title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -578,9 +578,9 @@ private struct SectionHeader: View {
     let title: String
     var body: some View {
         Text(title)
-            .font(CodyTypography.sectionHeader)
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodySpacing.lg)
+            .font(PsycheTypography.sectionHeader)
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheSpacing.lg)
             .accessibilityAddTraits(.isHeader)
     }
 }

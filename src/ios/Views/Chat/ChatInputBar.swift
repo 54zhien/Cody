@@ -12,7 +12,7 @@ private let pasteLog = AppLogger(category: "PastableTV")
 /// hand-off point logs, so a missing line can be placed on a timeline.
 private let hintLog = AppLogger(category: "ContextUsageHint")
 
-private let codyLogger = AppLogger(category: "CodyURL")
+private let psycheLogger = AppLogger(category: "PsycheURL")
 struct SwipeToSendHint: View {
     let progress: CGFloat
     let armFraction: CGFloat
@@ -38,7 +38,7 @@ struct SwipeToSendHint: View {
             let chipBg = ChatColors.sendButton
             let chipFg = Color(UIColor.systemBackground)
             HStack(spacing: 8) {
-                CodyIconView(.arrowUpCircleFilled, size: 34)
+                PsycheIconView(.arrowUpCircleFilled, size: 34)
                     .foregroundStyle(chipBg)
                     .background(Circle().fill(chipFg).padding(4))
                     .shadow(color: Color.black.opacity(0.18), radius: 6, y: 2)
@@ -180,7 +180,7 @@ struct InputAttachmentGridView: View {
     @State private var previewTarget: AttachmentPreviewTarget?
 
     var body: some View {
-        FlowLayout(hSpacing: CodySpacing.sm, vSpacing: CodySpacing.sm) {
+        FlowLayout(hSpacing: PsycheSpacing.sm, vSpacing: PsycheSpacing.sm) {
             ForEach(attachments) { attachment in
                 AttachmentChip(attachment: attachment, onRemove: {
                     onRemove(attachment)
@@ -202,8 +202,8 @@ struct InputAttachmentGridView: View {
                 VideoLoadingChip()
             }
         }
-        .padding(.horizontal, CodyMetrics.Composer.paddingH)
-        .padding(.top, CodySpacing.xsPlus)  // room for the remove button
+        .padding(.horizontal, PsycheMetrics.Composer.paddingH)
+        .padding(.top, PsycheSpacing.xsPlus)  // room for the remove button
         .sheet(item: $previewTarget) { target in
             AttachmentPreviewSheet(
                 attachments: attachments.filter { $0.loadState == .ready },
@@ -244,12 +244,12 @@ private struct AttachmentDropDelegate: DropDelegate {
 
 private struct ComposerAttachmentTileSurface: ViewModifier {
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         content
-            .background(shape.fill(CodyColors.bgTertiary))
+            .background(shape.fill(PsycheColors.bgTertiary))
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
     }
@@ -261,20 +261,20 @@ private struct ComposerAttachmentRemoveButton: View {
 
     var body: some View {
         Button(action: action) {
-            CodyIconView(systemName: "xmark")
+            PsycheIconView(systemName: "xmark")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(CodyColors.iconPrimary)
-                .frame(width: CodySpacing.xl, height: CodySpacing.xl)
-                .background(Circle().fill(CodyColors.bgElevatedPrimary))
+                .foregroundStyle(PsycheColors.iconPrimary)
+                .frame(width: PsycheSpacing.xl, height: PsycheSpacing.xl)
+                .background(Circle().fill(PsycheColors.bgElevatedPrimary))
                 .overlay {
-                    Circle().strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                    Circle().strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                         .allowsHitTesting(false)
                 }
-                .contentShape(Rectangle().inset(by: -CodySpacing.xs))
+                .contentShape(Rectangle().inset(by: -PsycheSpacing.xs))
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
         .accessibilityLabel(label)
-        .offset(x: CodySpacing.xs, y: -CodySpacing.xs)
+        .offset(x: PsycheSpacing.xs, y: -PsycheSpacing.xs)
     }
 }
 
@@ -285,10 +285,10 @@ private struct VideoLoadingChip: View {
                 .controlSize(.small)
 
             Text("Loading…")
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textSecondary)
         }
-        .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+        .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
         .modifier(ComposerAttachmentTileSurface())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Loading video"))
@@ -332,7 +332,7 @@ private struct AttachmentChip: View {
                 }
             }
             .onAppear { loadThumbnailIfNeeded() }
-            .contentShape(RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous))
             .onTapGesture { onPreview() }
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
@@ -349,7 +349,7 @@ private struct AttachmentChip: View {
     private var loadingChip: some View {
         ProgressView()
             .controlSize(.small)
-            .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+            .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
             .modifier(ComposerAttachmentTileSurface())
             .accessibilityLabel(Text("Loading attachment: \(attachment.fileName)"))
     }
@@ -359,14 +359,14 @@ private struct AttachmentChip: View {
     private var failedChip: some View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 4) {
-                CodyIconView(systemName: "exclamationmark.triangle.fill")
+                PsycheIconView(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(CodyColors.statusWarningText)
+                    .foregroundStyle(PsycheColors.statusWarningText)
                 Text("Failed")
-                    .font(CodyTypography.labelSmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.labelSmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
-            .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+            .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
             .modifier(ComposerAttachmentTileSurface())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Attachment failed: \(attachment.fileName)"))
@@ -383,15 +383,15 @@ private struct AttachmentChip: View {
             Image(uiImage: uiImage)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
-                .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+                .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
                 .modifier(ComposerAttachmentTileSurface())
                 .overlay(alignment: .bottomLeading) {
                     if isVideo {
-                        CodyIconView(.play, size: 11)
-                            .foregroundStyle(CodyColors.interactivePrimaryLabel)
-                            .padding(CodySpacing.xs)
-                            .background(Circle().fill(CodyColors.interactivePrimaryBg))
-                            .padding(CodySpacing.xs)
+                        PsycheIconView(.play, size: 11)
+                            .foregroundStyle(PsycheColors.interactivePrimaryLabel)
+                            .padding(PsycheSpacing.xs)
+                            .background(Circle().fill(PsycheColors.interactivePrimaryBg))
+                            .padding(PsycheSpacing.xs)
                     }
                 }
         } else {
@@ -438,7 +438,7 @@ private struct AttachmentChip: View {
 
     private func loadThumbnailIfNeeded() {
         let key = attachment.cacheURL.path
-        if let cached = CodyMediaCache.shared.thumbnail(for: key) {
+        if let cached = PsycheMediaCache.shared.thumbnail(for: key) {
             cachedImage = cached
             return
         }
@@ -450,7 +450,7 @@ private struct AttachmentChip: View {
                 image = Self.downsampleImage(fileURL: attachment.cacheURL, maxPixelSize: 256)
             }
             if let image {
-                CodyMediaCache.shared.setThumbnail(image, for: key)
+                PsycheMediaCache.shared.setThumbnail(image, for: key)
                 await MainActor.run { cachedImage = image }
             }
         }
@@ -458,22 +458,22 @@ private struct AttachmentChip: View {
 
     /// Non-image attachment: colorful file-type icon on top, filename on bottom.
     private var fileChip: some View {
-        VStack(spacing: CodySpacing.xxs) {
-            CodyFileTypeIconView(fileName: attachment.fileName, size: 24)
+        VStack(spacing: PsycheSpacing.xxs) {
+            PsycheFileTypeIconView(fileName: attachment.fileName, size: 24)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
 
             Text(attachment.fileName)
-                .font(CodyTypography.labelSmall)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.labelSmall)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .truncationMode(.middle)
                 .frame(maxHeight: .infinity, alignment: .top)
         }
-        .padding(.horizontal, CodySpacing.xs)
-        .padding(.vertical, CodySpacing.xsPlus)
-        .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+        .padding(.horizontal, PsycheSpacing.xs)
+        .padding(.vertical, PsycheSpacing.xsPlus)
+        .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
         .modifier(ComposerAttachmentTileSurface())
     }
 
@@ -521,26 +521,26 @@ struct PastedTextChipRow: View {
                 ForEach(pastedTexts) { entry in
                     ZStack(alignment: .topTrailing) {
                         VStack(spacing: 2) {
-                            CodyIconView(systemName: "doc.text")
+                            PsycheIconView(systemName: "doc.text")
                                 .font(.system(size: 20))
-                                .foregroundStyle(CodyColors.iconSecondary)
+                                .foregroundStyle(PsycheColors.iconSecondary)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
 
                             Text("#\(entry.id)")
-                                .font(CodyTypography.labelMedium.monospacedDigit())
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.labelMedium.monospacedDigit())
+                                .foregroundStyle(PsycheColors.textPrimary)
                             Text(String(format: AppLocalized("%d chars"), entry.charCount))
-                                .font(CodyTypography.labelSmall)
-                                .foregroundStyle(CodyColors.textSecondary)
+                                .font(PsycheTypography.labelSmall)
+                                .foregroundStyle(PsycheColors.textSecondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                                 .frame(maxHeight: .infinity, alignment: .top)
                         }
                         .padding(.horizontal, 4)
                         .padding(.vertical, 6)
-                        .frame(width: CodySpacing.s64, height: CodySpacing.s64)
+                        .frame(width: PsycheSpacing.s64, height: PsycheSpacing.s64)
                         .modifier(ComposerAttachmentTileSurface())
-                        .contentShape(RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous))
                         .onTapGesture { previewEntry = entry }
                         .accessibilityElement(children: .ignore)
                         .accessibilityAddTraits(.isButton)
@@ -555,8 +555,8 @@ struct PastedTextChipRow: View {
                     .fixedSize()
                 }
             }
-            .padding(.horizontal, CodyMetrics.Composer.paddingH)
-            .padding(.top, CodySpacing.xsPlus)
+            .padding(.horizontal, PsycheMetrics.Composer.paddingH)
+            .padding(.top, PsycheSpacing.xsPlus)
         }
         .sheet(item: $previewEntry) { entry in
             NavigationStack {
@@ -697,12 +697,12 @@ struct CameraPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
         let authStatus = AVCaptureDevice.authorizationStatus(for: .video)
-        codyLogger.info("[QuickAction] CameraPicker.makeUIViewController cameraAvailable=\(cameraAvailable) authStatus=\(authStatus.rawValue)")
+        psycheLogger.info("[QuickAction] CameraPicker.makeUIViewController cameraAvailable=\(cameraAvailable) authStatus=\(authStatus.rawValue)")
         let picker = UIImagePickerController()
         if cameraAvailable {
             picker.sourceType = .camera
         } else {
-            codyLogger.warning("[QuickAction] CameraPicker — .camera source unavailable, falling back to .photoLibrary")
+            psycheLogger.warning("[QuickAction] CameraPicker — .camera source unavailable, falling back to .photoLibrary")
             picker.sourceType = .photoLibrary
         }
         picker.delegate = context.coordinator
@@ -744,7 +744,7 @@ private struct CodeBlockCopyButton: View {
                 copied = false
             }
         } label: {
-            CodyIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 12, fallbackWeight: .medium)
+            PsycheIconView(systemName: copied ? "checkmark" : "doc.on.doc", size: 12, fallbackWeight: .medium)
                 .foregroundStyle(copied ? .green : .white.opacity(0.5))
                 .animation(.easeInOut(duration: 0.2), value: copied)
         }
@@ -829,14 +829,14 @@ struct UserAttachmentList: View {
     /// present it with `tapped` as the starting page.
     private func openGallery(startingAt tapped: AttachmentMeta) {
         let all = imageAttachments
-        guard let start = all.firstIndex(where: { $0.codyURL == tapped.codyURL }) else {
+        guard let start = all.firstIndex(where: { $0.psycheURL == tapped.psycheURL }) else {
             return
         }
         let items: [GalleryItem] = all.map { meta in
             // Fingerprint-keyed id so if the underlying file is rewritten
             // between two opens of the gallery, TabView treats it as a
             // different page and doesn't reuse the cached state/bitmap.
-            let fpKey = codyMediaCacheKey(for: meta.codyURL)
+            let fpKey = psycheMediaCacheKey(for: meta.psycheURL)
             return GalleryItem(
                 id: fpKey,
                 title: meta.fileName,
@@ -848,8 +848,8 @@ struct UserAttachmentList: View {
                     if let cached = NativeMediaImageCache.shared.image(for: cacheKey) {
                         return cached
                     }
-                    guard let url = URL(string: meta.codyURL),
-                          let fileURL = resolveCodyFileURLCached(url: url),
+                    guard let url = URL(string: meta.psycheURL),
+                          let fileURL = resolvePsycheFileURLCached(url: url),
                           let data = try? Data(contentsOf: fileURL),
                           let img = downsampleImageData(data, maxPixelSize: 2048)
                     else { return nil }
@@ -857,7 +857,7 @@ struct UserAttachmentList: View {
                     return img
                 },
                 // [T-image-save-original] Save / Copy / Share read the file itself.
-                source: .markdown(meta.codyURL)
+                source: .markdown(meta.psycheURL)
             )
         }
         openImageGallery(GalleryPresentation(items: items, startIndex: start))
@@ -870,10 +870,10 @@ struct UserAttachmentList: View {
     /// file named by its storage UUID. Tap opens the stored text preview.
     private func pastedTile(_ meta: AttachmentMeta) -> some View {
         Button {
-            if let url = URL(string: meta.codyURL) { openURL(url) }
+            if let url = URL(string: meta.psycheURL) { openURL(url) }
         } label: {
             VStack(spacing: 2) {
-                CodyIconView(systemName: "doc.text")
+                PsycheIconView(systemName: "doc.text")
                     .font(.system(size: 20))
                     .foregroundStyle(ChatColors.secondaryText)
                     .frame(maxHeight: .infinity, alignment: .bottom)
@@ -900,10 +900,10 @@ struct UserAttachmentList: View {
 
     private func fileTile(_ meta: AttachmentMeta, searchKey: ChatSearchUnitKey? = nil) -> some View {
         Button {
-            if let url = URL(string: meta.codyURL) { openURL(url) }
+            if let url = URL(string: meta.psycheURL) { openURL(url) }
         } label: {
             VStack(spacing: 2) {
-                CodyFileTypeIconView(fileName: meta.fileName, size: 24)
+                PsycheFileTypeIconView(fileName: meta.fileName, size: 24)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .accessibilityHidden(true)
 
@@ -923,8 +923,8 @@ struct UserAttachmentList: View {
         }
         .buttonStyle(.plain)
         // WebApp entry point — only for .html / .htm. Long-press → context
-        // menu → "Add to Home Screen". The sheet resolves the cody://
-        // URL to a host URL via resolveCodyFileURLCached and hands off
+        // menu → "Add to Home Screen". The sheet resolves the psyche://
+        // URL to a host URL via resolvePsycheFileURLCached and hands off
         // to WebAppAddToHomeSheet for classification, icon extraction, and
         // persistence.
         .modifier(WebAppAddToHomeMenuModifier(meta: meta))
@@ -944,7 +944,7 @@ struct UserAttachmentList: View {
 
 /// Adds the WebApp "Add to Home Screen" long-press menu to a chat-rendered
 /// attachment file tile. Inert for non-HTML attachments. Resolves the
-/// cody:// URL to a host URL on tap and presents `WebAppAddToHomeSheet`.
+/// psyche:// URL to a host URL on tap and presents `WebAppAddToHomeSheet`.
 private struct WebAppAddToHomeMenuModifier: ViewModifier {
     let meta: AttachmentMeta
     @State private var showAddSheet = false
@@ -960,8 +960,8 @@ private struct WebAppAddToHomeMenuModifier: ViewModifier {
             content
                 .contextMenu {
                     Button {
-                        guard let url = URL(string: meta.codyURL),
-                              let host = resolveCodyFileURLCached(url: url) else {
+                        guard let url = URL(string: meta.psycheURL),
+                              let host = resolvePsycheFileURLCached(url: url) else {
                             return
                         }
                         resolvedHostURL = host

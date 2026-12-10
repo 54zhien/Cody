@@ -23,33 +23,33 @@ struct ShadowVoiceProviderDetailView: View {
             Section {
                 LabeledContent {
                     Text(instance?.label ?? "—")
-                        .font(CodyTypography.bodyMedium)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.bodyMedium)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 } label: {
-                    HStack(spacing: CodySpacing.md) {
-                        CodySettingsIconBadge(systemImage: "key.fill", tint: .blue)
+                    HStack(spacing: PsycheSpacing.md) {
+                        PsycheSettingsIconBadge(systemImage: "key.fill", tint: .blue)
                         Text("Credential from", comment: "Shadow voice credential label")
-                            .font(CodyTypography.bodyLarge)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.bodyLarge)
+                            .foregroundStyle(PsycheColors.textPrimary)
                     }
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
                 if let base = instance?.effectiveCustomBaseURL {
                     LabeledContent {
                         Text(base)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     } label: {
-                        HStack(spacing: CodySpacing.md) {
-                            CodySettingsIconBadge(systemImage: "link", tint: .blue)
+                        HStack(spacing: PsycheSpacing.md) {
+                            PsycheSettingsIconBadge(systemImage: "link", tint: .blue)
                             Text("Endpoint", comment: "Shadow voice endpoint label")
-                                .font(CodyTypography.bodyLarge)
-                                .foregroundStyle(CodyColors.textPrimary)
+                                .font(PsycheTypography.bodyLarge)
+                                .foregroundStyle(PsycheColors.textPrimary)
                         }
                     }
-                    .codyGroupedRow()
+                    .psycheGroupedRow()
                 }
             } footer: {
                 Text("This voice service shares the API key and endpoint of its provider. To change them, edit that provider.",
@@ -60,11 +60,11 @@ struct ShadowVoiceProviderDetailView: View {
                 Section {
                     ForEach(asr) { entry in
                         modelRow(entry, systemImage: "waveform.and.mic", tint: .purple)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } header: {
                     Text(AppLocalized("Speech to Text", comment: "ASR section"))
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 }
             }
 
@@ -72,11 +72,11 @@ struct ShadowVoiceProviderDetailView: View {
                 Section {
                     ForEach(tts) { entry in
                         modelRow(entry, systemImage: "speaker.wave.2.fill", tint: .green)
-                            .codyGroupedRow()
+                            .psycheGroupedRow()
                     }
                 } header: {
                     Text(AppLocalized("Text to Speech", comment: "TTS section"))
-                        .codySectionHeaderText()
+                        .psycheSectionHeaderText()
                 }
             }
 
@@ -86,16 +86,16 @@ struct ShadowVoiceProviderDetailView: View {
                     set: { store.setVoiceShadowDisabled(!$0, for: instanceId) }
                 )) {
                     Text("Show in Voice Services", comment: "Shadow voice enable toggle")
-                        .font(CodyTypography.bodyLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.bodyLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
-                .codyGroupedRow()
+                .psycheGroupedRow()
             } footer: {
                 Text("Turn off to hide this voice service. The provider's text models are unaffected.",
                      comment: "Shadow voice toggle note")
             }
         }
-        .codyGroupedListCanvas()
+        .psycheGroupedListCanvas()
         .navigationTitle(shadow?.displayName ?? instance?.label ?? AppLocalized("Voice Service"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $quickTestEntry) { entry in
@@ -108,19 +108,19 @@ struct ShadowVoiceProviderDetailView: View {
         }
     }
 
-    private func modelRow(_ entry: ModelEntry, systemImage: String, tint: CodyCategoryTint) -> some View {
+    private func modelRow(_ entry: ModelEntry, systemImage: String, tint: PsycheCategoryTint) -> some View {
         Button {
             quickTestEntry = entry
         } label: {
-            HStack(spacing: CodySpacing.md) {
-                CodySettingsIconBadge(systemImage: systemImage, tint: tint)
+            HStack(spacing: PsycheSpacing.md) {
+                PsycheSettingsIconBadge(systemImage: systemImage, tint: tint)
                 Text(entry.baseModel.displayName)
-                    .font(CodyTypography.bodyLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.bodyLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
                 Spacer()
-                CodyIconView(systemName: "bolt.fill")
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyCategoryTint.orange.color)
+                PsycheIconView(systemName: "bolt.fill")
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheCategoryTint.orange.color)
                     .accessibilityHidden(true)
             }
         }

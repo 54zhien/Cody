@@ -1,6 +1,6 @@
 //
 //  SelectableMarkdownTextView+Layout.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: TextKit - SelectableMarkdownTextView, layout.
 //
@@ -105,7 +105,7 @@ extension SelectableMarkdownTextView {
         // is identical, because UIKit doesn't equality-check size on
         // NSTextContainer. In the BoundsChangeFading path that's the
         // recursion seed for the watchdog hang seen in
-        // Cody-2026-05-13-084827.ips: every layout pass re-triggers a full
+        // Psyche-2026-05-13-084827.ips: every layout pass re-triggers a full
         // fillLayoutHole on tables, which calls back into attachmentBounds,
         // which re-enters typesetting.
         if textContainer.size.height < CGFloat.greatestFiniteMagnitude {
@@ -156,7 +156,7 @@ extension SelectableMarkdownTextView {
                         ranges.append(range)
                     }
                 }
-                if !ranges.isEmpty, let lm = self.layoutManager as? CodyLayoutManager {
+                if !ranges.isEmpty, let lm = self.layoutManager as? PsycheLayoutManager {
                     for r in ranges {
                         lm.invalidateLayout(forCharacterRange: r, actualCharacterRange: nil)
                     }
@@ -186,7 +186,7 @@ extension SelectableMarkdownTextView {
         // first-load case where updateAttachmentViews() runs before sizeThatFits
         // has set the correct textContainer size.
         guard !attachmentViews.isEmpty,
-              let layoutManager = self.layoutManager as? CodyLayoutManager,
+              let layoutManager = self.layoutManager as? PsycheLayoutManager,
               let textStorage = self.textStorage as? NSTextStorage else { return }
         let fullRange = NSRange(location: 0, length: textStorage.length)
 

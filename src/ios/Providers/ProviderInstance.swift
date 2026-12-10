@@ -32,7 +32,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
     /// the user changes `customBaseURL`/`appendV1Suffix` so we re-probe the new endpoint.
     var imageEndpointResolved: ImageEndpointMode?
     /// Optional custom `User-Agent` header for outbound requests. nil/empty = use the
-    /// Cody default UA. Set for proxy/relay endpoints that gate on client UA (only
+    /// Psyche default UA. Set for proxy/relay endpoints that gate on client UA (only
     /// allow e.g. Claude Code). Applied to chat/models/responses requests of API-key
     /// and manual-token providers; OAuth providers keep their required client UA.
     var customUserAgent: String?
@@ -230,7 +230,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
 
     /// Keychain service name for storing this instance's API key.
     var keychainService: String {
-        "com.cody.app.provider.\(id)"
+        "com.psyche.app.provider.\(id)"
     }
 
     /// Whether this provider type's image-output models flow through OpenAIProvider
@@ -327,7 +327,7 @@ struct ProviderInstance: Identifiable, Codable, Hashable {
         // as it skipped the deleted credential before.
         if ProviderKeychainHelper.oauthNeedsReauth(instanceId: id) { return false }
         // Provider-specific OAuth storage (Claude Code login, Codex login, …).
-        // Mirrors the diagnostic in CodyApp.swift scenePhase=active.
+        // Mirrors the diagnostic in PsycheApp.swift scenePhase=active.
         switch providerType {
         case .anthropic:
             return ProviderKeychainHelper.loadOAuthToken(

@@ -282,7 +282,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
 
     /// [T-bg-keepalive-debounce] Pending debounced stop of silent audio. When
     /// the app receives a transient `foreground` signal (e.g. a call ending →
-    /// Cody briefly foregrounds → immediately backgrounds again), stopping the
+    /// Psyche briefly foregrounds → immediately backgrounds again), stopping the
     /// keep-alive audio synchronously releases the audio session right before
     /// we go back to background, and iOS then kills the process. While sessions
     /// are active we instead DELAY the stop; if a `background` signal arrives
@@ -578,7 +578,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         // App-icon badge: running-task count (gated by
         // `backgroundNotificationsEnabled`, the same toggle that controls
         // task-completion banners) plus unseen notifications. Coming back
-        // clears the unseen part: `CodyApp.handleScenePhaseChange` on
+        // clears the unseen part: `PsycheApp.handleScenePhaseChange` on
         // iPhone/iPad, the Mac frontmost observer on a Mac.
         Publishers.CombineLatest(
             SessionActivityTracker.shared.$busySessions,
@@ -942,7 +942,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
             evaluateSilentAudio(caller: "reevaluate-deactivate")
             // THEN soft-finish the Live Activity: flip to a completed state
             // (checkmark + last message) and leave it on screen; it's dismissed
-            // when the user taps it and Cody foregrounds.
+            // when the user taps it and Psyche foregrounds.
             Task { await AgentLiveActivityManager.shared.finishActivity() }
         }
 
@@ -1022,13 +1022,13 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
 
     // MARK: - User Attention (Mac frontmost)
 
-    /// [T-mac-dock-badge] Mac only: whether Cody is the frontmost app. See
+    /// [T-mac-dock-badge] Mac only: whether Psyche is the frontmost app. See
     /// `UserAttention` for why UIKit's own state cannot answer this on a Mac.
     /// Starts true: a launch normally brings the app to the front, and the
     /// first activate/resign notification corrects it.
     private(set) var macAppIsFrontmost = true
 
-    /// Whether the user is not looking at Cody — the gate for "tell them when
+    /// Whether the user is not looking at Psyche — the gate for "tell them when
     /// it is done" notifications and the badge.
     var userIsAway: Bool {
         UserAttention.isAway(appState: UIApplication.shared.applicationState,
@@ -1052,7 +1052,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         macAppIsFrontmost = frontmost
         logger.info("[Badge] mac frontmost=\(frontmost) running=\(SessionActivityTracker.shared.busySessions.count) unseen=\(unseenBadgeCount)")
         // Coming back to the window is the Mac's "opened the app": scenePhase
-        // never turns .active again there, so CodyApp's clear does not run.
+        // never turns .active again there, so PsycheApp's clear does not run.
         if frontmost { clearUnseenBadge() }
     }
 
@@ -2203,7 +2203,7 @@ struct BackgroundInterruptionBanner: View {
 
     private var bannerContent: some View {
         HStack(spacing: 12) {
-            CodyIconView(systemName: "exclamationmark.triangle.fill")
+            PsycheIconView(systemName: "exclamationmark.triangle.fill")
                 .foregroundColor(.white)
                 .font(.title3)
 
@@ -2345,7 +2345,7 @@ extension BackgroundKeepAliveManager {
     enum ContinuedMode: String { case off, preferred, fallback }
 
     static let continuedModeKey = "bka.continuedProcessingMode"
-    static let continuedIdPrefix = "com.imzhien.cody.continued."
+    static let continuedIdPrefix = "com.imzhien.psyche.continued."
 
     /// The settings switch wins: off (the default) means never. When it is on,
     /// a DEBUG override (bka.continuedProcessingMode) may pick another mode;
@@ -2427,7 +2427,7 @@ extension BackgroundKeepAliveManager {
     private func continuedCardText() -> (title: String, subtitle: String) {
         let tracker = SessionActivityTracker.shared
         let n = max(1, tracker.busySessions.count)
-        let title = AppLocalized("Cody is Processing…")
+        let title = AppLocalized("Psyche is Processing…")
         if liveActivityPrivacyMode {
             // Kept short: the card truncates long subtitles (seen on device).
             let subtitle = n == 1
@@ -2614,10 +2614,10 @@ extension BackgroundKeepAliveManager {
 }
 
 // [T-mac-dock-badge] BEGIN user-attention-badge
-/// Whether the user is looking at Cody.
+/// Whether the user is looking at Psyche.
 ///
 /// On iPhone and iPad that is the app state. An iPad app running on a Mac is
-/// different: measured on macOS (a UIKit probe app, and two weeks of Cody logs
+/// different: measured on macOS (a UIKit probe app, and two weeks of Psyche logs
 /// on a Mac with 32 task completions, every one `wasBackground=false` and no
 /// scenePhase change at all), `applicationState` stays `.active` and the scene
 /// stays `foregroundActive` while another app is frontmost. Switching apps only

@@ -1,6 +1,6 @@
 //
 //  ExportPreviewSheet.swift
-//  Cody - home screen (session list, navigation, settings entry)
+//  Psyche - home screen (session list, navigation, settings entry)
 //
 //  Export result: ExportSummary and the preview sheet, with the share sheet
 //  and document picker it presents (private to this file).
@@ -51,7 +51,7 @@ struct ExportPreviewSheet: View {
     private let previewLimit = 10000
 
     var body: some View {
-        let blockShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+        let blockShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
         NavigationStack {
             VStack(spacing: 0) {
                 // Preview — summary for multi-select, full content for single.
@@ -59,50 +59,50 @@ struct ExportPreviewSheet: View {
                     summaryView(summary)
                 } else if isLoadingPreview {
                     VStack {
-                        VStack(alignment: .leading, spacing: CodySpacing.smPlus) {
-                            CodySkeletonView(height: CodySpacing.mdPlus, cornerRadius: CodyRadius.sm)
-                            CodySkeletonView(width: 240, height: CodySpacing.mdPlus, cornerRadius: CodyRadius.sm)
-                            CodySkeletonView(width: 280, height: CodySpacing.mdPlus, cornerRadius: CodyRadius.sm)
-                            CodySkeletonView(width: 190, height: CodySpacing.mdPlus, cornerRadius: CodyRadius.sm)
+                        VStack(alignment: .leading, spacing: PsycheSpacing.smPlus) {
+                            PsycheSkeletonView(height: PsycheSpacing.mdPlus, cornerRadius: PsycheRadius.sm)
+                            PsycheSkeletonView(width: 240, height: PsycheSpacing.mdPlus, cornerRadius: PsycheRadius.sm)
+                            PsycheSkeletonView(width: 280, height: PsycheSpacing.mdPlus, cornerRadius: PsycheRadius.sm)
+                            PsycheSkeletonView(width: 190, height: PsycheSpacing.mdPlus, cornerRadius: PsycheRadius.sm)
                         }
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(blockShape.fill(CodyColors.bgCodeBlock))
+                        .background(blockShape.fill(PsycheColors.bgCodeBlock))
                         .overlay {
-                            blockShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                            blockShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                                 .allowsHitTesting(false)
                         }
-                        .padding(CodySpacing.lg)
+                        .padding(PsycheSpacing.lg)
                         Spacer()
                     }
                 } else {
                     ScrollView {
                         Text(previewText)
-                            .font(CodyTypography.code)
-                            .foregroundStyle(CodyColors.textPrimary)
+                            .font(PsycheTypography.code)
+                            .foregroundStyle(PsycheColors.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(CodySpacing.lg)
+                            .padding(PsycheSpacing.lg)
                             .textSelection(.enabled)
                     }
-                    .background(blockShape.fill(CodyColors.bgCodeBlock))
+                    .background(blockShape.fill(PsycheColors.bgCodeBlock))
                     .clipShape(blockShape)
                     .overlay {
-                        blockShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                        blockShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
-                    .padding(CodySpacing.lg)
+                    .padding(PsycheSpacing.lg)
                 }
 
-                VStack(spacing: CodySpacing.xsPlus) {
+                VStack(spacing: PsycheSpacing.xsPlus) {
                     // File size info
                     if !fileSize.isEmpty {
                         Text(fileSize)
-                            .font(CodyTypography.labelSmall.monospacedDigit())
-                            .foregroundStyle(CodyColors.textTertiary)
+                            .font(PsycheTypography.labelSmall.monospacedDigit())
+                            .foregroundStyle(PsycheColors.textTertiary)
                     }
 
                     // Action buttons
-                    HStack(spacing: CodySpacing.sm) {
+                    HStack(spacing: PsycheSpacing.sm) {
                         // [T-export-preview-blank] Copy needs a TEXT source. It used to
                         // test `fileURL`, which is the zip, so Copy silently vanished
                         // from every single-session export — the same zip-vs-payload
@@ -113,7 +113,7 @@ struct ExportPreviewSheet: View {
                             actionButton(
                                 icon: copied ? "checkmark" : "doc.on.doc",
                                 label: copied ? AppLocalized("Copied") : AppLocalized("Copy"),
-                                tint: copied ? CodyColors.statusSuccessText : CodyColors.textPrimary
+                                tint: copied ? PsycheColors.statusSuccessText : PsycheColors.textPrimary
                             ) {
                                 if let url = textSourceURL, let content = try? String(contentsOf: url, encoding: .utf8) {
                                     UIPasteboard.general.string = content
@@ -129,29 +129,29 @@ struct ExportPreviewSheet: View {
                             showFilePicker = true
                         }
                     }
-                    .padding(.horizontal, CodySpacing.lg)
+                    .padding(.horizontal, PsycheSpacing.lg)
                 }
-                .padding(.top, CodySpacing.smPlus)
-                .padding(.bottom, CodySpacing.md)
+                .padding(.top, PsycheSpacing.smPlus)
+                .padding(.bottom, PsycheSpacing.md)
                 .background {
                     if reduceTransparency {
-                        CodyColors.bgGroupedSurface
+                        PsycheColors.bgGroupedSurface
                     } else {
                         Rectangle().fill(.bar)
                     }
                 }
                 .overlay(alignment: .top) {
-                    CodyColors.separator.frame(height: CodySpacing.px)
+                    PsycheColors.separator.frame(height: PsycheSpacing.px)
                 }
             }
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle(AppLocalized("Export Preview"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(AppLocalized("Done")) { dismiss() }
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
             }
             .sheet(isPresented: $showShareSheet) {
@@ -200,44 +200,44 @@ struct ExportPreviewSheet: View {
             return "\(dateFmt.string(from: e)) ~ \(dateFmt.string(from: l))"
         }()
 
-        let cardShape = RoundedRectangle(cornerRadius: CodyRadius.surface, style: .continuous)
+        let cardShape = RoundedRectangle(cornerRadius: PsycheRadius.surface, style: .continuous)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 summaryRow(AppLocalized("Format"), s.format)
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
                 summaryRow(AppLocalized("Sessions"), "\(s.sessionCount)")
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
                 summaryRow(AppLocalized("Messages"), "\(s.totalMessages)")
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
                 summaryRow(AppLocalized("Time range"), timeRange)
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
                 summaryRow(AppLocalized("Attachments"), "\(s.attachmentCount)")
-                CodyColors.separator.frame(height: CodySpacing.px)
+                PsycheColors.separator.frame(height: PsycheSpacing.px)
                 summaryRow(AppLocalized("Estimated size"), sizeStr)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardShape.fill(CodyColors.bgGroupedSurface))
+            .background(cardShape.fill(PsycheColors.bgGroupedSurface))
             .overlay {
-                cardShape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                cardShape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
-            .padding(CodySpacing.lg)
+            .padding(PsycheSpacing.lg)
         }
     }
 
     private func summaryRow(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: CodySpacing.md) {
+        HStack(alignment: .firstTextBaseline, spacing: PsycheSpacing.md) {
             Text(key)
-                .font(CodyTypography.bodyMedium)
-                .foregroundStyle(CodyColors.textSecondary)
-            Spacer(minLength: CodySpacing.md)
+                .font(PsycheTypography.bodyMedium)
+                .foregroundStyle(PsycheColors.textSecondary)
+            Spacer(minLength: PsycheSpacing.md)
             Text(value)
-                .font(CodyTypography.bodyMedium.monospacedDigit())
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.bodyMedium.monospacedDigit())
+                .foregroundStyle(PsycheColors.textPrimary)
                 .multilineTextAlignment(.trailing)
         }
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.vertical, CodySpacing.md)
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.vertical, PsycheSpacing.md)
     }
 
     private func loadPreview() async {
@@ -298,27 +298,27 @@ struct ExportPreviewSheet: View {
         }.value
     }
 
-    private func actionButton(icon: String, label: String, tint: Color = CodyColors.textPrimary, action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+    private func actionButton(icon: String, label: String, tint: Color = PsycheColors.textPrimary, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         return Button(action: action) {
-            VStack(spacing: CodySpacing.xs) {
-                CodyIconView(systemName: icon, size: 18, fallbackWeight: .medium)
+            VStack(spacing: PsycheSpacing.xs) {
+                PsycheIconView(systemName: icon, size: 18, fallbackWeight: .medium)
                     .accessibilityHidden(true)
                 Text(label)
-                    .font(CodyTypography.labelSmall)
+                    .font(PsycheTypography.labelSmall)
                     .lineLimit(1)
             }
             .foregroundStyle(tint)
-            .frame(maxWidth: .infinity, minHeight: CodyControlHeight.lg)
-            .padding(.horizontal, CodySpacing.sm)
-            .background(shape.fill(CodyColors.interactiveSecondaryBg))
+            .frame(maxWidth: .infinity, minHeight: PsycheControlHeight.lg)
+            .padding(.horizontal, PsycheSpacing.sm)
+            .background(shape.fill(PsycheColors.interactiveSecondaryBg))
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
             .contentShape(shape)
         }
-        .buttonStyle(CodyPressableButtonStyle())
+        .buttonStyle(PsychePressableButtonStyle())
     }
 }
 
@@ -329,8 +329,8 @@ private struct ShareSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIActivityViewController {
         // [T-share-sheet-uti] Defense against ShareKit's
         // UTTypeGetForIdentifier assert on Mac Catalyst — see
-        // CodyShareSheet.sanitizedShareURL for context.
-        let safeURL = CodyShareSheet.sanitizedShareURL(url) ?? url
+        // PsycheShareSheet.sanitizedShareURL for context.
+        let safeURL = PsycheShareSheet.sanitizedShareURL(url) ?? url
         return UIActivityViewController(activityItems: [safeURL], applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}

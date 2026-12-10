@@ -1,6 +1,6 @@
 //
 //  AlarmOffload.h
-//  CodyApp
+//  PsycheApp
 //
 //  Native offload handler for `apple-alarm` — AlarmKit (iOS 26+).
 //

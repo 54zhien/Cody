@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+PromptQueue.swift
-//  Cody - chat view model (Agent/Chat)
+//  Psyche - chat view model (Agent/Chat)
 //
 //  AIChatViewModel, queued prompts: resuming the queue after a stop, starting
 //  a drain when idle, draining after a loop ends, and injecting queued prompts
@@ -207,13 +207,13 @@ extension AIChatViewModel {
                     // re-measures it and the queued (taller) frame is kept.
                     // Same targeted invalidate + reconfigure as an attachment
                     // mount; harmless when the row is not in the list.
-                    NotificationCenter.default.post(name: .codyUserAttachmentsMounted, object: msg.id)
+                    NotificationCenter.default.post(name: .psycheUserAttachmentsMounted, object: msg.id)
                 }
             }
             self.scrollToBottomSignal.send()
 
             let sid = self.sessionId ?? "unknown"
-            let uploadsDir = Self.codyUploadsDir(for: sid)
+            let uploadsDir = Self.psycheUploadsDir(for: sid)
             let isoFmt = ISO8601DateFormatter()
             isoFmt.formatOptions = [.withInternetDateTime]
             let nowStr = isoFmt.string(from: Date())
@@ -234,7 +234,7 @@ extension AIChatViewModel {
                         // a cell whose item identity does not move; without this
                         // the tile-less height measured moments earlier stays
                         // cached and the bubble truncates (see the Name's doc).
-                        NotificationCenter.default.post(name: .codyUserAttachmentsMounted, object: chatMsg.id)
+                        NotificationCenter.default.post(name: .psycheUserAttachmentsMounted, object: chatMsg.id)
                     }
                 }
                 if !prompt.text.isEmpty {
@@ -252,7 +252,7 @@ extension AIChatViewModel {
                             }
                             if !extra.isEmpty {
                                 chatMsg.attachments.append(contentsOf: extra)
-                                NotificationCenter.default.post(name: .codyUserAttachmentsMounted,
+                                NotificationCenter.default.post(name: .psycheUserAttachmentsMounted,
                                                                 object: chatMsg.id)
                             }
                         }
@@ -376,13 +376,13 @@ extension AIChatViewModel {
                 msg.isQueued = false
                 // [T-queued-bubble-height-after-drain] Re-measure the row at
                 // its sent width (see the idle drain above).
-                NotificationCenter.default.post(name: .codyUserAttachmentsMounted, object: msg.id)
+                NotificationCenter.default.post(name: .psycheUserAttachmentsMounted, object: msg.id)
             }
         }
 
         // Build combined parts from all queued prompts (text + attachments)
         let qSid = sessionId ?? "unknown"
-        let qUploadsDir = Self.codyUploadsDir(for: qSid)
+        let qUploadsDir = Self.psycheUploadsDir(for: qSid)
         let qIsoFormatter = ISO8601DateFormatter()
         qIsoFormatter.formatOptions = [.withInternetDateTime]
         let qNowStr = qIsoFormatter.string(from: Date())
@@ -400,7 +400,7 @@ extension AIChatViewModel {
                     chatMsg.attachments = attMetas
                     chatMsg.inputAttachments = []
                     // [T-ios-user-attach-mount-invalidate] See the sibling drain site.
-                    NotificationCenter.default.post(name: .codyUserAttachmentsMounted, object: chatMsg.id)
+                    NotificationCenter.default.post(name: .psycheUserAttachmentsMounted, object: chatMsg.id)
                 }
             }
             if !prompt.text.isEmpty {
@@ -416,7 +416,7 @@ extension AIChatViewModel {
                         }
                         if !extra.isEmpty {
                             chatMsg.attachments.append(contentsOf: extra)
-                            NotificationCenter.default.post(name: .codyUserAttachmentsMounted,
+                            NotificationCenter.default.post(name: .psycheUserAttachmentsMounted,
                                                             object: chatMsg.id)
                         }
                     }

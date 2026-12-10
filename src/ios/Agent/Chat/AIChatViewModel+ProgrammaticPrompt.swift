@@ -29,7 +29,7 @@ private let logger = AppLogger(category: "ProgrammaticPrompt")
 /// Who is injecting the prompt. Recorded for logs; P2's job machinery will
 /// key completion hooks and notification identifiers off it.
 enum ProgrammaticPromptOrigin: Equatable {
-    /// `cody-sessions-cli send` from inside the sandbox.
+    /// `psyche-sessions-cli send` from inside the sandbox.
     case cli
     /// An App Intent (Shortcuts / Siri).
     case shortcut

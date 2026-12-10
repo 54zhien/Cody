@@ -1,6 +1,6 @@
 //
 //  AlwaysOnController.swift
-//  CodyApp
+//  PsycheApp
 //
 //  [T-always-on] Always On mode: while the chat on screen runs an agent task,
 //  keep the screen on, and — when the Screen Saver is on — after the chosen
@@ -62,7 +62,7 @@ final class AlwaysOnController: ObservableObject {
 
     /// [T-always-on-idle-setting] Seconds without a touch before the black
     /// screen; 0 (or unset) = Screen Saver off. Written by Appearance and
-    /// `cody-config set chat.alwaysOnIdleSeconds`.
+    /// `psyche-config set chat.alwaysOnIdleSeconds`.
     static let idleSecondsKey = "alwaysOnIdleSeconds"
     /// What Settings offers, in seconds. 0 = Off, the default: a black screen
     /// taking over the chat is surprising unless the user asked for it.
@@ -107,7 +107,7 @@ final class AlwaysOnController: ObservableObject {
     /// dictionary bounded if chats come and go for years.
     static let maxSavedOverrides = 500
     /// The switch for the chat on screen, for its … menu checkmark. Published
-    /// only when it changes (a global flip, `cody-config set`, the menu).
+    /// only when it changes (a global flip, `psyche-config set`, the menu).
     @Published private(set) var visibleEffective = false
 
     /// [T-always-on-now] The chat "Use Screen Saver" is on for (its session or
@@ -319,7 +319,7 @@ final class AlwaysOnController: ObservableObject {
             .sink { _ in AlwaysOnController.shared.refresh(reason: "app lock") }
             .store(in: &cancellables)
         let center = NotificationCenter.default
-        // Keep Screen Awake written from Settings or `cody-config set chat.keepScreenAwake`.
+        // Keep Screen Awake written from Settings or `psyche-config set chat.keepScreenAwake`.
         observers.append(center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AlwaysOnController.shared.refresh(reason: "defaults") }
         })

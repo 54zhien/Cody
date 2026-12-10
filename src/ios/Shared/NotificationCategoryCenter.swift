@@ -1,6 +1,6 @@
 //
 //  NotificationCategoryCenter.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] `UNUserNotificationCenter.setNotificationCategories` REPLACES
 //  the whole set. Four features each registered only their own category

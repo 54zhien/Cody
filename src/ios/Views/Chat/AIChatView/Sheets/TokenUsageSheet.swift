@@ -1,6 +1,6 @@
 //
 //  TokenUsageSheet.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  Token usage of this session (input / output / cache) and its StatRow.
 //
@@ -23,21 +23,21 @@ struct TokenUsageSheet: View {
                 Section {
                     if let window = vm.currentModelContextWindow, window > 0 {
                         let ratio = min(max(Double(s.context) / Double(window), 0), 1)
-                        VStack(alignment: .leading, spacing: CodySpacing.sm) {
+                        VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
                             HStack {
                                 Text(verbatim: "\(formatted(s.context)) / \(formatted(window))")
-                                    .font(CodyTypography.code.monospacedDigit())
-                                    .foregroundStyle(CodyColors.textPrimary)
+                                    .font(PsycheTypography.code.monospacedDigit())
+                                    .foregroundStyle(PsycheColors.textPrimary)
                                 Spacer()
                                 Text(ratio, format: .percent.precision(.fractionLength(0)))
-                                    .font(CodyTypography.labelMedium.monospacedDigit())
-                                    .foregroundStyle(CodyColors.textSecondary)
+                                    .font(PsycheTypography.labelMedium.monospacedDigit())
+                                    .foregroundStyle(PsycheColors.textSecondary)
                             }
-                            CodyProgressBar(progress: ratio)
+                            PsycheProgressBar(progress: ratio)
                         }
-                        .padding(.vertical, CodySpacing.xs)
-                        .listRowBackground(CodyColors.bgGroupedSurface)
-                        .listRowSeparatorTint(CodyColors.separator)
+                        .padding(.vertical, PsycheSpacing.xs)
+                        .listRowBackground(PsycheColors.bgGroupedSurface)
+                        .listRowSeparatorTint(PsycheColors.separator)
                     }
                     StatRow(label: "Context Used", value: formatted(s.context), icon: "text.alignleft")
                     if let window = vm.currentModelContextWindow {
@@ -48,8 +48,8 @@ struct TokenUsageSheet: View {
                     }
                 } header: {
                     Text("Context")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 if let thinkingInfo = vm.currentModelThinkingInfo {
@@ -61,8 +61,8 @@ struct TokenUsageSheet: View {
                         StatRow(label: "Supported", value: thinkingInfo.supported ? "Yes" : "No", icon: "checkmark.circle")
                     } header: {
                         Text("Thinking")
-                            .font(CodyTypography.sectionHeader)
-                            .foregroundStyle(CodyColors.textSecondary)
+                            .font(PsycheTypography.sectionHeader)
+                            .foregroundStyle(PsycheColors.textSecondary)
                     }
                 }
 
@@ -73,8 +73,8 @@ struct TokenUsageSheet: View {
                     rawTokenBreakdown(input: s.input, output: s.output, cacheRead: s.cacheRead, cacheWrite: s.cacheWrite)
                 } header: {
                     Text("Tokens (Session Total)")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Section {
@@ -91,8 +91,8 @@ struct TokenUsageSheet: View {
                     }
                 } header: {
                     Text("Cache (Session Total)")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Section {
@@ -100,49 +100,49 @@ struct TokenUsageSheet: View {
                     StatRow(label: "Output Speed", value: speed > 0 ? String(format: "%.1f tok/s", speed) : "—", icon: "speedometer")
                 } header: {
                     Text("Speed")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
 
                 Section {
                     StatRow(label: "Total Loops", value: "\(s.loopCount)", icon: "repeat")
                 } header: {
                     Text("Agent Loop")
-                        .font(CodyTypography.sectionHeader)
-                        .foregroundStyle(CodyColors.textSecondary)
+                        .font(PsycheTypography.sectionHeader)
+                        .foregroundStyle(PsycheColors.textSecondary)
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(CodyColors.bgGrouped)
+            .background(PsycheColors.bgGrouped)
             .navigationTitle("Session Token Usage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(CodyTypography.labelLarge)
-                        .foregroundStyle(CodyColors.textPrimary)
+                        .font(PsycheTypography.labelLarge)
+                        .foregroundStyle(PsycheColors.textPrimary)
                 }
             }
         }
     }
 
     private func rawTokenBreakdown(input: Int, output: Int, cacheRead: Int, cacheWrite: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: CodyRadius.control, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
         return Text(verbatim: "in=\(input)  out=\(output)  cache_r=\(cacheRead)  cache_w=\(cacheWrite)")
-            .font(CodyTypography.code.monospacedDigit())
-            .foregroundStyle(CodyColors.textSecondary)
+            .font(PsycheTypography.code.monospacedDigit())
+            .foregroundStyle(PsycheColors.textSecondary)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, CodySpacing.md)
-            .padding(.vertical, CodySpacing.sm)
-            .background(shape.fill(CodyColors.bgCodeBlock))
+            .padding(.horizontal, PsycheSpacing.md)
+            .padding(.vertical, PsycheSpacing.sm)
+            .background(shape.fill(PsycheColors.bgCodeBlock))
             .overlay {
-                shape.strokeBorder(CodyColors.borderLight, lineWidth: CodySpacing.px)
+                shape.strokeBorder(PsycheColors.borderLight, lineWidth: PsycheSpacing.px)
                     .allowsHitTesting(false)
             }
-            .listRowBackground(CodyColors.bgGroupedSurface)
-            .listRowSeparatorTint(CodyColors.separator)
+            .listRowBackground(PsycheColors.bgGroupedSurface)
+            .listRowSeparatorTint(PsycheColors.separator)
     }
 
     private func formatted(_ n: Int) -> String {
@@ -159,35 +159,35 @@ private struct StatRow: View {
     var customIcon: Image?
 
     var body: some View {
-        HStack(spacing: CodySpacing.md) {
+        HStack(spacing: PsycheSpacing.md) {
             if let customIcon {
-                let shape = RoundedRectangle(cornerRadius: CodyRadius.md, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: PsycheRadius.md, style: .continuous)
                 customIcon
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(CodyColors.iconPrimary)
+                    .foregroundStyle(PsycheColors.iconPrimary)
                     .frame(width: 14, height: 14)
-                    .frame(width: CodyMetrics.Sidebar.iconSize, height: CodyMetrics.Sidebar.iconSize)
-                    .background(shape.fill(CodyColors.bgListIcon))
+                    .frame(width: PsycheMetrics.Sidebar.iconSize, height: PsycheMetrics.Sidebar.iconSize)
+                    .background(shape.fill(PsycheColors.bgListIcon))
                     .clipShape(shape)
                     .overlay {
-                        shape.strokeBorder(CodyColors.borderListIcon, lineWidth: CodySpacing.px)
+                        shape.strokeBorder(PsycheColors.borderListIcon, lineWidth: PsycheSpacing.px)
                             .allowsHitTesting(false)
                     }
                     .accessibilityHidden(true)
             } else {
-                CodyListIconBadge(systemImage: icon, tint: .neutral)
+                PsycheListIconBadge(systemImage: icon, tint: .neutral)
             }
             Text(label)
-                .font(CodyTypography.bodyLarge)
-                .foregroundStyle(CodyColors.textPrimary)
-            Spacer(minLength: CodySpacing.sm)
+                .font(PsycheTypography.bodyLarge)
+                .foregroundStyle(PsycheColors.textPrimary)
+            Spacer(minLength: PsycheSpacing.sm)
             Text(value)
-                .font(CodyTypography.bodyMedium.monospacedDigit())
-                .foregroundStyle(CodyColors.textSecondary)
+                .font(PsycheTypography.bodyMedium.monospacedDigit())
+                .foregroundStyle(PsycheColors.textSecondary)
         }
-        .frame(minHeight: CodyControlHeight.sm)
-        .listRowBackground(CodyColors.bgGroupedSurface)
-        .listRowSeparatorTint(CodyColors.separator)
+        .frame(minHeight: PsycheControlHeight.sm)
+        .listRowBackground(PsycheColors.bgGroupedSurface)
+        .listRowSeparatorTint(PsycheColors.separator)
     }
 }

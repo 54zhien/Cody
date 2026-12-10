@@ -1,6 +1,6 @@
 //
 //  AIChatView+NavigationTitle.swift
-//  Cody - chat page (AIChatView)
+//  Psyche - chat page (AIChatView)
 //
 //  AIChatView, navigation title: the principal toolbar content hosted by
 //  ChatToolbarHost and its equatable keys, the title / model selector view,
@@ -192,8 +192,8 @@ extension AIChatView {
             }
         } label: {
             Text(displayTitle)
-                .font(CodyTypography.titleSmall)
-                .foregroundStyle(CodyColors.textPrimary)
+                .font(PsycheTypography.titleSmall)
+                .foregroundStyle(PsycheColors.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.horizontal, 18)
@@ -207,7 +207,7 @@ extension AIChatView {
             fallbackPulseOpacity = 0
             for step in 0..<6 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 0.35) {
-                    withAnimation(CodyMotion.resolved(.easeInOut(duration: 0.35), reduceMotion: reduceMotion)) {
+                    withAnimation(PsycheMotion.resolved(.easeInOut(duration: 0.35), reduceMotion: reduceMotion)) {
                         fallbackPulseOpacity = step.isMultiple(of: 2) ? 1 : 0
                     }
                 }
@@ -215,7 +215,7 @@ extension AIChatView {
         }
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             let name = SoulStore.cachedMetadata.name
-            soulName = name.isEmpty ? "Cody" : name
+            soulName = name.isEmpty ? "Psyche" : name
         }
         .modifier(NavTitleFrameModifier())
         // The system toolbar has a fixed vertical band.
@@ -223,7 +223,7 @@ extension AIChatView {
         .blur(radius: titleIsVisuallyLocked ? 8 : 0)
         .allowsHitTesting(!titleIsVisuallyLocked)
         .accessibilityHidden(titleIsVisuallyLocked)
-        .animation(CodyMotion.resolved(.easeInOut(duration: 0.15), reduceMotion: reduceMotion),
+        .animation(PsycheMotion.resolved(.easeInOut(duration: 0.15), reduceMotion: reduceMotion),
                    value: titleIsVisuallyLocked)
     }
 
@@ -233,7 +233,7 @@ extension AIChatView {
             dismissChatKeyboard()
             showThinkingLevelSheet = true
         } label: {
-            HStack(spacing: CodySpacing.xxs) {
+            HStack(spacing: PsycheSpacing.xxs) {
                 Image("ThinkingIcon")
                     .resizable()
                     .frame(width: 8, height: 8)
@@ -242,10 +242,10 @@ extension AIChatView {
                 Text(level.displayName)
                     .font(.system(size: 9, weight: .medium))
             }
-            .foregroundStyle(CodyColors.textSecondary)
-            .padding(.horizontal, CodySpacing.xs)
-            .padding(.vertical, CodySpacing.xxs)
-            .background(Capsule().fill(CodyColors.bgTertiary))
+            .foregroundStyle(PsycheColors.textSecondary)
+            .padding(.horizontal, PsycheSpacing.xs)
+            .padding(.vertical, PsycheSpacing.xxs)
+            .background(Capsule().fill(PsycheColors.bgTertiary))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Thinking level"))
@@ -290,7 +290,7 @@ extension AIChatView {
                     || next?.title != titlePillSession?.title
                     || next?.category != titlePillSession?.category {
                     // Direct replace — animating the toolbar title makes the
-                    // old "Cody" string slide before the real title swaps
+                    // old "Psyche" string slide before the real title swaps
                     // in, which looks broken. SwiftUI's default crossfade
                     // for non-animated text changes is what we want.
                     titlePillSession = next
@@ -318,25 +318,25 @@ private struct NovaModelPickerButton: View {
         Button {
             onSelect()
         } label: {
-            HStack(spacing: CodySpacing.xsPlus) {
+            HStack(spacing: PsycheSpacing.xsPlus) {
                 Text(key.modelName)
-                    .font(CodyTypography.titleSmall)
-                    .foregroundStyle(CodyColors.textPrimary)
+                    .font(PsycheTypography.titleSmall)
+                    .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .layoutPriority(-1)
                 if let symbol = displayedSpeedTier.badgeSymbol {
                     Image(systemName: symbol)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(CodyColors.iconSecondary)
+                        .foregroundStyle(PsycheColors.iconSecondary)
                         .accessibilityLabel(Text(verbatim: displayedSpeedTier.title))
                 }
                 ModelQuotaStatusDot(isAuthed: isAuthed,
                                     instanceId: key.modelInstanceId,
                                     modelId: key.modelId)
                     .scaleEffect(0.83)
-                CodyIconView(.chevronDown, size: 13)
-                    .foregroundStyle(CodyColors.iconTertiary)
+                PsycheIconView(.chevronDown, size: 13)
+                    .foregroundStyle(PsycheColors.iconTertiary)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -400,64 +400,64 @@ struct NovaComposerModelSheet: View {
     private var thinkingIntensityBar: some View {
         let levels: [ThinkingLevel] = [.off] + vm.availableThinkingLevels
         let current = vm.currentThinkingLevel
-        return VStack(alignment: .leading, spacing: CodySpacing.sm) {
-            HStack(spacing: CodySpacing.xsPlus) {
+        return VStack(alignment: .leading, spacing: PsycheSpacing.sm) {
+            HStack(spacing: PsycheSpacing.xsPlus) {
                 Image("ThinkingIcon")
                     .resizable()
                     .frame(width: 15, height: 15)
                     .opacity(current.isEnabled ? 1.0 : 0.45)
                     .accessibilityHidden(true)
                 Text("Thinking Intensity")
-                    .font(CodyTypography.labelLarge)
-                    .foregroundStyle(CodyColors.textPrimary)
-                Spacer(minLength: CodySpacing.sm)
+                    .font(PsycheTypography.labelLarge)
+                    .foregroundStyle(PsycheColors.textPrimary)
+                Spacer(minLength: PsycheSpacing.sm)
                 Text(current.displayName)
-                    .font(CodyTypography.bodySmall)
-                    .foregroundStyle(CodyColors.textSecondary)
+                    .font(PsycheTypography.bodySmall)
+                    .foregroundStyle(PsycheColors.textSecondary)
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: CodySpacing.xsPlus) {
+                HStack(spacing: PsycheSpacing.xsPlus) {
                     ForEach(levels, id: \.self) { level in
                         let isSelected = (level == .off) ? !current.isEnabled : (current == level)
                         Button {
                             guard !isSelected else { return }
                             UISelectionFeedbackGenerator().selectionChanged()
-                            withAnimation(CodyMotion.resolved(CodyMotion.quick, reduceMotion: reduceMotion)) {
+                            withAnimation(PsycheMotion.resolved(PsycheMotion.quick, reduceMotion: reduceMotion)) {
                                 vm.setThinkingLevel(level)
                             }
                         } label: {
                             Text(level.displayName)
-                                .font(CodyTypography.labelMedium)
-                                .foregroundStyle(isSelected ? CodyColors.interactivePrimaryLabel : CodyColors.textPrimary)
-                                .padding(.horizontal, CodySpacing.md)
+                                .font(PsycheTypography.labelMedium)
+                                .foregroundStyle(isSelected ? PsycheColors.interactivePrimaryLabel : PsycheColors.textPrimary)
+                                .padding(.horizontal, PsycheSpacing.md)
                                 .frame(minHeight: 34)
                                 .background {
                                     Capsule()
-                                        .fill(isSelected ? CodyColors.interactivePrimaryBg : CodySettingsHairline.cardFill)
+                                        .fill(isSelected ? PsycheColors.interactivePrimaryBg : PsycheSettingsHairline.cardFill)
                                 }
                                 .overlay {
                                     if !isSelected {
                                         Capsule()
-                                            .strokeBorder(CodySettingsHairline.strokeColor, lineWidth: CodySpacing.px)
+                                            .strokeBorder(PsycheSettingsHairline.strokeColor, lineWidth: PsycheSpacing.px)
                                             .allowsHitTesting(false)
                                     }
                                 }
                                 .contentShape(Capsule())
                         }
-                        .buttonStyle(CodyPressableButtonStyle())
+                        .buttonStyle(PsychePressableButtonStyle())
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
             }
         }
-        .padding(.horizontal, CodySpacing.mdPlus)
-        .padding(.vertical, CodySpacing.md)
-        .codySettingsCapsulePill()
-        .padding(.horizontal, CodySpacing.lg)
-        .padding(.top, CodySpacing.xs)
-        .padding(.bottom, CodySpacing.sm)
-        .background(CodyColors.bgCanvas)
+        .padding(.horizontal, PsycheSpacing.mdPlus)
+        .padding(.vertical, PsycheSpacing.md)
+        .psycheSettingsCapsulePill()
+        .padding(.horizontal, PsycheSpacing.lg)
+        .padding(.top, PsycheSpacing.xs)
+        .padding(.bottom, PsycheSpacing.sm)
+        .background(PsycheColors.bgCanvas)
     }
 }
 
@@ -505,7 +505,7 @@ struct ComposerModelSheetPresentationModifier: ViewModifier {
         if #available(iOS 16.4, *) {
             content
                 .presentationDetents([.fraction(0.68)])
-                .presentationCornerRadius(CodyDisplayGeometry.displayCornerRadius)
+                .presentationCornerRadius(PsycheDisplayGeometry.displayCornerRadius)
                 .presentationContentInteraction(.scrolls)
                 .presentationDragIndicator(.hidden)
         } else {
@@ -537,11 +537,11 @@ private struct NovaModelPillSurface: ViewModifier {
             content
                 .background {
                     Capsule()
-                        .fill(CodyColors.interactiveSecondaryBg.opacity(0.82))
+                        .fill(PsycheColors.interactiveSecondaryBg.opacity(0.82))
                         .overlay { Capsule().fill(Color.red.opacity(0.35 * fallbackPulseOpacity)) }
                 }
                 .overlay {
-                    Capsule().strokeBorder(CodyColors.borderLight, lineWidth: 1)
+                    Capsule().strokeBorder(PsycheColors.borderLight, lineWidth: 1)
                         .allowsHitTesting(false)
                 }
                 .contentShape(Capsule())

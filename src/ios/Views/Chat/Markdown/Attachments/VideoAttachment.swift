@@ -1,6 +1,6 @@
 //
 //  VideoAttachment.swift
-//  Cody - markdown renderer module (Views/Chat/Markdown)
+//  Psyche - markdown renderer module (Views/Chat/Markdown)
 //
 //  Layer: Attachments.
 //
@@ -97,9 +97,9 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         probeKickedLock.unlock()
         guard !alreadyKicked else { return }
 
-        guard let url = URL(string: source), url.scheme == "cody" else { return }
+        guard let url = URL(string: source), url.scheme == "psyche" else { return }
         Task.detached(priority: .utility) {
-            guard let resolved = resolveCodyFileURLForNativeText(url: url) else { return }
+            guard let resolved = resolvePsycheFileURLForNativeText(url: url) else { return }
             await Self.probeAndPublishTrackSize(asset: AVAsset(url: resolved), src: source, via: "bounds-kick")
         }
     }
@@ -125,23 +125,23 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         let displaySize = CGSize(width: abs(rect.width), height: abs(rect.height))
         guard displaySize.width > 0, displaySize.height > 0 else { return }
         NativeMediaImageCache.shared.recordSize(displaySize, forSource: src)
-        imgLogger.info("[CodyVideo][Probe] via=\(via) track size=\(Int(displaySize.width))x\(Int(displaySize.height)) src=\(src) — publishing before thumbnail generation")
+        imgLogger.info("[PsycheVideo][Probe] via=\(via) track size=\(Int(displaySize.width))x\(Int(displaySize.height)) src=\(src) — publishing before thumbnail generation")
         await MainActor.run {
-            NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: src)
+            NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: src)
         }
     }
 
     /// [T-video-squish-evidence] The 200-vs-real-height fact, with a
     /// timestamp. Emitted only when the answering branch CHANGES, so a burst
     /// of TextKit probes costs one line, not dozens. Pair with
-    /// `[CodyVideo][Probe]` (when the size became known) and
+    /// `[PsycheVideo][Probe]` (when the size became known) and
     /// `[AttachmentSize] clear` (when the cell was asked to re-measure) to
     /// see whether the correction was late, or swallowed.
     private func logBoundsBranch(_ branch: Int, height: CGFloat, aspect: CGFloat, width: CGFloat) {
         guard branch != lastBoundsBranch else { return }
         lastBoundsBranch = branch
         let name = ["placeholder", "recordedSize", "thumbnail"][branch]
-        imgLogger.info("[CodyVideo][Bounds] branch=\(name) h=\(String(format: "%.0f", height)) aspect=\(String(format: "%.2f", aspect)) w=\(String(format: "%.0f", width)) src=\(source)")
+        imgLogger.info("[PsycheVideo][Bounds] branch=\(name) h=\(String(format: "%.0f", height)) aspect=\(String(format: "%.2f", aspect)) w=\(String(format: "%.0f", width)) src=\(source)")
     }
 
     func beginLoadingIfNeeded() {
@@ -150,14 +150,14 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
 
         let src = source
         // [T-video-squish-evidence] START of the async probe+thumbnail work.
-        // The gap between this line and the first `[CodyVideo][Bounds]`
+        // The gap between this line and the first `[PsycheVideo][Bounds]`
         // placeholder line is how long TextKit laid out at 200pt before the
         // probe was even kicked off.
-        imgLogger.info("[CodyVideo][LoadStart] sizeKnown=\(NativeMediaImageCache.shared.size(forSource: src) != nil) src=\(src)")
+        imgLogger.info("[PsycheVideo][LoadStart] sizeKnown=\(NativeMediaImageCache.shared.size(forSource: src) != nil) src=\(src)")
         Task.detached(priority: .userInitiated) {
             var fileURL: URL?
-            if let url = URL(string: src), url.scheme == "cody" {
-                fileURL = resolveCodyFileURLForNativeText(url: url)
+            if let url = URL(string: src), url.scheme == "psyche" {
+                fileURL = resolvePsycheFileURLForNativeText(url: url)
             } else if let url = URL(string: src) {
                 fileURL = url
             }
@@ -182,7 +182,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
                     // until some unrelated event (scroll, reconfigure) forces
                     // a re-measure (the "appears half-rendered, then snaps
                     // 10s later" bug).
-                    NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: src)
+                    NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: src)
                 }
                 return
             }
@@ -227,7 +227,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
                 self.isLoading = false
                 self.onLoad?()
                 if thumbSnapshot != nil {
-                    NotificationCenter.default.post(name: .codyAttachmentSizeChanged, object: src)
+                    NotificationCenter.default.post(name: .psycheAttachmentSizeChanged, object: src)
                 }
             }
         }
@@ -264,7 +264,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         container.addSubview(overlay)
 
         // Play icon
-        let playIcon = UIImageView(image: CodyIcon.uiImage(for: "play.circle.fill", pointSize: 44))
+        let playIcon = UIImageView(image: PsycheIcon.uiImage(for: "play.circle.fill", pointSize: 44))
         playIcon.tintColor = .white.withAlphaComponent(0.9)
         playIcon.sizeToFit()
         playIcon.center = CGPoint(x: maxWidth / 2, y: h / 2)
@@ -272,7 +272,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
 
         // Filename label with film icon
         let filename = source.components(separatedBy: "/").last ?? source
-        let filmIcon = UIImageView(image: CodyIcon.uiImage(for: "film", pointSize: 10))
+        let filmIcon = UIImageView(image: PsycheIcon.uiImage(for: "film", pointSize: 10))
         filmIcon.tintColor = .secondaryLabel
         filmIcon.frame = CGRect(x: 0, y: h + 6, width: 14, height: 12)
         container.addSubview(filmIcon)
@@ -305,7 +305,7 @@ final class VideoAttachment: NSTextAttachment, @unchecked Sendable {
         bg.clipsToBounds = true
         container.addSubview(bg)
 
-        let icon = UIImageView(image: CodyIcon.uiImage(for: "play.circle.fill", pointSize: 44))
+        let icon = UIImageView(image: PsycheIcon.uiImage(for: "play.circle.fill", pointSize: 44))
         icon.tintColor = .tertiaryLabel
         icon.sizeToFit()
         icon.center = CGPoint(x: bg.bounds.midX, y: bg.bounds.midY - 12)

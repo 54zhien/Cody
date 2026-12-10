@@ -301,7 +301,7 @@ final class GeminiProvider: LLMProvider {
     /// 400 "Developer instruction is not enabled for this model", exactly as it rejects
     /// a thinking config.
     ///
-    /// [T-gemini-tts-thinking-400 / Cody#226] Keyed off the DECLARED MODALITY rather
+    /// [T-gemini-tts-thinking-400 / Psyche#226] Keyed off the DECLARED MODALITY rather
     /// than the model id, because that is the property actually responsible: the id-suffix
     /// list in `ThinkingRuleResolver` exists only because the thinking rules are consulted
     /// without a capability object in scope. Here we have one, so use it.
@@ -354,7 +354,7 @@ final class GeminiProvider: LLMProvider {
         }
         body["contents"] = contents
 
-        // [Cody#226] Audio-output models reject systemInstruction outright. Dropping
+        // [Psyche#226] Audio-output models reject systemInstruction outright. Dropping
         // it costs nothing here: the sub-agent preamble it carries is guidance for a text
         // responder, and a TTS model's job is to speak `contents` verbatim.
         if let sys = systemPrompt, !sys.isEmpty, !rejectsSystemInstruction {
@@ -378,7 +378,7 @@ final class GeminiProvider: LLMProvider {
             config["responseModalities"] = ["TEXT", "IMAGE"]
         }
 
-        // Merge extra generation config (e.g. aspect ratio from cody-model-use)
+        // Merge extra generation config (e.g. aspect ratio from psyche-model-use)
         if let extra = extraGenerationConfig {
             for (key, value) in extra {
                 config[key] = value
@@ -430,8 +430,8 @@ final class GeminiProvider: LLMProvider {
         } else {
             // Direct REST (api-key / manual-token) path sets no UA otherwise, so
             // URLSession would send its build-number default. Use the app default
-            // (Cody/<marketing>) instead. Never overrides the Cloud Code UA above.
-            request.setValue(CodyUserAgent.default, forHTTPHeaderField: "User-Agent")
+            // (Psyche/<marketing>) instead. Never overrides the Cloud Code UA above.
+            request.setValue(PsycheUserAgent.default, forHTTPHeaderField: "User-Agent")
         }
 
         // sortedKeys: stable byte-level prefix so server-side prompt caches

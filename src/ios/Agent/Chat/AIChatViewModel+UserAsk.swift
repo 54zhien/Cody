@@ -1,6 +1,6 @@
 //
 //  AIChatViewModel+UserAsk.swift
-//  Cody
+//  Psyche
 //
 //  [T-user-ask] The user_ask tool inside the agent loop: definition, when it
 //  is exposed, its system-prompt fragments, execution (persist → card →
