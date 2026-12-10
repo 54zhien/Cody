@@ -21,7 +21,9 @@ extension ChatStore {
 
     @discardableResult
     func createSession(modelId: String, title: String? = nil, source: String? = nil,
-                       parentSessionId: String? = nil, parentToolUseId: String? = nil) -> ChatSession {
+                       parentSessionId: String? = nil, parentToolUseId: String? = nil,
+                       botId: String? = nil, segmentIndex: Int = 1,
+                       isArchivedSegment: Bool = false) -> ChatSession {
         // FULL: adds a row to the set.
         invalidateSessionListCache()
         let now = Date()
@@ -36,6 +38,12 @@ extension ChatStore {
         )
         session.parentSessionId = parentSessionId
         session.parentToolUseId = parentToolUseId
+        // WP-1: Bot linkage. Non-Bot sessions keep all three nil in the model
+        // (the SQL columns still carry their NOT NULL defaults 1 / 0), so a
+        // historical session reads back exactly as it was written.
+        session.botId = botId
+        session.segmentIndex = botId != nil ? segmentIndex : nil
+        session.isArchivedSegment = botId != nil ? isArchivedSegment : nil
 
         // [T-memory-enabled-new-session-bug] Explicitly write memory_enabled
         // from the global default. Previously the INSERT omitted the column
@@ -57,7 +65,7 @@ extension ChatStore {
         let rawObj = UserDefaults.standard.object(forKey: "memory.global.enabled")
         memDiagLogger.info("[MemDiag] createSession sid=\(session.id.prefix(8)) rawDefaults=\(String(describing: rawObj)) resolved=\(globalMemoryEnabled) → bind memory_enabled=\(globalMemoryEnabled ? 1 : 0)")
 
-        let sql = "INSERT INTO sessions (id, title, model_id, created_at, updated_at, source, memory_enabled, parent_session_id, parent_tool_use_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        let sql = "INSERT INTO sessions (id, title, model_id, created_at, updated_at, source, memory_enabled, parent_session_id, parent_tool_use_id, bot_id, segment_index, is_archived_segment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
             sqlite3_bind_text(stmt, 1, (session.id as NSString).utf8String, -1, nil)
@@ -69,6 +77,11 @@ extension ChatStore {
             sqlite3_bind_int(stmt, 7, globalMemoryEnabled ? 1 : 0)
             bindOptionalText(stmt, index: 8, value: parentSessionId)
             bindOptionalText(stmt, index: 9, value: parentToolUseId)
+            bindOptionalText(stmt, index: 10, value: botId)
+            // NOT NULL columns: a non-Bot session writes the DDL defaults so
+            // the row stays valid even though the model side is nil.
+            sqlite3_bind_int(stmt, 11, Int32(max(1, segmentIndex)))
+            sqlite3_bind_int(stmt, 12, isArchivedSegment ? 1 : 0)
             let rc = sqlite3_step(stmt)
             memDiagLogger.info("[MemDiag] createSession INSERT step rc=\(rc) (101=DONE) sid=\(session.id.prefix(8))")
         } else {

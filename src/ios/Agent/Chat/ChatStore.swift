@@ -22,6 +22,7 @@
 //        ChatStore+SessionQueries   sessions-tool queries, getSession, updates
 //        ChatStore+Search           session search and snippets
 //        ChatStore+Folders          folders (groups)
+//        ChatStore+Bots             bot profiles and continuous segments
 //        ChatStore+SessionDeletion  memory flag, delete sessions (local / cloud)
 //        ChatStore+Messages         message CRUD
 //        ChatStore+Media            media files

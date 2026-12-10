@@ -68,6 +68,14 @@ struct ChatSession: Identifiable, Codable, Hashable {
     /// The parent's `delegate_task` tool_use id that spawned this child, or
     /// nil for a child created without a tool block (scheduled, P2).
     var parentToolUseId: String?
+    /// Non-nil ⇒ this session is a continuous conversation segment owned by a Bot.
+    /// Defaulted so every existing `ChatSession(...)` call site and every old
+    /// stored JSON (missing key) keeps decoding unchanged.
+    var botId: String? = nil
+    /// 1-based segment counter for a Bot's continuous thread (incremented on /new-part).
+    var segmentIndex: Int? = nil
+    /// True once superseded by a newer segment via /new-part.
+    var isArchivedSegment: Bool? = nil
 
     /// Whether this session is a hidden child of another session.
     var isChild: Bool { parentSessionId != nil }
@@ -80,6 +88,15 @@ struct ChatSession: Identifiable, Codable, Hashable {
 
     /// Whether this session belongs to a folder.
     var isFiled: Bool { folderId != nil }
+
+    /// Whether this session is a continuous segment owned by a Bot.
+    var isBotSession: Bool { botId != nil }
+
+    /// 1-based segment counter; rows written before the column existed read as 1.
+    var effectiveSegmentIndex: Int { segmentIndex ?? 1 }
+
+    /// Whether /new-part superseded this segment.
+    var isArchivedBotSegment: Bool { isArchivedSegment ?? false }
 
     // MARK: - Equatable / Hashable (cheap, content-via-proxy)
     //
@@ -118,6 +135,9 @@ struct ChatSession: Identifiable, Codable, Hashable {
             && lhs.lastSyncedAt == rhs.lastSyncedAt
             && lhs.remoteDeviceId == rhs.remoteDeviceId
             && lhs.remoteDeviceName == rhs.remoteDeviceName
+            && lhs.botId == rhs.botId
+            && lhs.segmentIndex == rhs.segmentIndex
+            && lhs.isArchivedSegment == rhs.isArchivedSegment
         // Intentionally NOT comparing `lastMessage` (long string; `updatedAt`
         // is its change proxy) or the immutable `modelId` / `createdAt`.
     }

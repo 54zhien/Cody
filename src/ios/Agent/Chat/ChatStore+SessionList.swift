@@ -296,7 +296,10 @@ extension ChatStore {
                    s.parent_session_id, s.parent_tool_use_id,
                    -- [T-ios-listsessions-perf] Appended LAST, same reason as
                    -- folder_id above: the decode reads by index.
-                   s.preview_text, s.preview_sort_order
+                   s.preview_text, s.preview_sort_order,
+                   -- WP-1: Bot segment columns, appended after 18 so every
+                   -- existing column index (0..18) is untouched.
+                   s.bot_id, s.segment_index, s.is_archived_segment
             FROM sessions s\(whereClause)
             ORDER BY s.updated_at DESC
             """
@@ -384,6 +387,16 @@ extension ChatStore {
             let folderId = Self.colTextOpt(stmt, 14)
             let parentSessionId = Self.colTextOpt(stmt, 15)
             let parentToolUseId = Self.colTextOpt(stmt, 16)
+            // WP-1: Bot segment columns (19..21). `segmentIndex` /
+            // `isArchivedSegment` are only meaningful for a Bot-owned session,
+            // so a NULL/absent bot_id maps them back to nil exactly as they
+            // were before the columns existed. Reads use the safe helpers —
+            // `sqlite3_column_text` may legitimately return NULL.
+            let botId = Self.colTextOpt(stmt, 19)
+            let segmentIndex: Int? = (botId != nil && sqlite3_column_type(stmt, 20) != SQLITE_NULL)
+                ? Int(sqlite3_column_int64(stmt, 20)) : nil
+            let isArchivedSegment: Bool? = (botId != nil && sqlite3_column_type(stmt, 21) != SQLITE_NULL)
+                ? (sqlite3_column_int(stmt, 21) != 0) : nil
 
             var row = ChatSession(
                 id: id, title: title, category: category, modelId: modelId,
@@ -394,6 +407,9 @@ extension ChatStore {
             )
             row.parentSessionId = parentSessionId
             row.parentToolUseId = parentToolUseId
+            row.botId = botId
+            row.segmentIndex = segmentIndex
+            row.isArchivedSegment = isArchivedSegment
             // The sort_order the preview came from, so a later incremental
             // update compares against a real value instead of NULL.
             let winningOrder: Int? = {

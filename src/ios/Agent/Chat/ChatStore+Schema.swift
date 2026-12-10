@@ -101,6 +101,16 @@ extension ChatStore {
         // no FK (orphan-tolerant like folder_id).
         addColumnIfMissing(table: "sessions", column: "parent_session_id", definition: "TEXT")
         addColumnIfMissing(table: "sessions", column: "parent_tool_use_id", definition: "TEXT")
+        // WP-1: Bot-owned continuous conversation segments. Nullable with no
+        // DEFAULT: NULL is the signal "not a Bot session" / "predates the
+        // column", and the decode paths map it back to nil rather than
+        // inventing a segment. `segment_index` / `is_archived_segment` are
+        // NOT NULL with defaults so pre-upgrade INSERT statements that do not
+        // name them keep working unchanged.
+        addColumnIfMissing(table: "sessions", column: "bot_id", definition: "TEXT")
+        addColumnIfMissing(table: "sessions", column: "segment_index", definition: "INTEGER NOT NULL DEFAULT 1")
+        addColumnIfMissing(table: "sessions", column: "is_archived_segment", definition: "INTEGER NOT NULL DEFAULT 0")
+        exec("CREATE INDEX IF NOT EXISTS idx_sessions_bot_id ON sessions(bot_id, segment_index DESC)")
         // [T-ios-listsessions-perf] Denormalised sidebar preview, computed when
         // a message lands rather than re-derived for every session on every
         // refresh. `preview_sort_order` is the sort_order of the message the
@@ -321,6 +331,33 @@ extension ChatStore {
                 updated_at  REAL NOT NULL
             )
         """)
+        // WP-1: first-class Bots. `execution_target_json` and
+        // `tool_policy_json` store the Foundation-only Codable values
+        // (BotExecutionTarget / BotToolPolicy) as UTF-8 JSON so the schema
+        // never has to know about their fields. Rows are ordered by
+        // is_main → pinned → updated, served by idx_bots_updated_at for the
+        // common "no main, no pins" case.
+        exec("""
+            CREATE TABLE IF NOT EXISTS bots (
+                id                      TEXT PRIMARY KEY,
+                name                    TEXT NOT NULL,
+                icon                    TEXT NOT NULL DEFAULT '',
+                accent_hex              TEXT,
+                role_summary            TEXT NOT NULL DEFAULT '',
+                is_main                 INTEGER NOT NULL DEFAULT 0,
+                is_private              INTEGER NOT NULL DEFAULT 0,
+                pinned_at               REAL,
+                execution_target_json   TEXT NOT NULL,
+                model_group_id          TEXT,
+                model_id_override       TEXT,
+                thinking_level_override TEXT,
+                tool_policy_json        TEXT NOT NULL,
+                active_session_id       TEXT,
+                created_at              REAL NOT NULL,
+                updated_at              REAL NOT NULL
+            )
+        """)
+        exec("CREATE INDEX IF NOT EXISTS idx_bots_updated_at ON bots(updated_at DESC)")
         exec("""
             CREATE TABLE IF NOT EXISTS sync_devices (
                 device_id   TEXT PRIMARY KEY,

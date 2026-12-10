@@ -215,6 +215,7 @@
 		E5CSSPL004B /* ChatStore+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL004R /* ChatStore+Search.swift */; };
 		E5CSSPL005B /* ChatStore+SessionQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL005R /* ChatStore+SessionQueries.swift */; };
 		E5CSSPL006B /* ChatStore+Folders.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL006R /* ChatStore+Folders.swift */; };
+		E5CSBOT001B /* ChatStore+Bots.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSBOT001R /* ChatStore+Bots.swift */; };
 		E5CSSPL007B /* ChatStore+SessionDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL007R /* ChatStore+SessionDeletion.swift */; };
 		E5CSSPL008B /* ChatStore+StoredPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL008R /* ChatStore+StoredPreview.swift */; };
 		E5CSSPL009B /* ChatStore+Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CSSPL009R /* ChatStore+Messages.swift */; };
@@ -995,6 +996,7 @@
 		E5CSSPL004R /* ChatStore+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+Search.swift"; sourceTree = "<group>"; };
 		E5CSSPL005R /* ChatStore+SessionQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+SessionQueries.swift"; sourceTree = "<group>"; };
 		E5CSSPL006R /* ChatStore+Folders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+Folders.swift"; sourceTree = "<group>"; };
+		E5CSBOT001R /* ChatStore+Bots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+Bots.swift"; sourceTree = "<group>"; };
 		E5CSSPL007R /* ChatStore+SessionDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+SessionDeletion.swift"; sourceTree = "<group>"; };
 		E5CSSPL008R /* ChatStore+StoredPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+StoredPreview.swift"; sourceTree = "<group>"; };
 		E5CSSPL009R /* ChatStore+Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChatStore+Messages.swift"; sourceTree = "<group>"; };
@@ -1469,6 +1471,7 @@
 		AA8A568C2F6FBB7A00A3E54E /* PsycheUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PsycheUITests; sourceTree = "<group>"; };
 		BB1000012F700000000000AA /* PsycheTests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E5EXC0001 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (Standalone, ); path = PsycheTests; sourceTree = "<group>"; };
 		E5ACVSYNC0000000000000A1 /* AIChatView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AIChatView; sourceTree = "<group>"; };
+		E5BOTSYNC0000000000000A1 /* Bots */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Bots; sourceTree = "<group>"; };
 		E5CVSYNC00000000000000A1 /* ContentView */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ContentView; sourceTree = "<group>"; };
 		E5DSSYNC00000000000000A1 /* DesignSystem */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = DesignSystem; sourceTree = "<group>"; };
 		E5MDSYNC00000000000000A1 /* Markdown */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Markdown; sourceTree = "<group>"; };
@@ -1831,6 +1834,7 @@
 			children = (
 				F1A00014 /* Background */,
 				BKP000010 /* Backup */,
+				E5BOTSYNC0000000000000A1 /* Bots */,
 				E57000030 /* BrowserUse */,
 				F1A00010 /* Chat */,
 				E5T000030 /* Intents */,
@@ -2400,6 +2404,7 @@
 				E5CSSPL004R /* ChatStore+Search.swift */,
 				E5CSSPL005R /* ChatStore+SessionQueries.swift */,
 				E5CSSPL006R /* ChatStore+Folders.swift */,
+				E5CSBOT001R /* ChatStore+Bots.swift */,
 				E5CSSPL007R /* ChatStore+SessionDeletion.swift */,
 				E5CSSPL008R /* ChatStore+StoredPreview.swift */,
 				E5CSSPL009R /* ChatStore+Messages.swift */,
@@ -2795,6 +2800,7 @@
 			fileSystemSynchronizedGroups = (
 				AA0838CB2F3CA8A900049557 /* Terminal */,
 				E5ACVSYNC0000000000000A1 /* AIChatView */,
+				E5BOTSYNC0000000000000A1 /* Bots */,
 				E5CVSYNC00000000000000A1 /* ContentView */,
 				E5DSSYNC00000000000000A1 /* DesignSystem */,
 				E5MDSYNC00000000000000A1 /* Markdown */,
@@ -3322,6 +3328,7 @@
 				E5CSSPL004B /* ChatStore+Search.swift in Sources */,
 				E5CSSPL005B /* ChatStore+SessionQueries.swift in Sources */,
 				E5CSSPL006B /* ChatStore+Folders.swift in Sources */,
+				E5CSBOT001B /* ChatStore+Bots.swift in Sources */,
 				E5CSSPL007B /* ChatStore+SessionDeletion.swift in Sources */,
 				E5CSSPL008B /* ChatStore+StoredPreview.swift in Sources */,
 				E5CSSPL009B /* ChatStore+Messages.swift in Sources */,

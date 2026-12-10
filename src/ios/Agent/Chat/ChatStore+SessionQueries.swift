@@ -417,7 +417,9 @@ extension ChatStore {
     }
 
     func getSession(_ id: String) -> ChatSession? {
-        let sql = "SELECT id, title, model_id, created_at, updated_at, category, source, pinned_at, folder_id, parent_session_id, parent_tool_use_id FROM sessions WHERE id = ?"
+        // WP-1: bot_id / segment_index / is_archived_segment are appended at
+        // indices 11..13 so every existing index above stays put.
+        let sql = "SELECT id, title, model_id, created_at, updated_at, category, source, pinned_at, folder_id, parent_session_id, parent_tool_use_id, bot_id, segment_index, is_archived_segment FROM sessions WHERE id = ?"
         var stmt: OpaquePointer?
         var session: ChatSession?
 
@@ -435,6 +437,13 @@ extension ChatStore {
                 let folderId = sqlite3_column_text(stmt, 8).map { String(cString: $0) }
                 let parentSessionId = sqlite3_column_text(stmt, 9).map { String(cString: $0) }
                 let parentToolUseId = sqlite3_column_text(stmt, 10).map { String(cString: $0) }
+                // Safe readers for the nullable bot_id TEXT column — never a
+                // bare `String(cString:)` on a pointer SQLite may return NULL.
+                let botId = Self.colTextOpt(stmt, 11)
+                let segmentIndex: Int? = (botId != nil && sqlite3_column_type(stmt, 12) != SQLITE_NULL)
+                    ? Int(sqlite3_column_int64(stmt, 12)) : nil
+                let isArchivedSegment: Bool? = (botId != nil && sqlite3_column_type(stmt, 13) != SQLITE_NULL)
+                    ? (sqlite3_column_int(stmt, 13) != 0) : nil
 
                 session = ChatSession(
                     id: id, title: title, category: category, modelId: modelId,
@@ -443,6 +452,9 @@ extension ChatStore {
                 )
                 session?.parentSessionId = parentSessionId
                 session?.parentToolUseId = parentToolUseId
+                session?.botId = botId
+                session?.segmentIndex = segmentIndex
+                session?.isArchivedSegment = isArchivedSegment
             }
         }
         sqlite3_finalize(stmt)

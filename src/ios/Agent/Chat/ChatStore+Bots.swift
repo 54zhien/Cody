@@ -1,0 +1,406 @@
+//
+//  ChatStore+Bots.swift
+//  Psyche - bot persistence (Agent/Chat)
+//
+//  ChatStore, first-class Bots: profile CRUD (list / get / upsert / pin /
+//  touch / delete), active-session wiring, and the continuous segment
+//  sessions a Bot's /new-part creates.
+//
+//  Map of the ChatStore files: ChatStore.swift.
+//
+
+import Foundation
+import SQLite3
+import SwiftAnthropic
+import UIKit
+import os.log
+
+private let logger = AppLogger(category: "ChatStore")
+
+extension ChatStore {
+    // MARK: - Bot profile reads
+
+    /// Every Bot: Main Bot first, then pinned (newest pin first), then most
+    /// recently updated. Mirrors the ordering of the `bots` index.
+    func listBots() -> [BotProfile] {
+        let sql = """
+            SELECT id, name, icon, accent_hex, role_summary, is_main, is_private,
+                   pinned_at, execution_target_json, model_group_id,
+                   model_id_override, thinking_level_override, tool_policy_json,
+                   active_session_id, created_at, updated_at
+            FROM bots
+            ORDER BY is_main DESC, (pinned_at IS NOT NULL) DESC, pinned_at DESC, updated_at DESC
+            """
+        var stmt: OpaquePointer?
+        var bots: [BotProfile] = []
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                if let bot = decodeBotRow(stmt) { bots.append(bot) }
+            }
+        }
+        sqlite3_finalize(stmt)
+        return bots
+    }
+
+    /// One Bot by id, or nil when the row is missing / has no usable id.
+    func getBot(_ id: String) -> BotProfile? {
+        let sql = """
+            SELECT id, name, icon, accent_hex, role_summary, is_main, is_private,
+                   pinned_at, execution_target_json, model_group_id,
+                   model_id_override, thinking_level_override, tool_policy_json,
+                   active_session_id, created_at, updated_at
+            FROM bots WHERE id = ?
+            """
+        var stmt: OpaquePointer?
+        var bot: BotProfile?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(stmt, 1, (id as NSString).utf8String, -1, nil)
+            if sqlite3_step(stmt) == SQLITE_ROW {
+                bot = decodeBotRow(stmt)
+            }
+        }
+        sqlite3_finalize(stmt)
+        return bot
+    }
+
+    /// Decode one row of the 16-column SELECT above. JSON columns degrade to
+    /// their documented defaults (`.localIOS` / `.default`) instead of
+    /// dropping the whole Bot — a corrupt policy blob must not hide the row.
+    private func decodeBotRow(_ stmt: OpaquePointer?) -> BotProfile? {
+        guard let stmt else { return nil }
+        let id = Self.colText(stmt, 0)
+        // Same guard as listSessions / listFolders: a row with no primary key
+        // cannot be opened, updated, or deleted by id.
+        guard !id.isEmpty else { return nil }
+
+        let executionTarget: BotExecutionTarget
+        if let decoded = Self.decodeBotJSON(BotExecutionTarget.self, from: Self.colText(stmt, 8)) {
+            executionTarget = decoded
+        } else {
+            logger.error("[Bots] execution_target_json decode failed for bot \(id) — falling back to .localIOS")
+            executionTarget = .localIOS
+        }
+        let toolPolicy: BotToolPolicy
+        if let decoded = Self.decodeBotJSON(BotToolPolicy.self, from: Self.colText(stmt, 12)) {
+            toolPolicy = decoded
+        } else {
+            logger.error("[Bots] tool_policy_json decode failed for bot \(id) — falling back to .default")
+            toolPolicy = .default
+        }
+
+        let pinnedAt: Date? = sqlite3_column_type(stmt, 7) != SQLITE_NULL
+            ? Date(timeIntervalSince1970: sqlite3_column_double(stmt, 7)) : nil
+
+        return BotProfile(
+            id: id,
+            name: Self.colText(stmt, 1),
+            icon: Self.colText(stmt, 2),
+            accentHex: Self.colTextOpt(stmt, 3),
+            roleSummary: Self.colText(stmt, 4),
+            isMain: sqlite3_column_int(stmt, 5) != 0,
+            isPrivate: sqlite3_column_int(stmt, 6) != 0,
+            pinnedAt: pinnedAt,
+            executionTarget: executionTarget,
+            modelGroupId: Self.colTextOpt(stmt, 9),
+            modelIdOverride: Self.colTextOpt(stmt, 10),
+            thinkingLevelOverrideRaw: Self.colTextOpt(stmt, 11),
+            toolPolicy: toolPolicy,
+            activeSessionId: Self.colTextOpt(stmt, 13),
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 14)),
+            updatedAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 15))
+        )
+    }
+
+    // MARK: - Bot profile writes
+
+    /// Insert or replace one Bot. `created_at` is preserved on conflict: the
+    /// profile's creation time is identity, not a field an update rewrites.
+    func upsertBot(_ bot: BotProfile) {
+        let executionTargetJSON = Self.encodeBotJSON(bot.executionTarget)
+            ?? "{\"kind\":\"localIOS\"}"
+        let toolPolicyJSON = Self.encodeBotJSON(bot.toolPolicy)
+            ?? "{\"shellEnabled\":true,\"browserEnabled\":true,\"memoryEnabled\":true,\"subAgentsEnabled\":true}"
+        let sql = """
+            INSERT INTO bots (
+                id, name, icon, accent_hex, role_summary, is_main, is_private,
+                pinned_at, execution_target_json, model_group_id,
+                model_id_override, thinking_level_override, tool_policy_json,
+                active_session_id, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                icon = excluded.icon,
+                accent_hex = excluded.accent_hex,
+                role_summary = excluded.role_summary,
+                is_main = excluded.is_main,
+                is_private = excluded.is_private,
+                pinned_at = excluded.pinned_at,
+                execution_target_json = excluded.execution_target_json,
+                model_group_id = excluded.model_group_id,
+                model_id_override = excluded.model_id_override,
+                thinking_level_override = excluded.thinking_level_override,
+                tool_policy_json = excluded.tool_policy_json,
+                active_session_id = excluded.active_session_id,
+                updated_at = excluded.updated_at
+            """
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(stmt, 1, (bot.id as NSString).utf8String, -1, nil)
+            sqlite3_bind_text(stmt, 2, (bot.name as NSString).utf8String, -1, nil)
+            sqlite3_bind_text(stmt, 3, (bot.icon as NSString).utf8String, -1, nil)
+            bindOptionalText(stmt, index: 4, value: bot.accentHex)
+            sqlite3_bind_text(stmt, 5, (bot.roleSummary as NSString).utf8String, -1, nil)
+            sqlite3_bind_int(stmt, 6, bot.isMain ? 1 : 0)
+            sqlite3_bind_int(stmt, 7, bot.isPrivate ? 1 : 0)
+            if let pinnedAt = bot.pinnedAt {
+                sqlite3_bind_double(stmt, 8, pinnedAt.timeIntervalSince1970)
+            } else {
+                sqlite3_bind_null(stmt, 8)
+            }
+            sqlite3_bind_text(stmt, 9, (executionTargetJSON as NSString).utf8String, -1, nil)
+            bindOptionalText(stmt, index: 10, value: bot.modelGroupId)
+            bindOptionalText(stmt, index: 11, value: bot.modelIdOverride)
+            bindOptionalText(stmt, index: 12, value: bot.thinkingLevelOverrideRaw)
+            sqlite3_bind_text(stmt, 13, (toolPolicyJSON as NSString).utf8String, -1, nil)
+            bindOptionalText(stmt, index: 14, value: bot.activeSessionId)
+            sqlite3_bind_double(stmt, 15, bot.createdAt.timeIntervalSince1970)
+            sqlite3_bind_double(stmt, 16, bot.updatedAt.timeIntervalSince1970)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+    }
+
+    /// Point a Bot at its current live segment. Does not touch the session
+    /// list cache: the pointer is Bot metadata, not a `sessions` row.
+    func updateBotActiveSession(botId: String, sessionId: String?, updatedAt: Date = Date()) {
+        let sql = "UPDATE bots SET active_session_id = ?, updated_at = ? WHERE id = ?"
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            bindOptionalText(stmt, index: 1, value: sessionId)
+            sqlite3_bind_double(stmt, 2, updatedAt.timeIntervalSince1970)
+            sqlite3_bind_text(stmt, 3, (botId as NSString).utf8String, -1, nil)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+    }
+
+    func touchBot(_ botId: String, at date: Date = Date()) {
+        let sql = "UPDATE bots SET updated_at = ? WHERE id = ?"
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_double(stmt, 1, date.timeIntervalSince1970)
+            sqlite3_bind_text(stmt, 2, (botId as NSString).utf8String, -1, nil)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+    }
+
+    func setBotPinned(_ botId: String, pinnedAt: Date?) {
+        let sql = "UPDATE bots SET pinned_at = ?, updated_at = ? WHERE id = ?"
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            if let pinnedAt {
+                sqlite3_bind_double(stmt, 1, pinnedAt.timeIntervalSince1970)
+            } else {
+                sqlite3_bind_null(stmt, 1)
+            }
+            sqlite3_bind_double(stmt, 2, Date().timeIntervalSince1970)
+            sqlite3_bind_text(stmt, 3, (botId as NSString).utf8String, -1, nil)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+    }
+
+    /// Delete a Bot. The Main Bot (by stable id OR by the stored `is_main`
+    /// flag) is never deletable. `deleteSessions` decides whether its segment
+    /// sessions go with it or are merely unbound from the Bot.
+    func deleteBot(_ botId: String, deleteSessions: Bool) {
+        guard botId != BotProfile.defaultMainId else { return }
+        guard !botIsMain(botId) else { return }
+
+        exec("SAVEPOINT delete_bot")
+        if deleteSessions {
+            // Full funnel per session: child cascade, cloud tombstone, local
+            // rows, recent-delete guard — same as deleting from the sidebar.
+            for sessionId in botSessionIds(botId) {
+                deleteSession(sessionId)
+            }
+        } else {
+            let sql = "UPDATE sessions SET bot_id = NULL, is_archived_segment = 0 WHERE bot_id = ?"
+            var stmt: OpaquePointer?
+            if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+                sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+                sqlite3_step(stmt)
+            }
+            sqlite3_finalize(stmt)
+            // FULL: the rows' bot/archive fields all changed at once.
+            invalidateSessionListCache()
+        }
+
+        let sql = "DELETE FROM bots WHERE id = ?"
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+        exec("RELEASE delete_bot")
+    }
+
+    // MARK: - Bot segments
+
+    /// All segments of a Bot, newest segment first. Reads `sessions` directly
+    /// (preview_text is the last-message proxy) instead of the sidebar's
+    /// 4-subquery list SQL — this is a per-Bot small query, not a main list.
+    func listBotSegments(botId: String) -> [ChatSession] {
+        let sql = """
+            SELECT id, title, model_id, created_at, updated_at, category, source,
+                   pinned_at, folder_id, preview_text, segment_index,
+                   is_archived_segment
+            FROM sessions
+            WHERE bot_id = ?
+            ORDER BY segment_index DESC, updated_at DESC
+            """
+        var stmt: OpaquePointer?
+        var segments: [ChatSession] = []
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                let id = Self.colText(stmt, 0)
+                guard !id.isEmpty else { continue }
+                let pinnedAt: Date? = sqlite3_column_type(stmt, 7) != SQLITE_NULL
+                    ? Date(timeIntervalSince1970: sqlite3_column_double(stmt, 7)) : nil
+                // preview_text's empty-string sentinel (computed, nothing
+                // displayable) surfaces as nil, exactly like the sidebar.
+                let storedPreview = Self.colTextOpt(stmt, 9)
+                let lastMessage = (storedPreview?.isEmpty ?? true) ? nil : storedPreview
+
+                var row = ChatSession(
+                    id: id,
+                    title: Self.colTextOpt(stmt, 1),
+                    category: Self.colTextOpt(stmt, 5),
+                    modelId: Self.colText(stmt, 2),
+                    createdAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 3)),
+                    updatedAt: Date(timeIntervalSince1970: sqlite3_column_double(stmt, 4)),
+                    lastMessage: lastMessage,
+                    source: Self.colTextOpt(stmt, 6),
+                    pinnedAt: pinnedAt,
+                    folderId: Self.colTextOpt(stmt, 8)
+                )
+                row.botId = botId
+                row.segmentIndex = max(1, Int(sqlite3_column_int64(stmt, 10)))
+                row.isArchivedSegment = sqlite3_column_int(stmt, 11) != 0
+                segments.append(row)
+            }
+        }
+        sqlite3_finalize(stmt)
+        return segments
+    }
+
+    /// Create the next continuous segment (Part N) for a Bot: archive every
+    /// open segment, allocate `MAX(segment_index) + 1`, insert the session,
+    /// and re-point the Bot's active session at it. One savepoint so a Bot
+    /// never ends up with zero open segments because a later step failed.
+    @discardableResult
+    func createBotSegment(botId: String, modelId: String, title: String? = nil) -> ChatSession {
+        exec("SAVEPOINT create_bot_segment")
+        let nextIndex = nextBotSegmentIndex(botId: botId)
+        archiveOpenBotSegments(botId: botId)
+        let newSession = createSession(
+            modelId: modelId,
+            title: title,
+            source: "bot",
+            botId: botId,
+            segmentIndex: nextIndex,
+            isArchivedSegment: false
+        )
+        updateBotActiveSession(botId: botId, sessionId: newSession.id, updatedAt: newSession.updatedAt)
+        // FULL: the archive UPDATE above changed rows the sidebar may show.
+        invalidateSessionListCache()
+        exec("RELEASE create_bot_segment")
+        return newSession
+    }
+
+    /// The session a Bot's next message should land in, creating Part 1 when
+    /// the Bot has none. Repairs a dangling / archived `active_session_id`
+    /// from the most recent non-archived segment before creating a new one.
+    func ensureActiveSession(forBot botId: String, defaultModelId: String, title: String? = nil) -> ChatSession {
+        if let bot = getBot(botId),
+           let activeId = bot.activeSessionId,
+           let session = getSession(activeId),
+           !session.isArchivedBotSegment {
+            return session
+        }
+        if let open = listBotSegments(botId: botId).first(where: { !$0.isArchivedBotSegment }) {
+            updateBotActiveSession(botId: botId, sessionId: open.id, updatedAt: open.updatedAt)
+            return open
+        }
+        return createBotSegment(botId: botId, modelId: defaultModelId, title: title)
+    }
+
+    // MARK: - Bot private helpers
+
+    private func botIsMain(_ botId: String) -> Bool {
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_prepare_v2(db, "SELECT is_main FROM bots WHERE id = ?", -1, &stmt, nil) == SQLITE_OK else {
+            return false
+        }
+        sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return false }
+        return sqlite3_column_int(stmt, 0) != 0
+    }
+
+    private func botSessionIds(_ botId: String) -> [String] {
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        var ids: [String] = []
+        guard sqlite3_prepare_v2(db, "SELECT id FROM sessions WHERE bot_id = ?", -1, &stmt, nil) == SQLITE_OK else {
+            return ids
+        }
+        sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            let id = Self.colText(stmt, 0)
+            if !id.isEmpty { ids.append(id) }
+        }
+        return ids
+    }
+
+    /// `MAX(segment_index) + 1`, floored at 1 so a Bot with no segments (or a
+    /// legacy row with a NULL/0 index) starts at Part 1.
+    private func nextBotSegmentIndex(botId: String) -> Int {
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_prepare_v2(
+            db,
+            "SELECT COALESCE(MAX(segment_index), 0) FROM sessions WHERE bot_id = ?",
+            -1, &stmt, nil
+        ) == SQLITE_OK else { return 1 }
+        sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return 1 }
+        return max(1, Int(sqlite3_column_int64(stmt, 0)) + 1)
+    }
+
+    private func archiveOpenBotSegments(botId: String) {
+        let sql = "UPDATE sessions SET is_archived_segment = 1 WHERE bot_id = ? AND is_archived_segment = 0"
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(stmt, 1, (botId as NSString).utf8String, -1, nil)
+            sqlite3_step(stmt)
+        }
+        sqlite3_finalize(stmt)
+    }
+
+    /// JSON codecs for the two Bot value columns. Kept generic and local so
+    /// `BotModels.swift` stays Foundation-only and the store never needs to
+    /// know the value shapes.
+    private static func decodeBotJSON<T: Decodable>(_ type: T.Type, from json: String) -> T? {
+        guard let data = json.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    private static func encodeBotJSON<T: Encodable>(_ value: T) -> String? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+}
