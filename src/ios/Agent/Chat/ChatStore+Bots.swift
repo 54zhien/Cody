@@ -254,12 +254,12 @@ extension ChatStore {
     /// 4-subquery list SQL — this is a per-Bot small query, not a main list.
     func listBotSegments(botId: String) -> [ChatSession] {
         let sql = """
-            SELECT id, title, model_id, created_at, updated_at, category, source,
-                   pinned_at, folder_id, preview_text, segment_index,
-                   is_archived_segment
-            FROM sessions
-            WHERE bot_id = ?
-            ORDER BY segment_index DESC, updated_at DESC
+            SELECT s.id, s.title, s.model_id, s.created_at, s.updated_at, s.category, s.source,
+                   s.pinned_at, s.folder_id, s.preview_text, s.segment_index,
+                   s.is_archived_segment
+            FROM sessions s
+            WHERE s.bot_id = ?
+            ORDER BY s.segment_index DESC, s.updated_at DESC
             """
         var stmt: OpaquePointer?
         var segments: [ChatSession] = []

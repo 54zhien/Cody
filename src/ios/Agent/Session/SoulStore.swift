@@ -679,6 +679,13 @@ enum SoulStore {
         AIChatViewModel.psycheMemoryPersistentDir.appendingPathComponent("SOUL.md")
     }
 
+    /// Per-Bot SOUL.md address. `nil` (or an invalid id) keeps the legacy
+    /// global file, so every existing call site is unchanged.
+    static func fileURL(for botId: String?) -> URL {
+        guard let botId, BotDirectoryLayout.isValidBotId(botId) else { return SoulStore.fileURL }
+        return BotDirectoryLayout.soulFileURL(for: botId)
+    }
+
     // MARK: - [T-soul-icon-sidecar] Icon sidecar file
     //
     // A picked avatar is ~20 KB of base64. Held inline in the frontmatter it
@@ -706,6 +713,13 @@ enum SoulStore {
             .appendingPathComponent(SoulIconImage.sidecarName)
     }
 
+    /// Per-Bot icon sidecar address. `nil` (or an invalid id) keeps the
+    /// legacy global sidecar.
+    static func iconFileURL(for botId: String?) -> URL {
+        guard let botId, BotDirectoryLayout.isValidBotId(botId) else { return SoulStore.iconFileURL }
+        return BotDirectoryLayout.soulIconURL(for: botId)
+    }
+
     /// Resolve a parsed-from-disk `icon:` value into the in-memory form.
     ///
     /// Handles all three shapes a file can legitimately hold:
@@ -720,9 +734,9 @@ enum SoulStore {
     /// never been set. Returning the raw filename instead would make
     /// `iconIsImage` false and render the literal text "SOUL.icon.png" in the
     /// chat header.
-    private static func resolveIconForRead(_ raw: String) -> String {
+    private static func resolveIconForRead(_ raw: String, botId: String? = nil) -> String {
         guard SoulIconImage.isSidecarRef(raw) else { return raw }
-        guard let data = try? Data(contentsOf: iconFileURL),
+        guard let data = try? Data(contentsOf: iconFileURL(for: botId)),
               !data.isEmpty else { return "" }
         return SoulIconImage.dataURI(fromPNG: data)
     }
@@ -733,22 +747,23 @@ enum SoulStore {
     /// Failing to write the PNG returns the data URI unchanged, so the icon
     /// falls back to being stored inline rather than being lost. A disk error
     /// here is not a reason to drop the user's avatar.
-    private static func persistIconSidecar(_ icon: String) -> String {
+    private static func persistIconSidecar(_ icon: String, botId: String? = nil) -> String {
         let fm = FileManager.default
+        let sidecarURL = iconFileURL(for: botId)
         guard SoulIconImage.isDataURI(icon) else {
             // Emoji, empty, or already a sidecar ref: no image bytes to keep.
             // Remove a stale sidecar so clearing the icon doesn't leave an
             // orphan file that backup and sync would keep carrying around.
             if !SoulIconImage.isSidecarRef(icon) {
-                try? fm.removeItem(at: iconFileURL)
+                try? fm.removeItem(at: sidecarURL)
             }
             return icon
         }
         guard let png = SoulIconImage.pngData(from: icon) else { return icon }
-        try? fm.createDirectory(at: iconFileURL.deletingLastPathComponent(),
+        try? fm.createDirectory(at: sidecarURL.deletingLastPathComponent(),
                                 withIntermediateDirectories: true)
         do {
-            try png.write(to: iconFileURL, options: .atomic)
+            try png.write(to: sidecarURL, options: .atomic)
             return SoulIconImage.sidecarName
         } catch {
             iconLogger.error("[Soul] failed to write icon sidecar: \(error.localizedDescription)")
@@ -893,11 +908,39 @@ enum SoulStore {
         try? defaultContent.data(using: .utf8)?.write(to: url, options: .atomic)
     }
 
+    /// Seed a Bot's own SOUL.md when it does not exist yet. Never overwrites
+    /// an existing personality; a data-URI icon is split into the Bot's
+    /// sidecar exactly like a normal `save` would do.
+    static func ensureExists(for botId: String,
+                             defaultName: String,
+                             icon: String = "",
+                             style: String = "",
+                             lang: String = "auto",
+                             body: String = "") {
+        guard BotDirectoryLayout.isValidBotId(botId) else { return }
+        let url = fileURL(for: botId)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        BotDirectoryLayout.ensureDirectories(for: botId)
+
+        var metadata = SoulMetadata.default
+        metadata.name = defaultName
+        metadata.icon = persistIconSidecar(icon, botId: botId)
+        metadata.style = style
+        metadata.lang = lang
+        let file = SoulFile(metadata: metadata, body: body)
+        try? SoulMDParser.serialize(file).data(using: .utf8)?.write(to: url, options: .atomic)
+    }
+
     /// Read + parse the current SOUL.md. Returns nil when the file does
     /// not exist or is unreadable. An empty file parses to default-meta +
     /// empty body, which callers may want to treat as missing.
     static func load() -> SoulFile? {
-        let url = fileURL
+        load(botId: nil)
+    }
+
+    /// Read + parse a Bot's SOUL.md. `nil` reads the legacy global file.
+    static func load(botId: String?) -> SoulFile? {
+        let url = fileURL(for: botId)
         guard FileManager.default.fileExists(atPath: url.path),
               let data = try? Data(contentsOf: url),
               let str = String(data: data, encoding: .utf8) else { return nil }
@@ -905,7 +948,7 @@ enum SoulStore {
         // [T-soul-icon-sidecar] Frontmatter may name the PNG sidecar; every
         // consumer expects `icon` to be a data URI (or an emoji), so resolve
         // it here at the single disk-read boundary.
-        file.metadata.icon = resolveIconForRead(file.metadata.icon)
+        file.metadata.icon = resolveIconForRead(file.metadata.icon, botId: botId)
         return file
     }
 
@@ -930,16 +973,38 @@ enum SoulStore {
     /// Persist a SoulFile back to disk and refresh the cache.
     @MainActor
     static func save(_ file: SoulFile) throws {
-        let url = fileURL
+        try save(file, botId: nil)
+    }
+
+    /// Persist a Bot's SOUL.md (and its icon sidecar). A non-nil `botId`
+    /// writes only the Bot's own files: the global cache and the global
+    /// `SoulV2` sync record are deliberately left untouched.
+    @MainActor
+    static func save(_ file: SoulFile, botId: String?) throws {
+        if let botId {
+            guard BotDirectoryLayout.isValidBotId(botId) else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            BotDirectoryLayout.ensureDirectories(for: botId)
+        }
+        let url = fileURL(for: botId)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
         // [T-soul-icon-sidecar] Write the image bytes to SOUL.icon.png and put
         // only the filename in the frontmatter. `cachedMetadata` keeps the
         // resolved data URI so in-memory consumers are unaffected.
         var onDisk = file
-        onDisk.metadata.icon = persistIconSidecar(file.metadata.icon)
+        onDisk.metadata.icon = persistIconSidecar(file.metadata.icon, botId: botId)
         let text = SoulMDParser.serialize(onDisk)
         try text.data(using: .utf8)?.write(to: url, options: .atomic)
+
+        if let botId {
+            NotificationCenter.default.post(name: .soulMdChanged,
+                                            object: nil,
+                                            userInfo: ["botId": botId])
+            return
+        }
+
         cachedMetadata = file.metadata
         NotificationCenter.default.post(name: .soulMdChanged, object: nil)
         // Notify the V2 sync layer so SOUL.md changes propagate to the
@@ -1064,17 +1129,31 @@ enum SystemPromptBuilder {
     /// We never substitute a default body into the prompt — the identity
     /// sentence alone is the safe fallback when SOUL.md is missing or
     /// empty, matching pre-SOUL behavior.
-    static func identitySection() -> String {
-        let file = SoulStore.load()
+    static func identitySection(bot: BotProfile? = nil) -> String {
+        let file: SoulFile?
+        if let bot {
+            file = SoulStore.load(botId: bot.id)
+        } else {
+            file = SoulStore.load()
+        }
+
         let name: String = {
-            let n = (file?.metadata.name ?? SoulMetadata.default.name)
+            let metadataName = (file?.metadata.name ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            return n.isEmpty ? "Psyche" : n
+            if !metadataName.isEmpty { return metadataName }
+            let botName = (bot?.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return botName.isEmpty ? "Psyche" : botName
         }()
         let style: String = (file?.metadata.style ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let identity = identityTemplate.replacingOccurrences(of: "{name}", with: name)
+        var identity = identityTemplate.replacingOccurrences(of: "{name}", with: name)
+        if let bot {
+            let role = bot.roleSummary.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !role.isEmpty {
+                identity += "\n\nRole: \(role)"
+            }
+        }
         let identityTrimmed = identity.trimmingCharacters(in: .whitespaces)
 
         // [T-soul-hint] Fixed hint telling the model how SOUL fields can be
@@ -1082,12 +1161,25 @@ enum SystemPromptBuilder {
         // the model never says "I can't change my personality". This hint
         // is system-owned text and is NOT counted against the user-facing
         // SOUL body length limit (#356 / 500 EN words / 800 CN chars).
-        let soulEditHint =
-            "---\n" +
-            "SOUL.md fields (name / icon / style / lang / body) can be edited two ways:\n" +
-            "1. Tool: call `psyche-config` to propose changes (user must approve).\n" +
-            "2. UI: ask the user to go to Settings → Soul to edit directly.\n" +
-            "Pick whichever the user finds easier in context. Do not say you cannot change your personality."
+        let soulEditHint: String
+        if bot != nil {
+            // A Bot's identity lives beside that Bot, not in the global Soul
+            // Settings page — point the user at the editor they can actually
+            // reach.
+            soulEditHint =
+                "---\n" +
+                "This Bot's SOUL.md fields (name / icon / style / lang / body) can be edited two ways:\n" +
+                "1. Tool: call `psyche-config` to propose changes (user must approve).\n" +
+                "2. UI: ask the user to long-press this Bot in the sidebar → Edit Bot.\n" +
+                "Pick whichever the user finds easier in context. Do not say you cannot change your personality."
+        } else {
+            soulEditHint =
+                "---\n" +
+                "SOUL.md fields (name / icon / style / lang / body) can be edited two ways:\n" +
+                "1. Tool: call `psyche-config` to propose changes (user must approve).\n" +
+                "2. UI: ask the user to go to Settings → Soul to edit directly.\n" +
+                "Pick whichever the user finds easier in context. Do not say you cannot change your personality."
+        }
 
         // [T-soul-style-injection 2026-05-18] The `style` frontmatter field
         // (response voice / tone / formatting preference, e.g. a row of

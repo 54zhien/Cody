@@ -109,16 +109,44 @@ extension AIChatViewModel {
         // gets a valid destination for a not-yet-created file.
         // [T-fix-double-encoding]
         let base: URL
-        switch host {
-        case "memory": base = Self.psycheMemoryPersistentDir
-        case "skills": base = Self.psycheSkillsPersistentDir
-        case "shared": base = Self.psycheSharedPersistentDir
-        case "mcp-servers": base = Self.psycheMcpServersPersistentDir
-        default:
-            guard let sid = fsSessionId else { return nil }
-            base = Self.psychePersistentBase
-                .appendingPathComponent(sid, isDirectory: true)
-                .appendingPathComponent(host, isDirectory: true)
+        let botBinding = fsSessionId.flatMap { PsycheFsRouter.shared.botBinding(for: $0) }
+        if let binding = botBinding {
+            // A Bot-bound session reads/writes its own workspace, memory and
+            // browser. `shared` is private for a Private Bot and global
+            // otherwise; skills/MCP config stay app-global.
+            switch host {
+            case "workspace":
+                base = BotDirectoryLayout.workspaceDir(for: binding.botId)
+            case "memory":
+                base = BotDirectoryLayout.memoryDir(for: binding.botId)
+            case "browser":
+                base = BotDirectoryLayout.browserDir(for: binding.botId)
+            case "shared":
+                base = binding.isPrivate
+                    ? BotDirectoryLayout.privateSharedDir(for: binding.botId)
+                    : Self.psycheSharedPersistentDir
+            case "skills":
+                base = Self.psycheSkillsPersistentDir
+            case "mcp-servers":
+                base = Self.psycheMcpServersPersistentDir
+            default:
+                guard let sid = fsSessionId else { return nil }
+                base = Self.psychePersistentBase
+                    .appendingPathComponent(sid, isDirectory: true)
+                    .appendingPathComponent(host, isDirectory: true)
+            }
+        } else {
+            switch host {
+            case "memory": base = Self.psycheMemoryPersistentDir
+            case "skills": base = Self.psycheSkillsPersistentDir
+            case "shared": base = Self.psycheSharedPersistentDir
+            case "mcp-servers": base = Self.psycheMcpServersPersistentDir
+            default:
+                guard let sid = fsSessionId else { return nil }
+                base = Self.psychePersistentBase
+                    .appendingPathComponent(sid, isDirectory: true)
+                    .appendingPathComponent(host, isDirectory: true)
+            }
         }
         let subPaths = PsycheURLPathDecoding.subPathCandidates(for: url)
         let candidates = subPaths.map { base.appendingPathComponent($0) }
@@ -144,7 +172,11 @@ extension AIChatViewModel {
     /// Falls back to resolveHostPath for non-/var/psyche/ paths (e.g. /tmp, /root).
     func resolvePathForDirectRead(_ linuxPath: String) async -> URL? {
         if linuxPath.hasPrefix("/var/psyche/") || linuxPath == "/var/psyche" {
-            if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath) {
+            // Pass this VM's fs session so a Bot-bound session resolves its
+            // own workspace/memory/browser/private_shared instead of the
+            // global mounts used by legacy sessions.
+            if let resolved = await ISHExecutionCoordinator.shared.hostURL(for: linuxPath,
+                                                                           sessionId: fsSessionId) {
                 let exists = FileManager.default.fileExists(atPath: resolved.path)
                 logger.notice("📂[RESOLVE] \(linuxPath) → \(resolved.path) exists=\(exists) sid=\(self.sessionId ?? "nil")")
                 if exists { return resolved }

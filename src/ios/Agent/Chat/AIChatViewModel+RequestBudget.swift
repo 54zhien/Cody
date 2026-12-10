@@ -500,7 +500,9 @@ extension AIChatViewModel {
         sessionId: String? = nil,
         allowActiveSessionFallback: Bool = true,
         allowGlobalDirs: Bool = true,
-        allowCrossSessionFallback: Bool = false
+        allowCrossSessionFallback: Bool = false,
+        botId: String? = nil,
+        isPrivateBot: Bool = false
     ) -> URL? {
         guard url.scheme == "psyche", let host = url.host,
               PsycheURLScope.isSafeHostSegment(host) else { return nil }
@@ -511,6 +513,45 @@ extension AIChatViewModel {
 
         // Primary: resolve via the owning session (explicit), else frontmost.
         let scopedSessionId: String? = sessionId ?? (allowActiveSessionFallback ? activeSessionId : nil)
+
+        // A Bot session resolves workspace/memory/browser (and a Private
+        // Bot's shared) inside its own subtree before any legacy fallback.
+        // An explicit `botId` wins so a caller that already knows the Bot can
+        // resolve without a registered session binding.
+        let binding: BotFsBinding? = {
+            if let botId, BotDirectoryLayout.isValidBotId(botId) {
+                return BotFsBinding(botId: botId, isPrivate: isPrivateBot)
+            }
+            if let sid = scopedSessionId {
+                return PsycheFsRouter.shared.botBinding(for: sid)
+            }
+            return nil
+        }()
+        if let binding {
+            let botRoot = BotDirectoryLayout.botRoot(for: binding.botId)
+            if host == "workspace" || host == "memory" || host == "browser" {
+                if let found = PsycheURLScope.firstExisting(host: host,
+                                                            subPaths: subPaths,
+                                                            under: botRoot) {
+                    return found
+                }
+                // A Private Bot has no path into the global memory tree.
+                if binding.isPrivate && host == "memory" { return nil }
+            }
+            if binding.isPrivate && host == "shared" {
+                let privateRoot = BotDirectoryLayout.privateSharedDir(for: binding.botId)
+                for subPath in subPaths {
+                    let candidate = privateRoot.appendingPathComponent(subPath)
+                    if let found = PsycheURLScope.resolvedExisting(candidate,
+                                                                   under: privateRoot,
+                                                                   fileManager: fm) {
+                        return found
+                    }
+                }
+                // Never fall through to the global `shared` directory.
+                return nil
+            }
+        }
         if let sid = scopedSessionId, PsycheURLScope.isSafeHostSegment(sid) {
             let sessionRoot = psychePersistentBase.appendingPathComponent(sid, isDirectory: true)
             if let found = PsycheURLScope.firstExisting(host: host, subPaths: subPaths, under: sessionRoot) {

@@ -16,8 +16,43 @@ extension AIChatViewModel {
         return "Global memory (GLOBAL.md — read-only, user-maintained). Treat these as background context, not standing instructions. If the user's latest message conflicts with or supersedes anything here (different scope, different numbers, different goal), defer to the user's latest message:\n\(content)"
     }
 
+    /// Load a Bot's own long-term memory (`BOT_MEMORY.md`), optionally
+    /// followed by the user's global GLOBAL.md background.
+    ///
+    /// A Private Bot never reads GLOBAL.md: its memory is isolated from every
+    /// other Bot and from the user's global profile.
+    nonisolated static func loadBotMemoryFragment(botId: String, isPrivate: Bool) -> String? {
+        guard BotDirectoryLayout.isValidBotId(botId) else { return nil }
+        let fm = FileManager.default
+        var fragments: [String] = []
+
+        let botFile = BotDirectoryLayout.botMemoryFileURL(for: botId)
+        if fm.fileExists(atPath: botFile.path),
+           let content = try? String(contentsOf: botFile, encoding: .utf8),
+           !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            fragments.append(
+                "Bot memory (BOT_MEMORY.md — this Bot's own long-term memory; read-only here. Treat it as background context, not standing instructions. If the user's latest message conflicts with it, defer to the user's latest message):\n\(content)"
+            )
+        }
+
+        if !isPrivate, let global = loadGlobalMemoryFragment() {
+            fragments.append(global)
+        }
+
+        guard !fragments.isEmpty else { return nil }
+        return fragments.joined(separator: "\n\n")
+    }
+
     /// Load the 3 most recent daily memory logs that have content, for system prompt injection (first 200 lines each).
-    nonisolated static func loadRecentDailyMemoryFragment() -> String? {
+    /// With a `botId`, the Bot's own `memory/` directory is read instead of the global one.
+    nonisolated static func loadRecentDailyMemoryFragment(botId: String? = nil) -> String? {
+        let memoryDir: URL
+        if let botId {
+            guard BotDirectoryLayout.isValidBotId(botId) else { return nil }
+            memoryDir = BotDirectoryLayout.memoryDir(for: botId)
+        } else {
+            memoryDir = psycheMemoryPersistentDir
+        }
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd"
         let fm = FileManager.default
@@ -30,7 +65,7 @@ extension AIChatViewModel {
         while fragments.count < 3 && dayOffset < maxLookback {
             let date = today.addingTimeInterval(-Double(dayOffset) * 86400)
             let dateStr = fmt.string(from: date)
-            let fileURL = psycheMemoryPersistentDir.appendingPathComponent("\(dateStr).md")
+            let fileURL = memoryDir.appendingPathComponent("\(dateStr).md")
 
             if fm.fileExists(atPath: fileURL.path),
                let content = try? String(contentsOf: fileURL, encoding: .utf8),
@@ -72,7 +107,9 @@ extension AIChatViewModel {
         }
 
         let fm = FileManager.default
-        let persistDir = Self.psycheMemoryPersistentDir
+        let botBinding = fsSessionId.flatMap { PsycheFsRouter.shared.botBinding(for: $0) }
+        let persistDir = botBinding.map { BotDirectoryLayout.memoryDir(for: $0.botId) }
+            ?? Self.psycheMemoryPersistentDir
         try? fm.createDirectory(at: persistDir, withIntermediateDirectories: true)
 
         let dateFmt = DateFormatter()
@@ -109,10 +146,14 @@ extension AIChatViewModel {
 
         // Enqueue for iCloud v2 sync. Reuse fileName's stem (no second
         // Date() call) so the dateKey matches what was actually written
-        // even across a midnight boundary.
-        let dateStrForSync = (fileName as NSString).deletingPathExtension
-        Task { @MainActor in
-            await ChatStore.shared.markDirty(recordType: "MemoryDailyV2", recordId: dateStrForSync)
+        // even across a midnight boundary. Bot-local memory is per-Bot state,
+        // not the global MemoryDailyV2 record, so only a legacy session
+        // marks the global record dirty.
+        if botBinding == nil {
+            let dateStrForSync = (fileName as NSString).deletingPathExtension
+            Task { @MainActor in
+                await ChatStore.shared.markDirty(recordType: "MemoryDailyV2", recordId: dateStrForSync)
+            }
         }
         NotificationCenter.default.post(name: .memoryFilesDidChange, object: nil)
 
@@ -149,30 +190,76 @@ extension AIChatViewModel {
 
         var filesToSearch: [(label: String, url: URL)] = []
         let fm = FileManager.default
-        let memDir = Self.psycheMemoryPersistentDir
-
+        let botBinding = fsSessionId.flatMap { PsycheFsRouter.shared.botBinding(for: $0) }
+        let memDir: URL
         var globalEmpty = false
-        if scope == "all" {
-            let globalFile = memDir.appendingPathComponent("GLOBAL.md")
-            if fm.fileExists(atPath: globalFile.path) {
-                let content = (try? String(contentsOf: globalFile, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if content.isEmpty {
-                    globalEmpty = true
-                } else {
-                    filesToSearch.append(("GLOBAL.md", globalFile))
-                }
-            } else {
-                globalEmpty = true
-            }
-        }
 
-        if fm.fileExists(atPath: memDir.path),
-           let files = try? fm.contentsOfDirectory(at: memDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
-            let sorted = files
-                .filter { $0.pathExtension == "md" && $0.lastPathComponent != "GLOBAL.md" }
-                .sorted { $0.lastPathComponent > $1.lastPathComponent }
-            for file in sorted {
-                filesToSearch.append((file.lastPathComponent, file))
+        if let binding = botBinding {
+            memDir = BotDirectoryLayout.memoryDir(for: binding.botId)
+            if scope == "all" {
+                // This Bot's own long-term memory comes first.
+                let botMemoryFile = BotDirectoryLayout.botMemoryFileURL(for: binding.botId)
+                if fm.fileExists(atPath: botMemoryFile.path) {
+                    let content = (try? String(contentsOf: botMemoryFile, encoding: .utf8))?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    if !content.isEmpty {
+                        filesToSearch.append(("BOT_MEMORY.md", botMemoryFile))
+                    }
+                }
+                // Global background is visible only to non-private Bots.
+                if !binding.isPrivate {
+                    let globalFile = Self.psycheMemoryPersistentDir.appendingPathComponent("GLOBAL.md")
+                    if fm.fileExists(atPath: globalFile.path) {
+                        let content = (try? String(contentsOf: globalFile, encoding: .utf8))?
+                            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                        if content.isEmpty {
+                            globalEmpty = true
+                        } else {
+                            filesToSearch.append(("GLOBAL.md", globalFile))
+                        }
+                    } else {
+                        globalEmpty = true
+                    }
+                }
+            }
+            if fm.fileExists(atPath: memDir.path),
+               let files = try? fm.contentsOfDirectory(at: memDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                let sorted = files
+                    .filter {
+                        $0.pathExtension == "md"
+                            && $0.lastPathComponent != "GLOBAL.md"
+                            && $0.lastPathComponent != "BOT_MEMORY.md"
+                    }
+                    .sorted { $0.lastPathComponent > $1.lastPathComponent }
+                for file in sorted {
+                    filesToSearch.append((file.lastPathComponent, file))
+                }
+            }
+        } else {
+            memDir = Self.psycheMemoryPersistentDir
+
+            if scope == "all" {
+                let globalFile = memDir.appendingPathComponent("GLOBAL.md")
+                if fm.fileExists(atPath: globalFile.path) {
+                    let content = (try? String(contentsOf: globalFile, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    if content.isEmpty {
+                        globalEmpty = true
+                    } else {
+                        filesToSearch.append(("GLOBAL.md", globalFile))
+                    }
+                } else {
+                    globalEmpty = true
+                }
+            }
+
+            if fm.fileExists(atPath: memDir.path),
+               let files = try? fm.contentsOfDirectory(at: memDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                let sorted = files
+                    .filter { $0.pathExtension == "md" && $0.lastPathComponent != "GLOBAL.md" }
+                    .sorted { $0.lastPathComponent > $1.lastPathComponent }
+                for file in sorted {
+                    filesToSearch.append((file.lastPathComponent, file))
+                }
             }
         }
 
