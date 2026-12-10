@@ -29,7 +29,9 @@ extension ContentView {
                     .accessibilityHidden(true)
                 SessionRow(session: session, isFrameless: !isWideLayout)
             }
-            .padding(.leading, PsycheMetrics.Sidebar.indicatorLeadingPadding)
+            .padding(.leading, isWideLayout
+                ? PsycheMetrics.Sidebar.indicatorLeadingPadding
+                : PsycheMetrics.Sidebar.drawerCardRowPaddingH)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -223,10 +225,10 @@ extension ContentView {
     }
 
     private func novaFolderLabel(_ group: SidebarGroup) -> some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 16) {
-                PsycheIconView(.navFiles, size: 24)
-                    .accessibilityHidden(true)
+        let isExpanded = (!group.isCollapsed && !group.ids.isEmpty) || group.hiddenMatchCount > 0
+        return HStack(spacing: 0) {
+            HStack(spacing: PsycheSpacing.smPlus) {
+                FolderComposedIcon(glyphs: group.glyphs, diameter: 24)
                 if searchResultsActive {
                     Text(SessionRow.highlightedAttributedString(
                         text: group.label, query: searchQuery, baseColor: PsycheColors.textPrimary))
@@ -236,7 +238,6 @@ extension ContentView {
                         .lineLimit(1)
                 }
             }
-            .modifier(SidebarContentSoftMask())
             Spacer(minLength: PsycheSpacing.sm)
             if group.isCollapsed && group.anyActive {
                 SidebarRowActivity(isSuspended: false, tint: PsycheColors.textAccent)
@@ -246,20 +247,20 @@ extension ContentView {
             }
             if group.isCollapsed && group.anyUnread { SidebarUnreadDot() }
             if !searchResultsActive {
-                PsycheIconView(group.isCollapsed ? .chevronRight : .chevronDown, size: 15)
+                PsycheIconView(group.isCollapsed ? .chevronRight : .chevronDown, size: 14)
                     .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
             }
         }
-        .font(.system(size: 19, weight: .regular))
+        .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .semibold))
         .foregroundStyle(PsycheColors.textPrimary)
-        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
-        .frame(minHeight: 52)
+        .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardRowPaddingH)
+        .frame(minHeight: 48)
         .background {
-            if dropTargetFolderId == group.folderId {
-                RoundedRectangle(cornerRadius: PsycheRadius.control, style: .continuous)
-                    .fill(PsycheColors.textAccent.opacity(0.12))
-            }
+            DrawerGlassRowBackground(
+                kind: isExpanded ? .top : .lone,
+                isDropTarget: dropTargetFolderId == group.folderId
+            )
         }
     }
 

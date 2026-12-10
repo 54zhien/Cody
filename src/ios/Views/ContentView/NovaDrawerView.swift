@@ -142,29 +142,29 @@ extension ContentView {
         .accessibilityAction(.escape) { closeNovaDrawer() }
     }
 
-    /// Top primary navigation rows rendered inside `stackListBody` so scrolling moves the entire sidebar together.
+    /// Compact Liquid Glass navigation island rendered inside `stackListBody`,
+    /// keeping Psyche's ASCII backdrop open below it before the session cards begin.
     @ViewBuilder
     var novaDrawerPrimaryNavRows: some View {
         if !isSelecting && !showSearchBar {
             Section {
-                ForEach(novaPrimaryDestinations) { destination in
-                    novaDrawerDestination(
-                        destination.novaTitle,
-                        icon: destination.novaIcon,
-                        isSelected: novaDestination == destination
-                    ) {
-                        selectNovaDestination(destination)
-                    }
-                    .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
-                    .accessibilityAddTraits(novaDestination == destination ? .isSelected : [])
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .modifier(SelectionDisabledIfAvailable())
-                }
+                NovaDrawerToolIsland(
+                    destinations: novaPrimaryDestinations,
+                    selection: novaDestination,
+                    onSelect: selectNovaDestination
+                )
+                .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .modifier(SelectionDisabledIfAvailable())
             } header: {
                 Color.clear
-                    .frame(height: 14)
+                    .frame(height: 8)
+                    .listRowInsets(EdgeInsets())
+            } footer: {
+                Color.clear
+                    .frame(height: 42)
                     .listRowInsets(EdgeInsets())
             }
         }
@@ -235,28 +235,6 @@ extension ContentView {
             .frame(minHeight: 44)
         }
         .foregroundStyle(PsycheColors.textPrimary)
-    }
-
-    func novaDrawerDestination(
-        _ title: LocalizedStringKey,
-        icon: PsycheIcon,
-        isSelected: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 20) {
-                PsycheIconView(icon, size: 28)
-                    .frame(width: 30, height: 30, alignment: .center)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .medium))
-            }
-            .foregroundStyle(PsycheColors.textPrimary)
-            .modifier(SidebarContentSoftMask(isHighlighted: isSelected))
-            .frame(maxWidth: .infinity, minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PsychePressableButtonStyle())
     }
 
     var novaSplitDestinations: some View {
@@ -438,5 +416,89 @@ private struct NovaDrawerNewChatGlassCapsule: ViewModifier {
                 .shadow(color: Self.tintBlue.opacity(0.28), radius: 10, y: 4)
                 .contentShape(Capsule())
         }
+    }
+}
+
+private struct NovaDrawerToolIsland: View {
+    let destinations: [PsycheNovaDestination]
+    let selection: PsycheNovaDestination
+    let onSelect: (PsycheNovaDestination) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var rows: [[PsycheNovaDestination]] {
+        let count = destinations.count
+        guard count > 0 else { return [] }
+        let limit: Int
+        if dynamicTypeSize.isAccessibilitySize {
+            limit = 2
+        } else if count == 4 {
+            limit = 2
+        } else {
+            limit = 3
+        }
+        return stride(from: 0, to: count, by: limit).map { start in
+            Array(destinations[start..<min(start + limit, count)])
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, rowItems in
+                HStack(spacing: 6) {
+                    ForEach(rowItems) { destination in
+                        tile(for: destination)
+                    }
+                }
+            }
+        }
+        .padding(7)
+        .modifier(PsycheFloatingGlassSurface(
+            shape: RoundedRectangle(cornerRadius: 22, style: .continuous),
+            interactive: false
+        ))
+    }
+
+    private func tile(for destination: PsycheNovaDestination) -> some View {
+        let isSelected = selection == destination
+        let selectedFill = Color(red: 0.50, green: 0.54, blue: 0.96)
+            .opacity(colorScheme == .dark ? 0.28 : 0.16)
+        let selectedBorder = Color(red: 0.62, green: 0.66, blue: 0.98)
+            .opacity(colorScheme == .dark ? 0.48 : 0.36)
+        let selectedInk = colorScheme == .dark
+            ? Color.white
+            : Color(red: 0.23, green: 0.25, blue: 0.62)
+
+        return Button {
+            onSelect(destination)
+        } label: {
+            VStack(spacing: 4) {
+                PsycheIconView(destination.novaIcon, size: 20)
+                    .frame(height: 22)
+                    .accessibilityHidden(true)
+                Text(destination.novaTitle)
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(isSelected ? selectedInk : PsycheColors.textPrimary.opacity(0.90))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 4)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(selectedFill)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .strokeBorder(selectedBorder, lineWidth: PsycheSpacing.px)
+                        }
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        }
+        .buttonStyle(PsychePressableButtonStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

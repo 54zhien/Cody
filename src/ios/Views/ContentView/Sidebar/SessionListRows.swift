@@ -48,6 +48,7 @@ struct SessionStackRow: View {
     let inFolder: Bool
     let menuActions: SessionMenuActionChannel
     var isHighlighted: Bool = false
+    var segmentKind: DrawerCardSegmentKind = .lone
     @EnvironmentObject private var sessionPreview: SessionPreviewController
     @State private var menuAnchor = SessionHistoryMenuAnchor()
 
@@ -56,7 +57,7 @@ struct SessionStackRow: View {
         menuRow
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
+        .listRowBackground(DrawerGlassRowBackground(kind: segmentKind, isHighlighted: isHighlighted))
     }
 
     private var menuRow: some View {
@@ -78,9 +79,9 @@ struct SessionStackRow: View {
             // [T-ios-session-list-equatable-jank] Gate parent-driven re-eval on
             // SessionRow's cheap custom ==.
             .equatable()
-            .padding(.leading, inFolder ? 18 : 0)
+            .padding(.leading, inFolder ? 12 : 0)
         }
-        .buttonStyle(SessionRowPressStyle())
+        .buttonStyle(SessionRowPressStyle(horizontalInset: PsycheMetrics.Sidebar.drawerCardMarginH))
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
         .overlay {
             if isRegeneratingTitle {
@@ -238,14 +239,16 @@ extension ChatSession {
 /// highlight the hidden NavigationLink used to get. A custom style also keeps
 /// List from tinting the row's text with the accent colour.
 struct SessionRowPressStyle: ButtonStyle {
+    var horizontalInset: CGFloat = PsycheSpacing.xsPlus
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
             .background {
                 if configuration.isPressed {
                     RoundedRectangle(cornerRadius: PsycheRadius.control)
-                        .fill(PsycheColors.bgSecondary)
-                        .padding(.horizontal, PsycheSpacing.xsPlus)
+                        .fill(PsycheColors.bgSecondary.opacity(0.55))
+                        .padding(.horizontal, horizontalInset)
                         .allowsHitTesting(false)
                 }
             }

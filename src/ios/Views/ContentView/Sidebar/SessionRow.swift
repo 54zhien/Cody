@@ -152,6 +152,7 @@ struct SessionRow: View, Equatable {
     // the slider. The row's fonts use hardcoded `.system(size:)` which ignore
     // Dynamic Type, so we must explicitly multiply by the App Base scale.
     @ObservedObject private var fontSettings = FontSettings.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     init(session: ChatSession,
          isHighlighted: Bool = false,
@@ -221,12 +222,22 @@ struct SessionRow: View, Equatable {
     }
 
     private var framelessRow: some View {
-        let titleSize = PsycheMetrics.Sidebar.drawerTitleSize
-        return HStack(spacing: PsycheSpacing.sm) {
+        let icon = sessionCategoryBadge(for: session.category)
+        let titleSize = fontSettings.scaledApp(PsycheMetrics.Sidebar.drawerTitleSize)
+        return HStack(spacing: PsycheSpacing.smPlus) {
+            PsycheIconView(systemName: icon.systemName, size: 12.5, fallbackWeight: .semibold)
+                .foregroundStyle(icon.tint.color)
+                .frame(width: 24, height: 24)
+                .background(
+                    icon.tint.color.opacity(colorScheme == .dark ? 0.18 : 0.12),
+                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                )
+                .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: PsycheSpacing.xxs) {
                 highlightedText(
                     session.title ?? AppLocalized("New Chat"),
-                    font: .system(size: titleSize, weight: .medium),
+                    font: .system(size: titleSize, weight: isHighlighted ? .semibold : .medium),
                     color: PsycheColors.textPrimary
                 )
                 .lineLimit(1)
@@ -234,21 +245,25 @@ struct SessionRow: View, Equatable {
                 if let snippet = matchSnippet, !snippet.isEmpty {
                     highlightedText(
                         snippet,
-                        font: .system(size: fontSettings.scaledApp(14)),
+                        font: .system(size: fontSettings.scaledApp(13)),
                         color: PsycheColors.textSecondary
                     )
                     .lineLimit(2)
                 }
             }
             .modifier(LockedRowEffect(isLocked: isVisuallyLocked))
-            .modifier(SidebarContentSoftMask(isHighlighted: isHighlighted))
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
 
-            statusIndicators(tint: sessionCategoryBadge(for: session.category).tint.color, titleSize: titleSize)
+            Text(relativeDate(session.updatedAt))
+                .font(.system(size: fontSettings.scaledApp(11.5)))
+                .foregroundStyle(PsycheColors.textTertiary)
+                .lineLimit(1)
+
+            statusIndicators(tint: icon.tint.color, titleSize: titleSize)
         }
-        .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
-        .padding(.vertical, PsycheSpacing.xs)
+        .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardRowPaddingH)
+        .padding(.vertical, 6)
         .frame(minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -562,22 +577,23 @@ struct RemoteSessionRow: View {
     var isHighlighted = false
     var isFrameless = false
     @ObservedObject private var fontSettings = FontSettings.shared
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if isFrameless {
-            HStack {
+            HStack(spacing: PsycheSpacing.smPlus) {
                 Text(session.title ?? AppLocalized("Untitled"))
-                    .font(.system(size: PsycheMetrics.Sidebar.drawerTitleSize, weight: .medium))
+                    .font(.system(size: fontSettings.scaledApp(PsycheMetrics.Sidebar.drawerTitleSize),
+                                  weight: isHighlighted ? .semibold : .medium))
                     .foregroundStyle(PsycheColors.textPrimary)
                     .lineLimit(1)
-                    .modifier(SidebarContentSoftMask(isHighlighted: isHighlighted))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 PsycheIconView(systemName: "icloud")
                     .font(.system(size: 12))
                     .foregroundStyle(PsycheColors.textSecondary)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, PsycheMetrics.Sidebar.rowPaddingH)
+            .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardRowPaddingH)
             .frame(minHeight: PsycheMetrics.Sidebar.drawerRowMinHeight)
             .contentShape(Rectangle())
         } else {

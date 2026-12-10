@@ -58,8 +58,10 @@ enum PsycheMetrics {
         static let statusIndicatorSlot = PsycheSpacing.lg
         static let iconSize: CGFloat = 28
         static let rowPaddingH = PsycheSpacing.lg
-        static let drawerTitleSize: CGFloat = 21
-        static let drawerRowMinHeight: CGFloat = 60
+        static let drawerCardMarginH = PsycheSpacing.mdPlus
+        static let drawerCardRowPaddingH = PsycheSpacing.mdPlus + PsycheSpacing.md
+        static let drawerTitleSize: CGFloat = 16
+        static let drawerRowMinHeight: CGFloat = 46
         static let sectionHeaderHeight = PsycheControlHeight.sm
         static let badgeTrailingPadding = PsycheSpacing.sm
         static let indicatorLeadingPadding = PsycheSpacing.md

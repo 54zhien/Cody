@@ -44,19 +44,28 @@ extension ContentView {
         ForEach(deviceSections, id: \.deviceId) { entry in
             let _ = syncLog.info("[iCloud] rendering section for device=\(entry.deviceId) name=\(entry.name) sessions=\(entry.ids.count)")
             Section {
-                ForEach(entry.ids, id: \.self) { sessionId in
+                ForEach(Array(entry.ids.enumerated()), id: \.element) { idx, sessionId in
                     if let session = byId["\(entry.deviceId):\(sessionId)"] {
                         let route = "remote:\(entry.deviceId):\(session.id)"
+                        let isHighlighted = novaDestination == .home && isSessionHighlighted(route)
+                        let segmentKind: DrawerCardSegmentKind = {
+                            if entry.ids.count <= 1 { return .lone }
+                            if idx == 0 { return .top }
+                            if idx == entry.ids.count - 1 { return .bottom }
+                            return .middle
+                        }()
                         Button {
                             switchToSession(route)
                         } label: {
                             RemoteSessionRow(
                                 session: session,
-                                isHighlighted: novaDestination == .home && isSessionHighlighted(route),
+                                isHighlighted: isHighlighted,
                                 isFrameless: !isWideLayout
                             )
                         }
-                        .buttonStyle(SessionRowPressStyle())
+                        .buttonStyle(SessionRowPressStyle(
+                            horizontalInset: isWideLayout ? PsycheSpacing.xsPlus : PsycheMetrics.Sidebar.drawerCardMarginH
+                        ))
                         .accessibilityAddTraits(isSessionHighlighted(route) ? .isSelected : [])
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
@@ -64,11 +73,10 @@ extension ContentView {
                             Group {
                                 if isWideLayout {
                                     RoundedRectangle(cornerRadius: PsycheRadius.control)
-                                        .fill(novaDestination == .home && isSessionHighlighted(route)
-                                              ? PsycheColors.interactiveSecondaryBg : .clear)
+                                        .fill(isHighlighted ? PsycheColors.interactiveSecondaryBg : .clear)
                                         .padding(.horizontal, PsycheSpacing.xsPlus)
                                 } else {
-                                    Color.clear
+                                    DrawerGlassRowBackground(kind: segmentKind, isHighlighted: isHighlighted)
                                 }
                             }
                         )
@@ -98,8 +106,18 @@ extension ContentView {
                     }
                 }
             } header: {
-                Label(entry.name, image: "psyche_phone")
-                    .modifier(SidebarSectionHeaderStyle())
+                if isWideLayout {
+                    Label(entry.name, image: "psyche_phone")
+                        .modifier(SidebarSectionHeaderStyle())
+                } else {
+                    Label(entry.name, image: "psyche_phone")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(PsycheColors.textSecondary)
+                        .modifier(DrawerSectionLabelBadge())
+                        .padding(.horizontal, PsycheMetrics.Sidebar.drawerCardMarginH)
+                        .padding(.bottom, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
     }
